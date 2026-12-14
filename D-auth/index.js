@@ -6,7 +6,7 @@
  *   const { AuthManager, PgAdapter, GooglePlugin, middleware } = require('../D-auth');
  *
  *   const dAuth = new AuthManager({
- *     adapter: new PgAdapter(pool),
+ *     adapter: new PgAdapter(createPool()),
  *     plugins: [new GooglePlugin({ ... })],
  *     appName: 'Ethio Learn',
  *   });
@@ -17,9 +17,9 @@
  *   // Protecting routes:
  *   router.get('/private', middleware.checkJwt, middleware.checkRole(['instructor']), handler);
  *
- *   // Validating tokens from other services (SSO):
- *   const { verifyToken } = require('../D-auth').utils;
- *   const payload = verifyToken(token); // { id, email, role, isEmailVerified, ... }
+ *   // Validating tokens in another service that holds the signing key (stateless, no revocation check):
+ *   const { verifyAccessToken } = require('../D-auth').utils;
+ *   const claims = verifyAccessToken(token); // { sub, email, role, sid, tv, amr, ... } or null
  */
 
 const { AuthManager }          = require('./core/AuthManager');
@@ -33,9 +33,14 @@ const MicrosoftPlugin          = require('./plugins/MicrosoftPlugin');
 const checkJwt                 = require('./middleware/checkJwt');
 const checkRole                = require('./middleware/checkRole');
 const requireEmailVerified     = require('./middleware/requireEmailVerified');
-const { generateToken, verifyToken } = require('./utils/jwt');
+const jwt                      = require('./utils/jwt');
 const { createRateLimitBypass }      = require('./utils/rateLimitBypass');
-const pool                     = require('./config/db');
+const { createPool }           = require('./config/db');
+const accessToken              = require('./core/accessToken');
+const { MemoryOAuthCodeStore, RedisOAuthCodeStore } = require('./core/oauthCodeStore');
+const cookies                  = require('./utils/cookies');
+const csrf                     = require('./utils/csrf');
+const passwordPolicy           = require('./utils/passwordPolicy');
 
 module.exports = {
     // Core classes
@@ -59,13 +64,24 @@ module.exports = {
         requireEmailVerified,
     },
 
-    // JWT utilities (for SSO validation in consumer services)
+    // OAuth hand-off stores
+    MemoryOAuthCodeStore,
+    RedisOAuthCodeStore,
+
+    // Building blocks for consumer apps (the API guard uses these)
+    accessToken,
+    cookies,
+    csrf,
+    passwordPolicy,
+
     utils: {
-        generateToken,
-        verifyToken,
+        verifyAccessToken: jwt.verifyAccessToken,
+        verifyToken: jwt.verifyToken,
+        ISSUER: jwt.ISSUER,
+        AUDIENCE: jwt.AUDIENCE,
         createRateLimitBypass,
     },
 
-    // Shared pg pool (optional — consumer can provide their own)
-    pool,
+    // pg pool factory (optional; consumers usually pass their own pool)
+    createPool,
 };

@@ -8,7 +8,7 @@ require('dotenv').config();
 const express      = require('express');
 const { AuthManager }  = require('./core/AuthManager');
 const PgAdapter        = require('./adapters/PgAdapter');
-const pool             = require('./config/db');
+const { createPool }   = require('./config/db');
 const GooglePlugin     = require('./plugins/GooglePlugin');
 const FacebookPlugin   = require('./plugins/FacebookPlugin');
 const MicrosoftPlugin  = require('./plugins/MicrosoftPlugin');
@@ -16,10 +16,10 @@ const MicrosoftPlugin  = require('./plugins/MicrosoftPlugin');
 // const ApplePlugin = require('./plugins/ApplePlugin');
 
 const app = express();
-app.use(express.json());
+app.set('trust proxy', process.env.TRUST_PROXY ? Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY : false);
 
 const dAuth = new AuthManager({
-    adapter:  new PgAdapter(pool),
+    adapter:  new PgAdapter(createPool()),
     appName:  'Ethio Learn',
     jwt:      { accessTokenExpiry: '15m' },
     cors:     { origin: process.env.FRONTEND_URL || 'http://localhost:3000', credentials: true },
@@ -59,6 +59,13 @@ app.get('/', (req, res) => {
             'POST /auth/forgot-password',
             'POST /auth/reset-password',
             'PATCH /auth/change-password',
+            'POST /auth/mfa/verify',
+            'GET  /auth/mfa/status',
+            'POST /auth/mfa/totp/setup',
+            'POST /auth/mfa/totp/confirm',
+            'POST /auth/mfa/recovery-codes',
+            'POST /auth/mfa/disable',
+            'POST /auth/oauth/exchange',
             'GET  /auth/google',
             'GET  /auth/facebook',
             'GET  /auth/microsoft',
