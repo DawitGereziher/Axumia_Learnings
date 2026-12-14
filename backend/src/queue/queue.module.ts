@@ -6,17 +6,17 @@ import {
   QUEUE_TRANSCODING,
   QUEUE_PAYOUTS,
 } from './queue.constants';
-import { NotificationsProcessor } from './notifications.processor';
 import { PayoutsProcessor } from './payouts.processor';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { PrismaModule } from '../prisma/prisma.module';
+import { buildRedisConnection } from '../config/redis.config';
 
 /**
  * QueueModule — globally available BullMQ queues + their worker processors.
  * @Global() means any module can inject queues without importing QueueModule explicitly.
  *
  * Queues:
- *   - notifications  → email + SMS jobs (NotificationsProcessor)
+ *   - notifications  → email + SMS jobs (NotificationsProcessor, in NotificationsModule)
  *   - transcoding    → video HLS transcoding jobs (ffmpeg / MediaConvert)
  *   - payouts        → cleanup + payout release jobs (PayoutsProcessor)
  */
@@ -26,10 +26,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     BullModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: (config: ConfigService) => ({
-        connection: {
-          host: config.get<string>('REDIS_HOST', 'localhost'),
-          port: config.get<number>('REDIS_PORT', 6379),
-        },
+        connection: buildRedisConnection(config),
         defaultJobOptions: {
           removeOnComplete: { count: 100 },
           removeOnFail: { count: 500 },
@@ -47,7 +44,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     NotificationsModule,
     PrismaModule,
   ],
-  providers: [NotificationsProcessor, PayoutsProcessor],
+  // The notifications worker lives in NotificationsModule; only one consumer per queue.
+  providers: [PayoutsProcessor],
   exports: [BullModule],
 })
 export class QueueModule {}

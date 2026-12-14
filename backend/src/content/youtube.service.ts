@@ -9,10 +9,16 @@ export class YouTubeService {
   private readonly algorithm = 'aes-256-cbc';
 
   constructor(private config: ConfigService) {
-    // Derive encryption key from config
-    const secret = this.config.get('YOUTUBE_ENCRYPTION_SECRET') || 'default-youtube-encryption-secret-change-in-production';
-    const salt = this.config.get('YOUTUBE_ENCRYPTION_SALT') || 'default-salt-change-in-production';
-    this.encryptionKey = scryptSync(secret, salt, 32);
+    // Derive encryption key from config. Development falls back to fixed values so the
+    // app runs without setup; production is guarded twice (env validation at boot + here).
+    const secret = this.config.get<string>('YOUTUBE_ENCRYPTION_SECRET');
+    const salt = this.config.get<string>('YOUTUBE_ENCRYPTION_SALT');
+    if ((!secret || !salt) && this.config.get('NODE_ENV') === 'production') {
+      throw new Error('YOUTUBE_ENCRYPTION_SECRET and YOUTUBE_ENCRYPTION_SALT are required in production');
+    }
+    const keySecret = secret || 'default-youtube-encryption-secret-change-in-production';
+    const keySalt = salt || 'default-salt-change-in-production';
+    this.encryptionKey = scryptSync(keySecret, keySalt, 32);
   }
 
   /**

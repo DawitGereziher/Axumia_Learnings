@@ -34,6 +34,7 @@ const checkJwt                 = require('./middleware/checkJwt');
 const checkRole                = require('./middleware/checkRole');
 const requireEmailVerified     = require('./middleware/requireEmailVerified');
 const { generateToken, verifyToken } = require('./utils/jwt');
+const { createRateLimitBypass }      = require('./utils/rateLimitBypass');
 const pool                     = require('./config/db');
 
 module.exports = {
@@ -62,6 +63,7 @@ module.exports = {
     utils: {
         generateToken,
         verifyToken,
+        createRateLimitBypass,
     },
 
     // Shared pg pool (optional — consumer can provide their own)

@@ -18,7 +18,7 @@ class FacebookPlugin extends BasePlugin {
     }
 
     registerRoutes(router, passport, callbacks) {
-        const isMock = process.env.ALLOW_MOCK_AUTH === 'true' && (!this.options.clientID || this.options.clientID.includes('mock') || this.options.clientID.includes('change-me'));
+        const isMock = process.env.ALLOW_MOCK_AUTH === 'true' && process.env.NODE_ENV !== 'production' && (!this.options.clientID || this.options.clientID.includes('mock') || this.options.clientID.includes('change-me'));
         const isConfigured = this.options.clientID && this.options.clientSecret && !this.options.clientID.includes('mock') && !this.options.clientID.includes('change-me');
 
         if (isConfigured) {

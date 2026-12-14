@@ -3,6 +3,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { CertificatesService } from './certificates.service';
 import { DAuthGuard } from '../common/guards/d-auth.guard';
 import { CurrentUser, AuthUser } from '../common/decorators/current-user.decorator';
+import { isInternalTestRequest } from '../common/testing/internal-test-key';
 
 @ApiTags('Certificates')
 @Controller('certificates')
@@ -18,7 +19,7 @@ export class CertificatesController {
     @CurrentUser() user: AuthUser,
     @Headers('x-internal-test-key') testKey?: string,
   ) {
-    const isTest = testKey === 'axumia-internal-regression-key-2026';
+    const isTest = isInternalTestRequest(testKey);
     return this.certificatesService.getOrCreateCertificate(user.id, courseId, { skipPaceCheck: isTest });
   }
 
@@ -31,7 +32,7 @@ export class CertificatesController {
     @CurrentUser() user: AuthUser,
     @Headers('x-internal-test-key') testKey?: string,
   ) {
-    const isTest = testKey === 'axumia-internal-regression-key-2026';
+    const isTest = isInternalTestRequest(testKey);
     return this.certificatesService.getOrCreateCertificate(user.id, courseId, { skipPaceCheck: isTest });
   }
 

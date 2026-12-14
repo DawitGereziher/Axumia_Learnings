@@ -17,35 +17,13 @@ import {
   GooglePlugin,
   FacebookPlugin,
 } from '../../D-auth';
+import { createRateLimitBypass } from '../../D-auth/utils/rateLimitBypass';
 import { Pool } from 'pg';
 
 async function bootstrap() {
-  // ── Production safety checks ─────────────────────────────────────────────────
-  if (process.env.NODE_ENV === 'production') {
-    if (!process.env.CHAPA_SECRET_KEY) {
-      console.warn('⚠️ WARNING: CHAPA_SECRET_KEY is missing. Using development fallback key.');
-      process.env.CHAPA_SECRET_KEY = 'CHASECK_TEST-placeholder-key-for-development';
-    }
-    if (!process.env.CHAPA_WEBHOOK_SECRET) {
-      console.warn('⚠️ WARNING: CHAPA_WEBHOOK_SECRET is missing. Using development fallback secret.');
-      process.env.CHAPA_WEBHOOK_SECRET = 'chapa-webhook-secret-for-development';
-    }
-
-    const required = [
-      'DATABASE_URL',
-      'JWT_SECRET',
-      'CHAPA_SECRET_KEY',
-      'CHAPA_WEBHOOK_SECRET',
-      'REDIS_HOST',
-    ];
-    const missing = required.filter((key) => !process.env[key]);
-    if (missing.length > 0) {
-      console.error(
-        `\n❌ FATAL: Missing required environment variables in production:\n  ${missing.join('\n  ')}\n`,
-      );
-      process.exit(1);
-    }
-  }
+  // Environment is validated by ConfigModule (see config/env.validation.ts) during
+  // NestFactory.create: in production the process refuses to start with missing or
+  // placeholder secrets instead of patching in development values.
 
   const app = await NestFactory.create(AppModule, { rawBody: true });
   app.enableShutdownHooks();
@@ -59,10 +37,8 @@ async function bootstrap() {
   });
 
   // ── Rate limiting ────────────────────────────────────────────────────────────
-  const testBypassKey = process.env.INTERNAL_TEST_KEY || 'axumia-internal-regression-key-2026';
-  const shouldSkipRateLimit = (req: any) => {
-    return Boolean(req.headers['x-internal-test-key'] && req.headers['x-internal-test-key'] === testBypassKey);
-  };
+  // Off unless INTERNAL_TEST_KEY is configured for a test run; never active in production.
+  const shouldSkipRateLimit = createRateLimitBypass(process.env);
 
   // POST /auth/login: 5 requests per minute per IP
   app.use(
@@ -131,7 +107,7 @@ async function bootstrap() {
   );
 
   // ── Validation & Global Prefix ──────────────────────────────────────────────
-  app.setGlobalPrefix('api', { exclude: ['auth', 'auth/(.*)', 'health'] });
+  app.setGlobalPrefix('api', { exclude: ['auth', 'auth/{*path}', 'health', 'health/live', 'health/ready'] });
   app.useGlobalFilters(new AllExceptionsFilter());
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
 

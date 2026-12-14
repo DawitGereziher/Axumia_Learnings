@@ -7,7 +7,8 @@
  * total success, or code 1 if any regression is detected.
  *
  * Usage:
- *   node backend/test/regression/run-all.mjs [--url http://localhost:3000]
+ *   INTERNAL_TEST_KEY=<same 32+ char key as the server> node backend/test/regression/run-all.mjs [--url http://localhost:3000]
+ *   The server must run with NODE_ENV other than production and the same INTERNAL_TEST_KEY.
  */
 
 import { runAuthRegression } from './01-auth-regression.mjs';

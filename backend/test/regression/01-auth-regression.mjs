@@ -37,7 +37,7 @@ async function req(method, path, { headers = {}, body } = {}) {
     headers: {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
-      'x-internal-test-key': 'axumia-internal-regression-key-2026',
+      'x-internal-test-key': process.env.INTERNAL_TEST_KEY || '',
       ...headers,
     },
   };

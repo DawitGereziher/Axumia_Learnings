@@ -17,6 +17,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { QUEUE_NOTIFICATIONS, QUEUE_PAYOUTS, JOB_PAYMENT_RECEIVED } from '../queue/queue.constants';
 import { TransactionStatus, BookingStatus, PayoutStatus } from '../common/enums';
+import { assertMockPaymentsAllowed, resolvePaymentMode } from './payment-mode';
 
 @Injectable()
 export class PaymentsService implements OnModuleInit {
@@ -90,15 +91,30 @@ export class PaymentsService implements OnModuleInit {
     return { firstName: fn || 'Student', lastName: ln.join(' ') || '' };
   }
 
-  /** Detect mock/dev mode (Chapa key not configured) — NEVER allowed in production */
+  /**
+   * Mock mode fulfils orders without payment. Only possible outside production;
+   * see resolvePaymentMode for the rules.
+   */
   private isMockMode(): boolean {
-    const chapaKey = this.config.get('CHAPA_SECRET_KEY');
-    const isChapaUnconfigured = !chapaKey || chapaKey.includes('mock') || chapaKey.includes('change-me') || chapaKey === '';
-    const isProd = this.config.get('NODE_ENV') === 'production';
-    if (isProd && !isChapaUnconfigured) {
-      return false;
+    return (
+      resolvePaymentMode({
+        NODE_ENV: this.config.get<string>('NODE_ENV'),
+        PAYMENTS_MOCK_MODE: this.config.get<string>('PAYMENTS_MOCK_MODE'),
+        CHAPA_SECRET_KEY: this.config.get<string>('CHAPA_SECRET_KEY'),
+      }) === 'mock'
+    );
+  }
+
+  /** Throws if a no-payment fulfilment path is reached in production. */
+  private assertMockAllowed(): void {
+    try {
+      assertMockPaymentsAllowed({ NODE_ENV: this.config.get<string>('NODE_ENV') });
+    } catch {
+      this.logger.error('CRITICAL: mock payment path reached in production — refusing');
+      throw new ServiceUnavailableException(
+        'Payment processing is currently unavailable. Please contact support.',
+      );
     }
-    return isChapaUnconfigured;
   }
 
   /** Resolve callback and return URLs — uses API_PUBLIC_URL in production */
@@ -177,20 +193,14 @@ export class PaymentsService implements OnModuleInit {
       },
     });
 
-    const isProd = this.config.get('NODE_ENV') === 'production';
-
     // Mock mode — immediately fulfill without hitting Chapa (dev/test only)
     if (this.isMockMode()) {
+      this.assertMockAllowed();
       this.logger.log(`[Dev-Mock] Chapa ${entityType} checkout for txRef: ${txRef}`);
       if (options.mockPaymentHandler) {
         await options.mockPaymentHandler(txRef);
       }
       return { checkoutUrl: `${frontendUrl}/payment-success?ref=${txRef}`, txRef };
-    }
-
-    if (isProd && (!this.config.get('CHAPA_SECRET_KEY') || this.config.get('CHAPA_SECRET_KEY').includes('change-me'))) {
-      this.logger.error('CRITICAL: Payment attempted in production with invalid or unconfigured CHAPA_SECRET_KEY');
-      throw new ServiceUnavailableException('Payment processing is currently unavailable. Please contact support.');
     }
 
     const chapaRes = await this.chapa.initiatePayment({
@@ -627,6 +637,7 @@ export class PaymentsService implements OnModuleInit {
 
     // In mock mode — just mark as refunded locally
     if (this.isMockMode()) {
+      this.assertMockAllowed();
       this.logger.log(`[Mock] Refund ${refundAmount} ETB for tx ${txRef}`);
       await this.prisma.transaction.update({
         where: { id: transaction.id },

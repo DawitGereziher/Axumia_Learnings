@@ -1,0 +1,113 @@
+import { collectEnvErrors, isPlaceholder, validateEnv, RawEnv } from './env.validation';
+
+const strong = (n: number, ch = 'k') => ch.repeat(n);
+
+function validProductionEnv(): RawEnv {
+  return {
+    NODE_ENV: 'production',
+    DATABASE_URL: 'postgresql://app:secret@db:5432/axumia',
+    JWT_SECRET: strong(48, 'j'),
+    CHAPA_SECRET_KEY: 'CHASECK-' + strong(32, 'c'),
+    CHAPA_WEBHOOK_SECRET: strong(32, 'w'),
+    CONTENT_SIGNATURE_SECRET: strong(40, 's'),
+    YOUTUBE_ENCRYPTION_SECRET: strong(40, 'y'),
+    YOUTUBE_ENCRYPTION_SALT: strong(20, 'z'),
+    ENCRYPTION_KEY: 'a'.repeat(64),
+    REDIS_HOST: 'redis',
+    FRONTEND_URL: 'https://learn.axumia.com',
+    API_PUBLIC_URL: 'https://api.axumia.com',
+  };
+}
+
+describe('environment validation', () => {
+  describe('production', () => {
+    it('accepts a complete, strong configuration', () => {
+      expect(collectEnvErrors(validProductionEnv())).toEqual([]);
+    });
+
+    it('rejects a missing Chapa key instead of falling back to mock payments', () => {
+      const env = validProductionEnv();
+      delete env.CHAPA_SECRET_KEY;
+      expect(collectEnvErrors(env)).toContain('CHAPA_SECRET_KEY is required in production');
+    });
+
+    it('rejects a Chapa test key', () => {
+      const env = { ...validProductionEnv(), CHAPA_SECRET_KEY: 'CHASECK_TEST-' + strong(30) };
+      expect(collectEnvErrors(env).join('\n')).toMatch(/CHAPA_SECRET_KEY is a Chapa test key/);
+    });
+
+    it('rejects placeholder values copied from example files', () => {
+      const env = { ...validProductionEnv(), JWT_SECRET: 'your-secret-key-here-and-some-more-chars' };
+      expect(collectEnvErrors(env)).toContain('JWT_SECRET looks like a placeholder value');
+    });
+
+    it('rejects a short JWT secret', () => {
+      const env = { ...validProductionEnv(), JWT_SECRET: 'short' };
+      expect(collectEnvErrors(env)).toContain('JWT_SECRET must be at least 32 characters');
+    });
+
+    it('rejects an encryption key that is not 32 bytes of hex', () => {
+      const env = { ...validProductionEnv(), ENCRYPTION_KEY: 'z'.repeat(64) };
+      expect(collectEnvErrors(env).join('\n')).toMatch(/ENCRYPTION_KEY must be exactly 64 hex/);
+    });
+
+    it.each([
+      ['INTERNAL_TEST_KEY', strong(40)],
+      ['PAYMENTS_MOCK_MODE', 'true'],
+      ['ALLOW_MOCK_AUTH', 'true'],
+    ])('refuses the test-only switch %s', (key, value) => {
+      const env = { ...validProductionEnv(), [key]: value };
+      expect(collectEnvErrors(env).join('\n')).toMatch(new RegExp(`${key} must not be set in production`));
+    });
+
+    it('requires https public URLs', () => {
+      const env = { ...validProductionEnv(), FRONTEND_URL: 'http://learn.axumia.com' };
+      expect(collectEnvErrors(env)).toContain('FRONTEND_URL must use https in production');
+    });
+
+    it('throws one error listing every problem without leaking values', () => {
+      const env = { ...validProductionEnv(), JWT_SECRET: 'tiny-secret', CHAPA_WEBHOOK_SECRET: undefined };
+      expect(() => validateEnv(env)).toThrow(/2 problems/);
+      try {
+        validateEnv(env);
+      } catch (e) {
+        expect((e as Error).message).not.toContain('tiny-secret');
+      }
+    });
+  });
+
+  describe('development', () => {
+    it('only needs a database URL and a JWT secret', () => {
+      expect(
+        collectEnvErrors({ NODE_ENV: 'development', DATABASE_URL: 'postgresql://x', JWT_SECRET: 'dev' }),
+      ).toEqual([]);
+    });
+
+    it('still reports a missing database URL', () => {
+      expect(collectEnvErrors({ JWT_SECRET: 'dev' })).toContain('DATABASE_URL is required');
+    });
+
+    it('requires a long test key when one is configured', () => {
+      const errors = collectEnvErrors({
+        DATABASE_URL: 'postgresql://x',
+        JWT_SECRET: 'dev',
+        INTERNAL_TEST_KEY: 'short',
+      });
+      expect(errors).toContain('INTERNAL_TEST_KEY must be at least 32 characters when set');
+    });
+
+    it('validates numeric settings', () => {
+      const errors = collectEnvErrors({
+        DATABASE_URL: 'postgresql://x',
+        JWT_SECRET: 'dev',
+        PLATFORM_COMMISSION_PERCENT: '150',
+      });
+      expect(errors[0]).toMatch(/PLATFORM_COMMISSION_PERCENT must be an integer between 0 and 100/);
+    });
+  });
+
+  it('detects placeholders case-insensitively', () => {
+    expect(isPlaceholder('CHAPUBK_TEST-MockKey123')).toBe(true);
+    expect(isPlaceholder('d8f3a1c9e2b7')).toBe(false);
+  });
+});

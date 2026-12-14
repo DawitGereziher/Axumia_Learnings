@@ -8,15 +8,19 @@ const rateLimit = require('express-rate-limit');
 const { generateToken, verifyToken } = require('../utils/jwt');
 const { generateRefreshToken }       = require('../utils/refreshToken');
 const emailService                   = require('../utils/email');
+const { createRateLimitBypass }      = require('../utils/rateLimitBypass');
 
 // ─── One-time OAuth code store (in-memory, 30s TTL) ──────────────────────────
 // Codes are used ONCE and then deleted. This avoids putting tokens in URLs.
 const oauthCodeStore = new Map(); // code → { accessToken, refreshToken, expiresAt }
 
 // ─── Rate limiters ────────────────────────────────────────────────────────────
-const testBypassKey = process.env.INTERNAL_TEST_KEY || 'axumia-internal-regression-key-2026';
+// Off by default; only enabled for test runs that configure INTERNAL_TEST_KEY, never in production.
+// Built on first use so it sees the environment after the host app has loaded its .env file.
+let rateLimitBypass = null;
 const shouldSkipRateLimit = (req) => {
-    return Boolean(req.headers && req.headers['x-internal-test-key'] && req.headers['x-internal-test-key'] === testBypassKey);
+    if (!rateLimitBypass) rateLimitBypass = createRateLimitBypass();
+    return rateLimitBypass(req);
 };
 
 const authLimiter = rateLimit({

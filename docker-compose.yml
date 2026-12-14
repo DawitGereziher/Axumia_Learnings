@@ -7,15 +7,16 @@ services:
     container_name: ethiolearn_db
     restart: always
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: ethiolearn
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}
+      POSTGRES_DB: ${POSTGRES_DB:-ethiolearn}
     ports:
-      - "5433:5432"
+      # Bound to localhost only; the database is never exposed publicly.
+      - "127.0.0.1:5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d ethiolearn"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d $${POSTGRES_DB:-ethiolearn}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -25,47 +26,67 @@ services:
     image: redis:7-alpine
     container_name: ethiolearn_redis
     restart: always
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env (see .env.example)}"]
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redisdata:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep PONG"]
       interval: 10s
       timeout: 5s
       retries: 5
+
+  # ── Database migrations (one-shot, runs before the API starts) ───────────
+  migrate:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: migrator
+    container_name: ethiolearn_migrate
+    restart: "no"
+    environment:
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-ethiolearn}?schema=public"
+    depends_on:
+      db:
+        condition: service_healthy
 
   # ── NestJS Backend API (includes D-auth) ──────────────────────────────────
   backend:
     build:
       context: .
       dockerfile: backend/Dockerfile
+      target: runner
     container_name: ethiolearn_backend
     restart: always
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
+    # Secrets (JWT, Chapa, encryption keys, SMTP, ...) come from backend/.env.
+    # The API refuses to start in production with missing or placeholder values.
     env_file:
       - ./backend/.env
     environment:
-      NODE_ENV: production
+      NODE_ENV: ${NODE_ENV:-production}
       PORT: 3000
-      DATABASE_URL: "postgresql://postgres:password@db:5432/ethiolearn?schema=public"
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-ethiolearn}?schema=public"
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      CHAPA_SECRET_KEY: ${CHAPA_SECRET_KEY:-CHASECK_TEST-placeholder-key-for-development}
-      CHAPA_WEBHOOK_SECRET: ${CHAPA_WEBHOOK_SECRET:-chapa-webhook-secret-for-development}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/health || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health/ready || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 3
       start_period: 20s
-    command: sh -c "npx prisma db push --accept-data-loss --url postgresql://postgres:password@db:5432/ethiolearn?schema=public && node dist/main.js"
 
   # ── Next.js Web App ────────────────────────────────────────────────────────
   web:
@@ -73,17 +94,17 @@ services:
       context: ./web
       dockerfile: Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: "http://localhost"
-        NEXT_PUBLIC_R2_PUBLIC_DOMAIN: "https://pub-690cc2b08ff243269c59174e79778c39.r2.dev"
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost}
+        NEXT_PUBLIC_R2_PUBLIC_DOMAIN: ${NEXT_PUBLIC_R2_PUBLIC_DOMAIN:-https://pub-690cc2b08ff243269c59174e79778c39.r2.dev}
     container_name: ethiolearn_web
     restart: always
     environment:
       NODE_ENV: production
       PORT: 3000
-      NEXT_PUBLIC_API_URL: "http://localhost"
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost}
       # Used by Next.js server components for internal SSR fetches (bypasses Nginx)
       API_INTERNAL_URL: "http://backend:3000"
-      NEXT_PUBLIC_R2_PUBLIC_DOMAIN: "https://pub-690cc2b08ff243269c59174e79778c39.r2.dev"
+      NEXT_PUBLIC_R2_PUBLIC_DOMAIN: ${NEXT_PUBLIC_R2_PUBLIC_DOMAIN:-https://pub-690cc2b08ff243269c59174e79778c39.r2.dev}
       # Disable telemetry for privacy/performance
       NEXT_TELEMETRY_DISABLED: 1
     depends_on:

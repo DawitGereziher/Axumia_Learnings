@@ -22,50 +22,28 @@ spec:
     spec:
       containers:
         - name: backend
-          image: ethiolearn-backend:latest # replace with actual docker registry tag in prod
+          image: ethiolearn-backend:latest # pin to an immutable registry tag or digest in production
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3000
               name: http
-          env:
-            - name: DATABASE_URL
-              valueFrom:
-                secretKeyRef:
-                  name: ethiolearn-secrets
-                  key: DATABASE_URL
-            - name: JWT_SECRET
-              valueFrom:
-                secretKeyRef:
-                  name: ethiolearn-secrets
-                  key: JWT_SECRET
-            - name: CHAPA_SECRET_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: ethiolearn-secrets
-                  key: CHAPA_SECRET_KEY
-            - name: AWS_ACCESS_KEY_ID
-              valueFrom:
-                secretKeyRef:
-                  name: ethiolearn-secrets
-                  key: AWS_ACCESS_KEY_ID
-            - name: AWS_SECRET_ACCESS_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: ethiolearn-secrets
-                  key: AWS_SECRET_ACCESS_KEY
-            - name: SMTP_USER
-              valueFrom:
-                secretKeyRef:
-                  name: ethiolearn-secrets
-                  key: SMTP_USER
-            - name: SMTP_PASS
-              valueFrom:
-                secretKeyRef:
-                  name: ethiolearn-secrets
-                  key: SMTP_PASS
+          # Every key in the ethiolearn-secrets Secret becomes an environment variable.
+          # See k8s/secrets.example.yaml for the full list the API needs in production.
           envFrom:
             - configMapRef:
                 name: ethiolearn-config
+            - secretRef:
+                name: ethiolearn-secrets
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
           resources:
             limits:
               cpu: "1000m"
@@ -73,18 +51,27 @@ spec:
             requests:
               cpu: "250m"
               memory: "512Mi"
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: 3000
+            periodSeconds: 5
+            failureThreshold: 24
           livenessProbe:
             httpGet:
-              path: /health
+              path: /health/live
               port: 3000
-            initialDelaySeconds: 30
             periodSeconds: 15
+            failureThreshold: 3
           readinessProbe:
             httpGet:
-              path: /health
+              path: /health/ready
               port: 3000
-            initialDelaySeconds: 15
             periodSeconds: 10
+            failureThreshold: 3
+      volumes:
+        - name: tmp
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service

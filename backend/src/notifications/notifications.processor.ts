@@ -107,5 +107,6 @@ export class NotificationsProcessor extends WorkerHost {
       default:
         this.logger.warn(`Unknown job type in notifications queue: ${job.name}`);
     }
+    // Errors propagate so BullMQ retries with the queue's backoff policy.
   }
 }

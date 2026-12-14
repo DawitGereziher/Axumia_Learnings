@@ -65,6 +65,11 @@ interoperability, accessibility and privacy work that international buyers and r
 | R-07 | Compiled `backend/dist/` and stray debug files (`*_errors.txt`, `dump_logs.js`, `tmp/`, `prisma.config.ts.bak`) are committed. | repo tree | Repo hygiene | Medium | 1 |
 | R-08 | No central, validated configuration schema; each service reads `process.env` with its own defaults. | many services | 12-factor III | High | 1 |
 | R-09 | No dependency, secret or container scanning; no SBOM; base images unpinned. | CI, Dockerfiles | OWASP Top 10 A06, SLSA | Medium | 8 |
+| R-10 | Social login can be faked: with `ALLOW_MOCK_AUTH=true`, the Google, Microsoft, Apple and Facebook plugins sign users in with a made-up profile, and nothing stops this in production. | `D-auth/plugins/*Plugin.js` | ASVS V6 (authentication) | Critical | 1 |
+| R-11 | The Google Calendar webhook accepts every call when `GOOGLE_WEBHOOK_CHANNEL_TOKEN` is unset, and the Zoom check throws a 500 instead of a 401 on a short signature. | `session-monitoring/webhooks/webhook.guard.ts` | ASVS V13 (fail-secure) | High | 1 |
+| R-12 | Anyone can skip the course pace check and get a certificate early by sending the public regression key in `x-internal-test-key`. | `certificates/certificates.controller.ts` | ASVS V8 (business logic) | High | 1 |
+| R-13 | `D-auth/node_modules` (1,140 files) is committed; `npm ci` fails in backend and web because the lock files are out of date; lint reports 1,785 problems, so CI cannot pass. | repo tree, `ci.yml` | SLSA L1, CI hygiene | High | 1 |
+| R-14 | `prisma generate` fails without `DATABASE_URL`, so type checks and builds need a database setting even when none is used. | `backend/prisma.config.ts` | Build hygiene | Low | 1 |
 
 ### 3.2 Identity, sessions and access control
 
@@ -158,7 +163,7 @@ interoperability, accessibility and privacy work that international buyers and r
 | Q-01 | Two unit specs for ~16k lines of backend; no tests for D-auth, web or mobile beyond the Flutter template. | Test pyramid, ISO/IEC 25010 | High | 8 (and in every phase) |
 | Q-02 | Regression suite needs a live server and is not run in CI; README claims "194/194 passed" with no CI evidence. | CI gating | High | 8 |
 | Q-03 | No integration tests with a real database (Testcontainers), no e2e (Playwright), no coverage threshold. | — | Medium | 8 |
-| Q-04 | Two BullMQ processors consume the same `notifications` queue with different job lists; jobs are picked by whichever worker grabs them, so some are dropped as "unknown". | `queue/` and `notifications/` processors | Correctness | High | 1 |
+| Q-04 | Two BullMQ processors (`queue/` and `notifications/`) consume the same `notifications` queue with the same job types, so every job is picked by whichever worker grabs it first. Nothing is lost, but the code paths drift apart and are hard to reason about. | `queue/` and `notifications/` processors | Correctness | Medium | 1 |
 | Q-05 | Status values are free strings; `awaiting_payment`, `abandoned`, `helper_completed` are not in `common/enums`. | `common/enums` | Type safety | Medium | 3 |
 | Q-06 | Redis password from config is ignored by BullMQ connection. | `queue.module.ts` | Configuration | Medium | 1 |
 

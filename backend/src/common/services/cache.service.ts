@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
+import { buildRedisConnection } from '../../config/redis.config';
 
 /**
  * CacheService — thin, typed Redis wrapper for application-level caching.
@@ -23,8 +24,7 @@ export class CacheService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     this.client = new Redis({
-      host: this.config.get<string>('REDIS_HOST', 'localhost'),
-      port: this.config.get<number>('REDIS_PORT', 6379),
+      ...buildRedisConnection(this.config),
       lazyConnect: true,
       enableOfflineQueue: false,
     });
