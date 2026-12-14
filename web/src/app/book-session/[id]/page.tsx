@@ -1,12 +1,12 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { authFetch, hasSession } from '@/lib/auth';
 import { useParams, useRouter } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import Link from 'next/link';
 import { useLanguage } from '@/context/LanguageContext';
-import { authFetch } from '@/lib/auth';
 import { initiateUnifiedCheckout } from '@/lib/checkout';
 import {
   User,
@@ -56,13 +56,13 @@ export default function BookInstructorSessionPage() {
     try {
       setLoading(true);
       // 1. Fetch instructor details
-      const resInst = await fetch(`${API}/api/users/instructors/${id}`);
+      const resInst = await authFetch(`${API}/api/users/instructors/${id}`);
       const dataInst = await resInst.json();
 
       let profile = dataInst.data || dataInst;
       // If fetching by user_id failed or returned array, find matching profile
       if (!profile || !profile.id) {
-        const resAll = await fetch(`${API}/api/users/instructors`);
+        const resAll = await authFetch(`${API}/api/users/instructors`);
         const dataAll = await resAll.json();
         profile = (dataAll.data || []).find((i: any) => i.user_id === id || i.id === id);
       }
@@ -71,7 +71,7 @@ export default function BookInstructorSessionPage() {
 
       if (profile?.id) {
         // 2. Fetch available slots
-        const resSlots = await fetch(`${API}/api/bookings/slots/instructor/${profile.id}`);
+        const resSlots = await authFetch(`${API}/api/bookings/slots/instructor/${profile.id}`);
         if (resSlots.ok) {
           const slotsData = await resSlots.json();
           setSlots(Array.isArray(slotsData) ? slotsData : []);
@@ -105,8 +105,8 @@ export default function BookInstructorSessionPage() {
       return;
     }
 
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    if (!token) {
+    const signedIn = hasSession();
+    if (!signedIn) {
       router.push(`/login?redirect=/book-session/${id}`);
       return;
     }
@@ -116,11 +116,10 @@ export default function BookInstructorSessionPage() {
 
     try {
       // Step 1: Request Booking (Backend locks slot and initiates Chapa checkout)
-      const reqRes = await fetch(`${API}/api/bookings/request/${selectedSlotId}`, {
+      const reqRes = await authFetch(`${API}/api/bookings/request/${selectedSlotId}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           session_type: sessionType,

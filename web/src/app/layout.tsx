@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { Inter, Outfit } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
@@ -40,7 +41,9 @@ export const metadata: Metadata = {
 import { LanguageProvider } from '@/context/LanguageContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Reading the request makes every page render per request, which the CSP nonce needs (see src/proxy.ts).
+  await headers();
   return (
     <html lang="am" className={`${inter.variable} ${outfit.variable}`} data-theme="dark">
       <body style={{ fontFamily: 'var(--font-inter), sans-serif' }}>

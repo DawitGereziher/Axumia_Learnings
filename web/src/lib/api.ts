@@ -2,24 +2,26 @@
  * api.ts — Typed, centralized API client for AXumia Learnings.
  *
  * Features:
- *  - Auto-injects Authorization: Bearer token from localStorage
- *  - On 401 → silent token refresh → retry once → redirect to /login
+ *  - Sends the HttpOnly session cookies and the CSRF header (see lib/auth.ts)
+ *  - On 401 → one silent session refresh → retry once → redirect to /login
  *  - Typed response interfaces matching Prisma schema
  *  - Global error handler integration via optional toast callback
  *  - All API namespaces: courses, users, bookings, payments, admin, content
  */
 
-import { getAccessToken, refreshAccessToken, clearTokens } from './auth';
+import { authFetch, clearSession, hasSession } from './auth';
 
-const BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
 // ── Error Types ───────────────────────────────────────────────────────────────
 
 export class ApiError extends Error {
   statusCode: number;
-  constructor(message: string, statusCode: number) {
+  /** Stable reason from the API, e.g. MFA_REQUIRED or EMAIL_NOT_VERIFIED. */
+  code?: string;
+  constructor(message: string, statusCode: number, code?: string) {
     super(message);
     this.statusCode = statusCode;
+    this.code = code;
     this.name = 'ApiError';
   }
 }
@@ -258,43 +260,33 @@ export function initApiClient(opts: {
   _onSessionExpired = opts.onSessionExpired ?? null;
 }
 
-async function apiFetch<T>(
-  path: string,
-  options: RequestInit = {},
-  _retry = true,
-): Promise<T> {
-  const token = getAccessToken();
+async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers((options.headers as HeadersInit) || {});
-  if (token) headers.set('Authorization', `Bearer ${token}`);
-  if (
-    !headers.has('Content-Type') &&
-    options.body &&
-    typeof options.body === 'string'
-  ) {
+  if (!headers.has('Content-Type') && options.body && typeof options.body === 'string') {
     headers.set('Content-Type', 'application/json');
   }
 
-  const url = path.startsWith('http') ? path : `${BASE}${path}`;
   let res: Response;
   try {
-    res = await fetch(url, { ...options, headers });
-  } catch (networkErr: any) {
+    // authFetch refreshes the session once on 401 and retries.
+    res = await authFetch(path, { ...options, headers });
+  } catch {
     const msg = 'Network error — please check your connection.';
     _onError?.(msg);
     throw new ApiError(msg, 0);
   }
 
-  // ── Silent refresh on 401 ───────────────────────────────────────────────────
-  if (res.status === 401 && _retry) {
-    const newToken = await refreshAccessToken();
-    if (newToken) return apiFetch<T>(path, options, false);
-    clearTokens();
-    _onSessionExpired?.();
-    if (typeof window !== 'undefined') {
-      const dest = encodeURIComponent(window.location.pathname);
-      window.location.href = `/login?redirect=${dest}`;
+  if (res.status === 401) {
+    const hadSession = hasSession();
+    clearSession();
+    if (hadSession) {
+      _onSessionExpired?.();
+      if (typeof window !== 'undefined') {
+        const dest = encodeURIComponent(window.location.pathname);
+        window.location.href = `/login?redirect=${dest}`;
+      }
     }
-    throw new ApiError('Session expired. Please log in again.', 401);
+    throw new ApiError('Session expired. Please log in again.', 401, 'NO_TOKEN');
   }
 
   // ── 204 No Content ──────────────────────────────────────────────────────────
@@ -311,7 +303,7 @@ async function apiFetch<T>(
     if (res.status !== 401 && res.status !== 403) {
       _onError?.(message);
     }
-    throw new ApiError(message, res.status);
+    throw new ApiError(message, res.status, typeof body.code === 'string' ? body.code : undefined);
   }
 
   return res.json() as Promise<T>;

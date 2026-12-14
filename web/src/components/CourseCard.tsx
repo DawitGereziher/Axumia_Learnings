@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { Heart, Star, BookOpen, Clock, User } from 'lucide-react';
-import { authFetch, getAccessToken } from '@/lib/auth';
+import { authFetch, hasSession } from '@/lib/auth';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -38,8 +38,8 @@ export default function CourseCard({ course, initialWishlisted = false }: Course
     e.preventDefault();
     e.stopPropagation();
 
-    const token = getAccessToken();
-    if (!token) {
+    const signedIn = hasSession();
+    if (!signedIn) {
       window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname)}`;
       return;
     }
