@@ -173,7 +173,6 @@ describe('Phase 1: Auth & Role Security Regression Suite', () => {
 
   describe('4. Refresh Token Lifecycle & Rotation (RFC 6749 BCP)', () => {
     let nextAccessToken = '';
-    let nextRefreshToken = '';
 
     it('POST /auth/refresh - should issue a new access token and rotated refresh token', async () => {
       const res = await request(app.getHttpServer())
@@ -185,7 +184,6 @@ describe('Phase 1: Auth & Role Security Regression Suite', () => {
       expect(res.body).toHaveProperty('refreshToken');
 
       nextAccessToken = res.body.accessToken;
-      nextRefreshToken = res.body.refreshToken;
     });
 
     it('POST /auth/refresh - should reject replay of consumed refresh token with 401', async () => {

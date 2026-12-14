@@ -49,7 +49,7 @@ export class LessonsService {
 
     const sectionId = dto.section_id ?? undefined;
 
-    let lessonData: any = {
+    const lessonData: any = {
       course_id: courseId,
       title: dto.title,
       description: dto.description,
@@ -345,7 +345,6 @@ export class LessonsService {
       resourceType: 'video',
     });
 
-    let accessSuccess = true;
     try {
       if (!lesson.is_free_preview) {
         const isInstructor =
@@ -372,7 +371,6 @@ export class LessonsService {
             },
           });
           if (!purchase) {
-            accessSuccess = false;
             throw new ForbiddenException('Purchase this course to watch');
           }
         }

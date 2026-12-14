@@ -258,7 +258,8 @@ export class ReviewCommentService {
   async moderateComment(
     commentId: string,
     action: 'hide' | 'show',
-    moderatorId: string,
+    // TODO(phase 7): record the moderator in an audit log.
+    _moderatorId: string,
   ): Promise<void> {
     try {
       const updateData =

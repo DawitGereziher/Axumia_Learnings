@@ -77,7 +77,9 @@ export class CacheService implements OnModuleInit, OnModuleDestroy {
   async del(...keys: string[]): Promise<void> {
     try {
       await this.client.del(keys.map((k) => this.NS + k));
-    } catch {}
+    } catch {
+      // Cache is best effort; a failed delete only means a stale entry until its TTL.
+    }
   }
 
   /**
@@ -100,6 +102,8 @@ export class CacheService implements OnModuleInit, OnModuleDestroy {
         stream.on('end', resolve);
         stream.on('error', reject);
       });
-    } catch {}
+    } catch {
+      // Cache is best effort; entries expire by TTL.
+    }
   }
 }

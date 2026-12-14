@@ -98,6 +98,7 @@ Standards: OWASP ASVS 5.0 V13 (configuration), fail-secure defaults, 12-factor c
 | Health | `/health/live` (process only) and `/health/ready` (database and Redis, 503 when either is down); `/health` kept as an alias. Kubernetes uses startup, liveness and readiness probes. |
 | Containers | Node 22, `npm ci` from lock files, non-root user, image health check, separate `migrator` target. Compose binds databases to localhost and takes passwords from `.env`. Kubernetes Secret template with `REPLACE_ME` values, Redis password, restricted pod security context. |
 | Repository | Removed committed `D-auth/.env`, `D-auth/node_modules`, `backend/dist`, the unused `D-auth/modles` copy and debug dumps. Lock files repaired. |
+| Lint | Prettier applied in its own formatting-only commit. Real lint errors fixed (unused code, misused promises, regex escapes, empty catch blocks, a wrong import path in regression specs). Type-safety debt from `any` is reported as warnings (Q-07, phase 8). |
 | CI | Node 22, `npm ci`, Prisma generate without a database, type check, format check, lint without `--fix`, unit tests, build; D-auth tests; a migrations job that applies all migrations to an empty PostgreSQL and fails on drift; web type check and build. |
 
 ### Actions for the owner after merging

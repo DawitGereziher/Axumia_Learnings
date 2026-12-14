@@ -401,7 +401,7 @@ export class BookingsService {
   }
 
   /** Admin/cron: complete booking after session time passes, gates payout */
-  async completeBooking(bookingId: string, adminOrSystemCall = false) {
+  async completeBooking(bookingId: string, _adminOrSystemCall = false) {
     const booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
     });

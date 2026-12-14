@@ -134,8 +134,8 @@ async function bootstrap() {
       // ignore on exit
     }
   };
-  process.on('SIGINT', closePool);
-  process.on('SIGTERM', closePool);
+  process.on('SIGINT', () => void closePool());
+  process.on('SIGTERM', () => void closePool());
 
   const plugins: any[] = [];
   const googleClientId = process.env.GOOGLE_CLIENT_ID;

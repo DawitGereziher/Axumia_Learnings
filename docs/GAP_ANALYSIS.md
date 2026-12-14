@@ -85,6 +85,7 @@ interoperability, accessibility and privacy work that international buyers and r
 | A-08 | Two token-verification paths (`DAuthGuard` and `AdminGuard` each re-implement parsing); `x-auth-token` header accepted as an alternative. | guards | Defence in depth | Low | 2 |
 | A-09 | No audit log of privileged actions (KYC decisions, refunds, payout approvals, role changes). | `admin/` | ASVS V7, SOC 2 CC7 | High | 2 |
 | A-10 | No organisation SSO (SAML 2.0 / OIDC) or SCIM for B2B customers. | — | Enterprise readiness | Low | 10 |
+| A-11 | A single help request returns every bid (amounts and helpers) to any signed-in caller; the requester id is passed but never used. | `help-requests.service.ts` `getRequest` | ASVS V8 (access control) | High | 2 |
 
 ### 3.3 Payments, ledger and marketplace integrity
 
@@ -166,6 +167,7 @@ interoperability, accessibility and privacy work that international buyers and r
 | Q-04 | Two BullMQ processors (`queue/` and `notifications/`) consume the same `notifications` queue with the same job types, so every job is picked by whichever worker grabs it first. Nothing is lost, but the code paths drift apart and are hard to reason about. | `queue/` and `notifications/` processors | Correctness | Medium | 1 |
 | Q-05 | Status values are free strings; `awaiting_payment`, `abandoned`, `helper_completed` are not in `common/enums`. | `common/enums` | Type safety | Medium | 3 |
 | Q-06 | Redis password from config is ignored by BullMQ connection. | `queue.module.ts` | Configuration | Medium | 1 |
+| Q-07 | About 1,050 lint warnings, nearly all from `any` values flowing through services (`no-unsafe-*`). Warnings for now so CI is green; they should be paid down module by module and turned back into errors. | `backend/eslint.config.mjs` | Type safety | Medium | 8 |
 
 ### 3.10 Observability, operations and scalability
 

@@ -3,7 +3,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module';
 import { AllExceptionsFilter } from '../../src/common/filters/all-exceptions.filter';
-import { generateToken } from '../../../../D-auth/utils/jwt';
+import { generateToken } from '../../../D-auth/utils/jwt';
 
 /**
  * 05-PAYMENT-IDEMPOTENCY.SPEC.TS
@@ -138,7 +138,6 @@ describe('Phase 5: Payments, Webhook Idempotency & Payout Settlement', () => {
 
   describe('2. Webhook Idempotency & Replay Attack Defense', () => {
     it('Simulated Chapa Webhook: First delivery fulfills purchase and returns 200', async () => {
-      const paymentsService = app.get('PaymentsService');
       const prisma = app.get('PrismaService');
 
       // Fulfill payment

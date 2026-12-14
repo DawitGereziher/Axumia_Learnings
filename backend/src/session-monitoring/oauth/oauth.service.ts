@@ -60,7 +60,7 @@ export function extractZoomMeetingId(link: string): string | null {
 
 /** Extract Google Meet room code from a Google Meet URL. */
 export function extractGoogleMeetCode(link: string): string | null {
-  const m = link.match(/meet\.google\.com\/([a-z0-9\-]+)/i);
+  const m = link.match(/meet\.google\.com\/([a-z0-9-]+)/i);
   return m ? m[1] : null;
 }
 

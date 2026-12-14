@@ -96,7 +96,7 @@ export class ContentService {
    */
   private async processYouTubeContent(
     data: { url: string },
-    options: YouTubeProcessingOptions = {},
+    _options: YouTubeProcessingOptions = {},
   ): Promise<ContentProcessingResult> {
     if (!this.youtubeService.isValidYouTubeUrl(data.url)) {
       throw new BadRequestException('Invalid YouTube URL');
@@ -124,7 +124,7 @@ export class ContentService {
    */
   private async processDocumentContent(
     data: { file?: any; url?: string },
-    options: any = {},
+    _options: any = {},
   ): Promise<ContentProcessingResult> {
     if (data.file) {
       // Upload file to S3
@@ -159,7 +159,7 @@ export class ContentService {
    */
   private async processVideoContent(
     data: { file?: any; key?: string },
-    options: any = {},
+    _options: any = {},
   ): Promise<ContentProcessingResult> {
     if (data.file) {
       // Upload video to S3
@@ -194,7 +194,7 @@ export class ContentService {
    */
   private async processAudioContent(
     data: { file?: any; url?: string },
-    options: any = {},
+    _options: any = {},
   ): Promise<ContentProcessingResult> {
     if (data.file) {
       const key = `audio/${Date.now()}-${data.file.name || 'audio'}`;
@@ -227,7 +227,7 @@ export class ContentService {
    */
   private async processLinkContent(
     data: { url: string },
-    options: any = {},
+    _options: any = {},
   ): Promise<ContentProcessingResult> {
     if (!data.url || !this.isValidUrl(data.url)) {
       throw new BadRequestException('Invalid URL provided');
@@ -245,7 +245,7 @@ export class ContentService {
    */
   private async processEmbeddedContent(
     data: { embedCode: string },
-    options: any = {},
+    _options: any = {},
   ): Promise<ContentProcessingResult> {
     if (!data.embedCode) {
       throw new BadRequestException('Embed code is required');
@@ -263,7 +263,7 @@ export class ContentService {
    */
   private async processTextContent(
     data: { content: string },
-    options: any = {},
+    _options: any = {},
   ): Promise<ContentProcessingResult> {
     if (!data.content) {
       throw new BadRequestException('Text content is required');

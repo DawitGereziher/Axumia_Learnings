@@ -12,13 +12,7 @@ import {
   HttpStatus,
   Req,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiBearerAuth,
-  ApiOperation,
-  ApiQuery,
-  ApiBody,
-} from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth, ApiOperation, ApiBody } from '@nestjs/swagger';
 import { DAuthGuard } from '../common/guards/d-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -498,7 +492,8 @@ export class CoursesController {
   })
   upvoteQuestion(
     @Param('questionId') questionId: string,
-    @CurrentUser() user: AuthUser,
+    // Not used yet: one vote per user is enforced in phase 4 (gap L-series).
+    @CurrentUser() _user: AuthUser,
   ) {
     return this.qa.upvoteLessonQuestion(questionId);
   }

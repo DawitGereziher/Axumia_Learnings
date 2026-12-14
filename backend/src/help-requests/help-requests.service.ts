@@ -12,7 +12,7 @@ import { CreateHelpRequestDto } from './dto/create-help-request.dto';
 import { CreateBidDto } from './dto/create-bid.dto';
 
 const ZOOM_MEET_PATTERN =
-  /^https:\/\/([a-z0-9\-]+\.)*zoom\.us\/j\/|^https:\/\/meet\.google\.com\//;
+  /^https:\/\/([a-z0-9-]+\.)*zoom\.us\/j\/|^https:\/\/meet\.google\.com\//;
 
 @Injectable()
 export class HelpRequestsService {
@@ -71,7 +71,8 @@ export class HelpRequestsService {
   }
 
   // ── Public: Get single request with bids (bids visible only to owner) ───────
-  async getRequest(requestId: string, requestingUserId?: string) {
+  // TODO(A-11, phase 2): bids are returned to every caller; restrict bid details to the owner.
+  async getRequest(requestId: string, _requestingUserId?: string) {
     const request = await this.prisma.helpRequest.findUnique({
       where: { id: requestId },
       include: {
@@ -319,7 +320,7 @@ export class HelpRequestsService {
         updateData.platform_meeting_id = match ? match[1] : null;
       } else if (platform === 'google') {
         const match = updates.meeting_link.match(
-          /meet\.google\.com\/([a-z0-9\-]+)/i,
+          /meet\.google\.com\/([a-z0-9-]+)/i,
         );
         updateData.platform_meeting_id = match ? match[1] : null;
       }
@@ -367,7 +368,9 @@ export class HelpRequestsService {
         session.helper.user.email,
         session.request.title,
       );
-    } catch {}
+    } catch {
+      // Best effort: a failed e-mail must not undo the accepted bid.
+    }
   }
 
   // ── Helper: Mark session done (step 1 of 2) ──────────────────────────────────
