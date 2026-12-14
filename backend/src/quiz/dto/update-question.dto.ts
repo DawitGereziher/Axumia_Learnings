@@ -26,7 +26,9 @@ export class UpdateQuestionDto {
   @IsString({ each: true })
   options?: string[];
 
-  @ApiPropertyOptional({ description: 'Index string for MC/TF or expected text' })
+  @ApiPropertyOptional({
+    description: 'Index string for MC/TF or expected text',
+  })
   @IsOptional()
   @IsString()
   correct?: string;

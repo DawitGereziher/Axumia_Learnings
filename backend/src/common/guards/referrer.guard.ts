@@ -1,4 +1,10 @@
-import { Injectable, CanActivate, ExecutionContext, ForbiddenException, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Logger,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 
@@ -9,8 +15,10 @@ export class ReferrerGuard implements CanActivate {
   private readonly enableStrictMode: boolean;
 
   constructor(private config: ConfigService) {
-    const allowedDomains = this.config.get('ALLOWED_REFERRER_DOMAINS') || 'http://localhost:3001,http://localhost:3002';
-    this.allowedDomains = allowedDomains.split(',').map(d => d.trim());
+    const allowedDomains =
+      this.config.get('ALLOWED_REFERRER_DOMAINS') ||
+      'http://localhost:3001,http://localhost:3002';
+    this.allowedDomains = allowedDomains.split(',').map((d) => d.trim());
     this.enableStrictMode = this.config.get('STRICT_REFERRER_CHECK') === 'true';
   }
 
@@ -19,7 +27,10 @@ export class ReferrerGuard implements CanActivate {
     const referrer = request.headers.referer || request.headers.referrer;
 
     // In development or if strict mode is disabled, allow all
-    if (!this.enableStrictMode && this.config.get('NODE_ENV') !== 'production') {
+    if (
+      !this.enableStrictMode &&
+      this.config.get('NODE_ENV') !== 'production'
+    ) {
       return true;
     }
 
@@ -32,17 +43,22 @@ export class ReferrerGuard implements CanActivate {
     // Check if referrer matches allowed domains
     if (referrer) {
       const referrerString = Array.isArray(referrer) ? referrer[0] : referrer;
-      const isAllowed = this.allowedDomains.some(domain => {
+      const isAllowed = this.allowedDomains.some((domain) => {
         try {
           const referrerUrl = new URL(referrerString);
-          return referrerUrl.origin === domain || referrerUrl.hostname === new URL(domain).hostname;
+          return (
+            referrerUrl.origin === domain ||
+            referrerUrl.hostname === new URL(domain).hostname
+          );
         } catch {
           return false;
         }
       });
 
       if (!isAllowed) {
-        this.logger.warn(`Request blocked: Invalid referrer - ${referrerString}`);
+        this.logger.warn(
+          `Request blocked: Invalid referrer - ${referrerString}`,
+        );
         throw new ForbiddenException('Invalid referrer');
       }
     }

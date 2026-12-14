@@ -122,15 +122,22 @@ export class HelpRequestsService {
 
     // Prevent bidding on own help request
     if (request.student_id === instructorUserId) {
-      throw new BadRequestException('You cannot submit a bid on your own help request');
+      throw new BadRequestException(
+        'You cannot submit a bid on your own help request',
+      );
     }
 
     const quotedRate = Number(dto.quoted_rate ?? dto.amount);
     if (!quotedRate || quotedRate <= 0) {
-      throw new BadRequestException('A valid positive quoted rate (ETB/hr) is required');
+      throw new BadRequestException(
+        'A valid positive quoted rate (ETB/hr) is required',
+      );
     }
 
-    const estimatedHours = Math.max(0.25, Number(dto.estimated_hours ?? dto.hours ?? 1));
+    const estimatedHours = Math.max(
+      0.25,
+      Number(dto.estimated_hours ?? dto.hours ?? 1),
+    );
     const message = (dto.message ?? dto.proposal ?? '').trim();
     if (!message) {
       throw new BadRequestException('A proposal message is required');
@@ -238,12 +245,13 @@ export class HelpRequestsService {
     const studentName =
       `${student.first_name || ''} ${student.last_name || ''}`.trim() ||
       student.email;
-    const { checkoutUrl, txRef } = await this.payments.initiateHelpSessionPayment(
-      studentId,
-      session.id,
-      student.email,
-      studentName,
-    );
+    const { checkoutUrl, txRef } =
+      await this.payments.initiateHelpSessionPayment(
+        studentId,
+        session.id,
+        student.email,
+        studentName,
+      );
 
     // Helper notified only after payment is confirmed (via onHelpSessionPaymentConfirmed)
     return { session, checkoutUrl, txRef };
@@ -384,7 +392,9 @@ export class HelpRequestsService {
     if (!session) throw new NotFoundException('Session not found');
     if (session.helper.user_id !== helperUserId) throw new ForbiddenException();
     if (!['scheduled', 'in_progress'].includes(session.status)) {
-      throw new BadRequestException(`Cannot complete a session in status '${session.status}'`);
+      throw new BadRequestException(
+        `Cannot complete a session in status '${session.status}'`,
+      );
     }
 
     return this.prisma.helpSession.update({
@@ -402,7 +412,11 @@ export class HelpRequestsService {
    * Student confirms the session is complete → triggers payout eligibility.
    * If student disputes instead, status becomes 'disputed' for admin review.
    */
-  async confirmCompletion(studentId: string, sessionId: string, confirmed: boolean) {
+  async confirmCompletion(
+    studentId: string,
+    sessionId: string,
+    confirmed: boolean,
+  ) {
     const session = await this.prisma.helpSession.findUnique({
       where: { id: sessionId },
       include: { request: true },
@@ -445,7 +459,9 @@ export class HelpRequestsService {
     });
     if (!session) throw new NotFoundException('Session not found');
     if (!['helper_completed', 'disputed'].includes(session.status)) {
-      throw new BadRequestException(`Cannot force-complete a session in status '${session.status}'`);
+      throw new BadRequestException(
+        `Cannot force-complete a session in status '${session.status}'`,
+      );
     }
 
     const [updatedSession] = await this.prisma.$transaction([

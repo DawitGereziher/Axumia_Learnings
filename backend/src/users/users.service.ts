@@ -52,7 +52,11 @@ export class UsersService {
       where: { id },
       include: { instructorProfile: true },
     });
-    if (user && (user.role === 'instructor' || user.role === 'admin') && !user.instructorProfile) {
+    if (
+      user &&
+      (user.role === 'instructor' || user.role === 'admin') &&
+      !user.instructorProfile
+    ) {
       await this.prisma.instructorProfile.create({
         data: {
           user_id: user.id,
@@ -86,10 +90,18 @@ export class UsersService {
 
   /** Create or update instructor profile (KYC submission) */
   /** Create or update instructor profile (KYC submission) */
-  async submitInstructorProfile(userId: string, dto: SubmitInstructorProfileDto) {
+  async submitInstructorProfile(
+    userId: string,
+    dto: SubmitInstructorProfileDto,
+  ) {
     return this.prisma.instructorProfile.upsert({
       where: { user_id: userId },
-      create: { user_id: userId, ...dto, kyc_status: 'submitted', kyc_submitted_at: new Date() },
+      create: {
+        user_id: userId,
+        ...dto,
+        kyc_status: 'submitted',
+        kyc_submitted_at: new Date(),
+      },
       update: { ...dto, kyc_status: 'submitted', kyc_submitted_at: new Date() },
     });
   }
@@ -234,7 +246,10 @@ export class UsersService {
           where: { status: 'published' },
           include: {
             _count: { select: { purchases: true, courseReviews: true } },
-            courseReviews: { where: { is_hidden: false }, select: { overall_rating: true } },
+            courseReviews: {
+              where: { is_hidden: false },
+              select: { overall_rating: true },
+            },
           },
           orderBy: { created_at: 'desc' },
         },
@@ -246,7 +261,14 @@ export class UsersService {
       this.prisma.courseReview.findMany({
         where: { course: { instructor_id: profile.id }, is_hidden: false },
         include: {
-          user: { select: { id: true, first_name: true, last_name: true, image: true } },
+          user: {
+            select: {
+              id: true,
+              first_name: true,
+              last_name: true,
+              image: true,
+            },
+          },
           course: { select: { id: true, title: true } },
         },
         orderBy: { created_at: 'desc' },
@@ -255,9 +277,20 @@ export class UsersService {
       this.prisma.sessionReview.findMany({
         where: { instructor_id: profile.id },
         include: {
-          student: { select: { id: true, first_name: true, last_name: true, image: true } },
+          student: {
+            select: {
+              id: true,
+              first_name: true,
+              last_name: true,
+              image: true,
+            },
+          },
           booking: { select: { id: true, session_type: true } },
-          helpSession: { include: { request: { select: { title: true, subject_area: true } } } },
+          helpSession: {
+            include: {
+              request: { select: { title: true, subject_area: true } },
+            },
+          },
         },
         orderBy: { created_at: 'desc' },
         take: 30,
@@ -286,11 +319,15 @@ export class UsersService {
       type: sr.booking_id ? 'booking' : 'help',
       session_title: sr.booking_id
         ? '1-on-1 Mentorship Session'
-        : (sr.helpSession?.request?.title || 'Help Request Session'),
+        : sr.helpSession?.request?.title || 'Help Request Session',
     }));
 
-    const allReviews = [...formattedCourseReviews, ...formattedSessionReviews].sort(
-      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+    const allReviews = [
+      ...formattedCourseReviews,
+      ...formattedSessionReviews,
+    ].sort(
+      (a, b) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
     );
 
     const totalRatingSum = allReviews.reduce((sum, r) => sum + r.rating, 0);
@@ -302,7 +339,8 @@ export class UsersService {
           : '5.0';
 
     const formattedCourses = profile.courses.map((c: any) => {
-      const ratings = c.courseReviews?.map((cr: any) => cr.overall_rating) || [];
+      const ratings =
+        c.courseReviews?.map((cr: any) => cr.overall_rating) || [];
       const totalScore = ratings.reduce((acc: number, r: number) => acc + r, 0);
       const cAvg = ratings.length > 0 ? totalScore / ratings.length : 0;
       const { courseReviews: _, ...rest } = c;
@@ -339,7 +377,9 @@ export class UsersService {
     });
     if (!profile) throw new NotFoundException('Instructor profile not found');
     if (profile.user_id === userId) {
-      throw new BadRequestException('You cannot review your own instructor profile');
+      throw new BadRequestException(
+        'You cannot review your own instructor profile',
+      );
     }
 
     let courseId = dto.course_id;
@@ -350,7 +390,9 @@ export class UsersService {
         orderBy: { created_at: 'desc' },
       });
       if (!course) {
-        throw new BadRequestException('Instructor has no published courses to review');
+        throw new BadRequestException(
+          'Instructor has no published courses to review',
+        );
       }
       courseId = course.id;
     }
@@ -378,7 +420,9 @@ export class UsersService {
         is_verified: true,
       },
       include: {
-        user: { select: { id: true, first_name: true, last_name: true, image: true } },
+        user: {
+          select: { id: true, first_name: true, last_name: true, image: true },
+        },
         course: { select: { id: true, title: true } },
       },
     });
@@ -389,7 +433,9 @@ export class UsersService {
       select: { overall_rating: true },
     });
     if (allCourseReviews.length > 0) {
-      const avg = allCourseReviews.reduce((s, r) => s + r.overall_rating, 0) / allCourseReviews.length;
+      const avg =
+        allCourseReviews.reduce((s, r) => s + r.overall_rating, 0) /
+        allCourseReviews.length;
       await this.prisma.instructorProfile.update({
         where: { id: profile.id },
         data: { avg_rating: avg },
@@ -431,8 +477,19 @@ export class UsersService {
       ...(search
         ? {
             OR: [
-              { user: { first_name: { contains: search, mode: 'insensitive' as const } } },
-              { user: { last_name:  { contains: search, mode: 'insensitive' as const } } },
+              {
+                user: {
+                  first_name: {
+                    contains: search,
+                    mode: 'insensitive' as const,
+                  },
+                },
+              },
+              {
+                user: {
+                  last_name: { contains: search, mode: 'insensitive' as const },
+                },
+              },
               { headline: { contains: search, mode: 'insensitive' as const } },
               { skills: { has: search } },
             ],
@@ -445,7 +502,12 @@ export class UsersService {
         where,
         include: {
           user: {
-            select: { id: true, first_name: true, last_name: true, image: true },
+            select: {
+              id: true,
+              first_name: true,
+              last_name: true,
+              image: true,
+            },
           },
         },
         skip,
@@ -589,28 +651,38 @@ export class UsersService {
 
   async toggleFollowInstructor(userId: string, profileId: string) {
     const existing = await this.prisma.instructorFollow.findUnique({
-      where: { user_id_instructor_id: { user_id: userId, instructor_id: profileId } },
+      where: {
+        user_id_instructor_id: { user_id: userId, instructor_id: profileId },
+      },
     });
 
     if (existing) {
       await this.prisma.instructorFollow.delete({ where: { id: existing.id } });
-      const count = await this.prisma.instructorFollow.count({ where: { instructor_id: profileId } });
+      const count = await this.prisma.instructorFollow.count({
+        where: { instructor_id: profileId },
+      });
       return { following: false, followerCount: count };
     } else {
       await this.prisma.instructorFollow.create({
         data: { user_id: userId, instructor_id: profileId },
       });
-      const count = await this.prisma.instructorFollow.count({ where: { instructor_id: profileId } });
+      const count = await this.prisma.instructorFollow.count({
+        where: { instructor_id: profileId },
+      });
       return { following: true, followerCount: count };
     }
   }
 
   async getFollowStatus(userId: string | null, profileId: string) {
-    const count = await this.prisma.instructorFollow.count({ where: { instructor_id: profileId } });
+    const count = await this.prisma.instructorFollow.count({
+      where: { instructor_id: profileId },
+    });
     if (!userId) return { following: false, followerCount: count };
 
     const existing = await this.prisma.instructorFollow.findUnique({
-      where: { user_id_instructor_id: { user_id: userId, instructor_id: profileId } },
+      where: {
+        user_id_instructor_id: { user_id: userId, instructor_id: profileId },
+      },
     });
     return { following: !!existing, followerCount: count };
   }

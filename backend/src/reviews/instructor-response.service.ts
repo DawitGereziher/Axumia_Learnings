@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -10,7 +15,12 @@ export class InstructorResponseService {
   /**
    * Create instructor response to a review
    */
-  async createInstructorResponse(instructorId: string, courseId: string, reviewId: string, response: string) {
+  async createInstructorResponse(
+    instructorId: string,
+    courseId: string,
+    reviewId: string,
+    response: string,
+  ) {
     try {
       // Verify instructor owns this course
       const course = await this.prisma.course.findUnique({
@@ -22,7 +32,9 @@ export class InstructorResponseService {
       }
 
       if (course.instructor_id !== instructorId) {
-        throw new ForbiddenException('You can only respond to reviews of your own courses');
+        throw new ForbiddenException(
+          'You can only respond to reviews of your own courses',
+        );
       }
 
       // Verify review belongs to this course
@@ -74,7 +86,11 @@ export class InstructorResponseService {
   /**
    * Update instructor response
    */
-  async updateInstructorResponse(responseId: string, instructorId: string, response: string) {
+  async updateInstructorResponse(
+    responseId: string,
+    instructorId: string,
+    response: string,
+  ) {
     try {
       const existingResponse = await this.prisma.instructorResponse.findUnique({
         where: { id: responseId },
@@ -153,7 +169,9 @@ export class InstructorResponseService {
         },
       });
 
-      this.logger.log(`Toggled visibility for instructor response ${responseId}`);
+      this.logger.log(
+        `Toggled visibility for instructor response ${responseId}`,
+      );
       return updatedResponse;
     } catch (error) {
       this.logger.error('Error toggling response visibility:', error);

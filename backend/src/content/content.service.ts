@@ -60,7 +60,6 @@ export class ContentService {
     return this.youtubeService.processYouTubeUrl(url);
   }
 
-
   /**
    * Process content based on type and return unified result
    */
@@ -86,7 +85,9 @@ export class ContentService {
       case ContentType.TEXT:
         return this.processTextContent(data, options);
       default:
-        throw new BadRequestException(`Unsupported content type: ${contentType}`);
+        throw new BadRequestException(
+          `Unsupported content type: ${contentType}`,
+        );
     }
   }
 
@@ -106,7 +107,9 @@ export class ContentService {
       throw new BadRequestException('Failed to process YouTube URL');
     }
 
-    const thumbnailUrl = this.youtubeService.generateThumbnailUrl(processed.encryptedId);
+    const thumbnailUrl = this.youtubeService.generateThumbnailUrl(
+      processed.encryptedId,
+    );
 
     return {
       content_type: ContentType.YOUTUBE,
@@ -129,7 +132,7 @@ export class ContentService {
       if (Buffer.isBuffer(data.file)) {
         await this.storageService.uploadBuffer(data.file, 'private', key);
       }
-      
+
       return {
         content_type: ContentType.PDF,
         storage_type: StorageType.S3,
@@ -146,7 +149,9 @@ export class ContentService {
       };
     }
 
-    throw new BadRequestException('Either file or URL must be provided for document content');
+    throw new BadRequestException(
+      'Either file or URL must be provided for document content',
+    );
   }
 
   /**
@@ -162,7 +167,7 @@ export class ContentService {
       if (Buffer.isBuffer(data.file)) {
         await this.storageService.uploadBuffer(data.file, 'private', key);
       }
-      
+
       return {
         content_type: ContentType.VIDEO,
         storage_type: StorageType.S3,
@@ -179,7 +184,9 @@ export class ContentService {
       };
     }
 
-    throw new BadRequestException('Either file or key must be provided for video content');
+    throw new BadRequestException(
+      'Either file or key must be provided for video content',
+    );
   }
 
   /**
@@ -194,7 +201,7 @@ export class ContentService {
       if (Buffer.isBuffer(data.file)) {
         await this.storageService.uploadBuffer(data.file, 'private', key);
       }
-      
+
       return {
         content_type: ContentType.AUDIO,
         storage_type: StorageType.S3,
@@ -210,7 +217,9 @@ export class ContentService {
       };
     }
 
-    throw new BadRequestException('Either file or URL must be provided for audio content');
+    throw new BadRequestException(
+      'Either file or URL must be provided for audio content',
+    );
   }
 
   /**
@@ -287,34 +296,41 @@ export class ContentService {
           }
           return '';
         }
-        return this.youtubeService.generateEmbedUrl(lesson.youtube_video_id, options);
-      
+        return this.youtubeService.generateEmbedUrl(
+          lesson.youtube_video_id,
+          options,
+        );
+
       case ContentType.VIDEO:
         if (!lesson.video_key) {
           if (lesson.external_url) return lesson.external_url;
           return '';
         }
         return this.storageService.getSignedUrl(lesson.video_key);
-      
+
       case ContentType.PDF:
       case ContentType.DOCUMENT:
       case ContentType.AUDIO:
         if (!lesson.external_url) {
           return '';
         }
-        if (lesson.storage_type === StorageType.S3 || (!lesson.external_url.startsWith('http://') && !lesson.external_url.startsWith('https://'))) {
+        if (
+          lesson.storage_type === StorageType.S3 ||
+          (!lesson.external_url.startsWith('http://') &&
+            !lesson.external_url.startsWith('https://'))
+        ) {
           return this.storageService.getSignedUrl(lesson.external_url);
         }
         return lesson.external_url;
-      
+
       case 'reading':
       case ContentType.LINK:
       case ContentType.TEXT:
         return lesson.external_url || '';
-      
+
       case ContentType.EMBEDDED:
         return lesson.embed_code || '';
-      
+
       default:
         return lesson.external_url || '';
     }
@@ -327,15 +343,17 @@ export class ContentService {
     switch (lesson.content_type) {
       case ContentType.YOUTUBE:
         if (lesson.youtube_video_id) {
-          return this.youtubeService.generateThumbnailUrl(lesson.youtube_video_id);
+          return this.youtubeService.generateThumbnailUrl(
+            lesson.youtube_video_id,
+          );
         }
         break;
-      
+
       case ContentType.VIDEO:
         // For S3 videos, you might want to implement thumbnail generation
         // This could be done during video processing
         break;
-      
+
       default:
         break;
     }
@@ -364,12 +382,14 @@ export class ContentService {
       if (mimeType.startsWith('video/')) return ContentType.VIDEO;
       if (mimeType.startsWith('audio/')) return ContentType.AUDIO;
       if (mimeType === 'application/pdf') return ContentType.PDF;
-      if (mimeType.includes('document') || mimeType.includes('word')) return ContentType.DOCUMENT;
+      if (mimeType.includes('document') || mimeType.includes('word'))
+        return ContentType.DOCUMENT;
       return ContentType.DOCUMENT;
     }
 
     if (data.url) {
-      if (this.youtubeService.isValidYouTubeUrl(data.url)) return ContentType.YOUTUBE;
+      if (this.youtubeService.isValidYouTubeUrl(data.url))
+        return ContentType.YOUTUBE;
       if (data.url.match(/\.(pdf|doc|docx)$/i)) return ContentType.PDF;
       if (data.url.match(/\.(mp3|wav|ogg)$/i)) return ContentType.AUDIO;
       if (data.url.match(/\.(mp4|webm|mov)$/i)) return ContentType.VIDEO;

@@ -90,7 +90,9 @@ export class WebhookGuard implements CanActivate {
         this.logger.error(
           'GOOGLE_WEBHOOK_CHANNEL_TOKEN not set — rejecting Google webhook calls',
         );
-        throw new UnauthorizedException('Google webhook verification is not configured');
+        throw new UnauthorizedException(
+          'Google webhook verification is not configured',
+        );
       }
       this.logger.warn(
         'GOOGLE_WEBHOOK_CHANNEL_TOKEN not set — skipping Google webhook verification (non-production only)',

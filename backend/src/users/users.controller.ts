@@ -26,7 +26,10 @@ import {
 import { DAuthGuard } from '../common/guards/d-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
-import { CurrentUser, AuthUser } from '../common/decorators/current-user.decorator';
+import {
+  CurrentUser,
+  AuthUser,
+} from '../common/decorators/current-user.decorator';
 import { UsersService } from './users.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import {
@@ -52,18 +55,19 @@ export class UsersController {
 
   @Get('me')
   @UseGuards(DAuthGuard)
-  @ApiOperation({ summary: 'Get current user profile with instructor profile if applicable' })
+  @ApiOperation({
+    summary: 'Get current user profile with instructor profile if applicable',
+  })
   async getMe(@CurrentUser() user: AuthUser) {
     return this.usersService.getProfile(user.id);
   }
 
   @Patch('me')
   @UseGuards(DAuthGuard)
-  @ApiOperation({ summary: 'Update current user profile (name, phone, image URL)' })
-  async updateMe(
-    @CurrentUser() user: AuthUser,
-    @Body() dto: UpdateProfileDto,
-  ) {
+  @ApiOperation({
+    summary: 'Update current user profile (name, phone, image URL)',
+  })
+  async updateMe(@CurrentUser() user: AuthUser, @Body() dto: UpdateProfileDto) {
     return this.usersService.updateProfile(user.id, dto);
   }
 
@@ -73,8 +77,15 @@ export class UsersController {
   @UseGuards(DAuthGuard)
   @UseInterceptors(FileInterceptor('file'))
   @ApiConsumes('multipart/form-data')
-  @ApiBody({ schema: { type: 'object', properties: { file: { type: 'string', format: 'binary' } } } })
-  @ApiOperation({ summary: 'Upload a new avatar/profile picture directly to R2' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  @ApiOperation({
+    summary: 'Upload a new avatar/profile picture directly to R2',
+  })
   async uploadAvatar(
     @CurrentUser() user: AuthUser,
     @UploadedFile() file: Express.Multer.File,
@@ -83,21 +94,33 @@ export class UsersController {
 
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
     if (!allowedTypes.includes(file.mimetype)) {
-      throw new BadRequestException('Only JPEG, PNG, WebP, and GIF images are allowed');
+      throw new BadRequestException(
+        'Only JPEG, PNG, WebP, and GIF images are allowed',
+      );
     }
     if (file.size > 5 * 1024 * 1024) {
       throw new BadRequestException('Avatar must be under 5 MB');
     }
 
     const ext = file.originalname.split('.').pop() || 'jpg';
-    const key = this.storageService.buildKey('profile', user.id, `avatar.${ext}`);
+    const key = this.storageService.buildKey(
+      'profile',
+      user.id,
+      `avatar.${ext}`,
+    );
 
     // Get a pre-signed PUT URL — return it so the client can upload directly
-    const uploadUrl = await this.storageService.getUploadUrl('public', key, file.mimetype);
+    const uploadUrl = await this.storageService.getUploadUrl(
+      'public',
+      key,
+      file.mimetype,
+    );
 
     // Also persist the public URL to the user record immediately
     const publicDomain = process.env.NEXT_PUBLIC_R2_PUBLIC_DOMAIN || '';
-    const imageUrl = publicDomain ? `${publicDomain}/${key}` : uploadUrl.split('?')[0];
+    const imageUrl = publicDomain
+      ? `${publicDomain}/${key}`
+      : uploadUrl.split('?')[0];
 
     await this.usersService.updateProfile(user.id, { image: imageUrl });
 
@@ -108,7 +131,10 @@ export class UsersController {
 
   @Get('me/dashboard')
   @UseGuards(DAuthGuard)
-  @ApiOperation({ summary: 'Get student dashboard: enrolled courses with progress, upcoming bookings, certificates, XP' })
+  @ApiOperation({
+    summary:
+      'Get student dashboard: enrolled courses with progress, upcoming bookings, certificates, XP',
+  })
   async getDashboard(@CurrentUser() user: AuthUser) {
     return this.usersService.getStudentDashboard(user.id);
   }
@@ -126,7 +152,9 @@ export class UsersController {
 
   @Post('me/instructor-profile')
   @UseGuards(DAuthGuard)
-  @ApiOperation({ summary: 'Submit / update instructor KYC profile (triggers admin review)' })
+  @ApiOperation({
+    summary: 'Submit / update instructor KYC profile (triggers admin review)',
+  })
   async submitInstructorProfile(
     @CurrentUser() user: AuthUser,
     @Body() dto: SubmitInstructorProfileDto,
@@ -136,7 +164,10 @@ export class UsersController {
 
   @Post('me/kyc')
   @UseGuards(DAuthGuard)
-  @ApiOperation({ summary: 'Submit comprehensive instructor KYC application (Fayda FAN, ID photos, selfie, liveness)' })
+  @ApiOperation({
+    summary:
+      'Submit comprehensive instructor KYC application (Fayda FAN, ID photos, selfie, liveness)',
+  })
   async submitKyc(
     @CurrentUser() user: AuthUser,
     @Body() dto: SubmitKycApplicationDto,
@@ -147,7 +178,10 @@ export class UsersController {
   @Patch('me/instructor-profile/rich')
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('instructor', 'admin')
-  @ApiOperation({ summary: '[Instructor] Update rich profile — bio, skills, social links, etc.' })
+  @ApiOperation({
+    summary:
+      '[Instructor] Update rich profile — bio, skills, social links, etc.',
+  })
   async updateRichProfile(
     @CurrentUser() user: AuthUser,
     @Body() dto: UpdateRichInstructorProfileDto,
@@ -158,7 +192,9 @@ export class UsersController {
   // ── Public: Instructor Directory ─────────────────────────────────────────
 
   @Get('instructors')
-  @ApiOperation({ summary: 'Browse approved instructors (paginated, optional search)' })
+  @ApiOperation({
+    summary: 'Browse approved instructors (paginated, optional search)',
+  })
   async listInstructors(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
@@ -168,7 +204,9 @@ export class UsersController {
   }
 
   @Get('instructors/:profileId/public')
-  @ApiOperation({ summary: 'Get full public instructor profile — courses, reviews, stats' })
+  @ApiOperation({
+    summary: 'Get full public instructor profile — courses, reviews, stats',
+  })
   async getPublicProfile(@Param('profileId') profileId: string) {
     return this.usersService.getPublicInstructorProfile(profileId);
   }
@@ -178,7 +216,9 @@ export class UsersController {
    * This kept for backward compatibility.
    */
   @Get('instructors/:id')
-  @ApiOperation({ summary: 'Get instructor public profile (alias for /public endpoint)' })
+  @ApiOperation({
+    summary: 'Get instructor public profile (alias for /public endpoint)',
+  })
   async getInstructor(@Param('id') id: string) {
     return this.usersService.getPublicInstructorProfile(id);
   }
@@ -188,7 +228,10 @@ export class UsersController {
   @Post('instructors/:profileId/reviews')
   @UseGuards(DAuthGuard)
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Submit a review for an instructor (must be enrolled in one of their courses)' })
+  @ApiOperation({
+    summary:
+      'Submit a review for an instructor (must be enrolled in one of their courses)',
+  })
   async createInstructorReview(
     @Param('profileId') profileId: string,
     @CurrentUser() user: AuthUser,
@@ -211,7 +254,9 @@ export class UsersController {
   }
 
   @Get('instructors/:profileId/follow-status')
-  @ApiOperation({ summary: 'Get follow status and follower count for an instructor' })
+  @ApiOperation({
+    summary: 'Get follow status and follower count for an instructor',
+  })
   async getFollowStatus(
     @Param('profileId') profileId: string,
     @Req() req: any,

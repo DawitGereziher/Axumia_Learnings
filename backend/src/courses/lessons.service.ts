@@ -27,7 +27,11 @@ export class LessonsService {
 
   // ── Lesson CRUD ─────────────────────────────────────────────────────────────
 
-  async addLesson(courseId: string, instructorUserId: string, dto: AddLessonDto) {
+  async addLesson(
+    courseId: string,
+    instructorUserId: string,
+    dto: AddLessonDto,
+  ) {
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
       include: { instructor: true },
@@ -36,7 +40,10 @@ export class LessonsService {
       where: { id: instructorUserId },
       select: { role: true },
     });
-    if (!course || (course.instructor.user_id !== instructorUserId && user?.role !== 'admin')) {
+    if (
+      !course ||
+      (course.instructor.user_id !== instructorUserId && user?.role !== 'admin')
+    ) {
       throw new ForbiddenException('Not authorised');
     }
 
@@ -62,7 +69,9 @@ export class LessonsService {
       lessonData.storage_type = 'youtube';
       lessonData.external_url = dto.youtube_url;
       if (this.contentService.isValidYouTubeUrl(dto.youtube_url)) {
-        const processed = this.contentService.processYouTubeUrl(dto.youtube_url);
+        const processed = this.contentService.processYouTubeUrl(
+          dto.youtube_url,
+        );
         if (processed) {
           lessonData.youtube_video_id = processed.encryptedId;
         }
@@ -104,7 +113,11 @@ export class LessonsService {
     return lesson;
   }
 
-  async updateLesson(lessonId: string, instructorUserId: string, dto: UpdateLessonDto) {
+  async updateLesson(
+    lessonId: string,
+    instructorUserId: string,
+    dto: UpdateLessonDto,
+  ) {
     const lesson = await this.prisma.courseLesson.findUnique({
       where: { id: lessonId },
       include: { course: { include: { instructor: true } } },
@@ -112,7 +125,10 @@ export class LessonsService {
     if (!lesson || lesson.course.instructor.user_id !== instructorUserId) {
       throw new ForbiddenException('Not authorized to edit this lesson');
     }
-    return this.prisma.courseLesson.update({ where: { id: lessonId }, data: dto });
+    return this.prisma.courseLesson.update({
+      where: { id: lessonId },
+      data: dto,
+    });
   }
 
   async deleteLesson(lessonId: string, instructorUserId: string) {
@@ -128,7 +144,11 @@ export class LessonsService {
 
   // ── Sections ────────────────────────────────────────────────────────────────
 
-  async addSection(courseId: string, instructorUserId: string, dto: AddSectionDto) {
+  async addSection(
+    courseId: string,
+    instructorUserId: string,
+    dto: AddSectionDto,
+  ) {
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
       include: { instructor: true },
@@ -179,7 +199,11 @@ export class LessonsService {
 
   // ── Materials ────────────────────────────────────────────────────────────────
 
-  async addMaterial(lessonId: string, instructorUserId: string, dto: AddMaterialDto) {
+  async addMaterial(
+    lessonId: string,
+    instructorUserId: string,
+    dto: AddMaterialDto,
+  ) {
     const lesson = await this.prisma.courseLesson.findUnique({
       where: { id: lessonId },
       include: { course: { include: { instructor: true } } },
@@ -193,7 +217,9 @@ export class LessonsService {
     const isOwner = lesson.course.instructor?.user_id === instructorUserId;
     const isAdmin = user?.role === 'admin';
     if (!isOwner && !isAdmin) {
-      throw new ForbiddenException('Not authorised to add materials to this lesson');
+      throw new ForbiddenException(
+        'Not authorised to add materials to this lesson',
+      );
     }
 
     const material = await this.prisma.lessonMaterial.create({
@@ -220,7 +246,9 @@ export class LessonsService {
   async deleteMaterial(materialId: string, instructorUserId: string) {
     const material = await this.prisma.lessonMaterial.findUnique({
       where: { id: materialId },
-      include: { lesson: { include: { course: { include: { instructor: true } } } } },
+      include: {
+        lesson: { include: { course: { include: { instructor: true } } } },
+      },
     });
     if (!material) throw new NotFoundException('Material not found');
 
@@ -228,7 +256,8 @@ export class LessonsService {
       where: { id: instructorUserId },
       select: { role: true },
     });
-    const isOwner = material.lesson.course.instructor?.user_id === instructorUserId;
+    const isOwner =
+      material.lesson.course.instructor?.user_id === instructorUserId;
     const isAdmin = user?.role === 'admin';
     if (!isOwner && !isAdmin) {
       throw new ForbiddenException('Not authorised to delete this material');
@@ -248,7 +277,9 @@ export class LessonsService {
   ): Promise<{ url: string; fileName: string }> {
     const material = await this.prisma.lessonMaterial.findUnique({
       where: { id: materialId },
-      include: { lesson: { include: { course: { include: { instructor: true } } } } },
+      include: {
+        lesson: { include: { course: { include: { instructor: true } } } },
+      },
     });
     if (!material) throw new NotFoundException('Material not found');
 
@@ -265,16 +296,28 @@ export class LessonsService {
 
       if (!isInstructor && !isAdmin) {
         const purchase = await this.prisma.coursePurchase.findUnique({
-          where: { user_id_course_id: { user_id: userId, course_id: lesson.course_id } },
+          where: {
+            user_id_course_id: { user_id: userId, course_id: lesson.course_id },
+          },
         });
-        if (!purchase) throw new ForbiddenException('Purchase this course to download materials');
+        if (!purchase)
+          throw new ForbiddenException(
+            'Purchase this course to download materials',
+          );
       }
     }
 
-    if (!material.file_url) throw new NotFoundException('No file key found for material');
+    if (!material.file_url)
+      throw new NotFoundException('No file key found for material');
 
-    if (material.file_url.startsWith('http://') || material.file_url.startsWith('https://')) {
-      return { url: material.file_url, fileName: material.file_name || material.title };
+    if (
+      material.file_url.startsWith('http://') ||
+      material.file_url.startsWith('https://')
+    ) {
+      return {
+        url: material.file_url,
+        fileName: material.file_name || material.title,
+      };
     }
 
     const signedUrl = await this.storage.getSignedUrl(material.file_url);
@@ -296,7 +339,11 @@ export class LessonsService {
     });
     if (!lesson) throw new NotFoundException('Lesson not found');
 
-    await this.rateLimit.checkRateLimit({ userId, ip: requestIp, resourceType: 'video' });
+    await this.rateLimit.checkRateLimit({
+      userId,
+      ip: requestIp,
+      resourceType: 'video',
+    });
 
     let accessSuccess = true;
     try {
@@ -317,7 +364,12 @@ export class LessonsService {
 
         if (!isInstructor && !isAdmin) {
           const purchase = await this.prisma.coursePurchase.findUnique({
-            where: { user_id_course_id: { user_id: userId, course_id: lesson.course_id } },
+            where: {
+              user_id_course_id: {
+                user_id: userId,
+                course_id: lesson.course_id,
+              },
+            },
           });
           if (!purchase) {
             accessSuccess = false;
@@ -326,7 +378,10 @@ export class LessonsService {
         }
       }
 
-      const contentUrl = await this.contentService.generateContentUrl(lesson, userId);
+      const contentUrl = await this.contentService.generateContentUrl(
+        lesson,
+        userId,
+      );
 
       let signedUrl = contentUrl;
       if (contentUrl && !contentUrl.includes('X-Amz-Signature')) {

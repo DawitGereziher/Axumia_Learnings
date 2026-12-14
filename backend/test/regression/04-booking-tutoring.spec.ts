@@ -67,7 +67,9 @@ describe('Phase 4: 1-on-1 Tutoring, Slot Locking & Meeting Link Escrow', () => {
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api', { exclude: ['auth', 'auth/(.*)', 'health'] });
     app.useGlobalFilters(new AllExceptionsFilter());
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, transform: true }),
+    );
     await app.init();
 
     const prisma = app.get('PrismaService');
@@ -205,7 +207,9 @@ describe('Phase 4: 1-on-1 Tutoring, Slot Locking & Meeting Link Escrow', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.status).toBe('confirmed');
-      expect(res.body.meeting_link).toBe('https://us04web.zoom.us/j/9876543210');
+      expect(res.body.meeting_link).toBe(
+        'https://us04web.zoom.us/j/9876543210',
+      );
     });
 
     it('GET /api/bookings/mine - Student sees confirmed booking with meeting link', async () => {

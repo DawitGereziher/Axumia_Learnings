@@ -101,7 +101,9 @@ export class AdminService {
 
   // ── KYC ───────────────────────────────────────────────────────────────────
   async getPendingKyc(statusFilter?: string) {
-    let whereClause: any = { kyc_status: { in: ['submitted', 'pending', 'in_review'] } };
+    let whereClause: any = {
+      kyc_status: { in: ['submitted', 'pending', 'in_review'] },
+    };
     if (statusFilter && statusFilter !== 'all') {
       whereClause = { kyc_status: statusFilter };
     } else if (statusFilter === 'all') {
@@ -111,7 +113,16 @@ export class AdminService {
     const profiles = await this.prisma.instructorProfile.findMany({
       where: whereClause,
       include: {
-        user: { select: { id: true, email: true, first_name: true, last_name: true, image: true, created_at: true } },
+        user: {
+          select: {
+            id: true,
+            email: true,
+            first_name: true,
+            last_name: true,
+            image: true,
+            created_at: true,
+          },
+        },
       },
       orderBy: { updated_at: 'desc' },
     });
@@ -154,7 +165,10 @@ export class AdminService {
           certificate: kycData.certificate_doc,
         })) {
           if (!key) continue;
-          if (typeof key === 'string' && (key.startsWith('http://') || key.startsWith('https://'))) {
+          if (
+            typeof key === 'string' &&
+            (key.startsWith('http://') || key.startsWith('https://'))
+          ) {
             docPreviews[field] = key;
           } else if (typeof key === 'string') {
             try {
@@ -199,7 +213,8 @@ export class AdminService {
     }
     if (status === 'rejected') {
       data.is_active = false;
-      data.kyc_rejection_reason = notes || 'Submitted verification documents did not meet requirements.';
+      data.kyc_rejection_reason =
+        notes || 'Submitted verification documents did not meet requirements.';
     }
 
     const updated = await this.prisma.instructorProfile.update({
@@ -208,10 +223,12 @@ export class AdminService {
     });
 
     if (status === 'approved') {
-      await this.prisma.user.update({
-        where: { id: profile.user_id },
-        data: { role: 'instructor' },
-      }).catch(() => {});
+      await this.prisma.user
+        .update({
+          where: { id: profile.user_id },
+          data: { role: 'instructor' },
+        })
+        .catch(() => {});
     }
 
     return updated;
@@ -291,7 +308,13 @@ export class AdminService {
   async getQueueStatus() {
     const getCounts = async (q: Queue) => {
       try {
-        const counts = await q.getJobCounts('active', 'completed', 'failed', 'delayed', 'waiting');
+        const counts = await q.getJobCounts(
+          'active',
+          'completed',
+          'failed',
+          'delayed',
+          'waiting',
+        );
         return counts;
       } catch {
         return { active: 0, completed: 0, failed: 0, delayed: 0, waiting: 0 };
@@ -352,7 +375,11 @@ export class AdminService {
         take: limit,
         include: {
           instructor: {
-            include: { user: { select: { first_name: true, last_name: true, email: true } } },
+            include: {
+              user: {
+                select: { first_name: true, last_name: true, email: true },
+              },
+            },
           },
           category: true,
           _count: { select: { purchases: true, lessons: true } },
@@ -366,7 +393,8 @@ export class AdminService {
 
   async updateCourseStatus(courseId: string, status: string) {
     const valid = ['draft', 'published', 'archived'];
-    if (!valid.includes(status)) throw new BadRequestException('Invalid course status');
+    if (!valid.includes(status))
+      throw new BadRequestException('Invalid course status');
     return this.prisma.course.update({
       where: { id: courseId },
       data: { status },
@@ -378,7 +406,11 @@ export class AdminService {
   }
 
   // ── Financial Ledger & CSV Export ──────────────────────────────────────────
-  async listTransactions(opts: { page: number; limit: number; search?: string }) {
+  async listTransactions(opts: {
+    page: number;
+    limit: number;
+    search?: string;
+  }) {
     const { page, limit, search } = opts;
     const skip = (page - 1) * limit;
     const where: any = {};
@@ -411,7 +443,8 @@ export class AdminService {
       orderBy: { created_at: 'desc' },
     });
 
-    const header = 'ID,TxRef,UserEmail,Amount,PlatformFee,Currency,Status,CreatedAt\n';
+    const header =
+      'ID,TxRef,UserEmail,Amount,PlatformFee,Currency,Status,CreatedAt\n';
     const rows = transactions
       .map(
         (t) =>
@@ -431,13 +464,21 @@ export class AdminService {
   }
 
   async createCategory(dto: { name: string; slug?: string; icon?: string }) {
-    const slug = dto.slug || dto.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const slug =
+      dto.slug ||
+      dto.name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
     return this.prisma.category.create({
       data: { name: dto.name, slug, icon: dto.icon },
     });
   }
 
-  async updateCategory(id: string, dto: { name?: string; slug?: string; icon?: string }) {
+  async updateCategory(
+    id: string,
+    dto: { name?: string; slug?: string; icon?: string },
+  ) {
     return this.prisma.category.update({
       where: { id },
       data: dto,
@@ -452,7 +493,9 @@ export class AdminService {
   async getAllPayouts() {
     return this.prisma.payout.findMany({
       include: {
-        transaction: { select: { amount: true, currency: true, created_at: true } },
+        transaction: {
+          select: { amount: true, currency: true, created_at: true },
+        },
       },
       orderBy: { created_at: 'desc' },
     });

@@ -22,7 +22,10 @@ import {
 import { DAuthGuard } from '../common/guards/d-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
-import { CurrentUser, AuthUser } from '../common/decorators/current-user.decorator';
+import {
+  CurrentUser,
+  AuthUser,
+} from '../common/decorators/current-user.decorator';
 import { verifyToken } from '../../../D-auth/utils/jwt';
 
 import { CoursesService } from './courses.service';
@@ -58,7 +61,9 @@ export class CoursesController {
   // ── Public browsing ──────────────────────────────────────────────────────────
 
   @Get()
-  @ApiOperation({ summary: 'Browse published courses (paginated, filterable, cached 5min)' })
+  @ApiOperation({
+    summary: 'Browse published courses (paginated, filterable, cached 5min)',
+  })
   findAll(@Query() query: QueryCoursesDto) {
     return this.courses.findAll(query);
   }
@@ -70,7 +75,10 @@ export class CoursesController {
   }
 
   @Get(':slug')
-  @ApiOperation({ summary: 'Get course details by slug or ID (sensitive media URLs redacted for non-purchasers)' })
+  @ApiOperation({
+    summary:
+      'Get course details by slug or ID (sensitive media URLs redacted for non-purchasers)',
+  })
   findOne(@Param('slug') slug: string, @Req() req: any) {
     const authHeader = req.headers?.['authorization'] as string | undefined;
     let userId: string | undefined;
@@ -100,7 +108,9 @@ export class CoursesController {
   @ApiBearerAuth()
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('instructor', 'admin')
-  @ApiOperation({ summary: '[Instructor] Get revenue, enrollment, and completion analytics' })
+  @ApiOperation({
+    summary: '[Instructor] Get revenue, enrollment, and completion analytics',
+  })
   getAnalytics(@CurrentUser() user: AuthUser) {
     return this.courses.getInstructorAnalytics(user.id);
   }
@@ -109,7 +119,9 @@ export class CoursesController {
   @ApiBearerAuth()
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('instructor', 'admin')
-  @ApiOperation({ summary: '[Instructor] Create a new course (starts as draft)' })
+  @ApiOperation({
+    summary: '[Instructor] Create a new course (starts as draft)',
+  })
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateCourseDto) {
     return this.courses.create(user.id, dto);
   }
@@ -118,7 +130,10 @@ export class CoursesController {
   @ApiBearerAuth()
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('instructor', 'admin')
-  @ApiOperation({ summary: '[Instructor] Update course content/metadata (cannot change status here)' })
+  @ApiOperation({
+    summary:
+      '[Instructor] Update course content/metadata (cannot change status here)',
+  })
   update(
     @Param('id') id: string,
     @CurrentUser() user: AuthUser,
@@ -132,7 +147,10 @@ export class CoursesController {
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('instructor', 'admin')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: '[Instructor] Publish course (must have title, description, and ≥1 lesson)' })
+  @ApiOperation({
+    summary:
+      '[Instructor] Publish course (must have title, description, and ≥1 lesson)',
+  })
   publishCourse(@Param('id') id: string, @CurrentUser() user: AuthUser) {
     return this.courses.publishCourse(id, user.id);
   }
@@ -142,7 +160,10 @@ export class CoursesController {
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('instructor', 'admin')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: '[Instructor] Archive (soft-delete) a course — hides from browse, preserves data' })
+  @ApiOperation({
+    summary:
+      '[Instructor] Archive (soft-delete) a course — hides from browse, preserves data',
+  })
   archiveCourse(@Param('id') id: string, @CurrentUser() user: AuthUser) {
     return this.courses.archiveCourse(id, user.id);
   }
@@ -152,8 +173,16 @@ export class CoursesController {
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('instructor', 'admin')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: '[Instructor] Get pre-signed R2 PUT URL for course thumbnail upload' })
-  @ApiBody({ schema: { type: 'object', properties: { contentType: { type: 'string', example: 'image/jpeg' } } } })
+  @ApiOperation({
+    summary:
+      '[Instructor] Get pre-signed R2 PUT URL for course thumbnail upload',
+  })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { contentType: { type: 'string', example: 'image/jpeg' } },
+    },
+  })
   getThumbnailUploadUrl(
     @Param('id') id: string,
     @CurrentUser() user: AuthUser,
@@ -196,14 +225,19 @@ export class CoursesController {
   @Roles('instructor', 'admin')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: '[Instructor] Delete lesson' })
-  deleteLesson(@Param('lessonId') lessonId: string, @CurrentUser() user: AuthUser) {
+  deleteLesson(
+    @Param('lessonId') lessonId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.lessons.deleteLesson(lessonId, user.id);
   }
 
   @Get('lessons/:lessonId/video-url')
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
-  @ApiOperation({ summary: 'Get signed video URL for a lesson (rate-limited, logged)' })
+  @ApiOperation({
+    summary: 'Get signed video URL for a lesson (rate-limited, logged)',
+  })
   async getLessonVideoUrl(
     @Param('lessonId') lessonId: string,
     @CurrentUser() user: AuthUser,
@@ -212,7 +246,13 @@ export class CoursesController {
     const requestIp = request.ip || request.connection?.remoteAddress;
     const userAgent = request.headers['user-agent'];
     const referrer = request.headers.referer || request.headers.referrer;
-    return this.lessons.getLessonVideoUrl(lessonId, user.id, requestIp, userAgent, referrer);
+    return this.lessons.getLessonVideoUrl(
+      lessonId,
+      user.id,
+      requestIp,
+      userAgent,
+      referrer,
+    );
   }
 
   // ── Sections ─────────────────────────────────────────────────────────────────
@@ -241,8 +281,13 @@ export class CoursesController {
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('instructor', 'admin')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: '[Instructor] Delete section (lessons moved to course root)' })
-  deleteSection(@Param('sectionId') sectionId: string, @CurrentUser() user: AuthUser) {
+  @ApiOperation({
+    summary: '[Instructor] Delete section (lessons moved to course root)',
+  })
+  deleteSection(
+    @Param('sectionId') sectionId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.lessons.deleteSection(sectionId, user.id);
   }
 
@@ -267,15 +312,24 @@ export class CoursesController {
   @Roles('instructor', 'admin')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: '[Instructor] Delete material' })
-  deleteMaterial(@Param('materialId') materialId: string, @CurrentUser() user: AuthUser) {
+  deleteMaterial(
+    @Param('materialId') materialId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.lessons.deleteMaterial(materialId, user.id);
   }
 
   @Get('materials/:id/download-url')
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
-  @ApiOperation({ summary: 'Get signed download URL for lesson material (purchase required for paid)' })
-  getMaterialDownloadUrl(@Param('id') materialId: string, @CurrentUser() user: AuthUser) {
+  @ApiOperation({
+    summary:
+      'Get signed download URL for lesson material (purchase required for paid)',
+  })
+  getMaterialDownloadUrl(
+    @Param('id') materialId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.lessons.getMaterialDownloadUrl(materialId, user.id);
   }
 
@@ -285,7 +339,10 @@ export class CoursesController {
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
   @ApiOperation({ summary: 'Check if current user has purchased this course' })
-  async checkPurchase(@Param('id') courseId: string, @CurrentUser() user: AuthUser) {
+  async checkPurchase(
+    @Param('id') courseId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
     const p = await this.enrollment.checkOwnership(user.id, courseId);
     return { purchased: !!p, purchaseId: p?.id ?? null };
   }
@@ -293,7 +350,9 @@ export class CoursesController {
   @Post(':id/enroll-free')
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
-  @ApiOperation({ summary: 'Enroll in a free (price=0) course without payment' })
+  @ApiOperation({
+    summary: 'Enroll in a free (price=0) course without payment',
+  })
   enrollFree(@Param('id') courseId: string, @CurrentUser() user: AuthUser) {
     return this.enrollment.enrollFree(user.id, courseId);
   }
@@ -303,7 +362,10 @@ export class CoursesController {
   @Post('lessons/:lessonId/progress')
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
-  @ApiOperation({ summary: 'Record lesson watch progress (anti-cheat, 80% threshold, user-ownership verified)' })
+  @ApiOperation({
+    summary:
+      'Record lesson watch progress (anti-cheat, 80% threshold, user-ownership verified)',
+  })
   recordProgress(
     @Param('lessonId') lessonId: string,
     @CurrentUser() user: AuthUser,
@@ -322,20 +384,31 @@ export class CoursesController {
   @Post('lessons/:lessonId/toggle-complete')
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
-  @ApiOperation({ summary: 'Toggle completion status for any lesson (video, pdf, reading)' })
+  @ApiOperation({
+    summary: 'Toggle completion status for any lesson (video, pdf, reading)',
+  })
   toggleLessonComplete(
     @Param('lessonId') lessonId: string,
     @CurrentUser() user: AuthUser,
     @Body() body: ToggleCompleteDto,
   ) {
-    return this.enrollment.toggleLessonComplete(user.id, lessonId, body?.purchaseId);
+    return this.enrollment.toggleLessonComplete(
+      user.id,
+      lessonId,
+      body?.purchaseId,
+    );
   }
 
   @Get(':id/progress')
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
-  @ApiOperation({ summary: 'Get full course progress for authenticated student' })
-  getCourseProgress(@Param('id') courseId: string, @CurrentUser() user: AuthUser) {
+  @ApiOperation({
+    summary: 'Get full course progress for authenticated student',
+  })
+  getCourseProgress(
+    @Param('id') courseId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.enrollment.getCourseProgress(user.id, courseId);
   }
 
@@ -383,7 +456,12 @@ export class CoursesController {
     @CurrentUser() user: AuthUser,
     @Body() body: AddQuestionDto,
   ) {
-    return this.qa.addLessonQuestion(user.id, lessonId, body.title, body.details);
+    return this.qa.addLessonQuestion(
+      user.id,
+      lessonId,
+      body.title,
+      body.details,
+    );
   }
 
   @Post('questions/:questionId/answers')
@@ -401,8 +479,13 @@ export class CoursesController {
   @Patch('answers/:answerId/accept')
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
-  @ApiOperation({ summary: 'Accept best answer for a question (question owner only)' })
-  acceptAnswer(@Param('answerId') answerId: string, @CurrentUser() user: AuthUser) {
+  @ApiOperation({
+    summary: 'Accept best answer for a question (question owner only)',
+  })
+  acceptAnswer(
+    @Param('answerId') answerId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.qa.acceptLessonAnswer(user.id, answerId);
   }
 
@@ -410,7 +493,9 @@ export class CoursesController {
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Upvote a question (auth required to prevent manipulation)' })
+  @ApiOperation({
+    summary: 'Upvote a question (auth required to prevent manipulation)',
+  })
   upvoteQuestion(
     @Param('questionId') questionId: string,
     @CurrentUser() user: AuthUser,

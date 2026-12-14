@@ -14,7 +14,10 @@ import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { DAuthGuard } from '../common/guards/d-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
-import { CurrentUser, AuthUser } from '../common/decorators/current-user.decorator';
+import {
+  CurrentUser,
+  AuthUser,
+} from '../common/decorators/current-user.decorator';
 import { BookingsService } from './bookings.service';
 
 @ApiTags('Bookings')
@@ -27,7 +30,9 @@ export class BookingsController {
 
   @Get('slots/instructor/:profileId')
   @UseGuards(DAuthGuard)
-  @ApiOperation({ summary: 'Get available slots for an instructor (auth required)' })
+  @ApiOperation({
+    summary: 'Get available slots for an instructor (auth required)',
+  })
   getInstructorSlots(@Param('profileId') profileId: string) {
     return this.bookings.getInstructorSlots(profileId);
   }
@@ -41,7 +46,8 @@ export class BookingsController {
   @Post('request/:slotId')
   @UseGuards(DAuthGuard)
   @ApiOperation({
-    summary: '[Student] Request a booking — immediately initiates payment (returns checkoutUrl)',
+    summary:
+      '[Student] Request a booking — immediately initiates payment (returns checkoutUrl)',
   })
   requestBooking(
     @Param('slotId') slotId: string,
@@ -132,7 +138,8 @@ export class BookingsController {
   @Roles('admin')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: '[Admin] Mark booking as completed — gates payout via session monitoring',
+    summary:
+      '[Admin] Mark booking as completed — gates payout via session monitoring',
   })
   completeBooking(@Param('id') id: string) {
     return this.bookings.completeBooking(id, true);

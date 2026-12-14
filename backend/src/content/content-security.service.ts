@@ -1,4 +1,9 @@
-import { Injectable, Logger, ForbiddenException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ForbiddenException,
+  BadRequestException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHmac, randomBytes, createHash, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -33,19 +38,27 @@ export class ContentSecurityService {
     const isProd = this.config.get('NODE_ENV') === 'production';
     const secret = this.config.get('CONTENT_SIGNATURE_SECRET');
     if (isProd && (!secret || secret.includes('change-in-production'))) {
-      this.logger.error('CRITICAL: CONTENT_SIGNATURE_SECRET must be configured with a strong secret in production');
-      throw new Error('CONTENT_SIGNATURE_SECRET configuration missing in production');
+      this.logger.error(
+        'CRITICAL: CONTENT_SIGNATURE_SECRET must be configured with a strong secret in production',
+      );
+      throw new Error(
+        'CONTENT_SIGNATURE_SECRET configuration missing in production',
+      );
     }
-    this.signatureSecret = secret || 'dev-signature-secret-change-in-production';
-    this.defaultTtl = parseInt(this.config.get('SIGNED_URL_TTL_MS') || '3600000', 10); // 1 hour default
+    this.signatureSecret =
+      secret || 'dev-signature-secret-change-in-production';
+    this.defaultTtl = parseInt(
+      this.config.get('SIGNED_URL_TTL_MS') || '3600000',
+      10,
+    ); // 1 hour default
   }
 
   /**
    * Generate a signed URL for content access
    */
   generateSignedUrl(baseContentUrl: string, options: SignedUrlOptions): string {
-    const expiresAt = options.expiresAt || (Date.now() + this.defaultTtl);
-    
+    const expiresAt = options.expiresAt || Date.now() + this.defaultTtl;
+
     const payload: SignedUrlPayload = {
       userId: options.userId,
       lessonId: options.lessonId,
@@ -60,9 +73,11 @@ export class ContentSecurityService {
     payload.signature = signature;
 
     // Encode payload and append to URL
-    const encodedPayload = Buffer.from(JSON.stringify(payload)).toString('base64');
+    const encodedPayload = Buffer.from(JSON.stringify(payload)).toString(
+      'base64',
+    );
     const separator = baseContentUrl.includes('?') ? '&' : '?';
-    
+
     return `${baseContentUrl}${separator}token=${encodedPayload}`;
   }
 
@@ -81,7 +96,9 @@ export class ContentSecurityService {
 
       // Check IP if provided
       if (payload.ip && requestIp && payload.ip !== requestIp) {
-        this.logger.warn(`IP mismatch for signed URL: expected ${payload.ip}, got ${requestIp}`);
+        this.logger.warn(
+          `IP mismatch for signed URL: expected ${payload.ip}, got ${requestIp}`,
+        );
         throw new ForbiddenException('IP address mismatch');
       }
 
@@ -94,7 +111,10 @@ export class ContentSecurityService {
       const sigBuf = Buffer.from(payload.signature || '', 'utf8');
       const expectedBuf = Buffer.from(expectedSignature, 'utf8');
 
-      if (sigBuf.length !== expectedBuf.length || !timingSafeEqual(sigBuf, expectedBuf)) {
+      if (
+        sigBuf.length !== expectedBuf.length ||
+        !timingSafeEqual(sigBuf, expectedBuf)
+      ) {
         throw new ForbiddenException('Invalid signature');
       }
 
@@ -110,7 +130,10 @@ export class ContentSecurityService {
    */
   private generateSignature(payload: any): string {
     const { signature, ...payloadToSign } = payload;
-    const payloadString = JSON.stringify(payloadToSign, Object.keys(payloadToSign).sort());
+    const payloadString = JSON.stringify(
+      payloadToSign,
+      Object.keys(payloadToSign).sort(),
+    );
     return createHmac('sha256', this.signatureSecret)
       .update(payloadString)
       .digest('hex');
@@ -119,7 +142,10 @@ export class ContentSecurityService {
   /**
    * Check if user has access to content
    */
-  async validateContentAccess(userId: string, lessonId: string): Promise<boolean> {
+  async validateContentAccess(
+    userId: string,
+    lessonId: string,
+  ): Promise<boolean> {
     try {
       const lesson = await this.prisma.courseLesson.findUnique({
         where: { id: lessonId },
@@ -184,7 +210,10 @@ export class ContentSecurityService {
   /**
    * Validate access token
    */
-  async validateAccessToken(token: string, requestIp?: string): Promise<SignedUrlPayload> {
+  async validateAccessToken(
+    token: string,
+    requestIp?: string,
+  ): Promise<SignedUrlPayload> {
     return this.validateSignedUrlToken(token, requestIp);
   }
 
@@ -199,7 +228,11 @@ export class ContentSecurityService {
   /**
    * Generate short-lived access token for iframe embedding
    */
-  generateEmbedToken(userId: string, lessonId: string, duration: number = 3600000): string {
+  generateEmbedToken(
+    userId: string,
+    lessonId: string,
+    duration: number = 3600000,
+  ): string {
     const payload = {
       userId,
       lessonId,
@@ -209,7 +242,7 @@ export class ContentSecurityService {
 
     const signature = this.generateSignature(payload as any);
     const tokenPayload = { ...payload, signature };
-    
+
     return Buffer.from(JSON.stringify(tokenPayload)).toString('base64');
   }
 

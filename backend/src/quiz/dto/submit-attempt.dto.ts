@@ -22,13 +22,18 @@ export class SubmittedAnswerDto {
 }
 
 export class SubmitAttemptDto {
-  @ApiProperty({ type: [SubmittedAnswerDto], description: 'List of answers submitted for the quiz' })
+  @ApiProperty({
+    type: [SubmittedAnswerDto],
+    description: 'List of answers submitted for the quiz',
+  })
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => SubmittedAnswerDto)
   answers: SubmittedAnswerDto[];
 
-  @ApiPropertyOptional({ description: 'Time taken in seconds to complete the attempt' })
+  @ApiPropertyOptional({
+    description: 'Time taken in seconds to complete the attempt',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()

@@ -1,4 +1,11 @@
-import { IsNumber, IsPositive, IsString, IsNotEmpty, IsOptional, Min } from 'class-validator';
+import {
+  IsNumber,
+  IsPositive,
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  Min,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -18,7 +25,10 @@ export class CreateBidDto {
   @IsPositive()
   amount?: number;
 
-  @ApiProperty({ description: 'Estimated hours needed for this request', example: 2 })
+  @ApiProperty({
+    description: 'Estimated hours needed for this request',
+    example: 2,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
@@ -33,7 +43,9 @@ export class CreateBidDto {
   @Min(0.25)
   hours?: number;
 
-  @ApiProperty({ description: 'Proposal message explaining how you will assist the student' })
+  @ApiProperty({
+    description: 'Proposal message explaining how you will assist the student',
+  })
   @IsOptional()
   @IsString()
   message?: string;

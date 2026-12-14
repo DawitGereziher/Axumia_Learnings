@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface RatingStats {
@@ -22,34 +27,42 @@ export class ReviewManagementService {
   /**
    * Create a new course review
    */
-  async createCourseReview(userId: string, courseId: string, reviewData: {
-    overall_rating: number;
-    content_quality?: number;
-    instructor_quality?: number;
-    course_structure?: number;
-    value_for_money?: number;
-    title?: string;
-    comment?: string;
-    pros?: string[];
-    cons?: string[];
-  }) {
+  async createCourseReview(
+    userId: string,
+    courseId: string,
+    reviewData: {
+      overall_rating: number;
+      content_quality?: number;
+      instructor_quality?: number;
+      course_structure?: number;
+      value_for_money?: number;
+      title?: string;
+      comment?: string;
+      pros?: string[];
+      cons?: string[];
+    },
+  ) {
     try {
       // Get course completion info
-      const completionInfo = await this.prisma.$queryRaw`
+      const completionInfo = (await this.prisma.$queryRaw`
         SELECT 
           COUNT(lp.id) as completed_lessons,
           (SELECT COUNT(*) FROM course_lessons WHERE course_id = ${courseId}) as total_lessons
         FROM lesson_progress lp
         JOIN course_purchases cp ON lp.purchase_id = cp.id
         WHERE cp.user_id = ${userId} AND cp.course_id = ${courseId} AND lp.completed = true
-      ` as any[];
+      `) as any[];
 
-      const completionData = completionInfo[0] || { completed_lessons: 0n, total_lessons: 0n };
+      const completionData = completionInfo[0] || {
+        completed_lessons: 0n,
+        total_lessons: 0n,
+      };
       const completedLessons = Number(completionData.completed_lessons || 0n);
       const totalLessons = Number(completionData.total_lessons || 0n);
-      const completionPercentage = totalLessons > 0 
-        ? Math.round((completedLessons / totalLessons) * 100)
-        : 0;
+      const completionPercentage =
+        totalLessons > 0
+          ? Math.round((completedLessons / totalLessons) * 100)
+          : 0;
 
       const review = await this.prisma.courseReview.create({
         data: {
@@ -74,7 +87,9 @@ export class ReviewManagementService {
       // Update course rating stats
       await this.updateCourseRatingStats(courseId);
 
-      this.logger.log(`Created course review for user ${userId} on course ${courseId}`);
+      this.logger.log(
+        `Created course review for user ${userId} on course ${courseId}`,
+      );
       return review;
     } catch (error) {
       this.logger.error('Error creating course review:', error);
@@ -104,8 +119,10 @@ export class ReviewManagementService {
         data: {
           overall_rating: reviewData.overall_rating || review.overall_rating,
           content_quality: reviewData.content_quality || review.content_quality,
-          instructor_quality: reviewData.instructor_quality || review.instructor_quality,
-          course_structure: reviewData.course_structure || review.course_structure,
+          instructor_quality:
+            reviewData.instructor_quality || review.instructor_quality,
+          course_structure:
+            reviewData.course_structure || review.course_structure,
           value_for_money: reviewData.value_for_money || review.value_for_money,
           title: reviewData.title,
           comment: reviewData.comment,
@@ -158,14 +175,17 @@ export class ReviewManagementService {
   /**
    * Get course reviews with filtering
    */
-  async getCourseReviews(courseId: string, filters: {
-    is_verified?: boolean;
-    is_featured?: boolean;
-    min_rating?: number;
-    sort_by?: 'recent' | 'helpful' | 'rating_high' | 'rating_low';
-    limit?: number;
-    offset?: number;
-  }) {
+  async getCourseReviews(
+    courseId: string,
+    filters: {
+      is_verified?: boolean;
+      is_featured?: boolean;
+      min_rating?: number;
+      sort_by?: 'recent' | 'helpful' | 'rating_high' | 'rating_low';
+      limit?: number;
+      offset?: number;
+    },
+  ) {
     const where: any = {
       course_id: courseId,
       is_hidden: false,
@@ -215,7 +235,6 @@ export class ReviewManagementService {
             },
           },
         },
-
       },
       orderBy,
       take: filters.limit || 10,
@@ -264,16 +283,25 @@ export class ReviewManagementService {
 
       // Rating distribution
       const ratingDistribution: Record<number, number> = {};
-      reviews.forEach(r => {
-        ratingDistribution[r.overall_rating] = (ratingDistribution[r.overall_rating] || 0) + 1;
+      reviews.forEach((r) => {
+        ratingDistribution[r.overall_rating] =
+          (ratingDistribution[r.overall_rating] || 0) + 1;
       });
 
       // Criteria averages
       const criteriaAverages = {
-        content_quality: this.calculateAverage(reviews.map(r => r.content_quality)),
-        instructor_quality: this.calculateAverage(reviews.map(r => r.instructor_quality)),
-        course_structure: this.calculateAverage(reviews.map(r => r.course_structure)),
-        value_for_money: this.calculateAverage(reviews.map(r => r.value_for_money)),
+        content_quality: this.calculateAverage(
+          reviews.map((r) => r.content_quality),
+        ),
+        instructor_quality: this.calculateAverage(
+          reviews.map((r) => r.instructor_quality),
+        ),
+        course_structure: this.calculateAverage(
+          reviews.map((r) => r.course_structure),
+        ),
+        value_for_money: this.calculateAverage(
+          reviews.map((r) => r.value_for_money),
+        ),
       };
 
       return {
@@ -301,7 +329,11 @@ export class ReviewManagementService {
   /**
    * Moderate review (hide/show/feature)
    */
-  async moderateReview(reviewId: string, action: 'hide' | 'show' | 'feature', moderatorId: string): Promise<void> {
+  async moderateReview(
+    reviewId: string,
+    action: 'hide' | 'show' | 'feature',
+    moderatorId: string,
+  ): Promise<void> {
     try {
       const updateData: any = {};
 
@@ -337,7 +369,7 @@ export class ReviewManagementService {
    * Helper: Calculate average ignoring zeros
    */
   private calculateAverage(values: number[]): number {
-    const nonZeroValues = values.filter(v => v > 0);
+    const nonZeroValues = values.filter((v) => v > 0);
     if (nonZeroValues.length === 0) return 0;
     const sum = nonZeroValues.reduce((a, b) => a + b, 0);
     return Math.round((sum / nonZeroValues.length) * 10) / 10;
@@ -349,10 +381,12 @@ export class ReviewManagementService {
   private async updateCourseRatingStats(courseId: string): Promise<void> {
     try {
       const stats = await this.getCourseRatingStats(courseId);
-      
+
       // Note: Course model doesn't have avg_rating field
       // Rating stats are calculated on-demand via getCourseRatingStats
-      this.logger.log(`Course ${courseId} rating stats updated: ${stats.averageRating} avg, ${stats.totalReviews} total`);
+      this.logger.log(
+        `Course ${courseId} rating stats updated: ${stats.averageRating} avg, ${stats.totalReviews} total`,
+      );
     } catch (error) {
       this.logger.error('Error updating course rating stats:', error);
     }

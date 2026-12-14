@@ -1,6 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'crypto';
+import {
+  createCipheriv,
+  createDecipheriv,
+  randomBytes,
+  scryptSync,
+} from 'crypto';
 
 @Injectable()
 export class YouTubeService {
@@ -14,9 +19,12 @@ export class YouTubeService {
     const secret = this.config.get<string>('YOUTUBE_ENCRYPTION_SECRET');
     const salt = this.config.get<string>('YOUTUBE_ENCRYPTION_SALT');
     if ((!secret || !salt) && this.config.get('NODE_ENV') === 'production') {
-      throw new Error('YOUTUBE_ENCRYPTION_SECRET and YOUTUBE_ENCRYPTION_SALT are required in production');
+      throw new Error(
+        'YOUTUBE_ENCRYPTION_SECRET and YOUTUBE_ENCRYPTION_SALT are required in production',
+      );
     }
-    const keySecret = secret || 'default-youtube-encryption-secret-change-in-production';
+    const keySecret =
+      secret || 'default-youtube-encryption-secret-change-in-production';
     const keySalt = salt || 'default-salt-change-in-production';
     this.encryptionKey = scryptSync(keySecret, keySalt, 32);
   }
@@ -89,12 +97,15 @@ export class YouTubeService {
   /**
    * Generate secure embed URL for video player
    */
-  generateEmbedUrl(encryptedVideoId: string, options: {
-    autoplay?: boolean;
-    controls?: boolean;
-    modestBranding?: boolean;
-    rel?: boolean;
-  } = {}): string {
+  generateEmbedUrl(
+    encryptedVideoId: string,
+    options: {
+      autoplay?: boolean;
+      controls?: boolean;
+      modestBranding?: boolean;
+      rel?: boolean;
+    } = {},
+  ): string {
     try {
       const videoId = this.decryptVideoId(encryptedVideoId);
       const params = new URLSearchParams({
@@ -117,7 +128,10 @@ export class YouTubeService {
   /**
    * Generate thumbnail URL for video
    */
-  generateThumbnailUrl(encryptedVideoId: string, quality: 'default' | 'medium' | 'high' | 'maxres' = 'high'): string {
+  generateThumbnailUrl(
+    encryptedVideoId: string,
+    quality: 'default' | 'medium' | 'high' | 'maxres' = 'high',
+  ): string {
     try {
       const videoId = this.decryptVideoId(encryptedVideoId);
       const qualityMap = {
@@ -136,7 +150,9 @@ export class YouTubeService {
   /**
    * Extract video ID and encrypt in one step
    */
-  processYouTubeUrl(url: string): { videoId: string; encryptedId: string } | null {
+  processYouTubeUrl(
+    url: string,
+  ): { videoId: string; encryptedId: string } | null {
     const videoId = this.extractVideoId(url);
     if (!videoId) return null;
 

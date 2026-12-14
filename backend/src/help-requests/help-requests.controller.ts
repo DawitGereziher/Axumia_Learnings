@@ -116,10 +116,7 @@ export class HelpRequestsController {
   @Roles('instructor', 'admin')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: '[Instructor] Withdraw a pending bid' })
-  withdrawBid(
-    @Param('bidId') bidId: string,
-    @CurrentUser() user: AuthUser,
-  ) {
+  withdrawBid(@Param('bidId') bidId: string, @CurrentUser() user: AuthUser) {
     return this.helpRequests.withdrawBid(user.id, bidId);
   }
 
@@ -153,24 +150,37 @@ export class HelpRequestsController {
   @Patch('sessions/:id/complete')
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('instructor', 'admin')
-  @ApiOperation({ summary: '[Helper] Step 1 — Report session complete with actual hours (moves to helper_completed)' })
+  @ApiOperation({
+    summary:
+      '[Helper] Step 1 — Report session complete with actual hours (moves to helper_completed)',
+  })
   markComplete(
     @Param('id') sessionId: string,
     @CurrentUser() user: AuthUser,
     @Body() body: CompleteSessionDto,
   ) {
-    return this.helpRequests.markHelperCompleted(user.id, sessionId, body.actualHours);
+    return this.helpRequests.markHelperCompleted(
+      user.id,
+      sessionId,
+      body.actualHours,
+    );
   }
 
   @Patch('sessions/:id/confirm')
   @UseGuards(DAuthGuard)
-  @ApiOperation({ summary: '[Student] Step 2 — Confirm or dispute session completion' })
+  @ApiOperation({
+    summary: '[Student] Step 2 — Confirm or dispute session completion',
+  })
   confirmCompletion(
     @Param('id') sessionId: string,
     @CurrentUser() user: AuthUser,
     @Body() body: ConfirmSessionDto,
   ) {
-    return this.helpRequests.confirmCompletion(user.id, sessionId, body.confirmed);
+    return this.helpRequests.confirmCompletion(
+      user.id,
+      sessionId,
+      body.confirmed,
+    );
   }
 
   // ── Detail (must be last to avoid route collisions) ─────────────────────────

@@ -50,7 +50,9 @@ describe('Phase 2: Instructor KYC & Marketplace Gating Regression Suite', () => 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api', { exclude: ['auth', 'auth/(.*)', 'health'] });
     app.useGlobalFilters(new AllExceptionsFilter());
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, transform: true }),
+    );
     await app.init();
 
     // 1. Register instructor

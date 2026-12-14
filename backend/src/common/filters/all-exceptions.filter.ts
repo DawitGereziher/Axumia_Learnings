@@ -44,7 +44,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       }
       error = HttpStatus[status] ?? 'Error';
 
-    // ── Prisma known errors ───────────────────────────────────────────────────
+      // ── Prisma known errors ───────────────────────────────────────────────────
     } else if (isPrismaError(exception)) {
       switch (exception.code) {
         case 'P2002': // Unique constraint violation
@@ -72,7 +72,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
           );
       }
 
-    // ── Unknown / unexpected errors ───────────────────────────────────────────
+      // ── Unknown / unexpected errors ───────────────────────────────────────────
     } else {
       this.logger.error(
         `Unhandled exception on ${request.method} ${request.url}`,
@@ -80,7 +80,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
       );
       // In production never expose internals
       if (process.env.NODE_ENV !== 'production') {
-        message = exception instanceof Error ? exception.message : String(exception);
+        message =
+          exception instanceof Error ? exception.message : String(exception);
       }
     }
 

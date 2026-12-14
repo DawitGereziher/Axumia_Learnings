@@ -52,10 +52,13 @@ export class ResourcesController {
   @Get(':id/download')
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
-  @ApiOperation({ summary: 'Download / redirect to resource file (auth required)' })
+  @ApiOperation({
+    summary: 'Download / redirect to resource file (auth required)',
+  })
   async download(@Param('id') id: string, @Res() res: Response) {
     const resource = await this.svc.incrementDownload(id);
-    if (!resource) return res.status(404).json({ message: 'Resource not found' });
+    if (!resource)
+      return res.status(404).json({ message: 'Resource not found' });
     if (resource.file_url && resource.file_url.startsWith('http')) {
       return res.redirect(resource.file_url);
     }

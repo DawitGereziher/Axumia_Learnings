@@ -45,7 +45,10 @@ export class HealthController {
 
   private async readiness(res: Response) {
     const start = Date.now();
-    const [database, redis] = await Promise.all([this.checkDatabase(), this.checkRedis()]);
+    const [database, redis] = await Promise.all([
+      this.checkDatabase(),
+      this.checkRedis(),
+    ]);
     const ready = database === 'connected' && redis === 'connected';
 
     res.status(ready ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE);

@@ -95,7 +95,8 @@ async function bootstrap() {
     rateLimit({
       windowMs: 60 * 1000,
       max: 10,
-      skip: (req) => req.originalUrl.includes('/webhook/chapa') || shouldSkipRateLimit(req),
+      skip: (req) =>
+        req.originalUrl.includes('/webhook/chapa') || shouldSkipRateLimit(req),
       standardHeaders: true,
       legacyHeaders: false,
       message: {
@@ -107,9 +108,17 @@ async function bootstrap() {
   );
 
   // ── Validation & Global Prefix ──────────────────────────────────────────────
-  app.setGlobalPrefix('api', { exclude: ['auth', 'auth/{*path}', 'health', 'health/live', 'health/ready'] });
+  app.setGlobalPrefix('api', {
+    exclude: ['auth', 'auth/{*path}', 'health', 'health/live', 'health/ready'],
+  });
   app.useGlobalFilters(new AllExceptionsFilter());
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
 
   // ── D-auth: Mount auth routes at /auth ──────────────────────────────────────
   const pgPool = new Pool({

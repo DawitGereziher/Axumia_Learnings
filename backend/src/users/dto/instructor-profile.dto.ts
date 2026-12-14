@@ -33,7 +33,10 @@ export class SubmitInstructorProfileDto {
   @Type(() => Number)
   hourly_rate?: number;
 
-  @ApiPropertyOptional({ type: [String], example: ['https://r2.cdn/kyc/doc.pdf'] })
+  @ApiPropertyOptional({
+    type: [String],
+    example: ['https://r2.cdn/kyc/doc.pdf'],
+  })
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
@@ -157,12 +160,18 @@ export class SubmitKycApplicationDto {
   @IsString()
   residential_address?: string;
 
-  @ApiPropertyOptional({ example: '1234-5678-9012', description: 'Ethiopian Fayda Access Number (FAN)' })
+  @ApiPropertyOptional({
+    example: '1234-5678-9012',
+    description: 'Ethiopian Fayda Access Number (FAN)',
+  })
   @IsOptional()
   @IsString()
   fayda_fan_number?: string;
 
-  @ApiPropertyOptional({ example: '0012345678', description: 'Ethiopian Taxpayer Identification Number' })
+  @ApiPropertyOptional({
+    example: '0012345678',
+    description: 'Ethiopian Taxpayer Identification Number',
+  })
   @IsOptional()
   @IsString()
   tin_number?: string;
@@ -199,7 +208,9 @@ export class SubmitKycApplicationDto {
   @IsString()
   id_back_doc?: string;
 
-  @ApiPropertyOptional({ description: 'Storage key for selfie photo holding ID' })
+  @ApiPropertyOptional({
+    description: 'Storage key for selfie photo holding ID',
+  })
   @IsString()
   selfie_doc: string;
 

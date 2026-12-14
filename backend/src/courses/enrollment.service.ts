@@ -46,7 +46,11 @@ export class EnrollmentService {
     if (!relevant) return null;
 
     const purchase = await this.prisma.coursePurchase.create({
-      data: { user_id: userId, course_id: courseId, amount_paid: relevant.amount },
+      data: {
+        user_id: userId,
+        course_id: courseId,
+        amount_paid: relevant.amount,
+      },
     });
     await this.prisma.transaction.update({
       where: { id: relevant.id },
@@ -58,10 +62,14 @@ export class EnrollmentService {
   // ── Free enroll ──────────────────────────────────────────────────────────────
 
   async enrollFree(userId: string, courseId: string) {
-    const course = await this.prisma.course.findUnique({ where: { id: courseId } });
+    const course = await this.prisma.course.findUnique({
+      where: { id: courseId },
+    });
     if (!course) throw new NotFoundException('Course not found');
     if (Number(course.price) !== 0) {
-      throw new ForbiddenException('This course requires payment. Use the checkout flow.');
+      throw new ForbiddenException(
+        'This course requires payment. Use the checkout flow.',
+      );
     }
     const existing = await this.prisma.coursePurchase.findUnique({
       where: { user_id_course_id: { user_id: userId, course_id: courseId } },
@@ -93,13 +101,20 @@ export class EnrollmentService {
       throw new ForbiddenException('This purchase does not belong to you');
     }
 
-    const lesson = await this.prisma.courseLesson.findUnique({ where: { id: lessonId } });
+    const lesson = await this.prisma.courseLesson.findUnique({
+      where: { id: lessonId },
+    });
     if (!lesson) throw new NotFoundException('Lesson not found');
 
     // Text/reading lessons — complete immediately on first call
     if (!lesson.requires_progress) {
       const progress = await this.prisma.lessonProgress.upsert({
-        where: { purchase_id_lesson_id: { purchase_id: purchaseId, lesson_id: lessonId } },
+        where: {
+          purchase_id_lesson_id: {
+            purchase_id: purchaseId,
+            lesson_id: lessonId,
+          },
+        },
         create: {
           purchase_id: purchaseId,
           lesson_id: lessonId,
@@ -116,10 +131,13 @@ export class EnrollmentService {
 
     // Rate limit: skip if last heartbeat was < 9 seconds ago
     const existing = await this.prisma.lessonProgress.findUnique({
-      where: { purchase_id_lesson_id: { purchase_id: purchaseId, lesson_id: lessonId } },
+      where: {
+        purchase_id_lesson_id: { purchase_id: purchaseId, lesson_id: lessonId },
+      },
     });
     if (existing?.last_heartbeat_at) {
-      const elapsed = Date.now() - new Date(existing.last_heartbeat_at).getTime();
+      const elapsed =
+        Date.now() - new Date(existing.last_heartbeat_at).getTime();
       if (elapsed < 9000) return existing;
     }
 
@@ -136,7 +154,9 @@ export class EnrollmentService {
     const now = new Date();
 
     const progress = await this.prisma.lessonProgress.upsert({
-      where: { purchase_id_lesson_id: { purchase_id: purchaseId, lesson_id: lessonId } },
+      where: {
+        purchase_id_lesson_id: { purchase_id: purchaseId, lesson_id: lessonId },
+      },
       create: {
         purchase_id: purchaseId,
         lesson_id: lessonId,
@@ -150,7 +170,9 @@ export class EnrollmentService {
         watched_s: watchedSeconds,
         min_watch_pct: pct,
         last_heartbeat_at: now,
-        ...(!existing?.completed && isCompleted ? { completed: true, completed_at: now } : {}),
+        ...(!existing?.completed && isCompleted
+          ? { completed: true, completed_at: now }
+          : {}),
       },
     });
 
@@ -161,26 +183,38 @@ export class EnrollmentService {
     return progress;
   }
 
-  async toggleLessonComplete(userId: string, lessonId: string, purchaseId?: string) {
-    const lesson = await this.prisma.courseLesson.findUnique({ where: { id: lessonId } });
+  async toggleLessonComplete(
+    userId: string,
+    lessonId: string,
+    purchaseId?: string,
+  ) {
+    const lesson = await this.prisma.courseLesson.findUnique({
+      where: { id: lessonId },
+    });
     if (!lesson) throw new NotFoundException('Lesson not found');
 
     let pid = purchaseId;
     if (!pid) {
       const p = await this.prisma.coursePurchase.findUnique({
-        where: { user_id_course_id: { user_id: userId, course_id: lesson.course_id } },
+        where: {
+          user_id_course_id: { user_id: userId, course_id: lesson.course_id },
+        },
       });
       pid = p?.id;
     }
     if (!pid) throw new ForbiddenException('Not enrolled in course');
 
     const existing = await this.prisma.lessonProgress.findUnique({
-      where: { purchase_id_lesson_id: { purchase_id: pid, lesson_id: lessonId } },
+      where: {
+        purchase_id_lesson_id: { purchase_id: pid, lesson_id: lessonId },
+      },
     });
     const newCompleted = !existing?.completed;
 
     await this.prisma.lessonProgress.upsert({
-      where: { purchase_id_lesson_id: { purchase_id: pid, lesson_id: lessonId } },
+      where: {
+        purchase_id_lesson_id: { purchase_id: pid, lesson_id: lessonId },
+      },
       create: {
         purchase_id: pid,
         lesson_id: lessonId,
@@ -190,7 +224,9 @@ export class EnrollmentService {
       },
       update: {
         completed: newCompleted,
-        ...(newCompleted ? { watched_s: lesson.duration_s ?? 300, min_watch_pct: 100 } : {}),
+        ...(newCompleted
+          ? { watched_s: lesson.duration_s ?? 300, min_watch_pct: 100 }
+          : {}),
       },
     });
 
@@ -211,9 +247,14 @@ export class EnrollmentService {
         where: { id: userId },
         select: { role: true },
       });
-      if (courseRecord?.instructor?.user_id === userId || user?.role === 'admin') {
+      if (
+        courseRecord?.instructor?.user_id === userId ||
+        user?.role === 'admin'
+      ) {
         purchase = await this.prisma.coursePurchase.upsert({
-          where: { user_id_course_id: { user_id: userId, course_id: courseId } },
+          where: {
+            user_id_course_id: { user_id: userId, course_id: courseId },
+          },
           create: { user_id: userId, course_id: courseId, amount_paid: 0 },
           update: {},
         });
@@ -222,7 +263,9 @@ export class EnrollmentService {
     if (!purchase) return null;
 
     const [lessonProgressRows, course] = await Promise.all([
-      this.prisma.lessonProgress.findMany({ where: { purchase_id: purchase.id } }),
+      this.prisma.lessonProgress.findMany({
+        where: { purchase_id: purchase.id },
+      }),
       this.prisma.course.findUnique({
         where: { id: courseId },
         include: {
@@ -249,12 +292,18 @@ export class EnrollmentService {
     const progressMap = Object.fromEntries(
       lessonProgressRows.map((lp) => [
         lp.lesson_id,
-        { completed: lp.completed, pct: lp.min_watch_pct ?? 0, watchedS: lp.watched_s },
+        {
+          completed: lp.completed,
+          pct: lp.min_watch_pct ?? 0,
+          watchedS: lp.watched_s,
+        },
       ]),
     );
 
     const publishedLessons = course?.lessons ?? [];
-    const completedCount = publishedLessons.filter((l) => progressMap[l.id]?.completed).length;
+    const completedCount = publishedLessons.filter(
+      (l) => progressMap[l.id]?.completed,
+    ).length;
     const completionPct =
       publishedLessons.length === 0
         ? 0
@@ -282,7 +331,9 @@ export class EnrollmentService {
       await this.prisma.wishlist.delete({ where: { id: existing.id } });
       return { wishlisted: false };
     }
-    await this.prisma.wishlist.create({ data: { user_id: userId, course_id: courseId } });
+    await this.prisma.wishlist.create({
+      data: { user_id: userId, course_id: courseId },
+    });
     return { wishlisted: true };
   }
 
@@ -292,7 +343,11 @@ export class EnrollmentService {
       include: {
         course: {
           include: {
-            instructor: { include: { user: { select: { first_name: true, last_name: true } } } },
+            instructor: {
+              include: {
+                user: { select: { first_name: true, last_name: true } },
+              },
+            },
             category: true,
           },
         },
@@ -308,7 +363,8 @@ export class EnrollmentService {
     const coupon = await this.prisma.coupon.findUnique({
       where: { code: code.toUpperCase() },
     });
-    if (!coupon || !coupon.is_active) throw new NotFoundException('Invalid or expired coupon code');
+    if (!coupon || !coupon.is_active)
+      throw new NotFoundException('Invalid or expired coupon code');
     if (coupon.expires_at && new Date() > coupon.expires_at) {
       throw new ForbiddenException('Coupon code has expired');
     }
@@ -328,11 +384,17 @@ export class EnrollmentService {
   private async recalculateCourseCompletion(purchaseId: string) {
     const purchase = await this.prisma.coursePurchase.findUnique({
       where: { id: purchaseId },
-      include: { course: { include: { lessons: { select: { id: true, is_published: true } } } } },
+      include: {
+        course: {
+          include: { lessons: { select: { id: true, is_published: true } } },
+        },
+      },
     });
     if (!purchase) return;
 
-    const publishedLessons = purchase.course.lessons.filter((l) => l.is_published !== false);
+    const publishedLessons = purchase.course.lessons.filter(
+      (l) => l.is_published !== false,
+    );
     const completedCount = await this.prisma.lessonProgress.count({
       where: { purchase_id: purchaseId, completed: true },
     });
@@ -346,7 +408,9 @@ export class EnrollmentService {
       where: { id: purchaseId },
       data: {
         completion_pct: pct,
-        ...(!purchase.completed_at && isFullyComplete ? { completed_at: new Date() } : {}),
+        ...(!purchase.completed_at && isFullyComplete
+          ? { completed_at: new Date() }
+          : {}),
       },
     });
   }

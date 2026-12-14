@@ -1,4 +1,11 @@
-import { IsString, IsNotEmpty, IsOptional, IsNumber, Min, IsBoolean } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  IsNumber,
+  Min,
+  IsBoolean,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -27,7 +34,10 @@ export class UpdateSessionDto {
 }
 
 export class CompleteSessionDto {
-  @ApiProperty({ description: 'Actual hours spent on the help session', example: 1.5 })
+  @ApiProperty({
+    description: 'Actual hours spent on the help session',
+    example: 1.5,
+  })
   @Type(() => Number)
   @IsNumber()
   @Min(0.1)
@@ -35,7 +45,10 @@ export class CompleteSessionDto {
 }
 
 export class ConfirmSessionDto {
-  @ApiProperty({ description: 'Whether student confirms completion', example: true })
+  @ApiProperty({
+    description: 'Whether student confirms completion',
+    example: true,
+  })
   @Type(() => Boolean)
   @IsBoolean()
   confirmed: boolean;

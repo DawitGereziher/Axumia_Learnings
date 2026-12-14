@@ -10,5 +10,7 @@ export function isInternalTestRequest(
   providedKey: string | undefined,
   env: Record<string, string | undefined> = process.env,
 ): boolean {
-  return createRateLimitBypass(env)({ headers: { 'x-internal-test-key': providedKey } });
+  return createRateLimitBypass(env)({
+    headers: { 'x-internal-test-key': providedKey },
+  });
 }

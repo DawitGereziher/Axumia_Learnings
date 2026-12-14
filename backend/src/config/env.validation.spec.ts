@@ -1,4 +1,9 @@
-import { collectEnvErrors, isPlaceholder, validateEnv, RawEnv } from './env.validation';
+import {
+  collectEnvErrors,
+  isPlaceholder,
+  validateEnv,
+  RawEnv,
+} from './env.validation';
 
 const strong = (n: number, ch = 'k') => ch.repeat(n);
 
@@ -28,27 +33,43 @@ describe('environment validation', () => {
     it('rejects a missing Chapa key instead of falling back to mock payments', () => {
       const env = validProductionEnv();
       delete env.CHAPA_SECRET_KEY;
-      expect(collectEnvErrors(env)).toContain('CHAPA_SECRET_KEY is required in production');
+      expect(collectEnvErrors(env)).toContain(
+        'CHAPA_SECRET_KEY is required in production',
+      );
     });
 
     it('rejects a Chapa test key', () => {
-      const env = { ...validProductionEnv(), CHAPA_SECRET_KEY: 'CHASECK_TEST-' + strong(30) };
-      expect(collectEnvErrors(env).join('\n')).toMatch(/CHAPA_SECRET_KEY is a Chapa test key/);
+      const env = {
+        ...validProductionEnv(),
+        CHAPA_SECRET_KEY: 'CHASECK_TEST-' + strong(30),
+      };
+      expect(collectEnvErrors(env).join('\n')).toMatch(
+        /CHAPA_SECRET_KEY is a Chapa test key/,
+      );
     });
 
     it('rejects placeholder values copied from example files', () => {
-      const env = { ...validProductionEnv(), JWT_SECRET: 'your-secret-key-here-and-some-more-chars' };
-      expect(collectEnvErrors(env)).toContain('JWT_SECRET looks like a placeholder value');
+      const env = {
+        ...validProductionEnv(),
+        JWT_SECRET: 'your-secret-key-here-and-some-more-chars',
+      };
+      expect(collectEnvErrors(env)).toContain(
+        'JWT_SECRET looks like a placeholder value',
+      );
     });
 
     it('rejects a short JWT secret', () => {
       const env = { ...validProductionEnv(), JWT_SECRET: 'short' };
-      expect(collectEnvErrors(env)).toContain('JWT_SECRET must be at least 32 characters');
+      expect(collectEnvErrors(env)).toContain(
+        'JWT_SECRET must be at least 32 characters',
+      );
     });
 
     it('rejects an encryption key that is not 32 bytes of hex', () => {
       const env = { ...validProductionEnv(), ENCRYPTION_KEY: 'z'.repeat(64) };
-      expect(collectEnvErrors(env).join('\n')).toMatch(/ENCRYPTION_KEY must be exactly 64 hex/);
+      expect(collectEnvErrors(env).join('\n')).toMatch(
+        /ENCRYPTION_KEY must be exactly 64 hex/,
+      );
     });
 
     it.each([
@@ -57,16 +78,27 @@ describe('environment validation', () => {
       ['ALLOW_MOCK_AUTH', 'true'],
     ])('refuses the test-only switch %s', (key, value) => {
       const env = { ...validProductionEnv(), [key]: value };
-      expect(collectEnvErrors(env).join('\n')).toMatch(new RegExp(`${key} must not be set in production`));
+      expect(collectEnvErrors(env).join('\n')).toMatch(
+        new RegExp(`${key} must not be set in production`),
+      );
     });
 
     it('requires https public URLs', () => {
-      const env = { ...validProductionEnv(), FRONTEND_URL: 'http://learn.axumia.com' };
-      expect(collectEnvErrors(env)).toContain('FRONTEND_URL must use https in production');
+      const env = {
+        ...validProductionEnv(),
+        FRONTEND_URL: 'http://learn.axumia.com',
+      };
+      expect(collectEnvErrors(env)).toContain(
+        'FRONTEND_URL must use https in production',
+      );
     });
 
     it('throws one error listing every problem without leaking values', () => {
-      const env = { ...validProductionEnv(), JWT_SECRET: 'tiny-secret', CHAPA_WEBHOOK_SECRET: undefined };
+      const env = {
+        ...validProductionEnv(),
+        JWT_SECRET: 'tiny-secret',
+        CHAPA_WEBHOOK_SECRET: undefined,
+      };
       expect(() => validateEnv(env)).toThrow(/2 problems/);
       try {
         validateEnv(env);
@@ -79,12 +111,18 @@ describe('environment validation', () => {
   describe('development', () => {
     it('only needs a database URL and a JWT secret', () => {
       expect(
-        collectEnvErrors({ NODE_ENV: 'development', DATABASE_URL: 'postgresql://x', JWT_SECRET: 'dev' }),
+        collectEnvErrors({
+          NODE_ENV: 'development',
+          DATABASE_URL: 'postgresql://x',
+          JWT_SECRET: 'dev',
+        }),
       ).toEqual([]);
     });
 
     it('still reports a missing database URL', () => {
-      expect(collectEnvErrors({ JWT_SECRET: 'dev' })).toContain('DATABASE_URL is required');
+      expect(collectEnvErrors({ JWT_SECRET: 'dev' })).toContain(
+        'DATABASE_URL is required',
+      );
     });
 
     it('requires a long test key when one is configured', () => {
@@ -93,7 +131,9 @@ describe('environment validation', () => {
         JWT_SECRET: 'dev',
         INTERNAL_TEST_KEY: 'short',
       });
-      expect(errors).toContain('INTERNAL_TEST_KEY must be at least 32 characters when set');
+      expect(errors).toContain(
+        'INTERNAL_TEST_KEY must be at least 32 characters when set',
+      );
     });
 
     it('validates numeric settings', () => {
@@ -102,7 +142,9 @@ describe('environment validation', () => {
         JWT_SECRET: 'dev',
         PLATFORM_COMMISSION_PERCENT: '150',
       });
-      expect(errors[0]).toMatch(/PLATFORM_COMMISSION_PERCENT must be an integer between 0 and 100/);
+      expect(errors[0]).toMatch(
+        /PLATFORM_COMMISSION_PERCENT must be an integer between 0 and 100/,
+      );
     });
   });
 

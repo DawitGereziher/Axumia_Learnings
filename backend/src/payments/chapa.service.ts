@@ -67,7 +67,9 @@ export class ChapaService {
   }
 
   /** Verify a transaction by tx_ref — call this inside your webhook handler */
-  async verifyTransaction(txRef: string): Promise<{ status: string; data: any }> {
+  async verifyTransaction(
+    txRef: string,
+  ): Promise<{ status: string; data: any }> {
     const res = await fetch(`${this.baseUrl}/transaction/verify/${txRef}`, {
       headers: { Authorization: `Bearer ${this.secretKey}` },
     });
@@ -113,7 +115,9 @@ export class ChapaService {
       this.secretKey;
 
     if (!secret) {
-      this.logger.error('Neither CHAPA_WEBHOOK_SECRET nor CHAPA_SECRET_KEY is configured. Webhook verification failed.');
+      this.logger.error(
+        'Neither CHAPA_WEBHOOK_SECRET nor CHAPA_SECRET_KEY is configured. Webhook verification failed.',
+      );
       return false;
     }
     if (!signature) {
@@ -154,8 +158,13 @@ export class ChapaService {
 
       // 3. Dev/test mock fallback (NEVER in production)
       const isProd = this.config.get('NODE_ENV') === 'production';
-      if (!isProd && (secret.includes('mock') || secret.includes('change-me'))) {
-        this.logger.debug('[Dev-Mock] Permitting webhook verification in mock mode');
+      if (
+        !isProd &&
+        (secret.includes('mock') || secret.includes('change-me'))
+      ) {
+        this.logger.debug(
+          '[Dev-Mock] Permitting webhook verification in mock mode',
+        );
         return true;
       }
 

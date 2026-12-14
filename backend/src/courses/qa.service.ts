@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -21,7 +25,12 @@ export class QaService {
     });
   }
 
-  async addLessonQuestion(userId: string, lessonId: string, title: string, details: string) {
+  async addLessonQuestion(
+    userId: string,
+    lessonId: string,
+    title: string,
+    details: string,
+  ) {
     return this.prisma.lessonQuestion.create({
       data: { user_id: userId, lesson_id: lessonId, title, details },
       include: {
@@ -34,7 +43,9 @@ export class QaService {
   async addLessonAnswer(userId: string, questionId: string, answer: string) {
     return this.prisma.lessonAnswer.create({
       data: { user_id: userId, question_id: questionId, answer },
-      include: { user: { select: { first_name: true, last_name: true, role: true } } },
+      include: {
+        user: { select: { first_name: true, last_name: true, role: true } },
+      },
     });
   }
 
@@ -42,15 +53,22 @@ export class QaService {
     const ans = await this.prisma.lessonAnswer.findUnique({
       where: { id: answerId },
       include: {
-        question: { include: { lesson: { include: { course: { include: { instructor: true } } } } } },
+        question: {
+          include: {
+            lesson: { include: { course: { include: { instructor: true } } } },
+          },
+        },
       },
     });
     if (!ans) throw new NotFoundException('Answer not found');
 
     const isQuestionAuthor = ans.question.user_id === userId;
-    const isInstructor = ans.question.lesson.course.instructor.user_id === userId;
+    const isInstructor =
+      ans.question.lesson.course.instructor.user_id === userId;
     if (!isQuestionAuthor && !isInstructor) {
-      throw new ForbiddenException('Only question author or instructor can mark best answer');
+      throw new ForbiddenException(
+        'Only question author or instructor can mark best answer',
+      );
     }
 
     return this.prisma.lessonAnswer.update({

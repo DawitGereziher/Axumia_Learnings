@@ -13,7 +13,10 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { DAuthGuard } from '../common/guards/d-auth.guard';
-import { CurrentUser, AuthUser } from '../common/decorators/current-user.decorator';
+import {
+  CurrentUser,
+  AuthUser,
+} from '../common/decorators/current-user.decorator';
 import { QuizService } from './quiz.service';
 import { CreateQuizDto } from './dto/create-quiz.dto';
 import { UpdateQuizDto } from './dto/update-quiz.dto';
@@ -32,8 +35,14 @@ export class QuizController {
   @Get('lesson/:lessonId')
   @UseGuards(DAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Get the quiz for a specific lesson (instructor receives full editing details; students receive sanitized questions)' })
-  getQuizForLesson(@Param('lessonId') lessonId: string, @CurrentUser() user: AuthUser) {
+  @ApiOperation({
+    summary:
+      'Get the quiz for a specific lesson (instructor receives full editing details; students receive sanitized questions)',
+  })
+  getQuizForLesson(
+    @Param('lessonId') lessonId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.quiz.getQuizForLesson(lessonId, user.id);
   }
 

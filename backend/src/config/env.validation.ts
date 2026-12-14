@@ -40,7 +40,9 @@ const PRODUCTION_SECRETS: SecretRule[] = [
     key: 'CHAPA_SECRET_KEY',
     minLength: 16,
     check: (v) =>
-      /_TEST-/i.test(v) ? 'is a Chapa test key; production needs a live key' : null,
+      /_TEST-/i.test(v)
+        ? 'is a Chapa test key; production needs a live key'
+        : null,
   },
   { key: 'CHAPA_WEBHOOK_SECRET', minLength: 16 },
   { key: 'CONTENT_SIGNATURE_SECRET', minLength: 32 },
@@ -50,7 +52,9 @@ const PRODUCTION_SECRETS: SecretRule[] = [
     key: 'ENCRYPTION_KEY',
     minLength: 64,
     check: (v) =>
-      /^[0-9a-fA-F]{64}$/.test(v) ? null : 'must be exactly 64 hex characters (32 bytes)',
+      /^[0-9a-fA-F]{64}$/.test(v)
+        ? null
+        : 'must be exactly 64 hex characters (32 bytes)',
   },
 ];
 
@@ -58,10 +62,26 @@ const PRODUCTION_SECRETS: SecretRule[] = [
 const PRODUCTION_REQUIRED = ['REDIS_HOST', 'FRONTEND_URL', 'API_PUBLIC_URL'];
 
 /** Switches that open test-only shortcuts and must never be on in production. */
-const FORBIDDEN_IN_PRODUCTION: Array<{ key: string; when: (v: string) => boolean; reason: string }> = [
-  { key: 'INTERNAL_TEST_KEY', when: (v) => v.length > 0, reason: 'enables the rate-limit bypass for test runs' },
-  { key: 'PAYMENTS_MOCK_MODE', when: (v) => v === 'true', reason: 'fulfils orders without payment' },
-  { key: 'ALLOW_MOCK_AUTH', when: (v) => v === 'true', reason: 'signs users in with a fake OAuth profile' },
+const FORBIDDEN_IN_PRODUCTION: Array<{
+  key: string;
+  when: (v: string) => boolean;
+  reason: string;
+}> = [
+  {
+    key: 'INTERNAL_TEST_KEY',
+    when: (v) => v.length > 0,
+    reason: 'enables the rate-limit bypass for test runs',
+  },
+  {
+    key: 'PAYMENTS_MOCK_MODE',
+    when: (v) => v === 'true',
+    reason: 'fulfils orders without payment',
+  },
+  {
+    key: 'ALLOW_MOCK_AUTH',
+    when: (v) => v === 'true',
+    reason: 'signs users in with a fake OAuth profile',
+  },
 ];
 
 export function isPlaceholder(value: string): boolean {
@@ -69,16 +89,29 @@ export function isPlaceholder(value: string): boolean {
   return PLACEHOLDER_MARKERS.some((m) => lower.includes(m));
 }
 
-function checkInt(env: RawEnv, key: string, min: number, max: number, errors: string[]) {
+function checkInt(
+  env: RawEnv,
+  key: string,
+  min: number,
+  max: number,
+  errors: string[],
+) {
   const raw = env[key];
   if (raw === undefined || raw === '') return;
   const n = Number(raw);
   if (!Number.isInteger(n) || n < min || n > max) {
-    errors.push(`${key} must be an integer between ${min} and ${max} (got "${raw}")`);
+    errors.push(
+      `${key} must be an integer between ${min} and ${max} (got "${raw}")`,
+    );
   }
 }
 
-function checkUrl(env: RawEnv, key: string, errors: string[], requireHttps: boolean) {
+function checkUrl(
+  env: RawEnv,
+  key: string,
+  errors: string[],
+  requireHttps: boolean,
+) {
   const raw = env[key];
   if (!raw) return;
   try {
@@ -141,7 +174,9 @@ export function collectEnvErrors(env: RawEnv): string[] {
   for (const rule of FORBIDDEN_IN_PRODUCTION) {
     const value = env[rule.key];
     if (value !== undefined && rule.when(value)) {
-      errors.push(`${rule.key} must not be set in production (it ${rule.reason})`);
+      errors.push(
+        `${rule.key} must not be set in production (it ${rule.reason})`,
+      );
     }
   }
 

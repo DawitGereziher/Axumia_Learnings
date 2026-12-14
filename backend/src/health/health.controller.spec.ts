@@ -1,14 +1,26 @@
 import { HealthController } from './health.controller';
 
 function makeRes() {
-  return { statusCode: 200, status(code: number) { this.statusCode = code; return this; } } as any;
+  return {
+    statusCode: 200,
+    status(code: number) {
+      this.statusCode = code;
+      return this;
+    },
+  } as any;
 }
 
 describe('HealthController', () => {
-  const okPrisma = { $queryRaw: jest.fn().mockResolvedValue([{ '?column?': 1 }]) } as any;
-  const badPrisma = { $queryRaw: jest.fn().mockRejectedValue(new Error('down')) } as any;
+  const okPrisma = {
+    $queryRaw: jest.fn().mockResolvedValue([{ '?column?': 1 }]),
+  } as any;
+  const badPrisma = {
+    $queryRaw: jest.fn().mockRejectedValue(new Error('down')),
+  } as any;
   const okQueue = { getJobCounts: jest.fn().mockResolvedValue({}) } as any;
-  const badQueue = { getJobCounts: jest.fn().mockRejectedValue(new Error('down')) } as any;
+  const badQueue = {
+    getJobCounts: jest.fn().mockRejectedValue(new Error('down')),
+  } as any;
 
   it('liveness never touches dependencies', () => {
     const controller = new HealthController(badPrisma, badQueue);
@@ -21,7 +33,10 @@ describe('HealthController', () => {
     const res = makeRes();
     const body = await new HealthController(okPrisma, okQueue).ready(res);
     expect(res.statusCode).toBe(200);
-    expect(body.services).toEqual({ database: 'connected', redis: 'connected' });
+    expect(body.services).toEqual({
+      database: 'connected',
+      redis: 'connected',
+    });
   });
 
   it('readiness is 503 when the database is down', async () => {

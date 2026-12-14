@@ -51,7 +51,9 @@ describe('Phase 3: Course Lifecycle, YouTube Streaming & R2 Materials', () => {
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api', { exclude: ['auth', 'auth/(.*)', 'health'] });
     app.useGlobalFilters(new AllExceptionsFilter());
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, transform: true }),
+    );
     await app.init();
 
     // 1. Setup approved instructor profile in database
@@ -100,7 +102,8 @@ describe('Phase 3: Course Lifecycle, YouTube Streaming & R2 Materials', () => {
         .set('Authorization', `Bearer ${instructorToken}`)
         .send({
           title: `Fullstack Next.js & NestJS ${timestamp}`,
-          description: 'Comprehensive web development course using YouTube and R2.',
+          description:
+            'Comprehensive web development course using YouTube and R2.',
           price: 999,
           level: 'intermediate',
           language: 'en',
@@ -119,7 +122,8 @@ describe('Phase 3: Course Lifecycle, YouTube Streaming & R2 Materials', () => {
         .set('Authorization', `Bearer ${instructorToken}`)
         .send({
           title: 'Section 1: Architecture & Foundations',
-          description: 'Setting up the zero-cost YouTube and R2 media infrastructure',
+          description:
+            'Setting up the zero-cost YouTube and R2 media infrastructure',
           position: 1,
         });
 

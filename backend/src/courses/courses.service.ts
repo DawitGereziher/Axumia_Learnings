@@ -48,21 +48,31 @@ export class CoursesService {
           },
         });
       } else {
-        throw new ForbiddenException('You must have an approved instructor profile to create courses');
+        throw new ForbiddenException(
+          'You must have an approved instructor profile to create courses',
+        );
       }
-    } else if (!profile.is_active || profile.kyc_status !== KycStatus.APPROVED) {
+    } else if (
+      !profile.is_active ||
+      profile.kyc_status !== KycStatus.APPROVED
+    ) {
       if (user?.role === UserRole.ADMIN) {
         profile = await this.prisma.instructorProfile.update({
           where: { id: profile.id },
           data: { is_active: true, kyc_status: KycStatus.APPROVED },
         });
       } else {
-        throw new ForbiddenException('Your instructor profile must be approved before creating courses');
+        throw new ForbiddenException(
+          'Your instructor profile must be approved before creating courses',
+        );
       }
     }
 
     const slug =
-      dto.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') +
+      dto.title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') +
       '-' +
       Math.random().toString(36).slice(2, 8); // nanoid-style 6-char suffix
 
@@ -157,7 +167,8 @@ export class CoursesService {
     let orderBy: Prisma.CourseOrderByWithRelationInput = { created_at: 'desc' };
     if (sort === SortOrder.PRICE_ASC) orderBy = { price: 'asc' };
     else if (sort === SortOrder.PRICE_DESC) orderBy = { price: 'desc' };
-    else if (sort === SortOrder.POPULAR) orderBy = { purchases: { _count: 'desc' } };
+    else if (sort === SortOrder.POPULAR)
+      orderBy = { purchases: { _count: 'desc' } };
 
     const [data, total] = await this.prisma.$transaction([
       this.prisma.course.findMany({
@@ -166,7 +177,10 @@ export class CoursesService {
           instructor: { include: { user: true } },
           category: true,
           _count: { select: { purchases: true, courseReviews: true } },
-          courseReviews: { where: { is_hidden: false }, select: { overall_rating: true } },
+          courseReviews: {
+            where: { is_hidden: false },
+            select: { overall_rating: true },
+          },
         },
         skip,
         take: limit,
@@ -178,7 +192,9 @@ export class CoursesService {
     const formattedData = data.map((c) => {
       const ratings = c.courseReviews?.map((cr) => cr.overall_rating) ?? [];
       const avgRating =
-        ratings.length > 0 ? ratings.reduce((a, r) => a + r, 0) / ratings.length : 0;
+        ratings.length > 0
+          ? ratings.reduce((a, r) => a + r, 0) / ratings.length
+          : 0;
       const { courseReviews, ...rest } = c;
       return {
         ...rest,
@@ -205,8 +221,13 @@ export class CoursesService {
   // ── Detail ────────────────────────────────────────────────────────────────────
 
   async findOne(slug: string, requestingUserId?: string) {
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug);
-    const where: Prisma.CourseWhereInput = isUuid ? { OR: [{ slug }, { id: slug }] } : { slug };
+    const isUuid =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        slug,
+      );
+    const where: Prisma.CourseWhereInput = isUuid
+      ? { OR: [{ slug }, { id: slug }] }
+      : { slug };
 
     const course = await this.prisma.course.findFirst({
       where,
@@ -233,7 +254,16 @@ export class CoursesService {
         },
         courseReviews: {
           where: { is_hidden: false },
-          include: { user: { select: { id: true, first_name: true, last_name: true, image: true } } },
+          include: {
+            user: {
+              select: {
+                id: true,
+                first_name: true,
+                last_name: true,
+                image: true,
+              },
+            },
+          },
           orderBy: { created_at: 'desc' },
           take: 10,
         },
@@ -257,7 +287,10 @@ export class CoursesService {
         } else {
           const purchase = await this.prisma.coursePurchase.findUnique({
             where: {
-              user_id_course_id: { user_id: requestingUserId, course_id: course.id },
+              user_id_course_id: {
+                user_id: requestingUserId,
+                course_id: course.id,
+              },
             },
           });
           if (purchase) {
@@ -287,7 +320,10 @@ export class CoursesService {
     });
 
     const ratings = course.courseReviews?.map((cr) => cr.overall_rating) ?? [];
-    const avgRating = ratings.length > 0 ? ratings.reduce((a, r) => a + r, 0) / ratings.length : 0;
+    const avgRating =
+      ratings.length > 0
+        ? ratings.reduce((a, r) => a + r, 0) / ratings.length
+        : 0;
 
     return {
       ...course,
@@ -299,7 +335,11 @@ export class CoursesService {
 
   // ── Update (explicit allowlist — no mass assignment) ──────────────────────────
 
-  async update(courseId: string, instructorUserId: string, dto: UpdateCourseDto) {
+  async update(
+    courseId: string,
+    instructorUserId: string,
+    dto: UpdateCourseDto,
+  ) {
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
       include: { instructor: true },
@@ -312,33 +352,57 @@ export class CoursesService {
     });
     const isOwner = course.instructor.user_id === instructorUserId;
     const isAdmin = user?.role === 'admin';
-    if (!isOwner && !isAdmin) throw new ForbiddenException('You do not own this course');
+    if (!isOwner && !isAdmin)
+      throw new ForbiddenException('You do not own this course');
 
     // Explicit field pick — instructor_id, slug cannot be changed directly
     const updated = await this.prisma.course.update({
       where: { id: courseId },
       data: {
-        ...(dto.title !== undefined      ? { title: dto.title }                   : {}),
-        ...(dto.description !== undefined ? { description: dto.description }       : {}),
-        ...(dto.price !== undefined       ? { price: dto.price }                   : {}),
-        ...(dto.level !== undefined       ? { level: dto.level }                   : {}),
-        ...(dto.language !== undefined    ? { language: dto.language }             : {}),
-        ...(dto.tags !== undefined        ? { tags: dto.tags }                     : {}),
-        ...(dto.thumbnail !== undefined   ? { thumbnail: dto.thumbnail,
-                                              thumbnail_url: dto.thumbnail_url ?? dto.thumbnail } : {}),
-        ...(dto.estimated_hours !== undefined   ? { estimated_hours: dto.estimated_hours }   : {}),
-        ...(dto.prerequisites !== undefined     ? { prerequisites: dto.prerequisites }       : {}),
-        ...(dto.learning_objectives !== undefined ? { learning_objectives: dto.learning_objectives } : {}),
+        ...(dto.title !== undefined ? { title: dto.title } : {}),
+        ...(dto.description !== undefined
+          ? { description: dto.description }
+          : {}),
+        ...(dto.price !== undefined ? { price: dto.price } : {}),
+        ...(dto.level !== undefined ? { level: dto.level } : {}),
+        ...(dto.language !== undefined ? { language: dto.language } : {}),
+        ...(dto.tags !== undefined ? { tags: dto.tags } : {}),
+        ...(dto.thumbnail !== undefined
+          ? {
+              thumbnail: dto.thumbnail,
+              thumbnail_url: dto.thumbnail_url ?? dto.thumbnail,
+            }
+          : {}),
+        ...(dto.estimated_hours !== undefined
+          ? { estimated_hours: dto.estimated_hours }
+          : {}),
+        ...(dto.prerequisites !== undefined
+          ? { prerequisites: dto.prerequisites }
+          : {}),
+        ...(dto.learning_objectives !== undefined
+          ? { learning_objectives: dto.learning_objectives }
+          : {}),
       },
     });
 
     // Support status transition if requested in update payload
-    const requestedStatus = dto.status || ((dto as any).is_published ? CourseStatus.PUBLISHED : undefined);
-    if (requestedStatus === CourseStatus.PUBLISHED && course.status !== CourseStatus.PUBLISHED) {
+    const requestedStatus =
+      dto.status ||
+      ((dto as any).is_published ? CourseStatus.PUBLISHED : undefined);
+    if (
+      requestedStatus === CourseStatus.PUBLISHED &&
+      course.status !== CourseStatus.PUBLISHED
+    ) {
       return this.publishCourse(courseId, instructorUserId);
-    } else if (requestedStatus === CourseStatus.ARCHIVED && course.status !== CourseStatus.ARCHIVED) {
+    } else if (
+      requestedStatus === CourseStatus.ARCHIVED &&
+      course.status !== CourseStatus.ARCHIVED
+    ) {
       return this.archiveCourse(courseId, instructorUserId);
-    } else if (requestedStatus === CourseStatus.DRAFT && course.status !== CourseStatus.DRAFT) {
+    } else if (
+      requestedStatus === CourseStatus.DRAFT &&
+      course.status !== CourseStatus.DRAFT
+    ) {
       const drafted = await this.prisma.course.update({
         where: { id: courseId },
         data: { status: CourseStatus.DRAFT },
@@ -366,22 +430,33 @@ export class CoursesService {
     });
     const isOwner = course.instructor.user_id === instructorUserId;
     const isAdmin = user?.role === 'admin';
-    if (!isOwner && !isAdmin) throw new ForbiddenException('You do not own this course');
+    if (!isOwner && !isAdmin)
+      throw new ForbiddenException('You do not own this course');
 
     if (course.status === CourseStatus.PUBLISHED) {
       return { message: 'Course is already published', course };
     }
 
-    if (!isAdmin && (course.instructor.kyc_status !== KycStatus.APPROVED || !course.instructor.is_active)) {
-      throw new ForbiddenException('Your instructor profile must be approved before publishing courses');
+    if (
+      !isAdmin &&
+      (course.instructor.kyc_status !== KycStatus.APPROVED ||
+        !course.instructor.is_active)
+    ) {
+      throw new ForbiddenException(
+        'Your instructor profile must be approved before publishing courses',
+      );
     }
 
     // Minimum publishability requirements
     if (!course.title || !course.description) {
-      throw new BadRequestException('Course must have a title and description before publishing');
+      throw new BadRequestException(
+        'Course must have a title and description before publishing',
+      );
     }
     if (course.lessons.length === 0) {
-      throw new BadRequestException('Course must have at least one published lesson before publishing');
+      throw new BadRequestException(
+        'Course must have at least one published lesson before publishing',
+      );
     }
 
     const published = await this.prisma.course.update({
@@ -406,7 +481,8 @@ export class CoursesService {
     });
     const isOwner = course.instructor.user_id === instructorUserId;
     const isAdmin = user?.role === 'admin';
-    if (!isOwner && !isAdmin) throw new ForbiddenException('You do not own this course');
+    if (!isOwner && !isAdmin)
+      throw new ForbiddenException('You do not own this course');
 
     const archived = await this.prisma.course.update({
       where: { id: courseId },
@@ -419,7 +495,11 @@ export class CoursesService {
 
   // ── Thumbnail upload URL ──────────────────────────────────────────────────────
 
-  async getThumbnailUploadUrl(courseId: string, instructorUserId: string, contentType: string) {
+  async getThumbnailUploadUrl(
+    courseId: string,
+    instructorUserId: string,
+    contentType: string,
+  ) {
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
       include: { instructor: true },
@@ -432,20 +512,29 @@ export class CoursesService {
     });
     const isOwner = course.instructor.user_id === instructorUserId;
     const isAdmin = user?.role === 'admin';
-    if (!isOwner && !isAdmin) throw new ForbiddenException('You do not own this course');
+    if (!isOwner && !isAdmin)
+      throw new ForbiddenException('You do not own this course');
 
     const allowed = ['image/jpeg', 'image/png', 'image/webp'];
     if (!allowed.includes(contentType)) {
-      throw new BadRequestException('Only JPEG, PNG, WebP thumbnails are allowed');
+      throw new BadRequestException(
+        'Only JPEG, PNG, WebP thumbnails are allowed',
+      );
     }
 
     const ext = contentType.split('/')[1];
     const key = this.storage.buildKey('thumbnail', courseId, `thumb.${ext}`);
-    const uploadUrl = await this.storage.getUploadUrl('public', key, contentType);
+    const uploadUrl = await this.storage.getUploadUrl(
+      'public',
+      key,
+      contentType,
+    );
 
     // Optimistically save the key so it's available immediately after upload
     const publicDomain = process.env.NEXT_PUBLIC_R2_PUBLIC_DOMAIN || '';
-    const imageUrl = publicDomain ? `${publicDomain}/${key}` : uploadUrl.split('?')[0];
+    const imageUrl = publicDomain
+      ? `${publicDomain}/${key}`
+      : uploadUrl.split('?')[0];
     await this.prisma.course.update({
       where: { id: courseId },
       data: { thumbnail: key, thumbnail_url: imageUrl },
@@ -484,7 +573,10 @@ export class CoursesService {
       where: { instructor_id: profile.id },
       include: {
         _count: { select: { purchases: true, courseReviews: true } },
-        courseReviews: { where: { is_hidden: false }, select: { overall_rating: true } },
+        courseReviews: {
+          where: { is_hidden: false },
+          select: { overall_rating: true },
+        },
         purchases: {
           select: {
             amount_paid: true,
@@ -501,9 +593,15 @@ export class CoursesService {
 
     const analyticsPerCourse = courses.map((c) => {
       const ratings = c.courseReviews.map((r) => r.overall_rating);
-      const avgRating = ratings.length > 0 ? ratings.reduce((a, r) => a + r, 0) / ratings.length : 0;
+      const avgRating =
+        ratings.length > 0
+          ? ratings.reduce((a, r) => a + r, 0) / ratings.length
+          : 0;
 
-      const totalRevenue = c.purchases.reduce((sum, p) => sum + Number(p.amount_paid), 0);
+      const totalRevenue = c.purchases.reduce(
+        (sum, p) => sum + Number(p.amount_paid),
+        0,
+      );
       const revenueThisMonth = c.purchases
         .filter((p) => new Date(p.created_at) >= thirtyDaysAgo)
         .reduce((sum, p) => sum + Number(p.amount_paid), 0);
@@ -514,7 +612,9 @@ export class CoursesService {
 
       const completed = c.purchases.filter((p) => !!p.completed_at).length;
       const completionRate =
-        c.purchases.length > 0 ? Math.round((completed / c.purchases.length) * 100) : 0;
+        c.purchases.length > 0
+          ? Math.round((completed / c.purchases.length) * 100)
+          : 0;
 
       const { purchases, courseReviews, ...courseRest } = c;
       return {
@@ -528,15 +628,28 @@ export class CoursesService {
       };
     });
 
-    const totalRevenue = analyticsPerCourse.reduce((sum, c) => sum + c.totalRevenue, 0);
-    const totalEnrollments = analyticsPerCourse.reduce((sum, c) => sum + c.totalEnrollments, 0);
-    const revenueThisMonth = analyticsPerCourse.reduce((sum, c) => sum + c.revenueThisMonth, 0);
-    const enrolledThisMonth = analyticsPerCourse.reduce((sum, c) => sum + c.enrolledThisMonth, 0);
+    const totalRevenue = analyticsPerCourse.reduce(
+      (sum, c) => sum + c.totalRevenue,
+      0,
+    );
+    const totalEnrollments = analyticsPerCourse.reduce(
+      (sum, c) => sum + c.totalEnrollments,
+      0,
+    );
+    const revenueThisMonth = analyticsPerCourse.reduce(
+      (sum, c) => sum + c.revenueThisMonth,
+      0,
+    );
+    const enrolledThisMonth = analyticsPerCourse.reduce(
+      (sum, c) => sum + c.enrolledThisMonth,
+      0,
+    );
 
     return {
       summary: {
         totalCourses: courses.length,
-        publishedCourses: courses.filter((c) => c.status === 'published').length,
+        publishedCourses: courses.filter((c) => c.status === 'published')
+          .length,
         totalEnrollments,
         enrolledThisMonth,
         totalRevenue,
