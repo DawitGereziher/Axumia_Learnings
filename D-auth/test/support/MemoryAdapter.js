@@ -85,6 +85,7 @@ class MemoryAdapter extends BaseAdapter {
     }
 
     async revokeAllUserSessions(userId, reason) {
+        this.users.get(userId).token_version += 1;
         for (const r of this.refresh) if (r.userId === userId && !r.revokedAt) { r.revokedAt = new Date(); r.reason = reason; }
     }
 
