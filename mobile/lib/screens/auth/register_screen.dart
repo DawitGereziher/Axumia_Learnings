@@ -71,7 +71,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    final isLoading = auth.status == AuthStatus.loading;
+    final isLoading = auth.isBusy;
 
     return Scaffold(
       appBar: AppBar(

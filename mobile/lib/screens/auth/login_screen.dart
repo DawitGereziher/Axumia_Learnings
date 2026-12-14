@@ -14,13 +14,105 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _codeController = TextEditingController();
   bool _obscurePassword = true;
+  bool _useRecoveryCode = false;
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _codeController.dispose();
     super.dispose();
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: AppColors.error),
+    );
+  }
+
+  Future<void> _handleVerify() async {
+    final value = _codeController.text.trim();
+    if (value.isEmpty) {
+      _showError(_useRecoveryCode ? 'Enter a recovery code' : 'Enter the 6-digit code');
+      return;
+    }
+    final auth = context.read<AuthProvider>();
+    final ok = _useRecoveryCode
+        ? await auth.verifyMfa(recoveryCode: value)
+        : await auth.verifyMfa(code: value);
+    if (!ok && mounted && auth.errorMessage != null) {
+      _codeController.clear();
+      _showError(auth.errorMessage!);
+    }
+  }
+
+  /// Second step for accounts with two-step verification.
+  Widget _buildCodeStep(BuildContext context, bool isLoading) {
+    final auth = context.read<AuthProvider>();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          _useRecoveryCode ? 'Recovery code' : 'Authentication code',
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          _useRecoveryCode
+              ? 'Enter one of the recovery codes you saved when you turned on two-step verification.'
+              : 'Enter the 6-digit code from your authenticator app.',
+          style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _codeController,
+          autofocus: true,
+          keyboardType: _useRecoveryCode ? TextInputType.text : TextInputType.number,
+          autofillHints: const [AutofillHints.oneTimeCode],
+          maxLength: _useRecoveryCode ? 20 : 7,
+          decoration: InputDecoration(
+            hintText: _useRecoveryCode ? 'xxxx-xxxx' : '123456',
+            counterText: '',
+            prefixIcon: const Icon(Icons.verified_user_outlined, color: AppColors.textMuted, size: 20),
+          ),
+          onSubmitted: (_) => _handleVerify(),
+        ),
+        const SizedBox(height: 20),
+        ElevatedButton(
+          onPressed: isLoading ? null : _handleVerify,
+          child: isLoading
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                )
+              : const Text('Verify and sign in'),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            TextButton(
+              onPressed: () => setState(() {
+                _useRecoveryCode = !_useRecoveryCode;
+                _codeController.clear();
+              }),
+              child: Text(_useRecoveryCode ? 'Use authenticator app' : 'Use a recovery code'),
+            ),
+            TextButton(
+              onPressed: () {
+                _codeController.clear();
+                setState(() => _useRecoveryCode = false);
+                auth.cancelMfa();
+              },
+              child: const Text('Start over'),
+            ),
+          ],
+        ),
+      ],
+    );
   }
 
   Future<void> _handleLogin() async {
@@ -37,20 +129,15 @@ class _LoginScreenState extends State<LoginScreen> {
     final auth = context.read<AuthProvider>();
     final success = await auth.login(email, password);
 
-    if (!success && mounted && auth.errorMessage != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(auth.errorMessage!),
-          backgroundColor: AppColors.error,
-        ),
-      );
+    if (!success && !auth.mfaPending && mounted && auth.errorMessage != null) {
+      _showError(auth.errorMessage!);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    final isLoading = auth.status == AuthStatus.loading;
+    final isLoading = auth.isBusy;
 
     return Scaffold(
       body: SafeArea(
@@ -110,66 +197,74 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 36),
 
-                // Email Field
-                Text(
-                  'Email Address',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  autocorrect: false,
-                  decoration: const InputDecoration(
-                    hintText: 'your.email@example.com',
-                    prefixIcon: Icon(Icons.email_outlined, color: AppColors.textMuted, size: 20),
-                  ),
-                ),
-                const SizedBox(height: 20),
-
-                // Password Field
-                Text(
-                  'Password',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _passwordController,
-                  obscureText: _obscurePassword,
-                  decoration: InputDecoration(
-                    hintText: 'Enter your password',
-                    prefixIcon: const Icon(Icons.lock_outline_rounded, color: AppColors.textMuted, size: 20),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                        color: AppColors.textMuted,
-                        size: 20,
+                if (auth.mfaPending)
+                  _buildCodeStep(context, isLoading)
+                else
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                    // Email Field
+                    Text(
+                      'Email Address',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textSecondary,
                       ),
-                      onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 28),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      autocorrect: false,
+                      decoration: const InputDecoration(
+                        hintText: 'your.email@example.com',
+                        prefixIcon: Icon(Icons.email_outlined, color: AppColors.textMuted, size: 20),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
 
-                // Submit Button
-                ElevatedButton(
-                  onPressed: isLoading ? null : _handleLogin,
-                  child: isLoading
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                        )
-                      : const Text('Sign In'),
-                ),
+                    // Password Field
+                    Text(
+                      'Password',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _passwordController,
+                      obscureText: _obscurePassword,
+                      decoration: InputDecoration(
+                        hintText: 'Enter your password',
+                        prefixIcon: const Icon(Icons.lock_outline_rounded, color: AppColors.textMuted, size: 20),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                            color: AppColors.textMuted,
+                            size: 20,
+                          ),
+                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+
+                    // Submit Button
+                    ElevatedButton(
+                      onPressed: isLoading ? null : _handleLogin,
+                      child: isLoading
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            )
+                          : const Text('Sign In'),
+                    ),
+                    ],
+                  ),
                 const SizedBox(height: 24),
 
                 // Link to Register
