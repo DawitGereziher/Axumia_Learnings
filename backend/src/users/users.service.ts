@@ -16,30 +16,7 @@ import {
 export class UsersService {
   constructor(private prisma: PrismaService) {}
 
-  // ── Identity sync ──────────────────────────────────────────────────────────
-
-  /** Sync user from D-auth JWT into our business DB on first API call */
-  async syncUser(jwtPayload: {
-    id: string;
-    email: string;
-    name?: string;
-    role?: string;
-  }) {
-    return this.prisma.user.upsert({
-      where: { id: jwtPayload.id },
-      create: {
-        id: jwtPayload.id,
-        email: jwtPayload.email,
-        first_name: jwtPayload.name?.split(' ')[0] || '',
-        last_name: jwtPayload.name?.split(' ').slice(1).join(' ') || '',
-        role: jwtPayload.role || 'student',
-      },
-      update: {
-        email: jwtPayload.email,
-        role: jwtPayload.role || 'student',
-      },
-    });
-  }
+  // ── Profile ────────────────────────────────────────────────────────────────
 
   async findById(id: string) {
     const user = await this.prisma.user.findUnique({ where: { id } });

@@ -41,6 +41,8 @@ import {
 } from './dto/instructor-profile.dto';
 import { StorageService } from '../storage/storage.service';
 import { BadRequestException } from '@nestjs/common';
+import { Public, RequireVerifiedEmail } from '../identity/identity.decorators';
+import { Audited } from '../identity/audited.decorator';
 
 @ApiTags('Users')
 @ApiBearerAuth()
@@ -151,6 +153,7 @@ export class UsersController {
   // ── Instructor: KYC ──────────────────────────────────────────────────────
 
   @Post('me/instructor-profile')
+  @RequireVerifiedEmail()
   @UseGuards(DAuthGuard)
   @ApiOperation({
     summary: 'Submit / update instructor KYC profile (triggers admin review)',
@@ -191,6 +194,7 @@ export class UsersController {
 
   // ── Public: Instructor Directory ─────────────────────────────────────────
 
+  @Public()
   @Get('instructors')
   @ApiOperation({
     summary: 'Browse approved instructors (paginated, optional search)',
@@ -203,6 +207,7 @@ export class UsersController {
     return this.usersService.listInstructors(page, limit, search);
   }
 
+  @Public()
   @Get('instructors/:profileId/public')
   @ApiOperation({
     summary: 'Get full public instructor profile — courses, reviews, stats',
@@ -215,6 +220,7 @@ export class UsersController {
    * @deprecated Use GET /instructors/:profileId/public for full public data.
    * This kept for backward compatibility.
    */
+  @Public()
   @Get('instructors/:id')
   @ApiOperation({
     summary: 'Get instructor public profile (alias for /public endpoint)',
@@ -226,6 +232,7 @@ export class UsersController {
   // ── Public: Instructor Reviews ────────────────────────────────────────────
 
   @Post('instructors/:profileId/reviews')
+  @RequireVerifiedEmail()
   @UseGuards(DAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
@@ -253,6 +260,7 @@ export class UsersController {
     return this.usersService.toggleFollowInstructor(user.id, profileId);
   }
 
+  @Public()
   @Get('instructors/:profileId/follow-status')
   @ApiOperation({
     summary: 'Get follow status and follower count for an instructor',
@@ -268,6 +276,11 @@ export class UsersController {
   // ── Admin ─────────────────────────────────────────────────────────────────
 
   @Patch('admin/:userId/kyc')
+  @Audited('admin.kyc.decided', {
+    targetType: 'user',
+    targetParam: 'userId',
+    bodyFields: ['status'],
+  })
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({ summary: '[Admin] Approve or reject instructor KYC' })

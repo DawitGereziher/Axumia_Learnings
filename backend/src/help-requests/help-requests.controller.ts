@@ -33,6 +33,7 @@ import {
   CompleteSessionDto,
   ConfirmSessionDto,
 } from './dto/session-actions.dto';
+import { Public, RequireVerifiedEmail } from '../identity/identity.decorators';
 
 @ApiTags('Help Requests')
 @ApiBearerAuth()
@@ -42,6 +43,7 @@ export class HelpRequestsController {
 
   // ── Public browse ───────────────────────────────────────────────────────────
 
+  @Public()
   @Get()
   @ApiOperation({ summary: 'Browse open help requests (public)' })
   @ApiQuery({ name: 'subject', required: false })
@@ -60,6 +62,7 @@ export class HelpRequestsController {
   // ── Student ─────────────────────────────────────────────────────────────────
 
   @Post()
+  @RequireVerifiedEmail()
   @UseGuards(DAuthGuard, RolesGuard)
   @ApiOperation({ summary: '[Student] Post a new help request' })
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateHelpRequestDto) {
@@ -100,6 +103,7 @@ export class HelpRequestsController {
   }
 
   @Post(':id/bids')
+  @RequireVerifiedEmail()
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('instructor', 'admin')
   @ApiOperation({ summary: '[Instructor] Submit a bid on a help request' })
@@ -189,6 +193,6 @@ export class HelpRequestsController {
   @UseGuards(DAuthGuard)
   @ApiOperation({ summary: 'Get a single help request with bids' })
   getOne(@Param('id') id: string, @CurrentUser() user: AuthUser) {
-    return this.helpRequests.getRequest(id, user.id);
+    return this.helpRequests.getRequest(id, user);
   }
 }

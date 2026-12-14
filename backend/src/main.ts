@@ -2,6 +2,7 @@ import * as dotenv from 'dotenv';
 dotenv.config();
 
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import helmet from 'helmet';
@@ -9,6 +10,10 @@ import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { ConfigService } from '@nestjs/config';
+import IORedis from 'ioredis';
+import { buildRedisConnection } from './config/redis.config';
+import { parseTrustProxy } from './config/env.validation';
 
 // D-auth module
 import {
@@ -16,6 +21,7 @@ import {
   PgAdapter,
   GooglePlugin,
   FacebookPlugin,
+  RedisOAuthCodeStore,
 } from '../../D-auth';
 import { createRateLimitBypass } from '../../D-auth/utils/rateLimitBypass';
 import { Pool } from 'pg';
@@ -25,15 +31,33 @@ async function bootstrap() {
   // NestFactory.create: in production the process refuses to start with missing or
   // placeholder secrets instead of patching in development values.
 
-  const app = await NestFactory.create(AppModule, { rawBody: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    rawBody: true,
+  });
   app.enableShutdownHooks();
+  const config = app.get(ConfigService);
+
+  // Behind a load balancer the visitor's address is in X-Forwarded-For. TRUST_PROXY says how many
+  // proxies to trust, so rate limits and audit records use the real client address.
+  app.set('trust proxy', parseTrustProxy(config.get<string>('TRUST_PROXY')));
 
   // ── Security ────────────────────────────────────────────────────────────────
   app.use(helmet());
   app.use(compression());
+  const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:3002')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
   app.enableCors({
-    origin: process.env.FRONTEND_URL || 'http://localhost:3002',
+    origin: allowedOrigins,
     credentials: true,
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'X-CSRF-Token',
+      'X-Auth-Delivery',
+      'X-Request-Id',
+    ],
   });
 
   // ── Rate limiting ────────────────────────────────────────────────────────────
@@ -164,14 +188,29 @@ async function bootstrap() {
     );
   }
 
+  // One-time social sign-in codes live in Redis so any replica can redeem them.
+  const oauthRedis = new IORedis({
+    ...buildRedisConnection(config),
+    maxRetriesPerRequest: 2,
+  });
+  process.on('SIGTERM', () => void oauthRedis.quit().catch(() => undefined));
+
   const dAuth = new AuthManager({
     adapter: new PgAdapter(pgPool),
     plugins,
     appName: 'Axumia Learnings',
     jwt: { accessTokenExpiry: '15m' },
+    codeStore: new RedisOAuthCodeStore(oauthRedis),
     cors: {
-      origin: process.env.FRONTEND_URL || 'http://localhost:3002',
+      origin: allowedOrigins,
       credentials: true,
+      allowedHeaders: [
+        'Content-Type',
+        'Authorization',
+        'X-CSRF-Token',
+        'X-Auth-Delivery',
+        'X-Request-Id',
+      ],
     },
   });
 
@@ -185,6 +224,7 @@ async function bootstrap() {
       .setDescription('Online Learning Platform — Axumia')
       .setVersion('1.0')
       .addBearerAuth()
+      .addCookieAuth('axm_at')
       .build();
     const doc = SwaggerModule.createDocument(app, config);
     SwaggerModule.setup('api/docs', app, doc);

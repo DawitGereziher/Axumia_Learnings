@@ -19,6 +19,8 @@ import {
   AuthUser,
 } from '../common/decorators/current-user.decorator';
 import { BookingsService } from './bookings.service';
+import { RequireVerifiedEmail } from '../identity/identity.decorators';
+import { Audited } from '../identity/audited.decorator';
 
 @ApiTags('Bookings')
 @ApiBearerAuth()
@@ -44,6 +46,7 @@ export class BookingsController {
    * Student MUST complete payment — instructor is NOT notified until webhook fires.
    */
   @Post('request/:slotId')
+  @RequireVerifiedEmail()
   @UseGuards(DAuthGuard)
   @ApiOperation({
     summary:
@@ -84,6 +87,7 @@ export class BookingsController {
   // ── Instructor ───────────────────────────────────────────────────────────────
 
   @Post('slots')
+  @RequireVerifiedEmail()
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('instructor', 'admin')
   @ApiOperation({ summary: '[Instructor] Create an availability slot' })
@@ -134,6 +138,10 @@ export class BookingsController {
   // ── Admin ────────────────────────────────────────────────────────────────────
 
   @Patch(':id/complete')
+  @Audited('admin.booking.completed', {
+    targetType: 'booking',
+    targetParam: 'id',
+  })
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('admin')
   @HttpCode(HttpStatus.OK)
@@ -146,6 +154,10 @@ export class BookingsController {
   }
 
   @Patch(':id/no-show')
+  @Audited('admin.booking.no_show', {
+    targetType: 'booking',
+    targetParam: 'id',
+  })
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('admin')
   @HttpCode(HttpStatus.OK)

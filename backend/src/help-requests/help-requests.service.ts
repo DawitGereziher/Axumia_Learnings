@@ -70,9 +70,14 @@ export class HelpRequestsService {
     });
   }
 
-  // ── Public: Get single request with bids (bids visible only to owner) ───────
-  // TODO(A-11, phase 2): bids are returned to every caller; restrict bid details to the owner.
-  async getRequest(requestId: string, _requestingUserId?: string) {
+  /**
+   * One help request, shown according to who is asking:
+   *  - the student who posted it and admins see every bid and the session;
+   *  - a tutor sees only their own bid, and the session only if they are its helper;
+   *  - anyone else sees the request and how many bids it has.
+   * The session holds the meeting link, so it never goes to people outside it.
+   */
+  async getRequest(requestId: string, viewer: { id: string; role: string }) {
     const request = await this.prisma.helpRequest.findUnique({
       where: { id: requestId },
       include: {
@@ -82,7 +87,9 @@ export class HelpRequestsService {
         bids: {
           include: {
             helper: {
-              include: {
+              select: {
+                id: true,
+                user_id: true,
                 user: {
                   select: { first_name: true, last_name: true, image: true },
                 },
@@ -95,8 +102,32 @@ export class HelpRequestsService {
       },
     });
     if (!request) throw new NotFoundException('Help request not found');
-    // Non-owners see bids without sensitive rate info masked
-    return request;
+
+    const isOwner = request.student_id === viewer.id;
+    const isAdmin = viewer.role === 'admin';
+    const strip = <T extends { helper: { user_id: string } }>(bid: T) => {
+      const { user_id: _omit, ...helper } = bid.helper;
+      return { ...bid, helper };
+    };
+    const { bids, session, ...rest } = request;
+
+    if (isOwner || isAdmin) {
+      return {
+        ...rest,
+        bid_count: bids.length,
+        bids: bids.map(strip),
+        session,
+      };
+    }
+    const ownBids = bids.filter((b) => b.helper.user_id === viewer.id);
+    const isSessionHelper =
+      !!session && ownBids.some((b) => b.id === session.bid_id);
+    return {
+      ...rest,
+      bid_count: bids.length,
+      bids: ownBids.map(strip),
+      session: isSessionHelper ? session : null,
+    };
   }
 
   // ── Instructor: Submit a bid ────────────────────────────────────────────────

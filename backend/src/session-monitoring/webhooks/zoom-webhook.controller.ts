@@ -11,6 +11,7 @@ import { ApiTags, ApiOperation, ApiExcludeEndpoint } from '@nestjs/swagger';
 import { WebhookGuard } from './webhook.guard';
 import { MonitorService } from '../monitor/monitor.service';
 import { createHmac } from 'crypto';
+import { Public } from '../../identity/identity.decorators';
 
 /**
  * Zoom sends POST requests to this endpoint for meeting lifecycle events.
@@ -29,6 +30,7 @@ export class ZoomWebhookController {
 
   constructor(private readonly monitorService: MonitorService) {}
 
+  @Public()
   @Post('zoom')
   @HttpCode(200)
   @UseGuards(WebhookGuard)

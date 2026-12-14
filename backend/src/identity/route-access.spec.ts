@@ -1,0 +1,90 @@
+import 'reflect-metadata';
+import * as fs from 'fs';
+import * as path from 'path';
+import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { RequestMethod } from '@nestjs/common';
+import { IS_PUBLIC_KEY } from './identity.decorators';
+
+/**
+ * Every route needs a session unless it is marked @Public(). This test lists the public routes, so
+ * making another route public is a deliberate, reviewed change.
+ */
+const APPROVED_PUBLIC = [
+  'GET /',
+  'GET /certificates/verify/:number',
+  'GET /courses',
+  'GET /courses/categories',
+  'GET /courses/:slug',
+  'GET /courses/:id/sections',
+  'POST /courses/coupons/validate',
+  'GET /courses/lessons/:lessonId/questions',
+  'GET /health',
+  'GET /health/live',
+  'GET /health/ready',
+  'GET /help-requests',
+  'POST /payments/webhook/chapa',
+  'GET /resources',
+  'GET /reviews/sessions/booking/:bookingId',
+  'GET /reviews/sessions/help/:helpSessionId',
+  'GET /reviews/course/:courseId',
+  'GET /reviews/course/:courseId/stats',
+  'GET /reviews/:reviewId/comments',
+  'GET /users/instructors',
+  'GET /users/instructors/:profileId/public',
+  'GET /users/instructors/:id',
+  'GET /users/instructors/:profileId/follow-status',
+  'GET /session-monitoring/zoom/callback',
+  'GET /session-monitoring/google/callback',
+  'POST /webhooks/google',
+  'POST /webhooks/zoom',
+].sort();
+
+function controllerFiles(dir: string): string[] {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) return controllerFiles(p);
+    return e.name.endsWith('.controller.ts') ? [p] : [];
+  });
+}
+
+function join(...parts: string[]) {
+  const p = parts
+    .flatMap((x) => x.split('/'))
+    .filter(Boolean)
+    .join('/');
+  return '/' + p;
+}
+
+describe('route access', () => {
+  it('only the approved routes are public', () => {
+    const found: string[] = [];
+    for (const file of controllerFiles(path.join(__dirname, '..'))) {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const mod = require(file) as Record<string, unknown>;
+      for (const exported of Object.values(mod)) {
+        if (typeof exported !== 'function') continue;
+        const base = Reflect.getMetadata(PATH_METADATA, exported) as
+          string | undefined;
+        if (base === undefined) continue;
+        const classPublic =
+          Reflect.getMetadata(IS_PUBLIC_KEY, exported) === true;
+        const proto = (exported as { prototype: Record<string, unknown> })
+          .prototype;
+        for (const name of Object.getOwnPropertyNames(proto)) {
+          const handler = proto[name];
+          if (typeof handler !== 'function') continue;
+          const routePath = Reflect.getMetadata(PATH_METADATA, handler) as
+            string | undefined;
+          const method = Reflect.getMetadata(METHOD_METADATA, handler) as
+            RequestMethod | undefined;
+          if (routePath === undefined || method === undefined) continue;
+          const isPublic =
+            classPublic || Reflect.getMetadata(IS_PUBLIC_KEY, handler) === true;
+          if (isPublic)
+            found.push(`${RequestMethod[method]} ${join(base, routePath)}`);
+        }
+      }
+    }
+    expect(found.sort()).toEqual(APPROVED_PUBLIC);
+  });
+});

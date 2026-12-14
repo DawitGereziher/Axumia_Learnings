@@ -16,6 +16,8 @@ import { DAuthGuard } from '../common/guards/d-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { ResourcesService } from './resources.service';
+import { Public } from '../identity/identity.decorators';
+import { Audited } from '../identity/audited.decorator';
 
 @ApiTags('Resources')
 @Controller('resources')
@@ -26,6 +28,7 @@ export class ResourcesController {
    * GET /api/resources?search=&category=&language=&page=&limit=
    * Public browsing — no auth required.
    */
+  @Public()
   @Get()
   @ApiOperation({ summary: 'Browse resources (public)' })
   async list(
@@ -70,6 +73,10 @@ export class ResourcesController {
    * Admin-only — only admins may publish new resource entries.
    */
   @Post()
+  @Audited('admin.resource.created', {
+    targetType: 'resource',
+    bodyFields: ['title'],
+  })
   @HttpCode(201)
   @ApiBearerAuth()
   @UseGuards(DAuthGuard, RolesGuard)
@@ -95,6 +102,10 @@ export class ResourcesController {
    * Admin-only soft delete — never hard-deletes.
    */
   @Delete(':id')
+  @Audited('admin.resource.deleted', {
+    targetType: 'resource',
+    targetParam: 'id',
+  })
   @ApiBearerAuth()
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('admin')

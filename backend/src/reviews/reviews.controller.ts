@@ -21,6 +21,9 @@ import { ReviewCommentService } from './review-comment.service';
 import { InstructorResponseService } from './instructor-response.service';
 import { ReviewsService } from './reviews.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { Public, RequireVerifiedEmail } from '../identity/identity.decorators';
+import { Roles } from '../common/decorators/roles.decorator';
+import { Audited } from '../identity/audited.decorator';
 
 @Controller('reviews')
 export class ReviewsController {
@@ -41,6 +44,7 @@ export class ReviewsController {
    * Submit review for a completed 1-on-1 booking session
    */
   @Post('sessions/booking/:bookingId')
+  @RequireVerifiedEmail()
   @UseGuards(DAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   async reviewBookingSession(
@@ -65,6 +69,7 @@ export class ReviewsController {
   /**
    * Get review for a 1-on-1 booking session
    */
+  @Public()
   @Get('sessions/booking/:bookingId')
   async getBookingSessionReview(@Param('bookingId') bookingId: string) {
     return this.reviewsService.getBookingSessionReview(bookingId);
@@ -74,6 +79,7 @@ export class ReviewsController {
    * Submit review for a completed help request session
    */
   @Post('sessions/help/:helpSessionId')
+  @RequireVerifiedEmail()
   @UseGuards(DAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   async reviewHelpSession(
@@ -98,6 +104,7 @@ export class ReviewsController {
   /**
    * Get review for a help request session
    */
+  @Public()
   @Get('sessions/help/:helpSessionId')
   async getHelpSessionReview(@Param('helpSessionId') helpSessionId: string) {
     return this.reviewsService.getHelpSessionReview(helpSessionId);
@@ -110,6 +117,7 @@ export class ReviewsController {
   /**
    * Get reviews for a course (Public)
    */
+  @Public()
   @Get('course/:courseId')
   async getCourseReviews(
     @Param('courseId') courseId: string,
@@ -146,6 +154,7 @@ export class ReviewsController {
   /**
    * Get course rating statistics (Public)
    */
+  @Public()
   @Get('course/:courseId/stats')
   async getCourseRatingStats(@Param('courseId') courseId: string) {
     return this.reviewManagement.getCourseRatingStats(courseId);
@@ -155,6 +164,7 @@ export class ReviewsController {
    * Create a direct instructor review
    */
   @Post('instructor/:instructorId')
+  @RequireVerifiedEmail()
   @UseGuards(DAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   async createInstructorReview(
@@ -259,6 +269,7 @@ export class ReviewsController {
    * Create a course review
    */
   @Post('course/:courseId')
+  @RequireVerifiedEmail()
   @UseGuards(DAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   async createCourseReview(
@@ -418,6 +429,7 @@ export class ReviewsController {
   /**
    * Get comments for a review
    */
+  @Public()
   @Get(':reviewId/comments')
   async getReviewComments(
     @Param('reviewId') reviewId: string,
@@ -433,6 +445,7 @@ export class ReviewsController {
    * Add comment to a review
    */
   @Post(':reviewId/comments')
+  @RequireVerifiedEmail()
   @HttpCode(HttpStatus.CREATED)
   async addComment(
     @Request() req,
@@ -502,6 +515,7 @@ export class ReviewsController {
    * Create instructor response to a review
    */
   @Post(':reviewId/instructor-response')
+  @RequireVerifiedEmail()
   @HttpCode(HttpStatus.CREATED)
   async createInstructorResponse(
     @Request() req,
@@ -595,6 +609,12 @@ export class ReviewsController {
    * Moderate a review (admin only)
    */
   @Post(':reviewId/moderate')
+  @Audited('admin.review.moderated', {
+    targetType: 'review',
+    targetParam: 'reviewId',
+    bodyFields: ['action', 'status'],
+  })
+  @Roles('admin')
   async moderateReview(
     @Request() req,
     @Param('reviewId') reviewId: string,
@@ -616,6 +636,12 @@ export class ReviewsController {
    * Moderate a comment (admin only)
    */
   @Post('comments/:commentId/moderate')
+  @Audited('admin.review_comment.moderated', {
+    targetType: 'review_comment',
+    targetParam: 'commentId',
+    bodyFields: ['action', 'status'],
+  })
+  @Roles('admin')
   async moderateComment(
     @Request() req,
     @Param('commentId') commentId: string,
@@ -637,6 +663,7 @@ export class ReviewsController {
    * Get pending review reports (admin only)
    */
   @Get('admin/reports/pending')
+  @Roles('admin')
   async getPendingReports() {
     return this.prisma.reviewReport.findMany({
       where: {
@@ -680,6 +707,12 @@ export class ReviewsController {
    * Review a report (admin only)
    */
   @Post('admin/reports/:reportId/review')
+  @Audited('admin.review_report.reviewed', {
+    targetType: 'review_report',
+    targetParam: 'reportId',
+    bodyFields: ['action', 'status'],
+  })
+  @Roles('admin')
   async reviewReport(
     @Request() req,
     @Param('reportId') reportId: string,
@@ -708,6 +741,8 @@ export class ReviewsController {
    * Auto-verify reviews (admin only)
    */
   @Post('admin/auto-verify')
+  @Audited('admin.reviews.auto_verified')
+  @Roles('admin')
   async autoVerifyReviews() {
     const count = await this.reviewValidation.autoVerifyReviews();
     return { success: true, verified_count: count };

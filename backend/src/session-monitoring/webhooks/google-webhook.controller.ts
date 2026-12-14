@@ -10,6 +10,7 @@ import {
 import { ApiTags, ApiExcludeEndpoint } from '@nestjs/swagger';
 import { WebhookGuard } from './webhook.guard';
 import { MonitorService } from '../monitor/monitor.service';
+import { Public } from '../../identity/identity.decorators';
 
 /**
  * Google Calendar sends push notifications to this endpoint when a watched calendar
@@ -33,6 +34,7 @@ export class GoogleWebhookController {
 
   constructor(private readonly monitorService: MonitorService) {}
 
+  @Public()
   @Post('google')
   @HttpCode(200)
   @UseGuards(WebhookGuard)
