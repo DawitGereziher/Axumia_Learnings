@@ -54,12 +54,14 @@ development), so the API itself acts as the token-mediating backend: the browser
 * Cookies (production names use the `__Host-`/`__Secure-` prefixes; development drops the prefix and `Secure`):
   * access: `__Host-axm_at`, `HttpOnly; Secure; SameSite=Lax; Path=/`, 15 min
   * refresh: `__Secure-axm_rt`, `HttpOnly; Secure; SameSite=Strict; Path=/auth`, 30 days
-  * CSRF: `__Host-axm_csrf`, readable, `Secure; SameSite=Lax; Path=/`
 * When the refresh token arrives in a cookie, the response carries cookies only — never tokens in the body — so script
   running in the page cannot turn a cookie session into a bearer token.
-* **CSRF**: signed double-submit token (OWASP): `random.HMAC(key, sid.random)`, bound to the session. Every
-  state-changing request authenticated by cookie must send it in `X-CSRF-Token`; D-auth checks it on refresh,
-  sign-out and account routes, the API checks it in the global guard. Bearer-authenticated requests need none.
+* **CSRF** (OWASP "signed token" pattern, no CSRF cookie): `random.HMAC(key, sid.random)`, bound to the session id.
+  D-auth returns it in the body of every cookie-session response (sign-in, 2-step verify, refresh, OAuth exchange,
+  `/auth/me`); the web keeps it in memory only and sends it as `X-CSRF-Token` on every state-changing request.
+  The API's global guard and D-auth's account routes check it for cookie-authenticated requests; bearer requests
+  need none. Refresh and sign-out by cookie take no CSRF header (a page reload loses the in-memory token); they are
+  protected by `SameSite=Strict` on the refresh cookie plus an `Origin` allow-list (`FRONTEND_URL`).
 * `Authorization: Bearer` wins when present; an invalid bearer token is a 401 (no silent fallback to the cookie).
   `x-auth-token` is no longer accepted anywhere.
 * **CSP** (web, `src/proxy.ts`): per-request nonce with `'strict-dynamic'`, `object-src 'none'`, `base-uri 'self'`,
@@ -151,8 +153,8 @@ again (refresh tokens can't be un-hashed), which is acceptable; a down script is
 
 ## Client changes
 
-* **Web**: no tokens in `localStorage` (old keys are deleted on first load). One fetch adapter (`lib/http.ts`) adds
-  `credentials: 'include'` and the CSRF header for API calls and retries once after a cookie refresh. Pages decide
+* **Web**: no tokens in `localStorage` (old keys are deleted on sign-in). One fetch adapter (`authFetch` in
+  `lib/auth.ts`) adds `credentials: 'include'` and the CSRF header for API calls and retries once after a cookie refresh. Pages decide
   "signed in" from the auth context, not from a stored token. Sign-in handles the MFA step; Settings → Security gets
   MFA enrolment (key + `otpauth://` link), recovery codes, sign-out everywhere. OAuth success page redeems the bound code.
 * **Mobile**: keeps bearer tokens in secure storage; sign-in handles the MFA step.
@@ -166,3 +168,48 @@ again (refresh tokens can't be un-hashed), which is acceptable; a down script is
   session, CSRF), `AuthGuard` (public, roles, verified email, MFA), `AuditService`, help-request visibility,
   a metadata test that fails if any controller route is neither `@Public()` nor protected.
 * Migration applied to an empty Postgres 16 and to a copy with old-style refresh tokens; drift check passes.
+
+## What was implemented
+
+| Item | Change |
+|---|---|
+| Sessions (D-auth) | Refresh-token families with rotation, 10 s grace for parallel tabs, reuse detection that revokes the family, idle 30 d / absolute 90 d. Tokens stored as SHA-256. Access tokens carry `sid`, `tv`, `amr`. D-auth no longer creates tables. |
+| Cookies and CSRF | `X-Auth-Delivery: cookie` gives `HttpOnly` cookies (`__Host-axm_at`, `__Secure-axm_rt`); the CSRF token comes back in response bodies, not a cookie (see §2). |
+| Sign-in strength | Passwords: 8–64 by default (`PASSWORD_MIN_LENGTH`), context words and breached passwords refused (HIBP k-anonymity, `PASSWORD_BREACH_CHECK`). Lockout after 10 failures for 15 min. TOTP two-step verification with 10 one-time recovery codes; codes cannot be replayed. OAuth codes in Redis, bound to the browser. |
+| API access | Global deny-by-default guard; 27 public routes pinned by `route-access.spec.ts`. Every request checks the database (status, token version, live session), so role changes and suspensions take effect at once. `@Roles`, `@RequireVerifiedEmail` (buying, teaching, posting), `@RequireMfa` (payout requests); admin routes need a 2-step session. |
+| Audit | Append-only `audit_logs` (database trigger refuses UPDATE, DELETE, TRUNCATE). Sign-in events, admin actions, refunds, payouts, moderation, access denials. `GET /api/admin/audit-logs`. |
+| Admin | Change role and suspend/reactivate, both ending the person's sessions; no self-change. |
+| Data exposure | Prisma omits password hashes and lockout fields from every query by default; help-request detail shows other helpers' bids only to the owner and admins. Errors carry a stable `code`. |
+| Web | Cookie sessions, 2-step sign-in step (also after Google sign-in), real authenticator set-up in Settings → Security (the old panel showed a hard-coded key), nonce CSP with `'strict-dynamic'` and security headers in `src/proxy.ts`. |
+| Mobile | Refresh-token rotation with retry, server sign-out, 2-step sign-in step, `API_BASE_URL` via `--dart-define`. CI gains `flutter analyze`. |
+
+### New and changed settings
+
+| Setting | Where | Meaning |
+|---|---|---|
+| `TRUST_PROXY` | API | **Required in production.** Number of proxy hops (e.g. `1` behind Nginx) or `loopback`/`linklocal`/`uniquelocal`; client IPs for rate limits and the audit log depend on it. |
+| `ADMIN_MFA_REQUIRED` | API | Default on. `false` lets admins in without 2-step; refused in production. |
+| `COOKIE_SECURE` | API | `false` only for plain-HTTP local testing; refused in production. |
+| `PASSWORD_MIN_LENGTH`, `PASSWORD_BREACH_CHECK` | API | 8–64 (default 8); breach check on by default. |
+| `ENCRYPTION_KEY` | API | Now also encrypts TOTP secrets (HKDF-derived key). Keep it stable: changing it turns off everyone's 2-step. |
+| `D_AUTH_DB_POOL_MAX` | API | Connections for D-auth's own pool (default 5). |
+| `CSP_REPORT_ONLY`, `CSP_REPORT_URI` | Web | Report-only CSP for a first rollout; where to send violation reports. |
+| `API_BASE_URL` | Mobile | `--dart-define` for release builds. |
+
+### Actions for the owner after merging
+
+1. Set `TRUST_PROXY=1` (or your hop count) in production before deploying, or the API will not start.
+2. Admins and instructors who request payouts need to turn on two-step verification in Settings → Security.
+   Admins without it can sign in but are refused on admin pages until they do.
+3. Everyone signs in again once: tokens issued before this release have no session id. Existing refresh tokens
+   are migrated, so web and mobile sessions usually renew without a prompt.
+4. Serve the web app and the API on the same site (e.g. `example.com` and `api.example.com`, or one origin through
+   Nginx) so the session cookies are sent; list the web origin(s) in `FRONTEND_URL`.
+5. Consider a week with `CSP_REPORT_ONLY=true` and a report endpoint before enforcing the CSP.
+
+### Not done here
+
+* Settings → Security still shows a "delete account" button that only displays a message; real account deletion
+  belongs to the privacy phase.
+* The mobile code was written without a Flutter toolchain in this environment; the new CI `flutter analyze` job is
+  its first compile check.
