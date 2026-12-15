@@ -46,8 +46,11 @@ class ApiConstants {
 
   // ── Certificate Endpoints ───────────────────────────────────────────────────
   static const String myCertificates = '/api/certificates';
+  /// GET reads the certificate or what is still missing; POST claims it.
   static String claimCertificate(String courseId) => '/api/certificates/courses/$courseId';
-  static String verifyCertificate(String certNumber) => '/api/certificates/verify/$certNumber';
+  static String certificateStatus(String courseId) => '/api/certificates/courses/$courseId';
+  static String verifyCertificate(String certNumber) =>
+      '/api/certificates/verify/${Uri.encodeComponent(certNumber)}';
 
   // ── Gamification Endpoints ──────────────────────────────────────────────────
   static const String myGamificationStats = '/api/gamification/me';
@@ -57,6 +60,8 @@ class ApiConstants {
 
   // ── Quiz Endpoints ──────────────────────────────────────────────────────────
   static String lessonQuiz(String lessonId) => '/api/quizzes/lesson/$lessonId';
+  /// Starts a server-timed attempt, or resumes the open one (phase 4).
+  static String startQuizAttempt(String quizId) => '/api/quizzes/$quizId/attempts';
   static String submitQuizAttempt(String quizId) => '/api/quizzes/$quizId/attempt';
   static String myQuizAttempts(String quizId) => '/api/quizzes/$quizId/attempts/mine';
 
