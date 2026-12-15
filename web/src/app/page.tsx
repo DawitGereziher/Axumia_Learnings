@@ -186,7 +186,7 @@ export default async function HomePage() {
               display: 'inline-flex', alignItems: 'center', gap: 6,
               background: 'rgba(253, 224, 71, 0.12)', border: '1px solid rgba(253, 224, 71, 0.25)',
               borderRadius: 999, padding: '0.35rem 1rem', fontSize: '0.75rem',
-              fontWeight: 800, color: '#fde047', letterSpacing: '0.15em', textTransform: 'uppercase',
+              fontWeight: 800, color: 'var(--highlight-text)', letterSpacing: '0.15em', textTransform: 'uppercase',
               marginBottom: '1rem',
             }}>
               <Sparkles size={14} aria-hidden="true" /> {t('journeyBadge')}
@@ -248,7 +248,7 @@ export default async function HomePage() {
 
                   <span style={{
                     background: 'rgba(253, 224, 71, 0.12)',
-                    color: '#fde047',
+                    color: 'var(--highlight-text)',
                     border: '1px solid rgba(253, 224, 71, 0.25)',
                     borderRadius: 999,
                     padding: '0.25rem 0.75rem',

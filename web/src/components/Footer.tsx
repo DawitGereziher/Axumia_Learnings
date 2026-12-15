@@ -31,6 +31,11 @@ export default function Footer() {
       borderTop: '1px solid rgba(255, 255, 255, 0.08)',
       background: 'var(--pine-dark)',
       color: '#f8fafc',
+      // The footer is dark in both themes, so its text uses the dark theme's colours
+      ['--text-primary' as string]: '#f8fafc',
+      ['--text-secondary' as string]: '#cbd5e1',
+      ['--text-muted' as string]: '#a8b5c4',
+      ['--accent-text' as string]: '#3fb98a',
       marginTop: 'auto',
       transition: 'background 0.3s ease',
     }}>
@@ -45,7 +50,7 @@ export default function Footer() {
         }}>
           {/* Brand */}
           <div>
-            <Link href="/" aria-label={t('nav.home')} style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
+            <Link href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
               <img
                 src="/axumia_logo_icon.svg"
                 onError={(e) => { e.currentTarget.src = '/axumia_logo_concept_v4.svg'; }}
@@ -53,7 +58,7 @@ export default function Footer() {
                 style={{ height: '36px', width: 'auto', objectFit: 'contain' }}
               />
               <span style={{ fontFamily: 'Outfit,sans-serif', fontWeight: 800, fontSize: '1.3rem', color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
-                AXumia<span style={{ color: 'var(--accent-text)', fontWeight: 700, marginInlineStart: '3px' }}>Learnings</span>
+                AXumia{' '}<span style={{ color: 'var(--accent-text)', fontWeight: 700 }}>Learnings</span>
               </span>
             </Link>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', lineHeight: 1.7, maxWidth: 240 }}>

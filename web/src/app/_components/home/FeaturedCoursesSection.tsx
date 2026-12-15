@@ -37,7 +37,7 @@ export async function FeaturedCoursesSection({ courses }: FeaturedCoursesSection
       <div className="container">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '2rem' }}>
           <div>
-            <div style={{ fontSize: '0.75rem', fontWeight: 800, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#fde047', marginBottom: '0.5rem' }}>
+            <div style={{ fontSize: '0.75rem', fontWeight: 800, letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--highlight-text)', marginBottom: '0.5rem' }}>
               {t('featuredEyebrow')}
             </div>
             <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: 'clamp(1.6rem, 3vw, 2.2rem)', letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
@@ -100,7 +100,7 @@ export async function FeaturedCoursesSection({ courses }: FeaturedCoursesSection
                     {/* Stats */}
                     <div style={{ display: 'flex', gap: '1rem', marginBottom: '0.75rem' }}>
                       {rating > 0 && (
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: '0.78rem', fontWeight: 600, color: '#f59e0b' }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: '0.78rem', fontWeight: 600, color: '#b45309' }}>
                           <Star size={12} fill="#f59e0b" aria-hidden="true" /> {t('rating', { rating })}
                         </span>
                       )}

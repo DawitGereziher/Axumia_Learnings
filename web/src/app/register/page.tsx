@@ -230,8 +230,9 @@ function RegisterContent() {
                     aria-describedby="reg-password-hint"
                     value={form.password} onChange={set('password')} style={{ paddingInlineEnd: '3rem' }} />
                   <button type="button" onClick={() => setShowPw(v => !v)} aria-label={showPw ? t('hidePassword') : t('showPassword')} aria-pressed={showPw} style={{
-                    position: 'absolute', insetInlineEnd: 12, top: '50%', transform: 'translateY(-50%)',
-                    background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 2,
+                    position: 'absolute', insetInlineEnd: 6, top: '50%', transform: 'translateY(-50%)',
+                    background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 0,
+                    minWidth: 32, minHeight: 32, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                   }}>
                     {showPw ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
                   </button>

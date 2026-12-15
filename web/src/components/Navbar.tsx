@@ -97,7 +97,7 @@ export default function Navbar() {
         <div className="container" style={{ display: 'flex', alignItems: 'center', height: '64px', justifyContent: 'space-between' }}>
 
           {/* Logo */}
-          <Link href="/" aria-label={t('nav.home')} style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <Link href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <img
               src="/axumia_logo_icon.svg"
               onError={(e) => { e.currentTarget.src = '/axumia_logo_concept_v4.svg'; }}
@@ -105,7 +105,7 @@ export default function Navbar() {
               style={{ height: '36px', width: 'auto', objectFit: 'contain' }}
             />
             <span style={{ fontFamily: 'Outfit,sans-serif', fontWeight: 800, fontSize: '1.3rem', color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
-              AXumia<span style={{ color: 'var(--accent-text)', fontWeight: 700, marginInlineStart: '3px' }}>Learnings</span>
+              AXumia{' '}<span style={{ color: 'var(--accent-text)', fontWeight: 700 }}>Learnings</span>
             </span>
           </Link>
 

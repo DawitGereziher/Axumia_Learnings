@@ -137,7 +137,7 @@ export default function InstructorsPage() {
                 lineHeight: 1.2, letterSpacing: '-0.02em',
               }}>
                 {tr('meetOurProfessional')}{' '}
-                <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
+                <span style={{ position: 'relative', display: 'inline-block', color: 'var(--highlight-text)' }}>
                   {tr('mentors')}
                   <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
@@ -161,7 +161,7 @@ export default function InstructorsPage() {
           </div>
 
           {error && (
-            <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 10, padding: '0.75rem 1rem', color: '#fca5a5', marginBottom: '1.5rem', textAlign: 'center' }}>
+            <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 10, padding: '0.75rem 1rem', color: 'var(--error)', marginBottom: '1.5rem', textAlign: 'center' }} role="alert">
               {error}
             </div>
           )}

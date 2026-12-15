@@ -46,7 +46,7 @@ export function NewsletterSection() {
                 style={{ flex: 1, background: 'none', border: 'none', outline: 'none', color: '#fff', fontSize: '0.9rem' }}
               />
             </div>
-            <button type="submit" className="btn-primary" style={{ background: '#fde047', color: '#0c3b2e', borderRadius: 999, padding: '0.6rem 1.5rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
+            <button type="submit" className="btn-primary btn-on-yellow" style={{ background: '#fde047', color: '#0c3b2e', borderRadius: 999, padding: '0.6rem 1.5rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
               {t('newsletterSubmit')}
             </button>
           </form>

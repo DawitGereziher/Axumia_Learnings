@@ -11,6 +11,7 @@ const routes = [
   [/^\/api\/courses\/?$/, () => page()],
   [/^\/api\/courses\/categories/, () => []],
   [/^\/api\/instructors\/?$/, () => page()],
+  [/^\/api\/users\/instructors\/?$/, () => page()],
   [/^\/api\/categories/, () => []],
   [/^\/api\/leaderboard/, () => []],
   [/^\/health/, () => ({ status: 'ok' })],

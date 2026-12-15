@@ -471,7 +471,7 @@ function CatalogContent() {
                   { id: '4', label: t('ratingAtLeast', { rating: 4 }) },
                   { id: '3', label: t('ratingAtLeast', { rating: 3 }) },
                 ].map((r) => (
-                  <label key={r.id} style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.88rem', color: selectedRating === r.id ? '#f59e0b' : 'var(--text-secondary)', cursor: 'pointer', fontWeight: selectedRating === r.id ? 700 : 400 }}>
+                  <label key={r.id} style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.88rem', color: selectedRating === r.id ? 'var(--gold)' : 'var(--text-secondary)', cursor: 'pointer', fontWeight: selectedRating === r.id ? 700 : 400 }}>
                     <input
                       type="radio"
                       name="rating"

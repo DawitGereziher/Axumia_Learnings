@@ -23,7 +23,12 @@ async function audit(page: Page) {
     rule: v.id,
     impact: v.impact,
     help: v.help,
-    targets: v.nodes.slice(0, 5).map((n) => n.target.join(' ')),
+    // Enough to find each element and see why it failed (for contrast: colours and ratio)
+    nodes: v.nodes.slice(0, 6).map((n) => ({
+      target: n.target.join(' '),
+      html: n.html.slice(0, 160),
+      why: n.failureSummary?.split('\n').slice(1, 2).join(' ').trim(),
+    })),
   }));
 }
 
@@ -51,7 +56,8 @@ test('the first Tab reaches the skip link, and it moves focus to the main conten
   const skip = page.locator('a[href="#main-content"]');
   await expect(skip).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/#main-content$/);
+  // The link moves focus itself (no address change), so check where focus went
+  await expect(page.locator('#main-content')).toBeFocused();
 });
 
 test('alternate language links are listed for search engines', async ({ page }) => {
