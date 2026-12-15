@@ -101,6 +101,11 @@ function CatalogContent() {
     if (page > 1) params.set('page', String(page));
 
     const queryString = params.toString();
+    // Only navigate when the filters really changed the address. Replacing the
+    // same URL on first load makes a needless server round trip, which also
+    // re-renders the page head and can leave duplicate language links behind.
+    const current = new URLSearchParams(window.location.search).toString();
+    if (queryString === current) return;
     router.replace(queryString ? `/courses?${queryString}` : '/courses', { scroll: false });
   }, [debouncedSearch, selectedCategory, selectedLevel, selectedLanguage, selectedPrice, selectedRating, selectedSort, page, router]);
 
