@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { PrivacyModule } from '../privacy/privacy.module';
 import { MulterModule } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { UsersController } from './users.controller';
@@ -8,6 +9,7 @@ import { StorageModule } from '../storage/storage.module';
 @Module({
   imports: [
     StorageModule,
+    PrivacyModule,
     // Avatar uploads held in memory (max 5 MB), not written to disk
     MulterModule.register({ storage: memoryStorage() }),
   ],

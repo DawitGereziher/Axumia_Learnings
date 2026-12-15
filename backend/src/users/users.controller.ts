@@ -191,6 +191,16 @@ export class UsersController {
     return this.usersService.submitKycApplication(user.id, dto);
   }
 
+  @Get('me/kyc')
+  @UseGuards(DAuthGuard)
+  @ApiOperation({
+    summary:
+      'Your own KYC application and its review status (decrypted for you only)',
+  })
+  async getOwnKyc(@CurrentUser() user: AuthUser) {
+    return this.usersService.getOwnKycApplication(user.id);
+  }
+
   @Patch('me/instructor-profile/rich')
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('instructor', 'admin')

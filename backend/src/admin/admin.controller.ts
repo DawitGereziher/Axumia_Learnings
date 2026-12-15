@@ -12,6 +12,7 @@ import {
 import type { Request } from 'express';
 import { AuditService } from '../identity/audit.service';
 import { Audited } from '../identity/audited.decorator';
+import { RequireMfa } from '../identity/identity.decorators';
 import {
   AuditLogQueryDto,
   UpdateUserRoleDto,
@@ -109,6 +110,16 @@ export class AdminController {
   @Get('kyc/all')
   allKyc(@Query('status') status?: string) {
     return this.adminService.getPendingKyc(status || 'all');
+  }
+
+  @Get('kyc/:profileId/application')
+  @RequireMfa()
+  @Audited('admin.kyc.viewed', {
+    targetType: 'instructor_profile',
+    targetParam: 'profileId',
+  })
+  kycApplication(@Param('profileId') profileId: string) {
+    return this.adminService.getKycApplication(profileId);
   }
 
   @Patch('kyc/:profileId')

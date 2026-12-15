@@ -18,30 +18,37 @@ datasource db {
 // status and role through the admin endpoints.
 // ─────────────────────────────────────────────────────────────────────────────
 model User {
-  id                  String    @id @db.Uuid
-  email               String    @unique
-  password_hash       String?
-  first_name          String?
-  last_name           String?
-  role                String    @default("student")
-  image               String?
-  is_email_verified   Boolean   @default(false)
+  id                     String    @id @db.Uuid
+  email                  String    @unique
+  password_hash          String?
+  first_name             String?
+  last_name              String?
+  role                   String    @default("student")
+  image                  String?
+  is_email_verified      Boolean   @default(false)
   /// active | suspended | deleted (CHECK constraint in the migration)
-  status              String    @default("active") @db.VarChar(20)
+  status                 String    @default("active") @db.VarChar(20)
   /// Raised to end every session and access token at once (password change, suspension, role change)
-  token_version       Int       @default(0)
-  failed_login_count  Int       @default(0)
-  locked_until        DateTime? @db.Timestamptz
-  last_login_at       DateTime? @db.Timestamptz
-  password_changed_at DateTime? @db.Timestamptz
-  created_at          DateTime  @default(now()) @db.Timestamptz
-  updated_at          DateTime  @default(now()) @updatedAt @db.Timestamptz
+  token_version          Int       @default(0)
+  failed_login_count     Int       @default(0)
+  locked_until           DateTime? @db.Timestamptz
+  last_login_at          DateTime? @db.Timestamptz
+  password_changed_at    DateTime? @db.Timestamptz
+  created_at             DateTime  @default(now()) @db.Timestamptz
+  updated_at             DateTime  @default(now()) @updatedAt @db.Timestamptz
   /// BCP 47 language the learner chose (phase 6); null = follow the browser or device
-  locale              String?   @db.VarChar(16)
+  locale                 String?   @db.VarChar(16)
   /// IANA time zone for reminders and display (phase 6); null = follow the device
-  time_zone           String?   @db.VarChar(64)
+  time_zone              String?   @db.VarChar(64)
   /// gregory | ethiopic (CHECK constraint in the migration)
-  calendar            String    @default("gregory") @db.VarChar(16)
+  calendar               String    @default("gregory") @db.VarChar(16)
+  // ── Privacy (phase 7) ─────────────────────────────────────────────────────
+  birth_date             DateTime? @db.Date
+  /// unknown | adult | minor_pending | minor_consented | minor_refused
+  age_status             String    @default("unknown") @db.VarChar(20)
+  deletion_requested_at  DateTime? @db.Timestamptz
+  deletion_scheduled_for DateTime? @db.Timestamptz
+  deleted_at             DateTime? @db.Timestamptz
 
   // Business relations
   instructorProfile         InstructorProfile?
@@ -74,7 +81,11 @@ model User {
   emailVerifications        EmailVerification[]
   mfaFactor                 UserMfaFactor?
   mfaRecoveryCodes          MfaRecoveryCode[]
+  consentRecords            ConsentRecord[]
+  guardianConsents          GuardianConsent[]
+  privacyRequests           PrivacyRequest[]
 
+  @@index([deletion_scheduled_for])
   @@map("users")
 }
 
@@ -249,6 +260,7 @@ model InstructorProfile {
   instructorResponses  InstructorResponse[]
   followers            InstructorFollow[]
   sessionReviews       SessionReview[]          @relation("InstructorSessionReviews")
+  kyc                  InstructorKyc?
 
   @@map("instructor_profiles")
 }
@@ -1740,4 +1752,95 @@ model LessonTextTrack {
 
   @@unique([lesson_id, kind, language])
   @@map("lesson_text_tracks")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Privacy and data protection (phase 7)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// An instructor's identity check application. Everything personal is in data_encrypted
+/// (AES-256-GCM, FieldCipher purpose "kyc"); lists show only the masked numbers, and the
+/// fingerprints (HMAC) reveal reuse of one ID number across accounts without decrypting.
+model InstructorKyc {
+  profile_id        String            @id @db.Uuid
+  profile           InstructorProfile @relation(fields: [profile_id], references: [id], onDelete: Cascade)
+  data_encrypted    String
+  fayda_masked      String?           @db.VarChar(32)
+  fayda_fingerprint String?           @db.VarChar(64)
+  tin_masked        String?           @db.VarChar(32)
+  tin_fingerprint   String?           @db.VarChar(64)
+  doc_count         Int               @default(0)
+  submitted_at      DateTime          @db.Timestamptz
+  /// When the retention job may erase the application and its documents
+  purge_after       DateTime?         @db.Timestamptz
+  created_at        DateTime          @default(now()) @db.Timestamptz
+  updated_at        DateTime          @default(now()) @updatedAt @db.Timestamptz
+
+  @@index([fayda_fingerprint])
+  @@index([tin_fingerprint])
+  @@index([purge_after])
+  @@map("instructor_kyc")
+}
+
+/// Append-only record of consents given and withdrawn. The newest row per purpose is the
+/// current state. A trigger rejects changes, except clearing ip and user_agent at erasure.
+model ConsentRecord {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id     String   @db.Uuid
+  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  /// terms | privacy | marketing_email | guardian
+  purpose     String   @db.VarChar(40)
+  granted     Boolean
+  /// Version of the document accepted (terms, privacy); null for plain opt-ins
+  version     String?  @db.VarChar(40)
+  /// signup | settings | prompt | guardian_link | erasure
+  source      String   @db.VarChar(20)
+  ip          String?  @db.VarChar(64)
+  user_agent  String?  @db.VarChar(512)
+  recorded_at DateTime @default(now()) @db.Timestamptz
+
+  @@index([user_id, purpose, recorded_at])
+  @@map("consent_records")
+}
+
+/// A request to a parent or guardian to approve a minor's account.
+model GuardianConsent {
+  id                       String    @id @default(uuid()) @db.Uuid
+  user_id                  String    @db.Uuid
+  user                     User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  guardian_email_encrypted String
+  guardian_email_masked    String    @db.VarChar(80)
+  /// SHA-256 of the emailed token
+  token_hash               String    @unique @db.VarChar(64)
+  /// pending | approved | refused | expired | superseded
+  status                   String    @default("pending") @db.VarChar(20)
+  expires_at               DateTime  @db.Timestamptz
+  decided_at               DateTime? @db.Timestamptz
+  created_at               DateTime  @default(now()) @db.Timestamptz
+
+  @@index([user_id, created_at])
+  @@index([status, expires_at])
+  @@map("guardian_consents")
+}
+
+/// Data subject requests and the one-time email codes that confirm them.
+model PrivacyRequest {
+  id              String    @id @default(uuid()) @db.Uuid
+  user_id         String    @db.Uuid
+  user            User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  /// export | deletion | payout_destination
+  kind            String    @db.VarChar(30)
+  /// pending_code | confirmed | cancelled | completed | expired
+  status          String    @db.VarChar(20)
+  /// SHA-256 of "<id>:<code>"
+  code_hash       String?   @db.VarChar(64)
+  code_attempts   Int       @default(0)
+  code_expires_at DateTime? @db.Timestamptz
+  metadata        Json?
+  created_at      DateTime  @default(now()) @db.Timestamptz
+  completed_at    DateTime? @db.Timestamptz
+
+  @@index([user_id, kind, created_at])
+  @@index([status, code_expires_at])
+  @@map("privacy_requests")
 }
