@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
+import { IntegrationsModule } from '../integrations/integrations.module';
 import { LearningModule } from '../learning/learning.module';
 import { QuizController } from './quiz.controller';
 import { QuizService } from './quiz.service';
@@ -8,7 +9,7 @@ import { QuizAttemptsService } from './quiz-attempts.service';
 // Quiz authoring and attempts. Depends only on Prisma and the shared learning rules
 // (lesson gating), so the feature stays removable.
 @Module({
-  imports: [PrismaModule, LearningModule],
+  imports: [PrismaModule, LearningModule, IntegrationsModule],
   controllers: [QuizController],
   providers: [QuizService, QuizAttemptsService],
   exports: [QuizAttemptsService],

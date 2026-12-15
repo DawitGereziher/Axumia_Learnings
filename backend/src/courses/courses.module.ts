@@ -9,6 +9,7 @@ import { StorageModule } from '../storage/storage.module';
 import { ContentModule } from '../content/content.module';
 import { CommonModule } from '../common/common.module';
 import { FinanceModule } from '../finance/finance.module';
+import { IntegrationsModule } from '../integrations/integrations.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { FinanceModule } from '../finance/finance.module';
     CommonModule,
     FinanceModule,
     LearningModule,
+    IntegrationsModule,
   ],
   controllers: [CoursesController],
   providers: [CoursesService, LessonsService, EnrollmentService, QaService],

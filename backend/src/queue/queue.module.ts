@@ -6,6 +6,7 @@ import {
   QUEUE_TRANSCODING,
   QUEUE_PAYOUTS,
   QUEUE_HELP_SESSIONS,
+  QUEUE_INTEGRATIONS,
 } from './queue.constants';
 import { buildRedisConnection } from '../config/redis.config';
 
@@ -18,6 +19,7 @@ import { buildRedisConnection } from '../config/redis.config';
  *   - transcoding    → video HLS transcoding jobs (ffmpeg / MediaConvert)
  *   - payouts        → recurring finance jobs (FinanceProcessor, in FinanceModule)
  *   - help-sessions  → help-session auto-confirm (HelpSessionsProcessor, in HelpRequestsModule)
+ *   - integrations   → xAPI forwarding and LTI scores (IntegrationsProcessor, in IntegrationsModule)
  */
 @Global()
 @Module({
@@ -40,6 +42,7 @@ import { buildRedisConnection } from '../config/redis.config';
       { name: QUEUE_TRANSCODING },
       { name: QUEUE_PAYOUTS },
       { name: QUEUE_HELP_SESSIONS },
+      { name: QUEUE_INTEGRATIONS },
     ),
   ],
   // Workers live in their feature modules; only one consumer per queue.

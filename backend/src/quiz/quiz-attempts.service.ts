@@ -9,6 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { LearningGateService } from '../learning/learning-gate.service';
+import { LearningEventsService } from '../integrations/learning-events.service';
 import { SubmitAttemptDto } from './dto/submit-attempt.dto';
 import {
   ATTEMPT_STATUS,
@@ -66,6 +67,7 @@ export class QuizAttemptsService {
     private readonly prisma: PrismaService,
     private readonly gate: LearningGateService,
     private readonly config: ConfigService,
+    private readonly events: LearningEventsService,
   ) {}
 
   private get graceMs(): number {
@@ -383,6 +385,14 @@ export class QuizAttemptsService {
           })),
         });
       }
+      await this.events.quizSubmitted(tx, {
+        userId,
+        quizId: quiz.id,
+        scorePercent: score,
+        passed,
+        startedAt: attempt.started_at,
+        submittedAt: now,
+      });
       return {
         attempt,
         expired: false as const,
@@ -396,6 +406,7 @@ export class QuizAttemptsService {
       };
     });
 
+    if (!outcome.expired) this.events.nudge();
     const used = await this.prisma.quizAttempt.count({
       where: { quiz_id: quiz.id, user_id: userId },
     });
