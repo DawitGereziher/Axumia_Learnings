@@ -1,13 +1,17 @@
 import { Module } from '@nestjs/common';
-import { CertificatesController } from './certificates.controller';
+import {
+  CertificatesController,
+  CredentialsController,
+} from './certificates.controller';
 import { CertificatesService } from './certificates.service';
+import { CredentialSignerService } from './credential-signer.service';
 import { PrismaModule } from '../prisma/prisma.module';
-import { StorageModule } from '../storage/storage.module';
+import { LearningModule } from '../learning/learning.module';
 
 @Module({
-  imports: [PrismaModule, StorageModule],
-  controllers: [CertificatesController],
-  providers: [CertificatesService],
+  imports: [PrismaModule, LearningModule],
+  controllers: [CertificatesController, CredentialsController],
+  providers: [CertificatesService, CredentialSignerService],
   exports: [CertificatesService],
 })
 export class CertificatesModule {}
