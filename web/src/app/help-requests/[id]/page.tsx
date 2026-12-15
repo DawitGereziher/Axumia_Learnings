@@ -414,7 +414,7 @@ export default function HelpRequestDetailPage() {
                   ) : (
                     <form onSubmit={submitBid} style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
                       <div>
-                        <label style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-secondary)', display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>{t('yourRateEtbHr')}</label>
+                        <label htmlFor="bid-rate" style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-secondary)', display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>{t('yourRateEtbHr')}</label>
                         <input
                           id="bid-rate"
                           type="number"
@@ -432,7 +432,7 @@ export default function HelpRequestDetailPage() {
                       </div>
 
                       <div>
-                        <label style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-secondary)', display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>{t('estHours')}</label>
+                        <label htmlFor="bid-hours" style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-secondary)', display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>{t('estHours')}</label>
                         <input
                           id="bid-hours"
                           type="number"
@@ -450,7 +450,7 @@ export default function HelpRequestDetailPage() {
                       </div>
 
                       <div>
-                        <label style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-secondary)', display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>{t('proposalMessage')}</label>
+                        <label htmlFor="bid-message" style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-secondary)', display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>{t('proposalMessage')}</label>
                         <textarea
                           id="bid-message"
                           placeholder={t('explainYourTeachingApproach')}

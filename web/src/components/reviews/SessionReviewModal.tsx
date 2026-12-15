@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Star, X, CheckCircle2, Loader2, Sparkles } from 'lucide-react';
 import { authFetch } from '@/lib/auth';
 import { useTranslations } from 'next-intl';
+import { useModal } from '@/lib/useModal';
 
 interface SessionReviewModalProps {
   isOpen: boolean;
@@ -22,6 +23,8 @@ export default function SessionReviewModal({
   instructorName,
   onSuccess,
 }: SessionReviewModalProps) {
+  const ta = useTranslations('a11y');
+  const modalRef = useModal(true, () => { onClose(); });
   const t = useTranslations('ui.reviewsSessionReviewModal');
   const [overallRating, setOverallRating] = useState(5);
   const [hoverOverall, setHoverOverall] = useState(0);
@@ -83,7 +86,7 @@ export default function SessionReviewModal({
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       padding: '1rem',
     }}>
-      <div style={{
+      <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="components-reviews-sessionreviewmodal-modal-1-title" style={{
         background: 'var(--card-bg, #0f172a)',
         border: '1px solid var(--card-border, rgba(255,255,255,0.1))',
         borderRadius: 24, padding: '2rem',
@@ -92,7 +95,7 @@ export default function SessionReviewModal({
         position: 'relative',
       }}>
         {/* Close Button */}
-        <button
+        <button aria-label={ta('close')}
           onClick={onClose}
           style={{
             position: 'absolute', top: '1.25rem', insetInlineEnd: '1.25rem',
@@ -106,7 +109,7 @@ export default function SessionReviewModal({
         {success ? (
           <div style={{ textAlign: 'center', padding: '2rem 1rem' }}>
             <CheckCircle2 size={48} color="#22c55e" style={{ margin: '0 auto 1rem' }} />
-            <h3 style={{ fontSize: '1.3rem', fontWeight: 700, color: 'var(--text-primary, #fff)', marginBottom: '0.5rem' }}>
+            <h3 id="components-reviews-sessionreviewmodal-modal-1-title" style={{ fontSize: '1.3rem', fontWeight: 700, color: 'var(--text-primary, #fff)', marginBottom: '0.5rem' }}>
               {t('thankYouForYour')}
             </h3>
             <p style={{ color: 'var(--text-secondary, #94a3b8)', fontSize: '0.9rem' }}>
@@ -137,7 +140,7 @@ export default function SessionReviewModal({
               </div>
               <div style={{ display: 'flex', gap: 6 }}>
                 {[1, 2, 3, 4, 5].map((star) => (
-                  <button
+                  <button aria-label={ta('rateStars', { count: star })}
                     key={star}
                     type="button"
                     onClick={() => setOverallRating(star)}
@@ -172,7 +175,7 @@ export default function SessionReviewModal({
               </div>
               <div style={{ display: 'flex', gap: 6, marginTop: '0.3rem' }}>
                 {[1, 2, 3, 4, 5].map((star) => (
-                  <button
+                  <button aria-label={ta('rateStars', { count: star })}
                     key={star}
                     type="button"
                     onClick={() => setTeachingStyleRating(star)}
@@ -207,7 +210,7 @@ export default function SessionReviewModal({
               </div>
               <div style={{ display: 'flex', gap: 6, marginTop: '0.3rem' }}>
                 {[1, 2, 3, 4, 5].map((star) => (
-                  <button
+                  <button aria-label={ta('rateStars', { count: star })}
                     key={star}
                     type="button"
                     onClick={() => setCommunicationRating(star)}
@@ -227,10 +230,10 @@ export default function SessionReviewModal({
 
             {/* Feedback Comment */}
             <div style={{ marginBottom: '1.25rem' }}>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary, #fff)', marginBottom: '0.5rem' }}>
+              <label htmlFor="reviews-sessionreviewmodal-feedbackonteachers" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary, #fff)', marginBottom: '0.5rem' }}>
                 {t('feedbackOnTeacherS')}
               </label>
-              <textarea
+              <textarea id="reviews-sessionreviewmodal-feedbackonteachers"
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 placeholder={t('whatDidYouLike')}

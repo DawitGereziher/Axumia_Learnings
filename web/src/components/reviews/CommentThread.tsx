@@ -219,7 +219,7 @@ export default function CommentThread({ reviewId, onCommentCountChange }: Commen
           {/* Reply Form */}
           {replyingTo === comment.id && (
             <div style={{ marginTop: '0.75rem' }}>
-              <textarea
+              <textarea aria-label={t('writeAReply')}
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
                 placeholder={t('writeAReply')}
@@ -306,7 +306,7 @@ export default function CommentThread({ reviewId, onCommentCountChange }: Commen
 
       {/* Add Comment Form */}
       <div style={{ marginBottom: '1.5rem' }}>
-        <textarea
+        <textarea aria-label={t('addAComment')}
           value={newComment}
           onChange={(e) => setNewComment(e.target.value)}
           placeholder={t('addAComment')}

@@ -382,7 +382,7 @@ export default function LeaderboardPage() {
               borderRadius: 999, padding: '0.45rem 1rem', width: 'min(100%, 320px)',
             }}>
               <Search size={15} style={{ color: 'var(--text-muted)' }} />
-              <input
+              <input aria-label={t('searchLearnerName')}
                 type="text"
                 placeholder={t('searchLearnerName')}
                 value={searchQuery}

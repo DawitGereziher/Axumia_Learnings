@@ -14,6 +14,7 @@ import {
   Copy, Check, ExternalLink, Image as ImageIcon, FileText, Phone, MapPin, Award, Calendar,
 } from 'lucide-react';
 import { useTranslations, useFormatter } from 'next-intl';
+import { useModal } from '@/lib/useModal';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -154,6 +155,7 @@ function NoteDialog({
   title: string; actionLabel: string; actionColor: string; placeholder?: string;
   onConfirm: (note: string) => void; onCancel: () => void; busy: boolean;
 }) {
+  const modalRef = useModal(true, () => { onCancel(); });
   const t = useTranslations('pages.admin');
   const [note, setNote] = useState('');
   return (
@@ -162,13 +164,13 @@ function NoteDialog({
       background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(8px)',
       display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem',
     }}>
-      <div style={{
+      <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="app-admin-modal-1-title" style={{
         background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)',
         borderRadius: 20, padding: '2rem', width: '100%', maxWidth: 440,
         boxShadow: '0 30px 80px rgba(0,0,0,0.6)',
       }}>
-        <h3 style={{ fontWeight: 800, fontSize: '1.1rem', marginBottom: '1rem', color: '#f8fafc' }}>{title}</h3>
-        <textarea
+        <h3 id="app-admin-modal-1-title" style={{ fontWeight: 800, fontSize: '1.1rem', marginBottom: '1rem', color: '#f8fafc' }}>{title}</h3>
+        <textarea aria-label={placeholder || t('internalNoteOptional')}
           placeholder={placeholder || t('internalNoteOptional')}
           value={note}
           onChange={(e) => setNote(e.target.value)}
@@ -211,6 +213,7 @@ function NoteDialog({
 }
 
 export default function AdminPage() {
+  const ta = useTranslations('a11y');
   const format = useFormatter();
   const tr = useTranslations('pages.admin');
   const { user, loading: authLoading } = useAuth();
@@ -225,6 +228,7 @@ export default function AdminPage() {
   const [kycBusy, setKycBusy] = useState(false);
   const [kycFilter, setKycFilter] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending');
   const [docModal, setDocModal] = useState<{ url: string; title: string } | null>(null);
+  const modalRef2 = useModal(!!(docModal), () => { setDocModal(null); });
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const copyToClipboard = (text: string, id: string) => {
@@ -480,7 +484,7 @@ export default function AdminPage() {
           }}
           onClick={() => setDocModal(null)}
         >
-          <div
+          <div ref={modalRef2} role="dialog" aria-modal="true"
             style={{
               background: '#0f172a', border: '1px solid rgba(255,255,255,0.15)',
               borderRadius: 20, maxWidth: 880, width: '100%', maxHeight: '92vh',
@@ -509,7 +513,7 @@ export default function AdminPage() {
                 >
                   <ExternalLink size={14} />{' '}{tr('fullResolution')}
                 </a>
-                <button
+                <button aria-label={ta('close')}
                   onClick={() => setDocModal(null)}
                   style={{
                     background: 'none', border: 'none', color: '#94a3b8',
@@ -944,7 +948,7 @@ export default function AdminPage() {
                                 )}
                               </div>
                               {docs.id_front?.url ? (
-                                <div
+                                <div role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
                                   onClick={() => setDocModal({ url: docs.id_front!.url!, title: `${legalName} — National ID Front` })}
                                   style={{ height: 110, borderRadius: 8, overflow: 'hidden', background: '#020617', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                                 >
@@ -976,7 +980,7 @@ export default function AdminPage() {
                                 )}
                               </div>
                               {docs.id_back?.url ? (
-                                <div
+                                <div role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
                                   onClick={() => setDocModal({ url: docs.id_back!.url!, title: `${legalName} — National ID Back` })}
                                   style={{ height: 110, borderRadius: 8, overflow: 'hidden', background: '#020617', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                                 >
@@ -1008,7 +1012,7 @@ export default function AdminPage() {
                                 )}
                               </div>
                               {docs.selfie?.url ? (
-                                <div
+                                <div role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
                                   onClick={() => setDocModal({ url: docs.selfie!.url!, title: `${legalName} — Verification Selfie` })}
                                   style={{ height: 110, borderRadius: 8, overflow: 'hidden', background: '#020617', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                                 >
@@ -1040,7 +1044,7 @@ export default function AdminPage() {
                                 )}
                               </div>
                               {docs.certificate?.url ? (
-                                <div
+                                <div role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
                                   onClick={() => setDocModal({ url: docs.certificate!.url!, title: `${legalName} — Degree / Certificate` })}
                                   style={{ height: 110, borderRadius: 8, overflow: 'hidden', background: '#020617', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                                 >
@@ -1157,7 +1161,7 @@ export default function AdminPage() {
           {tab === 'users' && (
             <div>
               <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
-                <input
+                <input aria-label={tr('searchByNameOr')}
                   type="search"
                   placeholder={tr('searchByNameOr')}
                   value={userSearch}
@@ -1165,6 +1169,7 @@ export default function AdminPage() {
                   style={{ flex: 1, minWidth: 240, padding: '0.75rem 1rem', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#f8fafc', outline: 'none' }}
                 />
                 <select
+                  aria-label={tr('filterByRole')}
                   value={userRoleFilter}
                   onChange={(e) => setUserRoleFilter(e.target.value)}
                   style={{ padding: '0.75rem 1rem', background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#f8fafc', outline: 'none' }}
@@ -1201,7 +1206,7 @@ export default function AdminPage() {
           {tab === 'courses' && (
             <div>
               <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
-                <input
+                <input aria-label={tr('searchCourseTitle')}
                   type="search"
                   placeholder={tr('searchCourseTitle')}
                   value={courseSearch}
@@ -1209,6 +1214,7 @@ export default function AdminPage() {
                   style={{ flex: 1, minWidth: 240, padding: '0.75rem 1rem', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#f8fafc', outline: 'none' }}
                 />
                 <select
+                  aria-label={tr('filterByStatus')}
                   value={courseStatusFilter}
                   onChange={(e) => setCourseStatusFilter(e.target.value)}
                   style={{ padding: '0.75rem 1rem', background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#f8fafc', outline: 'none' }}
@@ -1259,7 +1265,7 @@ export default function AdminPage() {
           {tab === 'transactions' && (
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
-                <input
+                <input aria-label={tr('searchTxrefOrEmail')}
                   type="search"
                   placeholder={tr('searchTxrefOrEmail')}
                   value={txSearch}
@@ -1299,7 +1305,7 @@ export default function AdminPage() {
           {tab === 'categories' && (
             <div>
               <form onSubmit={handleCreateCategory} style={{ display: 'flex', gap: '0.75rem', marginBottom: '2rem', flexWrap: 'wrap' }}>
-                <input
+                <input aria-label={tr('newCategoryNameE')}
                   type="text"
                   placeholder={tr('newCategoryNameE')}
                   value={newCatName}

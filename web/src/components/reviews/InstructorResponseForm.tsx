@@ -130,7 +130,7 @@ export default function InstructorResponseForm({
       )}
 
       <form onSubmit={handleSubmit}>
-        <textarea
+        <textarea aria-label={t('thankTheStudentFor')}
           value={response}
           onChange={(e) => setResponse(e.target.value)}
           placeholder={t('thankTheStudentFor')}

@@ -150,8 +150,8 @@ function QuestionForm({
 
       {/* Question text */}
       <div>
-        <label style={labelStyle}>{tr('question')}</label>
-        <textarea
+        <label htmlFor="quiz-quizbuilder-question" style={labelStyle}>{tr('question')}</label>
+        <textarea id="quiz-quizbuilder-question"
           rows={2}
           placeholder={tr('enterYourQuestion')}
           value={form.question}
@@ -180,7 +180,7 @@ function QuestionForm({
                 >
                   {form.correct === String(i) ? '✓' : String.fromCharCode(65 + i)}
                 </button>
-                <input
+                <input aria-label={tr('option', { fromCharCodeI: String.fromCharCode(65 + i) })}
                   type="text"
                   placeholder={tr('option', { fromCharCodeI: String.fromCharCode(65 + i) })}
                   value={opt}
@@ -188,7 +188,7 @@ function QuestionForm({
                   style={{ ...inputStyle, flex: 1 }}
                 />
                 {form.options.length > 2 && (
-                  <button
+                  <button aria-label={tr('removeOption')}
                     onClick={() => removeOption(i)}
                     style={{
                       width: 28, height: 28, borderRadius: 8, cursor: 'pointer',
@@ -246,16 +246,16 @@ function QuestionForm({
       {/* Correct answer keyword for text type */}
       {form.type === 'text' && (
         <div>
-          <label style={labelStyle}>{tr('correctAnswer2')}</label>
-          <input
+          <label htmlFor="quiz-quizbuilder-correctanswer2" style={labelStyle}>{tr('correctAnswer2')}</label>
+          <input id="quiz-quizbuilder-correctanswer2"
             type="text"
             placeholder={tr('eGPhotosynthesis')}
             value={form.correct}
             onChange={(e) => setField('correct', e.target.value)}
             style={inputStyle}
           />
-          <label style={{ ...labelStyle, marginTop: '0.75rem' }}>{tr('otherAcceptedAnswersOne')}</label>
-          <textarea
+          <label htmlFor="quiz-quizbuilder-otheracceptedanswersone" style={{ ...labelStyle, marginTop: '0.75rem' }}>{tr('otherAcceptedAnswersOne')}</label>
+          <textarea id="quiz-quizbuilder-otheracceptedanswersone"
             rows={3}
             placeholder={tr('eGPhotoSynthesis')}
             value={form.accepted}
@@ -270,8 +270,8 @@ function QuestionForm({
 
       {/* Explanation */}
       <div>
-        <label style={labelStyle}>{tr('explanationShownAfterAnswering')}</label>
-        <input
+        <label htmlFor="quiz-quizbuilder-explanationshownafteranswering" style={labelStyle}>{tr('explanationShownAfterAnswering')}</label>
+        <input id="quiz-quizbuilder-explanationshownafteranswering"
           type="text"
           placeholder={tr('whyIsThisThe')}
           value={form.explanation}
@@ -282,8 +282,8 @@ function QuestionForm({
 
       {/* Points */}
       <div>
-        <label style={labelStyle}>{tr('points')}</label>
-        <input
+        <label htmlFor="quiz-quizbuilder-points" style={labelStyle}>{tr('points')}</label>
+        <input id="quiz-quizbuilder-points"
           type="number"
           min={1}
           value={form.points}
@@ -770,25 +770,25 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
           borderRadius: 16, padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem',
         }}>
           <div>
-            <label style={labelStyle}>{t('quizTitle')}</label>
-            <input type="text" placeholder={t('eGModule1')} value={title} onChange={(e) => setTitle(e.target.value)} style={inputStyle} />
+            <label htmlFor="quiz-quizbuilder-quiztitle" style={labelStyle}>{t('quizTitle')}</label>
+            <input id="quiz-quizbuilder-quiztitle" type="text" placeholder={t('eGModule1')} value={title} onChange={(e) => setTitle(e.target.value)} style={inputStyle} />
           </div>
           <div>
-            <label style={labelStyle}>{t('descriptionOptional')}</label>
-            <textarea rows={2} placeholder={t('briefInstructionsForStudents')} value={description} onChange={(e) => setDescription(e.target.value)} style={{ ...inputStyle, resize: 'vertical', fontFamily: 'inherit' }} />
+            <label htmlFor="quiz-quizbuilder-descriptionoptional" style={labelStyle}>{t('descriptionOptional')}</label>
+            <textarea id="quiz-quizbuilder-descriptionoptional" rows={2} placeholder={t('briefInstructionsForStudents')} value={description} onChange={(e) => setDescription(e.target.value)} style={{ ...inputStyle, resize: 'vertical', fontFamily: 'inherit' }} />
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '1rem' }}>
             <div>
-              <label style={labelStyle}>{t('passScore')}</label>
-              <input type="number" min={0} max={100} value={passScore} onChange={(e) => setPassScore(parseInt(e.target.value) || 70)} style={inputStyle} />
+              <label htmlFor="quiz-quizbuilder-passscore" style={labelStyle}>{t('passScore')}</label>
+              <input id="quiz-quizbuilder-passscore" type="number" min={0} max={100} value={passScore} onChange={(e) => setPassScore(parseInt(e.target.value) || 70)} style={inputStyle} />
             </div>
             <div>
-              <label style={labelStyle}>{t('timeLimitMinutes')}</label>
-              <input type="number" min={1} placeholder={t('noLimit')} value={timeLimit} onChange={(e) => setTimeLimit(e.target.value)} style={inputStyle} />
+              <label htmlFor="quiz-quizbuilder-timelimitminutes" style={labelStyle}>{t('timeLimitMinutes')}</label>
+              <input id="quiz-quizbuilder-timelimitminutes" type="number" min={1} placeholder={t('noLimit')} value={timeLimit} onChange={(e) => setTimeLimit(e.target.value)} style={inputStyle} />
             </div>
             <div>
-              <label style={labelStyle}>{t('maxAttempts0Unlimited')}</label>
-              <input type="number" min={0} value={maxAttempts} onChange={(e) => setMaxAttempts(parseInt(e.target.value) || 0)} style={inputStyle} />
+              <label htmlFor="quiz-quizbuilder-maxattempts0unlimited" style={labelStyle}>{t('maxAttempts0Unlimited')}</label>
+              <input id="quiz-quizbuilder-maxattempts0unlimited" type="number" min={0} value={maxAttempts} onChange={(e) => setMaxAttempts(parseInt(e.target.value) || 0)} style={inputStyle} />
             </div>
           </div>
           <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
@@ -799,15 +799,15 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
           </label>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
             <div>
-              <label style={labelStyle}>{t('questionsPerAttempt')}</label>
-              <input type="number" min={1} placeholder={t('allQuestions')} value={drawCount} onChange={(e) => setDrawCount(e.target.value)} style={inputStyle} />
+              <label htmlFor="quiz-quizbuilder-questionsperattempt" style={labelStyle}>{t('questionsPerAttempt')}</label>
+              <input id="quiz-quizbuilder-questionsperattempt" type="number" min={1} placeholder={t('allQuestions')} value={drawCount} onChange={(e) => setDrawCount(e.target.value)} style={inputStyle} />
               <p style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.3rem' }}>
                 {t('eachAttemptDrawsThis')}
               </p>
             </div>
             <div>
-              <label style={labelStyle}>{t('showAnswers')}</label>
-              <select value={reviewMode} onChange={(e) => setReviewMode(e.target.value as ReviewMode)} style={inputStyle}>
+              <label htmlFor="quiz-quizbuilder-showanswers" style={labelStyle}>{t('showAnswers')}</label>
+              <select id="quiz-quizbuilder-showanswers" value={reviewMode} onChange={(e) => setReviewMode(e.target.value as ReviewMode)} style={inputStyle}>
                 <option value="after_each_attempt">{t('afterEveryAttempt')}</option>
                 <option value="after_passing">{t('onlyAfterPassing')}</option>
                 <option value="after_last_attempt">{t('afterPassingOrThe')}</option>

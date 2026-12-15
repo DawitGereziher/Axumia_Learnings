@@ -239,10 +239,10 @@ export default function VideoIntegrationPanel() {
           </div>
 
           <div>
-            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>
+            <label htmlFor="settings-videointegrationpane-defaultgooglemeetlink" style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>
               {t('defaultGoogleMeetLink')}
             </label>
-            <input
+            <input id="settings-videointegrationpane-defaultgooglemeetlink"
               type="url"
               style={inputStyle}
               placeholder="https://meet.google.com/abc-defg-hij"
@@ -322,10 +322,10 @@ export default function VideoIntegrationPanel() {
           </div>
 
           <div>
-            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>
+            <label htmlFor="settings-videointegrationpane-personalzoommeetinglink" style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>
               {t('personalZoomMeetingLink')}
             </label>
-            <input
+            <input id="settings-videointegrationpane-personalzoommeetinglink"
               type="url"
               style={inputStyle}
               placeholder="https://zoom.us/j/1234567890"
@@ -379,10 +379,10 @@ export default function VideoIntegrationPanel() {
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
           <div>
-            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.4rem' }}>
+            <label htmlFor="settings-videointegrationpane-defaultplatformforstudent" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.4rem' }}>
               {t('defaultPlatformForStudent')}
             </label>
-            <select
+            <select id="settings-videointegrationpane-defaultplatformforstudent"
               style={inputStyle}
               value={preferredPlatform}
               onChange={e => setPreferredPlatform(e.target.value as any)}
@@ -395,10 +395,10 @@ export default function VideoIntegrationPanel() {
           </div>
 
           <div>
-            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.4rem' }}>
+            <label htmlFor="settings-videointegrationpane-telegramusernamechanneloptional" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.4rem' }}>
               {t('telegramUsernameChannelOptional')}
             </label>
-            <input
+            <input id="settings-videointegrationpane-telegramusernamechanneloptional"
               type="text"
               style={inputStyle}
               placeholder={t('yourTelegramHandle')}

@@ -23,6 +23,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { useTranslations, useFormatter } from 'next-intl';
+import { useModal } from '@/lib/useModal';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -36,6 +37,7 @@ const getFullUrl = (url?: string | null) => {
 };
 
 export default function InstructorPublicProfilePage() {
+  const ta = useTranslations('a11y');
   const format = useFormatter();
   const t = useTranslations('pages.instructorsId');
   const params = useParams();
@@ -58,6 +60,7 @@ export default function InstructorPublicProfilePage() {
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewSuccess, setReviewSuccess] = useState(false);
   const [reviewError, setReviewError] = useState('');
+  const modalRef = useModal(!!(showReviewModal), () => { setShowReviewModal(false); setReviewError(''); });
 
   useEffect(() => {
     if (!id) return;
@@ -677,16 +680,16 @@ export default function InstructorPublicProfilePage() {
           background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem',
         }}>
-          <div style={{
+          <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="app-instructors-id--modal-1-title" style={{
             background: 'var(--card-bg)', border: '1px solid var(--card-border)',
             borderRadius: 24, padding: '2rem', width: '100%', maxWidth: 480,
             boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-              <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'Outfit, sans-serif' }}>
+              <h3 id="app-instructors-id--modal-1-title" style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'Outfit, sans-serif' }}>
                 {t('review', { fullName: fullName ?? '' })}
               </h3>
-              <button
+              <button aria-label={ta('close')}
                 onClick={() => { setShowReviewModal(false); setReviewError(''); }}
                 style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
               >
@@ -704,10 +707,10 @@ export default function InstructorPublicProfilePage() {
               <form onSubmit={handleSubmitReview}>
                 {profile?.courses && profile.courses.length > 0 && (
                   <div style={{ marginBottom: '1.25rem' }}>
-                    <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
+                    <label htmlFor="instructors-id-coursetaken" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
                       {t('courseTaken')}
                     </label>
-                    <select
+                    <select id="instructors-id-coursetaken"
                       value={selectedCourseId || profile.courses[0].id}
                       onChange={(e) => setSelectedCourseId(e.target.value)}
                       style={{
@@ -733,7 +736,7 @@ export default function InstructorPublicProfilePage() {
                   </label>
                   <div style={{ display: 'inline-flex', gap: 8, padding: '0.5rem 1rem', background: 'var(--bg-secondary)', borderRadius: 999 }}>
                     {[1, 2, 3, 4, 5].map((star) => (
-                      <button
+                      <button aria-label={ta('rateStars', { count: star })}
                         key={star}
                         type="button"
                         onClick={() => setReviewRating(star)}
@@ -757,10 +760,10 @@ export default function InstructorPublicProfilePage() {
 
                 {/* Comment */}
                 <div style={{ marginBottom: '1.25rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
+                  <label htmlFor="instructors-id-yourfeedbackexperience" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
                     {t('yourFeedbackExperience')}
                   </label>
-                  <textarea
+                  <textarea id="instructors-id-yourfeedbackexperience"
                     value={reviewComment}
                     onChange={(e) => setReviewComment(e.target.value)}
                     placeholder={t('howWasTheInstructor')}

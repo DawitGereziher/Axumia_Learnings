@@ -10,6 +10,7 @@ import {
   RefreshCw, Loader2, CalendarDays, ChevronRight, X,
 } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
+import { useModal } from '@/lib/useModal';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -23,6 +24,7 @@ function formatTime(format: ReturnType<typeof useFormatter>, iso: string) {
 }
 
 export default function AvailabilityPage() {
+  const ta = useTranslations('a11y');
   const format = useFormatter();
   const t = useTranslations('pages.instructorAvailability');
   const { user } = useAuth();
@@ -34,6 +36,7 @@ export default function AvailabilityPage() {
 
   // Create form
   const [showForm, setShowForm] = useState(false);
+  const modalRef = useModal(!!(showForm), () => { setShowForm(false); });
   const [starts, setStarts] = useState('');
   const [ends, setEnds] = useState('');
   const [creating, setCreating] = useState(false);
@@ -166,7 +169,7 @@ export default function AvailabilityPage() {
           {createMsg && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', color: '#34d399', borderRadius: 12, padding: '0.85rem 1.1rem', marginBottom: '1.5rem' }}>
               <CheckCircle2 size={18} /> {createMsg}
-              <button onClick={() => setCreateMsg('')} style={{ marginInlineStart: 'auto', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer' }}><X size={16} /></button>
+              <button aria-label={t('dismissMessage')} onClick={() => setCreateMsg('')} style={{ marginInlineStart: 'auto', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer' }}><X size={16} /></button>
             </div>
           )}
 
@@ -292,17 +295,17 @@ export default function AvailabilityPage() {
           style={{ position: 'fixed', inset: 0, zIndex: 120, background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(12px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}
           onClick={e => { if (e.target === e.currentTarget) setShowForm(false); }}
         >
-          <div style={{
+          <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="app-instructor-availability-modal-1-title" style={{
             background: 'linear-gradient(160deg,#0f172a,#0c1222)', border: '1px solid rgba(255,255,255,0.12)',
             borderRadius: 24, padding: '2rem', maxWidth: 460, width: '100%',
             boxShadow: '0 25px 60px rgba(0,0,0,0.6)',
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
               <div>
-                <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#fff', margin: 0 }}>{t('addAvailabilitySlot')}</h3>
+                <h3 id="app-instructor-availability-modal-1-title" style={{ fontSize: '1.2rem', fontWeight: 800, color: '#fff', margin: 0 }}>{t('addAvailabilitySlot')}</h3>
                 <p style={{ color: '#64748b', fontSize: '0.82rem', marginTop: '0.25rem' }}>{t('studentsWillBeAble')}</p>
               </div>
-              <button onClick={() => setShowForm(false)} style={{ background: 'none', border: 'none', color: '#475569', cursor: 'pointer', fontSize: '1.4rem', lineHeight: 1 }}>×</button>
+              <button aria-label={ta('close')} onClick={() => setShowForm(false)} style={{ background: 'none', border: 'none', color: '#475569', cursor: 'pointer', fontSize: '1.4rem', lineHeight: 1 }}>×</button>
             </div>
 
             {createErr && (
@@ -313,10 +316,10 @@ export default function AvailabilityPage() {
 
             <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <label htmlFor="instructor-availability-sessionstart" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   {t('sessionStart')}
                 </label>
-                <input
+                <input id="instructor-availability-sessionstart"
                   type="datetime-local"
                   required
                   value={starts}
@@ -326,10 +329,10 @@ export default function AvailabilityPage() {
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <label htmlFor="instructor-availability-sessionend" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   {t('sessionEnd')}
                 </label>
-                <input
+                <input id="instructor-availability-sessionend"
                   type="datetime-local"
                   required
                   value={ends}

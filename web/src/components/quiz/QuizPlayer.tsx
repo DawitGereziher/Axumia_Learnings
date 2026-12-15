@@ -524,7 +524,7 @@ export default function QuizPlayer({ lessonId }: QuizPlayerProps) {
 
             {/* Text input */}
             {q.type === 'text' && (
-              <input
+              <input aria-label={t('typeYourAnswer')}
                 type="text"
                 placeholder={t('typeYourAnswer')}
                 value={answers[q.id] ?? ''}

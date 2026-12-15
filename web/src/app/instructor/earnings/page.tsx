@@ -21,6 +21,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useTranslations, useFormatter } from 'next-intl';
+import { useModal } from '@/lib/useModal';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -31,6 +32,7 @@ export default function InstructorEarningsPage() {
   const [earningsData, setEarningsData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [showPayoutModal, setShowPayoutModal] = useState(false);
+  const modalRef = useModal(!!(showPayoutModal), () => { setShowPayoutModal(false); });
 
   // Form state
   const [amount, setAmount] = useState('');
@@ -323,12 +325,12 @@ export default function InstructorEarningsPage() {
           background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(10px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem',
         }}>
-          <div style={{
+          <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="app-instructor-earnings-modal-1-title" style={{
             background: '#0f172a', border: '1px solid rgba(255,255,255,0.12)',
             borderRadius: 24, padding: '2rem', maxWidth: 480, width: '100%',
             boxShadow: '0 20px 50px rgba(0,0,0,0.5)',
           }}>
-            <h3 style={{ fontSize: '1.3rem', fontWeight: 800, color: '#ffffff', marginBottom: '0.5rem' }}>
+            <h3 id="app-instructor-earnings-modal-1-title" style={{ fontSize: '1.3rem', fontWeight: 800, color: '#ffffff', marginBottom: '0.5rem' }}>
               {t('requestInstructorPayout')}
             </h3>
             <p style={{ color: '#94a3b8', fontSize: '0.88rem', marginBottom: '1.5rem' }}>
@@ -372,10 +374,10 @@ export default function InstructorEarningsPage() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <label htmlFor="instructor-earnings-amounttowithdrawetb" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   {t('amountToWithdrawEtb')}
                 </label>
-                <input
+                <input id="instructor-earnings-amounttowithdrawetb"
                   type="number"
                   placeholder="e.g. 5000"
                   max={availableBalance}
@@ -391,10 +393,10 @@ export default function InstructorEarningsPage() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <label htmlFor="instructor-earnings-bankaccountnumberbank" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   {method === 'bank_transfer' ? t('bankAccountNumberBank') : t('phoneWalletAccountNumber')}
                 </label>
-                <input
+                <input id="instructor-earnings-bankaccountnumberbank"
                   type="text"
                   placeholder={method === 'telebirr' ? t('n0911223344Telebirr') : t('accountNumber')}
                   value={accountDetails}

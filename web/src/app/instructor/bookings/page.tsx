@@ -263,7 +263,7 @@ function BookingCard({ booking, onUpdated, onCancelled }: {
       {/* Actions for PENDING */}
       {booking.status === 'pending' && (
         <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', paddingTop: '0.25rem' }}>
-          <input
+          <input aria-label={t('pasteGoogleMeetOr')}
             className="input-field"
             placeholder={t('pasteGoogleMeetOr')}
             value={link}

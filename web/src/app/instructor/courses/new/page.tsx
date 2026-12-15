@@ -501,10 +501,10 @@ export default function CourseCreationWizardPage() {
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                 <div>
-                  <label style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
+                  <label htmlFor="courses-new-coursetitle" style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
                     {tr('courseTitle')}
                   </label>
-                  <input
+                  <input id="courses-new-coursetitle"
                     type="text"
                     className="input-field"
                     placeholder={tr('eGCompleteFull')}
@@ -515,10 +515,10 @@ export default function CourseCreationWizardPage() {
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
+                  <label htmlFor="courses-new-descriptionoverview" style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
                     {tr('descriptionOverview')}
                   </label>
-                  <textarea
+                  <textarea id="courses-new-descriptionoverview"
                     className="input-field"
                     rows={5}
                     placeholder={tr('detailedExplanationOfWhat')}
@@ -530,10 +530,10 @@ export default function CourseCreationWizardPage() {
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem' }}>
                   <div>
-                    <label style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
+                    <label htmlFor="courses-new-category" style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
                       {tr('category')}
                     </label>
-                    <select
+                    <select id="courses-new-category"
                       className="input-field"
                       value={categoryId}
                       onChange={(e) => setCategoryId(e.target.value)}
@@ -548,10 +548,10 @@ export default function CourseCreationWizardPage() {
                   </div>
 
                   <div>
-                    <label style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
+                    <label htmlFor="courses-new-targetlevel" style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
                       {tr('targetLevel')}
                     </label>
-                    <select
+                    <select id="courses-new-targetlevel"
                       className="input-field"
                       value={level}
                       onChange={(e) => setLevel(e.target.value)}
@@ -565,10 +565,10 @@ export default function CourseCreationWizardPage() {
                   </div>
 
                   <div>
-                    <label style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
+                    <label htmlFor="courses-new-teachinglanguage" style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
                       {tr('teachingLanguage')}
                     </label>
-                    <select
+                    <select id="courses-new-teachinglanguage"
                       className="input-field"
                       value={language}
                       onChange={(e) => setLanguage(e.target.value)}
@@ -583,10 +583,10 @@ export default function CourseCreationWizardPage() {
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
+                  <label htmlFor="courses-new-tagscommaseparated" style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
                     {tr('tagsCommaSeparated')}
                   </label>
-                  <input
+                  <input id="courses-new-tagscommaseparated"
                     type="text"
                     className="input-field"
                     placeholder={tr('eGReactNext')}
@@ -638,7 +638,7 @@ export default function CourseCreationWizardPage() {
                       <span style={{ fontWeight: 700, color: '#818cf8', fontSize: '0.9rem' }}>
                         {tr('section', { sIdx: sIdx + 1 })}
                       </span>
-                      <input
+                      <input aria-label={tr('sectionTitle')}
                         type="text"
                         className="input-field"
                         value={section.title}
@@ -647,7 +647,7 @@ export default function CourseCreationWizardPage() {
                         placeholder={tr('sectionTitle')}
                       />
                       {sections.length > 1 && (
-                        <button
+                        <button aria-label={tr('removeSection')}
                           type="button"
                           onClick={() => removeSection(section.tempId)}
                           style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', padding: 4 }}
@@ -677,7 +677,7 @@ export default function CourseCreationWizardPage() {
                             <span style={{ fontSize: '0.82rem', color: '#94a3b8', fontWeight: 600 }}>
                               {tr('lesson', { lIdx: lIdx + 1 })}
                             </span>
-                            <input
+                            <input aria-label={tr('lessonTitle')}
                               type="text"
                               className="input-field"
                               placeholder={tr('lessonTitle')}
@@ -693,7 +693,7 @@ export default function CourseCreationWizardPage() {
                               />
                               {tr('freePreview')}
                             </label>
-                            <button
+                            <button aria-label={tr('removeLesson')}
                               type="button"
                               onClick={() => removeLesson(section.tempId, lesson.tempId)}
                               style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer' }}
@@ -736,7 +736,7 @@ export default function CourseCreationWizardPage() {
                           {/* Dynamic Inputs based on Lesson Format */}
                           {(lesson.content_type || 'youtube') === 'youtube' && (
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: '0.75rem' }}>
-                              <input
+                              <input aria-label={tr('youtubeVideoUrlOr')}
                                 type="text"
                                 className="input-field"
                                 placeholder={tr('youtubeVideoUrlOr')}
@@ -744,7 +744,7 @@ export default function CourseCreationWizardPage() {
                                 onChange={(e) => updateLesson(section.tempId, lesson.tempId, 'youtube_url', e.target.value)}
                                 style={{ fontSize: '0.85rem' }}
                               />
-                              <input
+                              <input aria-label={tr('durationSec')}
                                 type="number"
                                 className="input-field"
                                 placeholder={tr('durationSec')}
@@ -757,7 +757,7 @@ export default function CourseCreationWizardPage() {
 
                           {lesson.content_type === 'reading' && (
                             <div>
-                              <textarea
+                              <textarea aria-label={tr('writeTheLectureNotes')}
                                 className="input-field"
                                 rows={3}
                                 placeholder={tr('writeTheLectureNotes')}
@@ -779,7 +779,7 @@ export default function CourseCreationWizardPage() {
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', color: '#818cf8', fontWeight: 600 }}>
                                     <FileCheck size={16} />{' '}{tr('mainPdf', { splitPop: lesson.pdf_url.split('/').pop() ?? '' })}
                                   </div>
-                                  <button
+                                  <button aria-label={tr('removePdf')}
                                     type="button"
                                     onClick={() => updateLesson(section.tempId, lesson.tempId, 'pdf_url', '')}
                                     style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: 2 }}
@@ -829,7 +829,7 @@ export default function CourseCreationWizardPage() {
                                     <span style={{ color: '#94a3b8', fontSize: '0.7rem' }}>
                                       {tr('mb', { fileSize: (mat.file_size / (1024 * 1024)).toFixed(1) })}
                                     </span>
-                                    <button
+                                    <button aria-label={tr('removeMaterial')}
                                       type="button"
                                       onClick={() => removeMaterialFromLesson(section.tempId, lesson.tempId, mIdx)}
                                       style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: 1 }}
@@ -890,11 +890,11 @@ export default function CourseCreationWizardPage() {
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
                 <div>
-                  <label style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
+                  <label htmlFor="courses-new-coursepriceetb" style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
                     {tr('coursePriceEtb')}
                   </label>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <input
+                    <input id="courses-new-coursepriceetb"
                       type="number"
                       min="0"
                       className="input-field"
@@ -926,7 +926,7 @@ export default function CourseCreationWizardPage() {
                       <summary style={{ cursor: 'pointer', marginBottom: '0.5rem', fontWeight: 600 }}>
                         {tr('orProvideAnExternal')}
                       </summary>
-                      <input
+                      <input aria-label={tr('httpsImagesUnsplashCom')}
                         type="text"
                         className="input-field"
                         placeholder={tr('httpsImagesUnsplashCom')}
@@ -965,7 +965,7 @@ export default function CourseCreationWizardPage() {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
                     {learningObjectives.map((obj, i) => (
                       <div key={i} style={{ display: 'flex', gap: '0.5rem' }}>
-                        <input
+                        <input aria-label={tr('objective', { i: i + 1 })}
                           type="text"
                           className="input-field"
                           value={obj}
@@ -973,7 +973,7 @@ export default function CourseCreationWizardPage() {
                           placeholder={tr('objective', { i: i + 1 })}
                           style={{ flex: 1, fontSize: '0.88rem' }}
                         />
-                        <button type="button" onClick={() => removeObjective(i)} style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer' }}>
+                        <button aria-label={tr('removeObjective')} type="button" onClick={() => removeObjective(i)} style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer' }}>
                           <Trash2 size={16} />
                         </button>
                       </div>
@@ -994,7 +994,7 @@ export default function CourseCreationWizardPage() {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
                     {prerequisites.map((req, i) => (
                       <div key={i} style={{ display: 'flex', gap: '0.5rem' }}>
-                        <input
+                        <input aria-label={tr('requirement', { i: i + 1 })}
                           type="text"
                           className="input-field"
                           value={req}
@@ -1002,7 +1002,7 @@ export default function CourseCreationWizardPage() {
                           placeholder={tr('requirement', { i: i + 1 })}
                           style={{ flex: 1, fontSize: '0.88rem' }}
                         />
-                        <button type="button" onClick={() => removePrereq(i)} style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer' }}>
+                        <button aria-label={tr('removeRequirement')} type="button" onClick={() => removePrereq(i)} style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer' }}>
                           <Trash2 size={16} />
                         </button>
                       </div>

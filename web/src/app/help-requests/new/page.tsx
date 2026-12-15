@@ -231,7 +231,7 @@ export default function NewHelpRequestPage() {
 
               {/* Title Card */}
               <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 22, padding: '1.75rem', boxShadow: '0 4px 20px rgba(0,0,0,0.02)' }}>
-                <label style={labelStyle}>{t('problemTitleTopic')}</label>
+                <label htmlFor="help-title" style={labelStyle}>{t('problemTitleTopic')}</label>
                 <input
                   id="help-title"
                   type="text"
@@ -275,7 +275,7 @@ export default function NewHelpRequestPage() {
 
               {/* Description Card */}
               <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 22, padding: '1.75rem', boxShadow: '0 4px 20px rgba(0,0,0,0.02)' }}>
-                <label style={labelStyle}>{t('detailedProblemDescription')}</label>
+                <label htmlFor="help-description" style={labelStyle}>{t('detailedProblemDescription')}</label>
                 <textarea
                   id="help-description"
                   name="description"
@@ -293,7 +293,7 @@ export default function NewHelpRequestPage() {
                 <label style={{ ...labelStyle, marginBottom: '1.25rem' }}>{t('budgetSchedule')}</label>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem' }}>
                   <div>
-                    <label style={{ ...labelStyle, marginBottom: '0.4rem' }}>{t('maxRateEtbHr')}</label>
+                    <label htmlFor="help-budget" style={{ ...labelStyle, marginBottom: '0.4rem' }}>{t('maxRateEtbHr')}</label>
                     <div style={{ position: 'relative' }}>
                       <DollarSign size={15} style={{ position: 'absolute', insetInlineStart: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                       <input
@@ -311,7 +311,7 @@ export default function NewHelpRequestPage() {
                     </div>
                   </div>
                   <div>
-                    <label style={{ ...labelStyle, marginBottom: '0.4rem' }}>{t('estSessionHours')}</label>
+                    <label htmlFor="help-hours" style={{ ...labelStyle, marginBottom: '0.4rem' }}>{t('estSessionHours')}</label>
                     <div style={{ position: 'relative' }}>
                       <Clock size={15} style={{ position: 'absolute', insetInlineStart: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                       <input
@@ -344,7 +344,7 @@ export default function NewHelpRequestPage() {
 
               {/* Deadline Card */}
               <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 22, padding: '1.75rem', boxShadow: '0 4px 20px rgba(0,0,0,0.02)' }}>
-                <label style={labelStyle}>{t('targetCompletionDeadline')}</label>
+                <label htmlFor="help-deadline" style={labelStyle}>{t('targetCompletionDeadline')}</label>
                 <div style={{ position: 'relative' }}>
                   <Calendar size={15} style={{ position: 'absolute', insetInlineStart: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                   <input

@@ -284,10 +284,10 @@ export default function TwoStepVerification() {
 
       {mode === 'disable' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.84rem', margin: 0 }}>
+          <p id="settings-twostepverification-turningitoffsigns-label" style={{ color: 'var(--text-secondary)', fontSize: '0.84rem', margin: 0 }}>
             {t('turningItOffSigns')}
           </p>
-          <input type="password" autoComplete="current-password" placeholder={t('password')} value={password}
+          <input aria-labelledby="settings-twostepverification-turningitoffsigns-label" type="password" autoComplete="current-password" placeholder={t('password')} value={password}
             onChange={(e) => setPassword(e.target.value)} style={{ ...input, maxWidth: 280 }} />
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             {codeField}

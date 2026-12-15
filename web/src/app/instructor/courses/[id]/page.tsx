@@ -480,7 +480,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
 
                 {showSectionForm && (
                   <form onSubmit={handleAddSection} className="card" style={{ padding: '1.5rem', marginBottom: '1.5rem' }}>
-                    <input 
+                    <input aria-label={t('sectionTitle')} 
                       className="input-field" 
                       placeholder={t('sectionTitle')} 
                       value={newSectionTitle}
@@ -488,7 +488,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                       style={{ marginBottom: '1rem' }}
                       required
                     />
-                    <textarea 
+                    <textarea aria-label={t('sectionDescriptionOptional')} 
                       className="input-field" 
                       placeholder={t('sectionDescriptionOptional')} 
                       rows={2}
@@ -543,23 +543,23 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>{t('title')}</label>
-                    <input className="input-field" value={title} onChange={e => setTitle(e.target.value)} />
+                    <label htmlFor="courses-id-title" style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>{t('title')}</label>
+                    <input id="courses-id-title" className="input-field" value={title} onChange={e => setTitle(e.target.value)} />
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>{t('description')}</label>
-                    <textarea className="input-field" rows={5} value={description} onChange={e => setDescription(e.target.value)} />
+                    <label htmlFor="courses-id-description" style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>{t('description')}</label>
+                    <textarea id="courses-id-description" className="input-field" rows={5} value={description} onChange={e => setDescription(e.target.value)} />
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                     <div>
-                      <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>{t('priceEtb')}</label>
-                      <input className="input-field" type="number" min="0" value={price} onChange={e => setPrice(e.target.value)} />
+                      <label htmlFor="courses-id-priceetb" style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>{t('priceEtb')}</label>
+                      <input id="courses-id-priceetb" className="input-field" type="number" min="0" value={price} onChange={e => setPrice(e.target.value)} />
                     </div>
                     <div>
-                      <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>{t('publishStatus')}</label>
-                      <select className="input-field" value={status} onChange={e => setStatus(e.target.value)}>
+                      <label htmlFor="courses-id-publishstatus" style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>{t('publishStatus')}</label>
+                      <select id="courses-id-publishstatus" className="input-field" value={status} onChange={e => setStatus(e.target.value)}>
                         <option value="draft">{t('draftHidden')}</option>
                         <option value="published">{t('publishedVisible')}</option>
                       </select>
@@ -575,15 +575,15 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
                   {/* Add lesson form */}
                   <form onSubmit={handleAddLesson} className="card" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                    <h2 style={{ fontSize: '1.1rem', fontWeight: 600, borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '0.5rem' }}>{t('addNewLesson')}</h2>
+                    <h2 id="courses-id-addnewlesson-label" style={{ fontSize: '1.1rem', fontWeight: 600, borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '0.5rem' }}>{t('addNewLesson')}</h2>
                     
-                    <input className="input-field" required placeholder={t('lessonTitle')} value={lessonTitle} onChange={e => setLessonTitle(e.target.value)} />
-                    <textarea className="input-field" placeholder={t('briefLessonDescription')} rows={2} value={lessonDesc} onChange={e => setLessonDesc(e.target.value)} />
+                    <input aria-labelledby="courses-id-addnewlesson-label" className="input-field" required placeholder={t('lessonTitle')} value={lessonTitle} onChange={e => setLessonTitle(e.target.value)} />
+                    <textarea aria-label={t('briefLessonDescription')} className="input-field" placeholder={t('briefLessonDescription')} rows={2} value={lessonDesc} onChange={e => setLessonDesc(e.target.value)} />
                     
                     {/* Content Type Selection */}
                     <div>
-                      <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>{t('contentType')}</label>
-                      <select 
+                      <label htmlFor="courses-id-contenttype" style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>{t('contentType')}</label>
+                      <select id="courses-id-contenttype" 
                         className="input-field" 
                         value={lessonContentType} 
                         onChange={e => setLessonContentType(e.target.value)}
@@ -609,7 +609,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                             <span style={{ fontSize: '0.82rem', color: '#818cf8', fontWeight: 600 }}>
                               {t('pdf', { splitPop: lessonExternalUrl.split('/').pop() ?? '' })}
                             </span>
-                            <button
+                            <button aria-label={t('removeLink')}
                               type="button"
                               onClick={() => setLessonExternalUrl('')}
                               style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer' }}
@@ -630,10 +630,10 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                     {/* YouTube URL (for YouTube content type) */}
                     {lessonContentType === 'youtube' && (
                       <div>
-                        <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>
+                        <label htmlFor="courses-id-youtubeurlunlistedvideo" style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>
                           {t('youtubeUrlUnlistedVideo')}
                         </label>
-                        <input 
+                        <input id="courses-id-youtubeurlunlistedvideo" 
                           className="input-field" 
                           placeholder="https://www.youtube.com/watch?v=..." 
                           value={lessonYoutubeUrl}
@@ -646,10 +646,10 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                     {/* External URL (for external content type) */}
                     {lessonContentType === 'external' && (
                       <div>
-                        <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>
+                        <label htmlFor="courses-id-externalurl" style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>
                           {t('externalUrl')}
                         </label>
-                        <input 
+                        <input id="courses-id-externalurl" 
                           className="input-field" 
                           placeholder="https://..." 
                           value={lessonExternalUrl}
@@ -662,10 +662,10 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                     {/* Embed Code (for embedded content type) */}
                     {lessonContentType === 'embedded' && (
                       <div>
-                        <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>
+                        <label htmlFor="courses-id-embedcode" style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>
                           {t('embedCode')}
                         </label>
-                        <textarea 
+                        <textarea id="courses-id-embedcode" 
                           className="input-field" 
                           placeholder={t('iframeIframe')} 
                           rows={3}
@@ -679,10 +679,10 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                     {/* Video Key (for S3 video content type) */}
                     {lessonContentType === 'video' && (
                       <div>
-                        <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>
+                        <label htmlFor="courses-id-s3videokey" style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>
                           {t('s3VideoKey')}
                         </label>
-                        <input 
+                        <input id="courses-id-s3videokey" 
                           className="input-field" 
                           placeholder="videos/course-name/lesson1.mp4" 
                           value={lessonVideoKey}
@@ -695,10 +695,10 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                     {/* Section selection */}
                     {sections.length > 0 && (
                       <div>
-                        <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>
+                        <label htmlFor="courses-id-addtosectionoptional" style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>
                           {t('addToSectionOptional')}
                         </label>
-                        <select 
+                        <select id="courses-id-addtosectionoptional" 
                           className="input-field" 
                           value={lessonSectionId}
                           onChange={e => setLessonSectionId(e.target.value)}
@@ -715,12 +715,12 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                     {/* Duration inputs */}
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                       <div>
-                        <label style={{ fontSize: '0.82rem', color: '#94a3b8', marginBottom: 4, display: 'block' }}>{t('durationMinutes')}</label>
-                        <input className="input-field" type="number" min="0" placeholder="e.g. 12" value={lessonDurationMin} onChange={e => setLessonDurationMin(e.target.value)} />
+                        <label htmlFor="courses-id-durationminutes" style={{ fontSize: '0.82rem', color: '#94a3b8', marginBottom: 4, display: 'block' }}>{t('durationMinutes')}</label>
+                        <input id="courses-id-durationminutes" className="input-field" type="number" min="0" placeholder="e.g. 12" value={lessonDurationMin} onChange={e => setLessonDurationMin(e.target.value)} />
                       </div>
                       <div>
-                        <label style={{ fontSize: '0.82rem', color: '#94a3b8', marginBottom: 4, display: 'block' }}>{t('seconds')}</label>
-                        <input className="input-field" type="number" min="0" max="59" placeholder="e.g. 30" value={lessonDurationSec} onChange={e => setLessonDurationSec(e.target.value)} />
+                        <label htmlFor="courses-id-seconds" style={{ fontSize: '0.82rem', color: '#94a3b8', marginBottom: 4, display: 'block' }}>{t('seconds')}</label>
+                        <input id="courses-id-seconds" className="input-field" type="number" min="0" max="59" placeholder="e.g. 30" value={lessonDurationSec} onChange={e => setLessonDurationSec(e.target.value)} />
                       </div>
                     </div>
                     <p style={{ fontSize: '0.75rem', color: '#475569', marginTop: -8 }}>{t('enterVideoDurationSo')}</p>
@@ -882,11 +882,11 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                   {/* Materials form (shown when lesson is selected) */}
                   {selectedLessonForMaterials && (
                     <form onSubmit={handleAddMaterial} className="card" style={{ padding: '1.5rem', border: '1px solid #6366f1' }}>
-                      <h2 style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: '1rem' }}>
+                      <h2 id="courses-id-addmaterialtolesson-label" style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: '1rem' }}>
                         {t('addMaterialToLesson')}
                       </h2>
                       
-                      <input 
+                      <input aria-labelledby="courses-id-addmaterialtolesson-label" 
                         className="input-field" 
                         placeholder={t('materialTitle')} 
                         value={materialTitle}
@@ -896,8 +896,8 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                       />
                       
                       <div>
-                        <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>{t('materialType')}</label>
-                        <select 
+                        <label htmlFor="courses-id-materialtype" style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>{t('materialType')}</label>
+                        <select id="courses-id-materialtype" 
                           className="input-field" 
                           value={materialType}
                           onChange={e => setMaterialType(e.target.value)}
@@ -912,7 +912,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                       </div>
                       
                       {materialType === 'link' ? (
-                        <input 
+                        <input aria-label={t('externalLinkUrlHttps')} 
                           className="input-field" 
                           placeholder={t('externalLinkUrlHttps')} 
                           value={materialUrl}
@@ -937,7 +937,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                         </div>
                       )}
                       
-                      <input 
+                      <input aria-label={t('fileDisplayNameE')} 
                         className="input-field" 
                         placeholder={t('fileDisplayNameE')} 
                         value={materialFileName}

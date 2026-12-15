@@ -27,6 +27,7 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 import { useTranslations, useFormatter } from 'next-intl';
+import { useModal } from '@/lib/useModal';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -61,6 +62,7 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 export default function InstructorPayoutsPage() {
+  const ta = useTranslations('a11y');
   const format = useFormatter();
   const t = useTranslations('pages.instructorPayouts');
   const { user } = useAuth();
@@ -74,6 +76,7 @@ export default function InstructorPayoutsPage() {
 
   // Request form
   const [showForm, setShowForm] = useState(false);
+  const modalRef = useModal(!!(showForm), () => { setShowForm(false); });
   const [method, setMethod] = useState<PayoutMethod>('telebirr');
   const [amount, setAmount] = useState('');
   const [accountDetails, setAccountDetails] = useState('');
@@ -517,15 +520,15 @@ export default function InstructorPayoutsPage() {
         }}
           onClick={e => { if (e.target === e.currentTarget) setShowForm(false); }}
         >
-          <div style={{
+          <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="app-instructor-payouts-modal-1-title" style={{
             background: 'var(--card-bg)',
             border: '1px solid var(--card-border)',
             borderRadius: 24, padding: '2rem', maxWidth: 520, width: '100%',
             boxShadow: '0 25px 60px rgba(0,0,0,0.3)',
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-              <h3 style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>{t('requestWithdrawal')}</h3>
-              <button
+              <h3 id="app-instructor-payouts-modal-1-title" style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>{t('requestWithdrawal')}</h3>
+              <button aria-label={ta('close')}
                 onClick={() => setShowForm(false)}
                 style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '0.25rem', fontSize: '1.4rem', lineHeight: 1 }}
               >×</button>
@@ -577,11 +580,11 @@ export default function InstructorPayoutsPage() {
 
               {/* Amount */}
               <div>
-                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-secondary)', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <label htmlFor="instructor-payouts-amountetb" style={{ display: 'block', fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-secondary)', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   {t('amountEtb')}
                 </label>
                 <div style={{ position: 'relative' }}>
-                  <input
+                  <input id="instructor-payouts-amountetb"
                     type="number"
                     min="1"
                     max={availableBalance}
@@ -615,10 +618,10 @@ export default function InstructorPayoutsPage() {
 
               {/* Account details */}
               <div>
-                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-secondary)', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <label htmlFor="instructor-payouts-bankaccountnumberbank" style={{ display: 'block', fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-secondary)', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   {method === 'bank_transfer' ? t('bankAccountNumberBank') : t('registeredMobileNumber')}
                 </label>
-                <input
+                <input id="instructor-payouts-bankaccountnumberbank"
                   type="text"
                   placeholder={METHOD_META[method].placeholder}
                   value={accountDetails}

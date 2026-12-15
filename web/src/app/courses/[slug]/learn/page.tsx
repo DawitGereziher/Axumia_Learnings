@@ -1266,7 +1266,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
         {mobileMenuOpen && (
           <>
             {/* Backdrop */}
-            <div
+            <div aria-hidden="true"
               onClick={() => setMobileMenuOpen(false)}
               style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 70 }}
             />

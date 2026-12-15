@@ -165,11 +165,11 @@ function SetLinkPanel({
           </div>
           
           <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-            <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#94a3b8' }}>
+            <label htmlFor={`link-input-${sessionId}`} style={{ fontSize: '0.78rem', fontWeight: 600, color: '#94a3b8' }}>
               {t('pasteManualLink')}
             </label>
             <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <input
+              <input aria-label={t('httpsZoomUsJ')}
                 id={`link-input-${sessionId}`}
                 type="url"
                 className="input-field"
@@ -248,7 +248,7 @@ function CompletePanel({
 
   return (
     <form onSubmit={submit} style={{ marginTop: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-      <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#94a3b8' }}>
+      <label htmlFor={`hours-input-${sessionId}`} style={{ fontSize: '0.78rem', fontWeight: 600, color: '#94a3b8' }}>
         {t('actualHoursSpent')}
       </label>
       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>

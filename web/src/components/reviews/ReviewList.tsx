@@ -408,6 +408,7 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
             {t('featuredOnly')}
           </label>
           <select
+            aria-label={t('filterByRating')}
             value={filters.min_rating}
             onChange={(e) => setFilters({ ...filters, min_rating: parseInt(e.target.value) })}
             style={{
@@ -426,6 +427,7 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
             <option value="1">{t('n1Stars')}</option>
           </select>
           <select
+            aria-label={t('sortReviews')}
             value={filters.sort_by}
             onChange={(e) => setFilters({ ...filters, sort_by: e.target.value as any })}
             style={{
