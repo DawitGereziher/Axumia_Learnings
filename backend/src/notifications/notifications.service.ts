@@ -105,6 +105,8 @@ export class NotificationsService {
       this.logger.log(`[Email Sent] To: ${to} | Subject: ${subject}`);
     } catch (err: any) {
       this.logger.error(`[Email Failed] To: ${to} | Error: ${err.message}`);
+      // Thrown on, so a queued job is retried with the queue's backoff instead of being lost.
+      throw err;
     }
   }
 

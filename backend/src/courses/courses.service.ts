@@ -171,6 +171,16 @@ export class CoursesService {
       ];
     }
 
+    // Rating filter in the database, before paging, so every page and the total are right.
+    if (minRating) {
+      const rated = await this.prisma.courseReview.groupBy({
+        by: ['course_id'],
+        where: { is_hidden: false },
+        having: { overall_rating: { _avg: { gte: minRating } } },
+      });
+      where.id = { in: rated.map((r) => r.course_id) };
+    }
+
     let orderBy: Prisma.CourseOrderByWithRelationInput = { created_at: 'desc' };
     if (sort === SortOrder.PRICE_ASC) orderBy = { price: 'asc' };
     else if (sort === SortOrder.PRICE_DESC) orderBy = { price: 'desc' };
@@ -210,14 +220,9 @@ export class CoursesService {
       };
     });
 
-    // minRating filter — applied in JS after computing ratings (no stored avg_rating on Course yet)
-    const finalData = minRating
-      ? formattedData.filter((c) => c.avgRating >= minRating)
-      : formattedData;
-
     const result = {
-      data: finalData,
-      total: minRating ? finalData.length : total, // total is approximate when minRating used
+      data: formattedData,
+      total,
       page,
       limit,
     };
@@ -281,9 +286,11 @@ export class CoursesService {
 
     // Determine access level: is user the instructor, an admin, or an enrolled student?
     let hasFullAccess = false;
+    let canEdit = false;
     if (requestingUserId) {
       if (course.instructor?.user_id === requestingUserId) {
         hasFullAccess = true;
+        canEdit = true;
       } else {
         const user = await this.prisma.user.findUnique({
           where: { id: requestingUserId },
@@ -291,6 +298,7 @@ export class CoursesService {
         });
         if (user?.role === 'admin') {
           hasFullAccess = true;
+          canEdit = true;
         } else {
           const purchase = await this.prisma.coursePurchase.findUnique({
             where: {
@@ -308,8 +316,17 @@ export class CoursesService {
       }
     }
 
+    // Drafts and archived courses are only shown to their instructor, admins and people
+    // who already bought them (they keep learning after a course is archived).
+    if (course.status !== CourseStatus.PUBLISHED && !hasFullAccess) {
+      throw new NotFoundException('Course not found');
+    }
+
     // Sanitize non-preview lessons and materials to prevent content theft
-    const sanitizedLessons = (course.lessons || []).map((lesson) => {
+    const visibleLessons = canEdit
+      ? course.lessons || []
+      : (course.lessons || []).filter((l) => l.is_published !== false);
+    const sanitizedLessons = visibleLessons.map((lesson) => {
       if (hasFullAccess || lesson.is_free_preview) {
         return lesson;
       }
@@ -573,10 +590,7 @@ export class CoursesService {
     );
 
     // Optimistically save the key so it's available immediately after upload
-    const publicDomain = process.env.NEXT_PUBLIC_R2_PUBLIC_DOMAIN || '';
-    const imageUrl = publicDomain
-      ? `${publicDomain}/${key}`
-      : uploadUrl.split('?')[0];
+    const imageUrl = this.storage.getPublicUrl(key);
     await this.prisma.course.update({
       where: { id: courseId },
       data: { thumbnail: key, thumbnail_url: imageUrl },
@@ -619,7 +633,9 @@ export class CoursesService {
           where: { is_hidden: false },
           select: { overall_rating: true },
         },
+        // Refunded or revoked sales are not revenue or enrolments.
         purchases: {
+          where: { access_revoked_at: null },
           select: {
             amount_paid: true,
             completion_pct: true,

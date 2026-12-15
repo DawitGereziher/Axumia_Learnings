@@ -21,29 +21,8 @@ import {
   AuthUser,
 } from '../common/decorators/current-user.decorator';
 
-/** Allowed MIME types per bucket to prevent abuse */
-const ALLOWED_PUBLIC_TYPES = [
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/gif',
-];
-
-const ALLOWED_PRIVATE_TYPES = [
-  'application/pdf',
-  'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/vnd.ms-powerpoint',
-  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  'application/zip',
-  'application/x-zip-compressed',
-  'application/octet-stream',
-  'text/plain',
-  'text/markdown',
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-];
+import { UploadFileDto, UploadUrlDto } from './dto/upload.dto';
+import { checkUpload } from './upload-policy';
 
 @ApiTags('Storage')
 @ApiBearerAuth()
@@ -78,44 +57,10 @@ export class StorageController {
   })
   async getUploadUrl(
     @CurrentUser() user: AuthUser,
-    @Body()
-    body: {
-      bucket: StorageBucket;
-      /** MIME type e.g. 'image/jpeg', 'application/pdf' */
-      contentType: string;
-      /**
-       * Folder prefix for the object key.
-       * E.g. 'thumbnail', 'profile', 'cover', 'kyc', 'pdf', 'certificate'
-       */
-      folder:
-        | 'thumbnail'
-        | 'profile'
-        | 'cover'
-        | 'kyc'
-        | 'pdf'
-        | 'certificate'
-        | 'resource'
-        | 'material';
-      /** Original file name (used in the key for traceability) */
-      fileName: string;
-    },
+    @Body() body: UploadUrlDto,
   ) {
     const { bucket, contentType, folder, fileName } = body;
-
-    // Validate bucket value
-    if (!['public', 'private'].includes(bucket)) {
-      throw new BadRequestException('bucket must be "public" or "private"');
-    }
-
-    // Validate content type against allowed list
-    const allowed =
-      bucket === 'public' ? ALLOWED_PUBLIC_TYPES : ALLOWED_PRIVATE_TYPES;
-    if (!allowed.includes(contentType)) {
-      throw new BadRequestException(
-        `contentType "${contentType}" is not allowed for the ${bucket} bucket. ` +
-          `Allowed: ${allowed.join(', ')}`,
-      );
-    }
+    checkUpload(bucket, folder, contentType);
 
     // Sanitise filename — strip path traversal, keep extension
     const safeName = fileName
@@ -154,7 +99,7 @@ export class StorageController {
   async uploadFile(
     @CurrentUser() user: AuthUser,
     @UploadedFile() file: any,
-    @Body() body: { bucket?: StorageBucket; folder?: any; fileName?: string },
+    @Body() body: UploadFileDto,
   ) {
     if (!file) {
       throw new BadRequestException('File is required');
@@ -163,18 +108,15 @@ export class StorageController {
     const bucket: StorageBucket =
       body.bucket === 'public' ? 'public' : 'private';
     const folder = body.folder || 'material';
+    const mime = file.mimetype || 'application/octet-stream';
+    checkUpload(bucket, folder, mime);
     const originalName = body.fileName || file.originalname || 'document';
     const safeName = originalName
       .replace(/[^a-zA-Z0-9._-]/g, '_')
       .slice(0, 100);
     const key = `${folder}/${user.id}/${Date.now()}-${safeName}`;
 
-    await this.storage.uploadBuffer(
-      file.buffer,
-      bucket,
-      key,
-      file.mimetype || 'application/octet-stream',
-    );
+    await this.storage.uploadBuffer(file.buffer, bucket, key, mime);
 
     const response: Record<string, any> = {
       key,

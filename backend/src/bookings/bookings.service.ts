@@ -14,6 +14,14 @@ import { PaymentsService } from '../payments/payments.service';
 import { SettlementService } from '../finance/settlement/settlement.service';
 import { BookingStatus, TransactionStatus } from '../common/enums';
 import { Prisma } from '@prisma/client';
+import { PUBLIC_INSTRUCTOR_SELECT } from '../common/privacy/public-selects';
+import { CreateSlotDto } from './dto/booking.dto';
+import {
+  SESSION_TYPES,
+  SessionType,
+  isSessionType,
+  sessionPrice,
+} from './session-pricing';
 import {
   detectPlatform,
   extractZoomMeetingId,
@@ -25,6 +33,11 @@ import {
   JOB_BOOKING_REMINDER_24H,
   JOB_BOOKING_REMINDER_1H,
 } from '../queue/queue.constants';
+
+/** Fixed ids, so a reminder can be removed when the booking is cancelled. */
+export function reminderJobId(bookingId: string, when: '24h' | '1h') {
+  return `booking-reminder-${when}-${bookingId}`;
+}
 
 const ZOOM_MEET_PATTERN =
   /^https:\/\/([a-zA-Z0-9-]+\.)?(zoom\.us\/(j|my)\/|meet\.google\.com\/|teams\.microsoft\.com\/)/;
@@ -44,15 +57,18 @@ export class BookingsService {
 
   // ── Slot management ──────────────────────────────────────────────────────────
 
-  async createSlot(
-    instructorUserId: string,
-    dto: { starts_at: string; ends_at: string },
-  ) {
+  async createSlot(instructorUserId: string, dto: CreateSlotDto) {
     const profile = await this.prisma.instructorProfile.findUnique({
       where: { user_id: instructorUserId },
     });
     if (!profile || !profile.is_active)
       throw new ForbiddenException('Instructor not active');
+    // Only instructors whose identity check was approved may sell sessions.
+    if (profile.kyc_status !== 'approved') {
+      throw new ForbiddenException(
+        'Your identity check must be approved before you can offer sessions',
+      );
+    }
 
     const starts = new Date(dto.starts_at);
     const ends = new Date(dto.ends_at);
@@ -67,18 +83,33 @@ export class BookingsService {
     if (starts <= new Date()) {
       throw new BadRequestException('Slot must be in the future');
     }
+    if (ends.getTime() - starts.getTime() > 8 * 3_600_000) {
+      throw new BadRequestException('A slot can be at most 8 hours long');
+    }
+
+    const type: SessionType = dto.session_type ?? '1-on-1';
+    const seatLimit = SESSION_TYPES[type].maxParticipants;
+    const seats = Math.min(dto.max_participants ?? seatLimit, seatLimit);
 
     return this.prisma.availabilitySlot.create({
       data: {
         instructor_id: profile.id,
         starts_at: starts,
         ends_at: ends,
+        session_type: type,
+        max_participants: seats,
       },
     });
   }
 
+  /** Open future slots of an instructor, with the price one student pays. */
   async getInstructorSlots(instructorProfileId: string) {
-    return this.prisma.availabilitySlot.findMany({
+    const profile = await this.prisma.instructorProfile.findUnique({
+      where: { id: instructorProfileId },
+      select: { hourly_rate: true },
+    });
+    if (!profile) return [];
+    const slots = await this.prisma.availabilitySlot.findMany({
       where: {
         instructor_id: instructorProfileId,
         is_booked: false,
@@ -86,6 +117,72 @@ export class BookingsService {
       },
       orderBy: { starts_at: 'asc' },
     });
+    return slots.map((slot) => this.withPrice(slot, profile.hourly_rate));
+  }
+
+  /** The instructor's own upcoming slots, booked or not, with their bookings. */
+  async getMySlots(instructorUserId: string) {
+    const profile = await this.prisma.instructorProfile.findUnique({
+      where: { user_id: instructorUserId },
+      select: { id: true, hourly_rate: true },
+    });
+    if (!profile) return [];
+    const slots = await this.prisma.availabilitySlot.findMany({
+      where: {
+        instructor_id: profile.id,
+        ends_at: { gt: new Date(Date.now() - 24 * 3_600_000) },
+      },
+      orderBy: { starts_at: 'asc' },
+      include: {
+        bookings: {
+          where: { status: { notIn: [BookingStatus.CANCELLED] } },
+          select: { id: true, status: true, student_id: true },
+        },
+      },
+    });
+    return slots.map((slot) => ({
+      ...this.withPrice(slot, profile.hourly_rate),
+      booking: slot.bookings[0] ?? null,
+    }));
+  }
+
+  /** Instructor: remove a slot nobody has booked. */
+  async deleteSlot(slotId: string, instructorUserId: string) {
+    const slot = await this.prisma.availabilitySlot.findUnique({
+      where: { id: slotId },
+      include: { instructor: { select: { user_id: true } } },
+    });
+    if (!slot) throw new NotFoundException('Slot not found');
+    if (slot.instructor.user_id !== instructorUserId) {
+      throw new ForbiddenException('Not your slot');
+    }
+    const bookings = await this.prisma.booking.count({
+      where: { slot_id: slotId },
+    });
+    if (bookings > 0 || slot.current_participants > 0) {
+      throw new BadRequestException(
+        'This slot has bookings. Reject or cancel them instead of deleting it.',
+      );
+    }
+    await this.prisma.availabilitySlot.delete({ where: { id: slotId } });
+    return { message: 'Slot deleted' };
+  }
+
+  private withPrice<
+    T extends { starts_at: Date; ends_at: Date; session_type: string },
+  >(slot: T, hourlyRate: unknown) {
+    const type = isSessionType(slot.session_type)
+      ? slot.session_type
+      : '1-on-1';
+    return {
+      ...slot,
+      price: sessionPrice(
+        Number(hourlyRate ?? 0),
+        slot.starts_at,
+        slot.ends_at,
+        type,
+      ),
+    };
   }
 
   // ── Student: Request a booking + immediately initiate payment ─────────────────
@@ -106,7 +203,7 @@ export class BookingsService {
   ): Promise<{ booking: any; checkoutUrl: string; txRef: string }> {
     const slot = await this.prisma.availabilitySlot.findUnique({
       where: { id: slotId },
-      include: { instructor: { include: { user: true } } },
+      include: { instructor: true },
     });
     if (!slot) throw new NotFoundException('Slot not found');
 
@@ -115,26 +212,28 @@ export class BookingsService {
       throw new ForbiddenException('You cannot book your own slot');
     }
 
-    const type = ['1-on-1', '1-on-many', 'group-class'].includes(sessionType)
-      ? sessionType
-      : '1-on-1';
-
-    let multiplier = 1.0;
-    let maxParticipants = 1;
-    if (type === '1-on-many') {
-      multiplier = 0.6;
-      maxParticipants = 5;
-    } else if (type === 'group-class') {
-      multiplier = 0.4;
-      maxParticipants = 20;
+    if (slot.starts_at <= new Date()) {
+      throw new BadRequestException('This slot has already started');
+    }
+    if (
+      slot.instructor.kyc_status !== 'approved' ||
+      !slot.instructor.is_active
+    ) {
+      throw new BadRequestException('This instructor is not taking bookings');
     }
 
-    const maxCap = Math.max(
-      (slot as any).max_participants || 1,
-      maxParticipants,
+    // The slot decides the session type and the price; what the student sends is ignored.
+    void sessionType;
+    const type: SessionType = isSessionType(slot.session_type)
+      ? slot.session_type
+      : '1-on-1';
+    const maxCap = Math.max(slot.max_participants || 1, 1);
+    const pricePaid = sessionPrice(
+      Number(slot.instructor?.hourly_rate || 500),
+      slot.starts_at,
+      slot.ends_at,
+      type,
     );
-    const baseRate = Number(slot.instructor?.hourly_rate || 500);
-    const pricePaid = +(baseRate * multiplier).toFixed(2);
 
     // Atomically reserve slot and create booking — safe against concurrency race conditions
     const booking = await this.prisma.$transaction(async (tx) => {
@@ -146,7 +245,6 @@ export class BookingsService {
         },
         data: {
           current_participants: { increment: 1 },
-          max_participants: maxCap,
         },
       });
 
@@ -230,10 +328,13 @@ export class BookingsService {
     }
 
     const platform = detectPlatform(meetingLink);
+    // Teams links are accepted but not monitored, so no meeting id is parsed for them.
     const platformMeetingId =
       platform === 'zoom'
         ? extractZoomMeetingId(meetingLink)
-        : extractGoogleMeetCode(meetingLink);
+        : platform === 'google'
+          ? extractGoogleMeetCode(meetingLink)
+          : null;
 
     const updated = await this.prisma.booking.update({
       where: { id: bookingId },
@@ -269,7 +370,7 @@ export class BookingsService {
               meetingLink,
               phone: (booking.student as any).phone,
             },
-            { delay: delay24h },
+            { delay: delay24h, jobId: reminderJobId(bookingId, '24h') },
           );
         }
         const delay1h = sessionTime - 60 * 60 * 1000 - now;
@@ -281,16 +382,22 @@ export class BookingsService {
               meetingLink,
               phone: (booking.student as any).phone,
             },
-            { delay: delay1h },
+            { delay: delay1h, jobId: reminderJobId(bookingId, '1h') },
           );
         }
       }
     } catch {
-      await this.notifications.notifyStudentBookingConfirmed(
-        booking.student.email,
-        meetingLink,
-        slotTime,
-      );
+      await this.notifications
+        .notifyStudentBookingConfirmed(
+          booking.student.email,
+          meetingLink,
+          slotTime,
+        )
+        .catch((err: Error) =>
+          this.logger.warn(
+            `Booking ${bookingId} confirmed but the email failed: ${err.message}`,
+          ),
+        );
     }
 
     return updated;
@@ -328,6 +435,7 @@ export class BookingsService {
       }
       await this.releaseSlot(tx, booking.slot_id);
     });
+    await this.removeReminders(bookingId);
     const refund = await this.refundBookingPayment(
       bookingId,
       instructorUserId,
@@ -371,6 +479,7 @@ export class BookingsService {
       }
       await this.releaseSlot(tx, booking.slot_id);
     });
+    await this.removeReminders(bookingId);
     const refund =
       booking.status === BookingStatus.PENDING
         ? await this.refundBookingPayment(
@@ -419,16 +528,92 @@ export class BookingsService {
     return { ...updated, payoutBlocked: blocked };
   }
 
-  /** Admin: mark booking as no-show */
-  async markNoShow(bookingId: string) {
+  /**
+   * Admin: someone missed a confirmed session. An instructor no-show refunds the student in
+   * full; a student no-show pays the instructor as if the session had taken place.
+   */
+  async markNoShow(
+    bookingId: string,
+    adminUserId: string,
+    who: 'instructor' | 'student' = 'instructor',
+  ) {
     const booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
     });
     if (!booking) throw new NotFoundException('Booking not found');
-    return this.prisma.booking.update({
-      where: { id: bookingId },
-      data: { status: 'no_show' },
+    if (booking.status !== BookingStatus.CONFIRMED) {
+      throw new BadRequestException(
+        `Only a confirmed booking can be marked as a no-show. Current: '${booking.status}'`,
+      );
+    }
+    const moved = await this.prisma.booking.updateMany({
+      where: { id: bookingId, status: BookingStatus.CONFIRMED },
+      data: {
+        status: BookingStatus.NO_SHOW,
+        notes: `${booking.notes ? `${booking.notes}\n` : ''}No-show: ${who}`,
+      },
     });
+    if (moved.count === 0) {
+      throw new BadRequestException('This booking has already changed');
+    }
+    await this.removeReminders(bookingId);
+
+    if (who === 'student') {
+      await this.settlement.onBookingCompleted(bookingId, {
+        blocked: false,
+        flag: null,
+      });
+      return { status: BookingStatus.NO_SHOW, who, refund: null };
+    }
+    const refund = await this.refundBookingPayment(
+      bookingId,
+      adminUserId,
+      'The instructor did not attend the session',
+    );
+    return { status: BookingStatus.NO_SHOW, who, refund };
+  }
+
+  /**
+   * Completes confirmed bookings whose slot ended more than BOOKING_AUTO_COMPLETE_HOURS ago
+   * (default 24) and that session monitoring did not flag, so the instructor's earnings are
+   * released without an admin. Flagged sessions wait for an admin.
+   */
+  async autoCompleteDue(now = new Date()): Promise<number> {
+    const hours = Number(process.env.BOOKING_AUTO_COMPLETE_HOURS ?? 24);
+    const cutoff = new Date(
+      now.getTime() - (Number.isFinite(hours) ? hours : 24) * 3_600_000,
+    );
+    const due = await this.prisma.booking.findMany({
+      where: {
+        status: BookingStatus.CONFIRMED,
+        session_flag: null,
+        slot: { ends_at: { lt: cutoff } },
+      },
+      select: { id: true },
+      take: 200,
+    });
+    let completed = 0;
+    for (const { id } of due) {
+      try {
+        await this.completeBooking(id, true);
+        completed++;
+      } catch (err) {
+        this.logger.warn(
+          `Could not auto-complete booking ${id}: ${(err as Error).message}`,
+        );
+      }
+    }
+    return completed;
+  }
+
+  private async removeReminders(bookingId: string) {
+    for (const when of ['24h', '1h'] as const) {
+      try {
+        await this.notificationsQueue.remove(reminderJobId(bookingId, when));
+      } catch {
+        // Not queued, or already sent.
+      }
+    }
   }
 
   private async releaseSlot(tx: Prisma.TransactionClient, slotId: string) {
@@ -475,7 +660,10 @@ export class BookingsService {
   async getStudentBookings(studentId: string) {
     return this.prisma.booking.findMany({
       where: { student_id: studentId },
-      include: { instructor: { include: { user: true } }, slot: true },
+      include: {
+        instructor: { select: PUBLIC_INSTRUCTOR_SELECT },
+        slot: true,
+      },
       orderBy: { created_at: 'desc' },
     });
   }
@@ -487,7 +675,19 @@ export class BookingsService {
     if (!profile) return [];
     return this.prisma.booking.findMany({
       where: { instructor_id: profile.id },
-      include: { student: true, slot: true },
+      // The instructor sees who booked and how to reach them, nothing else about the student.
+      include: {
+        student: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            image: true,
+            email: true,
+          },
+        },
+        slot: true,
+      },
       orderBy: { created_at: 'desc' },
     });
   }

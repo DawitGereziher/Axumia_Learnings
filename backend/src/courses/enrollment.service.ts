@@ -81,7 +81,9 @@ export class EnrollmentService {
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
     });
-    if (!course) throw new NotFoundException('Course not found');
+    if (!course || course.status !== 'published') {
+      throw new NotFoundException('Course not found');
+    }
     if (Number(course.price) !== 0) {
       throw new ForbiddenException(
         'This course requires payment. Use the checkout flow.',
@@ -90,6 +92,11 @@ export class EnrollmentService {
     const existing = await this.prisma.coursePurchase.findUnique({
       where: { user_id_course_id: { user_id: userId, course_id: courseId } },
     });
+    if (existing?.access_revoked_at) {
+      throw new ForbiddenException(
+        'Your access to this course ended after a refund. Contact support to restore it.',
+      );
+    }
     if (existing) return { purchase: existing, alreadyEnrolled: true };
 
     const purchase = await this.prisma.coursePurchase.create({

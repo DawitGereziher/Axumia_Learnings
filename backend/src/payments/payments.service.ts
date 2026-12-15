@@ -17,6 +17,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   QUEUE_NOTIFICATIONS,
   JOB_PAYMENT_RECEIVED,
+  JOB_BOOKING_NEW,
 } from '../queue/queue.constants';
 import {
   BookingStatus,
@@ -106,7 +107,10 @@ export class PaymentsService {
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
     });
-    if (!course) throw new NotFoundException('Course not found');
+    // Drafts and archived courses are not for sale.
+    if (!course || course.status !== 'published') {
+      throw new NotFoundException('Course not found');
+    }
     const price = toMinor(course.price.toString());
     if (price === 0n) {
       throw new BadRequestException(
@@ -609,7 +613,7 @@ export class PaymentsService {
           },
         });
         if (booking?.instructor.user.email) {
-          await this.notificationsQueue.add('booking_new', {
+          await this.notificationsQueue.add(JOB_BOOKING_NEW, {
             instructorEmail: booking.instructor.user.email,
             bookingId: booking.id,
             studentName:

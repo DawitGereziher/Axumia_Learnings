@@ -6,6 +6,8 @@ export const QUEUE_PAYOUTS = 'payouts';
 export const QUEUE_HELP_SESSIONS = 'help-sessions';
 export const QUEUE_INTEGRATIONS = 'integrations';
 export const QUEUE_PRIVACY = 'privacy';
+export const QUEUE_BOOKINGS = 'bookings';
+export const JOB_BOOKINGS_AUTO_COMPLETE = 'bookings_auto_complete';
 
 // Integrations queue (phase 5): xAPI forwarding, LTI scores, clean-up
 export const JOB_INTEGRATIONS_DRAIN = 'integrations_drain';

@@ -26,29 +26,29 @@ Decisions taken without the owner (he asked for no questions) are marked **Defau
 
 ## 2. Courses, catalogue and buying
 
-- [ ] **C-01 (H) Paid lesson links are public.** `@Public GET /api/courses/:id/sections` returns full lesson rows (`external_url`, `video_key`, `embed_code`, YouTube id) for every course, without a purchase check. Fix: return only outline fields.
-- [ ] **C-02 (M) Draft and archived courses are public and can be bought.** `courses.service.ts findOne` serves any status; `initiateCoursePayment` and `enrollFree` don't require `published`. Fix: non-owners only see published courses (owners and admins still see drafts); checkout and free enrolment require published.
-- [ ] **C-03 (M) Catalogue rating filter empties the catalogue.** Web sends `rating=`, the API only accepts `minRating` (400 with `forbidNonWhitelisted`); the filter is also applied after pagination on the server. Fix: send `minRating`, apply it in the database query.
+- [x] **C-01 (H) Paid lesson links are public.** `@Public GET /api/courses/:id/sections` returns full lesson rows (`external_url`, `video_key`, `embed_code`, YouTube id) for every course, without a purchase check. Fix: return only outline fields.
+- [x] **C-02 (M) Draft and archived courses are public and can be bought.** `courses.service.ts findOne` serves any status; `initiateCoursePayment` and `enrollFree` don't require `published`. Fix: non-owners only see published courses (owners and admins still see drafts); checkout and free enrolment require published.
+- [x] **C-03 (M) Catalogue rating filter empties the catalogue.** Web sends `rating=`, the API only accepts `minRating` (400 with `forbidNonWhitelisted`); the filter is also applied after pagination on the server. Fix: send `minRating`, apply it in the database query.
 - [ ] **C-04 (M) Wishlist "Remove" does nothing on web and mobile.** Both send `DELETE /api/courses/:id/wishlist`; only `POST` (toggle) exists. Fix: add a `DELETE` route that removes.
 - [ ] **C-05 (M) Mobile explore search and category filter only see the first 20 courses.** `course_provider.dart` filters page 1 on the phone. Fix: send `search`/`category` to the API and load more pages on scroll.
 - [ ] **C-06 (M) Mobile course page ignores ownership.** It always shows "Buy" (the API then refuses) and opens any lesson. Fix: check `GET /api/courses/:id/check-purchase`; show "Continue learning" when owned; let non-owners open free-preview lessons only.
 - [ ] **C-07 (L) Mobile course rating and lesson duration always 0.** `course_model.dart` reads `avg_rating` and `duration_minutes`; the API sends `avgRating` and `duration_s`.
 - [ ] **C-08 (L) Mobile checkout shows a web page for free (100% coupon) and mock checkouts.** `chapa_checkout_screen.dart` ignores `enrolledDirectly`. Fix: go straight to the result screen.
 - [ ] **C-09 (M) Payment result page shows "success" for abandoned or refunded payments.** `web/src/app/payment-success/page.tsx` falls through to success for any unknown status. Fix: success only for `paid`.
-- [ ] **C-10 (L) Instructor analytics counts refunded sales.** `getInstructorAnalytics` sums every purchase. Fix: exclude revoked/refunded purchases.
-- [ ] **C-11 (L) Free enrolment on a revoked purchase says "already enrolled" but gives no access.** `enrollment.service.ts`. Fix: refuse with a clear message (access was revoked after a refund).
+- [x] **C-10 (L) Instructor analytics counts refunded sales.** `getInstructorAnalytics` sums every purchase. Fix: exclude revoked/refunded purchases.
+- [x] **C-11 (L) Free enrolment on a revoked purchase says "already enrolled" but gives no access.** `enrollment.service.ts`. Fix: refuse with a clear message (access was revoked after a refund).
 - [ ] **C-12 (L) Checking ownership creates $0 purchases for admins/instructors.** `enrollment.service.ts checkOwnership` upserts a purchase on every check, inflating enrolment counts. Fix: answer owned without writing a purchase.
 
 ## 3. Course building (instructors)
 
-- [ ] **I-01 (H) Editing a lesson fails.** `lessons.service.ts updateLesson` passes the DTO straight to Prisma; `youtube_url` is not a column (500), a new video URL is never processed, admins get 403. Fix: map fields explicitly, reuse the add-lesson video processing, allow admins.
+- [x] **I-01 (H) Editing a lesson fails.** `lessons.service.ts updateLesson` passes the DTO straight to Prisma; `youtube_url` is not a column (500), a new video URL is never processed, admins get 403. Fix: map fields explicitly, reuse the add-lesson video processing, allow admins.
 - [ ] **I-02 (M) Lessons can't be edited in the web editor.** Only add and delete exist. Fix: an edit form per lesson (title, type, URL, text, free preview, duration).
 - [ ] **I-03 (M) Course editor sends values the API rejects.** Lesson type `external` (API calls it `link`), material type `video` (not in the enum), and a call to a non-existent `POST /courses/:id/archive`. Fix: map `external` to `link`, drop the `video` material option, remove the archive call.
 - [ ] **I-04 (M) New-course wizard hides failures.** `instructor/courses/new/page.tsx` ignores failed section, lesson and material requests. Fix: collect and show failures.
 - [ ] **I-05 (M) Uploaded video lessons can't be made.** "Direct uploaded video" asks for an S3 key and the upload URL route refuses video files. Fix: allow `video/mp4`, `video/webm`, `video/quicktime` into the private bucket and upload from the editor; the key is set automatically.
-- [ ] **I-06 (L) A lesson can be added to another course's section; admins can't add sections or delete lessons.** `lessons.service.ts`. Fix: check the section's course; allow admins.
-- [ ] **I-07 (M) Material and KYC file keys are not checked for ownership.** An instructor could attach another user's private key and get a signed link to it. Fix: keys must start with `<folder>/<callerUserId>/`.
-- [ ] **I-08 (L) Thumbnail upload uses the wrong environment variable.** `getThumbnailUploadUrl` reads `NEXT_PUBLIC_R2_PUBLIC_DOMAIN`. Fix: use `R2_PUBLIC_DOMAIN` like storage does.
+- [x] **I-06 (L) A lesson can be added to another course's section; admins can't add sections or delete lessons.** `lessons.service.ts`. Fix: check the section's course; allow admins.
+- [x] **I-07 (M) Material and KYC file keys are not checked for ownership.** An instructor could attach another user's private key and get a signed link to it. Fix: keys must start with `<folder>/<callerUserId>/`.
+- [x] **I-08 (L) Thumbnail upload uses the wrong environment variable.** `getThumbnailUploadUrl` reads `NEXT_PUBLIC_R2_PUBLIC_DOMAIN`. Fix: use `R2_PUBLIC_DOMAIN` like storage does.
 
 ## 4. Lessons and learning
 
@@ -59,26 +59,26 @@ Decisions taken without the owner (he asked for no questions) are marked **Defau
 - [ ] **L-05 (M) My Learning progress always 0% on mobile.** `EnrolledCourseModel` reads `progress`/`completed`; the API sends `completion_pct`/`completed_at`.
 - [ ] **L-06 (M) Lesson Q&A has no screen.** The API has questions, answers, accept and upvote. Fix: a Q&A tab on the web learn page.
 - [ ] **L-07 (L) Unlimited upvotes per user on Q&A questions.** Fix: one vote per user (toggle).
-- [ ] **L-08 (M) Video "signed" links are never verified and leak the user id to YouTube.** `lessons.service.ts` appends a base64 token with user id and IP to third-party URLs. Fix: don't append it to third-party URLs.
+- [x] **L-08 (M) Video "signed" links are never verified and leak the user id to YouTube.** `lessons.service.ts` appends a base64 token with user id and IP to third-party URLs. Fix: don't append it to third-party URLs.
 - [ ] **L-09 (L) Quiz endpoint ignores the lesson gate.** `getQuizForLesson`. Fix: apply the same lock check as the lesson.
 - [ ] **L-10 (M) Mobile has no certificates screen.** Fix: "My certificates" (list, open/download PDF link, verify link).
 
 ## 5. Tutoring sessions (bookings)
 
-- [ ] **B-01 (H) Students set their own session price.** `bookings.service.ts requestBooking` takes `session_type` from the student, which picks a 0.4–1.0 price multiplier and raises slot capacity. Fix: the instructor sets the type and capacity when creating the slot; the price is rate × slot length × the type's multiplier, decided on the server.
-- [ ] **B-02 (H) Sessions never complete, so instructor earnings are never released.** Only an admin route completes a booking. Fix: a scheduled job completes confirmed bookings a set time after the slot ends when nothing is flagged or disputed.
+- [x] **B-01 (H) Students set their own session price.** `bookings.service.ts requestBooking` takes `session_type` from the student, which picks a 0.4–1.0 price multiplier and raises slot capacity. Fix: the instructor sets the type and capacity when creating the slot; the price is rate × slot length × the type's multiplier, decided on the server.
+- [x] **B-02 (H) Sessions never complete, so instructor earnings are never released.** Only an admin route completes a booking. Fix: a scheduled job completes confirmed bookings a set time after the slot ends when nothing is flagged or disputed.
 - [ ] **B-03 (H) Mobile tutor booking always shows no slots.** Wrong path `/api/bookings/instructor/:id/slots`; the route is `/api/bookings/slots/instructor/:id`.
 - [ ] **B-04 (H) Web instructor's own slots never load; Delete is fake.** The list uses plain `fetch` (no session); `DELETE /api/bookings/slots/:id` doesn't exist and its 404 is treated as success. Fix: authenticated fetch; add the delete route for unbooked slots; check responses.
 - [ ] **B-05 (H) Web instructor "Cancel booking" does nothing but shows cancelled.** It calls a non-existent `PATCH /cancel`. Fix: call `PATCH /api/bookings/:id/reject` and check the result.
 - [ ] **B-06 (H) Web "My courses" never shows sessions.** Calls `/api/bookings/my-bookings` (real: `/mine`) and reads `scheduled_at` (real: `slot.starts_at`).
-- [ ] **B-07 (M) Unverified instructors can sell sessions.** `createSlot` checks only `is_active`; auto-created profiles are active. Fix: require approved KYC to publish slots and accept bookings.
-- [ ] **B-08 (M) Reminders still go out for cancelled sessions.** Reminder jobs have no id and are never removed. Fix: fixed job ids, removed on cancel, reject and no-show.
-- [ ] **B-09 (M) No-show has no state guard or money handling.** `markNoShow`. Fix: only from confirmed; refund the student through settlement.
-- [ ] **B-10 (M) Booking lists leak private profile data.** Student bookings include the instructor's whole user row (email); instructor bookings include the whole student row. Fix: public selects.
+- [x] **B-07 (M) Unverified instructors can sell sessions.** `createSlot` checks only `is_active`; auto-created profiles are active. Fix: require approved KYC to publish slots and accept bookings.
+- [x] **B-08 (M) Reminders still go out for cancelled sessions.** Reminder jobs have no id and are never removed. Fix: fixed job ids, removed on cancel, reject and no-show.
+- [x] **B-09 (M) No-show has no state guard or money handling.** `markNoShow`. Fix: only from confirmed; refund the student through settlement.
+- [x] **B-10 (M) Booking lists leak private profile data.** Student bookings include the instructor's whole user row (email); instructor bookings include the whole student row. Fix: public selects.
 - [ ] **B-11 (M) Mobile booking options and prices differ from the server.** Mobile offers "Group Study" and "Consultation"; the server knows `1-on-1`, `1-on-many`, `group-class`. Fixed with B-01: mobile shows the slot's type and the server's price.
 - [ ] **B-12 (M) Mobile instructors can't confirm or reject bookings; students can't cancel; some statuses show wrong.** `sessions_screen.dart`. Fix: role actions and every status.
 - [ ] **B-13 (L) Web: student booking cancel has no button; instructor bookings page misses statuses; "Book a session" from an instructor profile loses the instructor; slot fetch on a bad id is a 500.** Fix each.
-- [ ] **B-14 (L) Teams meeting links parsed with the Google regex.** `confirmBooking`. Fix: platform-specific parsing.
+- [x] **B-14 (L) Teams meeting links parsed with the Google regex.** `confirmBooking`. Fix: platform-specific parsing.
 
 ## 6. Help requests
 
@@ -121,9 +121,9 @@ Decisions taken without the owner (he asked for no questions) are marked **Defau
 ## 10. Platform and security
 
 - [ ] **X-01 (H) Zoom/Google account linking can be forged (CSRF).** The OAuth `state` is unsigned JSON with the instructor id. Fix: HMAC-signed state with expiry.
-- [ ] **X-02 (M) Server upload accepts any file type into the public bucket (stored XSS).** `POST /api/storage/upload`; `folder` is free text; missing `fileName` is a 500. Fix: allow-lists and folder enum.
+- [x] **X-02 (M) Server upload accepts any file type into the public bucket (stored XSS).** `POST /api/storage/upload`; `folder` is free text; missing `fileName` is a 500. Fix: allow-lists and folder enum.
 - [ ] **X-03 (M) Demo resources are inserted at every boot, in production too, with `#` links; R2 downloads don't work.** Fix: no boot seed; presign R2 keys on download.
-- [ ] **X-04 (M) Failed emails are never retried.** `notifications.service.ts sendEmail` swallows errors in the queued path. Fix: rethrow there.
+- [x] **X-04 (M) Failed emails are never retried.** `notifications.service.ts sendEmail` swallows errors in the queued path. Fix: rethrow there.
 - [ ] **X-05 (L) Emails that are never sent:** welcome, course published, bid accepted, booking rejected/cancelled. Fix: send them from the right places.
 - [ ] **X-06 (M) Release Android build can't reach the internet.** Main `AndroidManifest.xml` lacks `INTERNET`; `<queries>` lacks https VIEW so links don't open on Android 11+. Fix both.
 - [ ] **X-07 (L) Leaderboard is public in the web navigation but needs sign-in.** Fix: make it public (names and XP only).

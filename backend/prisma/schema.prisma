@@ -575,6 +575,8 @@ model AvailabilitySlot {
   is_booked            Boolean           @default(false)
   max_participants     Int               @default(1)
   current_participants Int               @default(0)
+  // Chosen by the instructor: 1-on-1 | 1-on-many | group-class. Sets the price per student.
+  session_type         String            @default("1-on-1")
 
   bookings Booking[]
 

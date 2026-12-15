@@ -1,8 +1,10 @@
 import {
+  BadRequestException,
   Injectable,
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
+import { isOwnUploadKey } from '../storage/upload-policy';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { ContentService, ContentType } from '../content/content.service';
@@ -43,6 +45,97 @@ export class LessonsService {
     }
   }
 
+  /** The course's instructor or an admin may change its curriculum. */
+  private async assertCanEditCourse(
+    course: { instructor: { user_id: string } | null } | null,
+    userId: string,
+    message = 'Not authorised',
+  ) {
+    if (!course) throw new NotFoundException('Course not found');
+    if (course.instructor?.user_id === userId) return;
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    });
+    if (user?.role !== 'admin') throw new ForbiddenException(message);
+  }
+
+  /** A section a lesson is put in must belong to the same course. */
+  private async assertSectionInCourse(
+    sectionId: string | null | undefined,
+    courseId: string,
+  ) {
+    if (!sectionId) return;
+    const section = await this.prisma.courseSection.findUnique({
+      where: { id: sectionId },
+      select: { course_id: true },
+    });
+    if (!section || section.course_id !== courseId) {
+      throw new BadRequestException('That section is not part of this course');
+    }
+  }
+
+  /**
+   * Turns the content fields of an add or edit request into lesson columns, so a new
+   * YouTube link is checked and encrypted the same way on both paths.
+   */
+  private contentColumns(
+    dto: Partial<AddLessonDto>,
+    userId: string,
+  ): Record<string, unknown> {
+    const data: Record<string, unknown> = {};
+    if (dto.content_type) data.content_type = dto.content_type;
+    if (dto.storage_type) data.storage_type = dto.storage_type;
+
+    if (dto.youtube_url) {
+      if (!this.contentService.isValidYouTubeUrl(dto.youtube_url)) {
+        throw new BadRequestException('That is not a YouTube video link');
+      }
+      const processed = this.contentService.processYouTubeUrl(dto.youtube_url);
+      data.content_type = ContentType.YOUTUBE;
+      data.storage_type = 'youtube';
+      data.external_url = dto.youtube_url;
+      data.youtube_video_id = processed?.encryptedId ?? null;
+      data.video_key = null;
+      data.embed_code = null;
+    }
+
+    if (dto.video_key) {
+      if (!isOwnUploadKey(dto.video_key, userId, ['video'])) {
+        throw new ForbiddenException('Upload the video yourself first');
+      }
+      data.video_key = dto.video_key;
+      data.content_type = ContentType.VIDEO;
+      data.storage_type = 's3';
+      data.youtube_video_id = null;
+      data.embed_code = null;
+    }
+
+    if (dto.external_url && !dto.youtube_url) {
+      if (
+        !/^https?:\/\//i.test(dto.external_url) &&
+        !isOwnUploadKey(dto.external_url, userId, ['pdf', 'material'])
+      ) {
+        throw new ForbiddenException('Upload the file yourself first');
+      }
+      data.external_url = dto.external_url;
+      if (dto.content_type === ContentType.PDF) {
+        data.storage_type = /^https?:\/\//i.test(dto.external_url)
+          ? 'external'
+          : 's3';
+      } else if (!data.storage_type) {
+        data.storage_type = 'external';
+      }
+    }
+
+    if (dto.embed_code) {
+      data.embed_code = dto.embed_code;
+      data.content_type = ContentType.EMBEDDED;
+      data.storage_type = 'embedded';
+    }
+    return data;
+  }
+
   // ── Lesson CRUD ─────────────────────────────────────────────────────────────
 
   async addLesson(
@@ -54,18 +147,8 @@ export class LessonsService {
       where: { id: courseId },
       include: { instructor: true },
     });
-    const user = await this.prisma.user.findUnique({
-      where: { id: instructorUserId },
-      select: { role: true },
-    });
-    if (
-      !course ||
-      (course.instructor.user_id !== instructorUserId && user?.role !== 'admin')
-    ) {
-      throw new ForbiddenException('Not authorised');
-    }
-
-    const sectionId = dto.section_id ?? undefined;
+    await this.assertCanEditCourse(course, instructorUserId);
+    await this.assertSectionInCourse(dto.section_id, courseId);
 
     const lessonData: any = {
       course_id: courseId,
@@ -73,53 +156,14 @@ export class LessonsService {
       description: dto.description,
       position: dto.position ?? 1,
       is_free_preview: dto.is_free_preview ?? false,
-      content_type: dto.content_type ?? ContentType.YOUTUBE,
-      storage_type: dto.storage_type ?? 'youtube',
-      section_id: sectionId,
+      content_type: ContentType.YOUTUBE,
+      storage_type: 'youtube',
+      section_id: dto.section_id ?? undefined,
       duration_s: dto.duration_s ?? null,
       requires_progress: dto.requires_progress ?? true,
       is_published: true,
+      ...this.contentColumns(dto, instructorUserId),
     };
-
-    // Handle YouTube content
-    if (dto.youtube_url) {
-      lessonData.content_type = ContentType.YOUTUBE;
-      lessonData.storage_type = 'youtube';
-      lessonData.external_url = dto.youtube_url;
-      if (this.contentService.isValidYouTubeUrl(dto.youtube_url)) {
-        const processed = this.contentService.processYouTubeUrl(
-          dto.youtube_url,
-        );
-        if (processed) {
-          lessonData.youtube_video_id = processed.encryptedId;
-        }
-      }
-    }
-
-    if (dto.video_key) {
-      lessonData.video_key = dto.video_key;
-      lessonData.content_type = ContentType.VIDEO;
-      lessonData.storage_type = 's3';
-    }
-
-    if (dto.external_url) {
-      lessonData.external_url = dto.external_url;
-      if (dto.content_type === ContentType.PDF) {
-        lessonData.content_type = ContentType.PDF;
-        lessonData.storage_type = 's3';
-      } else if (dto.content_type === ContentType.TEXT) {
-        lessonData.content_type = ContentType.TEXT;
-        lessonData.storage_type = 'external';
-      } else if (!lessonData.storage_type) {
-        lessonData.storage_type = 'external';
-      }
-    }
-
-    if (dto.embed_code) {
-      lessonData.embed_code = dto.embed_code;
-      lessonData.content_type = ContentType.EMBEDDED;
-      lessonData.storage_type = 'embedded';
-    }
 
     const lesson = await this.prisma.courseLesson.create({ data: lessonData });
 
@@ -141,12 +185,46 @@ export class LessonsService {
       where: { id: lessonId },
       include: { course: { include: { instructor: true } } },
     });
-    if (!lesson || lesson.course.instructor.user_id !== instructorUserId) {
-      throw new ForbiddenException('Not authorized to edit this lesson');
+    if (!lesson) throw new NotFoundException('Lesson not found');
+    await this.assertCanEditCourse(
+      lesson.course,
+      instructorUserId,
+      'Not authorized to edit this lesson',
+    );
+    if (dto.section_id !== undefined) {
+      await this.assertSectionInCourse(dto.section_id, lesson.course_id);
     }
+
+    // Only real columns are written; content fields go through the same checks as a new lesson.
+    const data: Record<string, unknown> = {};
+    for (const key of [
+      'title',
+      'description',
+      'position',
+      'is_free_preview',
+      'is_published',
+      'duration_s',
+      'requires_progress',
+      'section_id',
+    ] as const) {
+      if (dto[key] !== undefined) data[key] = dto[key];
+    }
+    // A field sent back unchanged (the edit form sends the whole lesson) is not re-checked,
+    // so an admin can edit a lesson whose files the instructor uploaded.
+    const changed: Partial<AddLessonDto> = { ...dto };
+    if (changed.youtube_url && changed.youtube_url === lesson.external_url)
+      delete changed.youtube_url;
+    if (changed.external_url && changed.external_url === lesson.external_url)
+      delete changed.external_url;
+    if (changed.video_key && changed.video_key === lesson.video_key)
+      delete changed.video_key;
+    if (changed.embed_code && changed.embed_code === lesson.embed_code)
+      delete changed.embed_code;
+    Object.assign(data, this.contentColumns(changed, instructorUserId));
+
     const updated = await this.prisma.courseLesson.update({
       where: { id: lessonId },
-      data: dto,
+      data,
     });
     await this.onCurriculumChanged(lesson.course_id, instructorUserId);
     return updated;
@@ -157,9 +235,12 @@ export class LessonsService {
       where: { id: lessonId },
       include: { course: { include: { instructor: true } } },
     });
-    if (!lesson || lesson.course.instructor.user_id !== instructorUserId) {
-      throw new ForbiddenException('Not authorized to delete this lesson');
-    }
+    if (!lesson) throw new NotFoundException('Lesson not found');
+    await this.assertCanEditCourse(
+      lesson.course,
+      instructorUserId,
+      'Not authorized to delete this lesson',
+    );
     const deleted = await this.prisma.courseLesson.delete({
       where: { id: lessonId },
     });
@@ -182,9 +263,7 @@ export class LessonsService {
       where: { id: courseId },
       include: { instructor: true },
     });
-    if (!course || course.instructor.user_id !== instructorUserId) {
-      throw new ForbiddenException('Not authorised');
-    }
+    await this.assertCanEditCourse(course, instructorUserId);
     const section = await this.prisma.courseSection.create({
       data: {
         course_id: courseId,
@@ -225,7 +304,23 @@ export class LessonsService {
     return this.prisma.courseSection.findMany({
       where: { course_id: courseId },
       orderBy: { position: 'asc' },
-      include: { lessons: { orderBy: { position: 'asc' } } },
+      // Outline only: the lesson's links, keys and embed code are for buyers and come
+      // from the video-url route, which checks the purchase.
+      include: {
+        lessons: {
+          where: { is_published: true },
+          orderBy: { position: 'asc' },
+          select: {
+            id: true,
+            title: true,
+            position: true,
+            section_id: true,
+            content_type: true,
+            duration_s: true,
+            is_free_preview: true,
+          },
+        },
+      },
     });
   }
 
@@ -252,6 +347,13 @@ export class LessonsService {
       throw new ForbiddenException(
         'Not authorised to add materials to this lesson',
       );
+    }
+
+    if (
+      dto.file_url &&
+      !isOwnUploadKey(dto.file_url, instructorUserId, ['material', 'pdf'])
+    ) {
+      throw new ForbiddenException('Upload the file yourself first');
     }
 
     const material = await this.prisma.lessonMaterial.create({
@@ -417,15 +519,10 @@ export class LessonsService {
         userId,
       );
 
-      let signedUrl = contentUrl;
-      if (contentUrl && !contentUrl.includes('X-Amz-Signature')) {
-        signedUrl = this.contentSecurity.generateSignedUrl(contentUrl, {
-          userId,
-          lessonId,
-          courseId: lesson.course_id,
-          ip: requestIp,
-        });
-      }
+      // Uploaded files come back as short-lived signed storage links. YouTube and other
+      // third-party links are returned as they are: a token appended to them was never
+      // checked by anyone and only told the third party who was watching.
+      const signedUrl = contentUrl;
 
       await this.accessLog.logAccess({
         userId,

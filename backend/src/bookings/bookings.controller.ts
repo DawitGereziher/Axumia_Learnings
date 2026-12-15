@@ -1,4 +1,5 @@
 import {
+  ParseUUIDPipe,
   Controller,
   Get,
   Post,
@@ -19,6 +20,13 @@ import {
   AuthUser,
 } from '../common/decorators/current-user.decorator';
 import { BookingsService } from './bookings.service';
+import {
+  ConfirmBookingDto,
+  CreateSlotDto,
+  NoShowDto,
+  RejectBookingDto,
+  RequestBookingDto,
+} from './dto/booking.dto';
 import { RequireVerifiedEmail } from '../identity/identity.decorators';
 import { Audited } from '../identity/audited.decorator';
 import { RequireParticipation } from '../privacy/age/participation.guard';
@@ -36,7 +44,7 @@ export class BookingsController {
   @ApiOperation({
     summary: 'Get available slots for an instructor (auth required)',
   })
-  getInstructorSlots(@Param('profileId') profileId: string) {
+  getInstructorSlots(@Param('profileId', ParseUUIDPipe) profileId: string) {
     return this.bookings.getInstructorSlots(profileId);
   }
 
@@ -57,12 +65,12 @@ export class BookingsController {
   requestBooking(
     @Param('slotId') slotId: string,
     @CurrentUser() user: AuthUser,
-    @Body() body?: { notes?: string; session_type?: string },
+    @Body() body?: RequestBookingDto,
   ) {
     return this.bookings.requestBooking(
       user.id,
       slotId,
-      body?.session_type || '1-on-1',
+      '1-on-1',
       body?.notes,
       user.email,
       user.name,
@@ -94,11 +102,30 @@ export class BookingsController {
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('instructor', 'admin')
   @ApiOperation({ summary: '[Instructor] Create an availability slot' })
-  createSlot(
-    @CurrentUser() user: AuthUser,
-    @Body() dto: { starts_at: string; ends_at: string },
-  ) {
+  createSlot(@CurrentUser() user: AuthUser, @Body() dto: CreateSlotDto) {
     return this.bookings.createSlot(user.id, dto);
+  }
+
+  @Get('slots/mine')
+  @UseGuards(DAuthGuard, RolesGuard)
+  @Roles('instructor', 'admin')
+  @ApiOperation({
+    summary: '[Instructor] My upcoming slots, booked or not, with prices',
+  })
+  mySlots(@CurrentUser() user: AuthUser) {
+    return this.bookings.getMySlots(user.id);
+  }
+
+  @Delete('slots/:slotId')
+  @UseGuards(DAuthGuard, RolesGuard)
+  @Roles('instructor', 'admin')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: '[Instructor] Delete a slot that has no bookings' })
+  deleteSlot(
+    @Param('slotId', ParseUUIDPipe) slotId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.bookings.deleteSlot(slotId, user.id);
   }
 
   @Patch(':id/confirm')
@@ -110,7 +137,7 @@ export class BookingsController {
   confirm(
     @Param('id') id: string,
     @CurrentUser() user: AuthUser,
-    @Body() body: { meetingLink: string },
+    @Body() body: ConfirmBookingDto,
   ) {
     return this.bookings.confirmBooking(id, user.id, body.meetingLink);
   }
@@ -125,7 +152,7 @@ export class BookingsController {
   reject(
     @Param('id') id: string,
     @CurrentUser() user: AuthUser,
-    @Body() body?: { reason?: string },
+    @Body() body?: RejectBookingDto,
   ) {
     return this.bookings.rejectBooking(id, user.id, body?.reason);
   }
@@ -164,8 +191,15 @@ export class BookingsController {
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('admin')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: '[Admin] Mark booking as no-show' })
-  noShow(@Param('id') id: string) {
-    return this.bookings.markNoShow(id);
+  @ApiOperation({
+    summary:
+      '[Admin] Mark a confirmed booking as a no-show (instructor: refund; student: pay out)',
+  })
+  noShow(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,
+    @Body() body?: NoShowDto,
+  ) {
+    return this.bookings.markNoShow(id, user.id, body?.who ?? 'instructor');
   }
 }
