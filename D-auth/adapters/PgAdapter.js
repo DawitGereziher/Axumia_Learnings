@@ -9,7 +9,7 @@ const EMAIL_CODE_TTL_MS = 24 * 60 * 60 * 1000;      // 24 hours
 const EMAIL_CODE_MAX_ATTEMPTS = 5;
 
 const USER_COLUMNS = `id, email, password_hash, first_name, last_name, role, image, is_email_verified,
-    status, token_version, failed_login_count, locked_until, created_at`;
+    status, token_version, failed_login_count, locked_until, created_at, age_status`;
 
 function emailCodeHash(userId, code) {
     return sha256Hex(`${userId}:${String(code).trim()}`);
@@ -75,11 +75,12 @@ class PgAdapter extends BaseAdapter {
 
         const { rows } = await this.pool.query(
             `INSERT INTO users (id, email, password_hash, first_name, last_name, role, image, is_email_verified,
-                                password_changed_at)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8, CASE WHEN $3::text IS NULL THEN NULL ELSE NOW() END)
+                                password_changed_at, birth_date, age_status)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8, CASE WHEN $3::text IS NULL THEN NULL ELSE NOW() END, $9::date, $10)
              RETURNING ${USER_COLUMNS}`,
             [userId, String(profile.email).trim().toLowerCase(), password_hash, first_name, last_name,
-                profile.role || 'student', profile.image || null, Boolean(profile.is_email_verified)]
+                profile.role || 'student', profile.image || null, Boolean(profile.is_email_verified),
+                profile.birth_date || null, profile.age_status || 'unknown']
         );
         const user = rows[0];
         if (user && user.role === 'instructor') {
@@ -355,6 +356,22 @@ class PgAdapter extends BaseAdapter {
     }
 
     // ── Audit ─────────────────────────────────────────────────────────────────
+
+    /** Consent records (phase 7). The table only accepts inserts. */
+    async recordConsents(userId, entries, ctx = {}) {
+        if (!entries || entries.length === 0) return;
+        const base = Date.now();
+        for (let i = 0; i < entries.length; i++) {
+            const e = entries[i];
+            await this.pool.query(
+                `INSERT INTO consent_records (user_id, purpose, granted, version, source, ip, user_agent, recorded_at)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+                [userId, e.purpose, Boolean(e.granted), e.version || null, String(ctx.source || 'signup').slice(0, 20),
+                    ctx.ip ? String(ctx.ip).slice(0, 64) : null, ctx.userAgent ? String(ctx.userAgent).slice(0, 512) : null,
+                    new Date(base + i)]
+            );
+        }
+    }
 
     async recordAuditEvent(e) {
         await this.pool.query(

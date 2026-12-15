@@ -15,6 +15,7 @@ const { issueCsrfToken } = require('../utils/csrf');
 const cookies = require('../utils/cookies');
 const emailService = require('../utils/email');
 const { createRateLimitBypass } = require('../utils/rateLimitBypass');
+const { classifyBirthDate, legalVersions } = require('../utils/age');
 const { AuthError, authenticateRequestToken, resolveSessionUser } = require('./accessToken');
 const { MemoryOAuthCodeStore } = require('./oauthCodeStore');
 
@@ -379,9 +380,29 @@ class AuthManager {
         // ── Registration and sign-in ──────────────────────────────────────────
 
         r.post('/register', authLimiter, handle('Register', async (req, res) => {
-            const { email, password, first_name, last_name, role } = req.body || {};
+            const { email, password, first_name, last_name, role, birth_date, accept_terms, marketing_opt_in } = req.body || {};
             if (typeof email !== 'string' || typeof password !== 'string') return sendError(res, 400, 'VALIDATION', 'email and password are required');
             if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return sendError(res, 400, 'VALIDATION', 'A valid email is required');
+
+            // Age and terms (phase 7). Apps from before phase 7 send neither; those accounts are
+            // asked on first use (GET /api/privacy/status) before they can pay, book or post.
+            let ageStatus = 'unknown';
+            let birthDate = null;
+            if (birth_date !== undefined && birth_date !== null && birth_date !== '') {
+                const age = classifyBirthDate(birth_date, this.env);
+                if (age.error) return sendError(res, 400, 'VALIDATION', age.error);
+                if (age.band === 'too_young') {
+                    return sendError(res, 403, 'TOO_YOUNG', `You need to be at least ${age.minAge} to create an account. A parent or guardian can create one for you.`);
+                }
+                ageStatus = age.band === 'adult' ? 'adult' : 'minor_pending';
+                birthDate = age.iso;
+            }
+            if (accept_terms !== undefined && accept_terms !== true) {
+                return sendError(res, 400, 'TERMS_REQUIRED', 'Please accept the terms of service and privacy notice');
+            }
+            if (birthDate && accept_terms !== true) {
+                return sendError(res, 400, 'TERMS_REQUIRED', 'Please accept the terms of service and privacy notice');
+            }
 
             const problems = await validateNewPassword(password, { email, first_name, last_name }, { env: this.env, fetchImpl: this.fetchImpl });
             if (problems.length) return weakPassword(res, problems);
@@ -390,7 +411,25 @@ class AuthManager {
             const userRole = ['student', 'instructor'].includes(role) ? role : 'student';
             const user = await this.adapter.createUser({
                 email, password: normalizePassword(password), first_name, last_name, role: userRole,
+                birth_date: birthDate, age_status: ageStatus,
             });
+
+            const consents = [];
+            if (accept_terms === true) {
+                const versions = legalVersions(this.env);
+                consents.push({ purpose: 'terms', granted: true, version: versions.terms });
+                consents.push({ purpose: 'privacy', granted: true, version: versions.privacy });
+            }
+            if (typeof marketing_opt_in === 'boolean') consents.push({ purpose: 'marketing_email', granted: marketing_opt_in });
+            try {
+                const ua = req.headers['user-agent'];
+                await this.adapter.recordConsents(user.id, consents, {
+                    source: 'signup', ip: req.ip || null, userAgent: ua ? String(ua).slice(0, 512) : null,
+                });
+            } catch (e) {
+                // The account still works; the app asks again before anything that needs consent.
+                console.warn('[D-auth] Could not record consent (non-fatal):', e.message);
+            }
 
             try {
                 const code = await this.adapter.createEmailVerification(user.id);
@@ -401,7 +440,11 @@ class AuthManager {
 
             await this._audit(req, { actorId: user.id, actorRole: user.role, action: 'auth.registered', targetType: 'user', targetId: user.id, metadata: { method: 'password' } });
             const body = await this._startSession(req, res, user, ['pwd'], this._wantsCookies(req) ? 'cookie' : 'body');
-            return res.status(201).json({ message: 'Registration successful. Please verify your email.', ...body });
+            return res.status(201).json({
+                message: 'Registration successful. Please verify your email.',
+                ...body,
+                privacy: { age_status: ageStatus, needs_guardian: ageStatus === 'minor_pending' },
+            });
         }));
 
         r.post('/login', authLimiter, handle('Login', async (req, res) => {

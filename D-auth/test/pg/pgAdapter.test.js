@@ -25,7 +25,7 @@ test('PgAdapter: sign-in flows against Postgres', { skip }, async (t) => {
     t.after(() => pool.end());
     // Remove only this test's account (its tokens and factors cascade). A TRUNCATE ... CASCADE
     // would reach the append-only finance tables, which refuse it by design.
-    await pool.query('DELETE FROM users WHERE lower(email) = $1', ['pg.user@example.com']);
+    await pool.query('DELETE FROM users WHERE lower(email) = ANY($1)', [['pg.user@example.com', 'pg.teen@example.com']]);
 
     const sent = [];
     const adapter = new PgAdapter(pool);
@@ -88,6 +88,24 @@ test('PgAdapter: sign-in flows against Postgres', { skip }, async (t) => {
         await request(app).post('/auth/reset-password').send({ token, password: 'another long passphrase' }).expect(200);
         const { rows } = await pool.query('SELECT count(*)::int AS n FROM refresh_tokens WHERE revoked_at IS NULL');
         assert.equal(rows[0].n, 0);
+    });
+
+    await t.test('sign-up stores the date of birth and the consent given', async () => {
+        const year = new Date().getUTCFullYear();
+        const res = await request(app).post('/auth/register').send({
+            email: 'pg.teen@example.com', password: PASSWORD, birth_date: `${year - 15}-03-04`, accept_terms: true, marketing_opt_in: true,
+        });
+        assert.equal(res.status, 201, JSON.stringify(res.body));
+        const { rows: [user] } = await pool.query('SELECT age_status, birth_date::text AS birth FROM users WHERE id = $1', [res.body.user.id]);
+        assert.deepEqual(user, { age_status: 'minor_pending', birth: `${year - 15}-03-04` });
+        const { rows } = await pool.query('SELECT purpose, granted, version FROM consent_records WHERE user_id = $1 ORDER BY recorded_at', [res.body.user.id]);
+        assert.deepEqual(rows.map((r) => r.purpose), ['terms', 'privacy', 'marketing_email']);
+        assert.equal(rows[0].version, '2026-12-15');
+        // Consent history cannot be rewritten, but goes with the account when it is removed
+        await assert.rejects(pool.query('UPDATE consent_records SET granted = false WHERE user_id = $1', [res.body.user.id]));
+        await pool.query('DELETE FROM users WHERE id = $1', [res.body.user.id]);
+        const { rows: left } = await pool.query('SELECT count(*)::int AS n FROM consent_records WHERE user_id = $1', [res.body.user.id]);
+        assert.equal(left[0].n, 0);
     });
 
     await t.test('audit events were written', async () => {
