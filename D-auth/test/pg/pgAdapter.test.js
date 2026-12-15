@@ -23,8 +23,9 @@ test('PgAdapter: sign-in flows against Postgres', { skip }, async (t) => {
 
     const pool = new Pool({ connectionString: URL_, max: 3 });
     t.after(() => pool.end());
-    await pool.query(`TRUNCATE users, accounts, refresh_tokens, password_reset_tokens, email_verifications,
-                      user_mfa_factors, mfa_recovery_codes CASCADE`);
+    // Remove only this test's account (its tokens and factors cascade). A TRUNCATE ... CASCADE
+    // would reach the append-only finance tables, which refuse it by design.
+    await pool.query('DELETE FROM users WHERE lower(email) = $1', ['pg.user@example.com']);
 
     const sent = [];
     const adapter = new PgAdapter(pool);
