@@ -100,12 +100,12 @@ Decisions taken without the owner (he asked for no questions) are marked **Defau
 
 ## 8. Reviews
 
-- [ ] **R-01 (H) Anyone can post a "verified" review on any course through the instructor review route.** `users.service.ts createInstructorReview`. Fix: require a purchase of that course and that the course belongs to the instructor.
-- [ ] **R-02 (H) Instructor responses never work.** The controller passes the user id where the service compares the instructor profile id. Fix: resolve the profile.
-- [ ] **R-03 (M) Session reviews allowed before the session happened.** Fix: require completed.
-- [ ] **R-04 (M) Review errors come back as 500.** The services turn their own 403/404 into generic errors; `updateReview` skips rating checks. Fix: rethrow HTTP errors; validate the rating.
+- [x] **R-01 (H) Anyone can post a "verified" review on any course through the instructor review route.** `users.service.ts createInstructorReview`. Fix: require a purchase of that course and that the course belongs to the instructor.
+- [x] **R-02 (H) Instructor responses never work.** The controller passes the user id where the service compares the instructor profile id. Fix: resolve the profile.
+- [x] **R-03 (M) Session reviews allowed before the session happened.** Fix: require completed.
+- [x] **R-04 (M) Review errors come back as 500.** The services turn their own 403/404 into generic errors; `updateReview` skips rating checks. Fix: rethrow HTTP errors; validate the rating.
 - [ ] **R-05 (M) Web course review form fails silently.** The API answers 201 `{success:false}`; the form only checks `res.ok`. Fix: API answers 400; form shows the errors.
-- [ ] **R-06 (L) Helpful vote on a missing review is a 500; reports can be duplicated.** Fix.
+- [x] **R-06 (L) Helpful vote on a missing review is a 500; reports can be duplicated.** Fix.
 - [ ] **R-07 (M) Mobile has no reviews.** Fix: show course reviews on the course page and let owners write one.
 
 ## 9. Admin

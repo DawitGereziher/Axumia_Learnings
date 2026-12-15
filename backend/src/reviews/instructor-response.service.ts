@@ -1,4 +1,5 @@
 import {
+  HttpException,
   Injectable,
   Logger,
   NotFoundException,
@@ -78,6 +79,7 @@ export class InstructorResponseService {
       this.logger.log(`Created instructor response for review ${reviewId}`);
       return newResponse;
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       this.logger.error('Error creating instructor response:', error);
       throw new Error('Failed to create instructor response');
     }
@@ -112,6 +114,7 @@ export class InstructorResponseService {
       this.logger.log(`Updated instructor response ${responseId}`);
       return updatedResponse;
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       this.logger.error('Error updating instructor response:', error);
       throw new Error('Failed to update instructor response');
     }
@@ -140,6 +143,7 @@ export class InstructorResponseService {
 
       this.logger.log(`Deleted instructor response ${responseId}`);
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       this.logger.error('Error deleting instructor response:', error);
       throw new Error('Failed to delete instructor response');
     }
@@ -174,6 +178,7 @@ export class InstructorResponseService {
       );
       return updatedResponse;
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       this.logger.error('Error toggling response visibility:', error);
       throw new Error('Failed to toggle response visibility');
     }
@@ -201,6 +206,7 @@ export class InstructorResponseService {
 
       return responses;
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       this.logger.error('Error getting instructor responses:', error);
       throw new Error('Failed to get instructor responses');
     }

@@ -1,4 +1,5 @@
 import {
+  HttpException,
   Injectable,
   Logger,
   NotFoundException,
@@ -69,6 +70,7 @@ export class ReviewCommentService {
       this.logger.log(`Added comment to review ${reviewId} by user ${userId}`);
       return newComment;
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       this.logger.error('Error adding comment:', error);
       throw new Error('Failed to add comment');
     }
@@ -98,6 +100,7 @@ export class ReviewCommentService {
 
       return updatedComment;
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       this.logger.error('Error updating comment:', error);
       throw new Error('Failed to update comment');
     }
@@ -136,6 +139,7 @@ export class ReviewCommentService {
 
       this.logger.log(`Deleted comment ${commentId} by user ${userId}`);
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       this.logger.error('Error deleting comment:', error);
       throw new Error('Failed to delete comment');
     }
@@ -201,6 +205,7 @@ export class ReviewCommentService {
         return { voted: true, helpful_count: comment.helpful_count + 1 };
       }
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       this.logger.error('Error voting comment helpful:', error);
       throw new Error('Failed to vote on comment');
     }
@@ -247,6 +252,7 @@ export class ReviewCommentService {
 
       return comments;
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       this.logger.error('Error getting review comments:', error);
       throw new Error('Failed to get comments');
     }
@@ -274,6 +280,7 @@ export class ReviewCommentService {
 
       this.logger.log(`Moderated comment ${commentId} with action: ${action}`);
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       this.logger.error('Error moderating comment:', error);
       throw new Error('Failed to moderate comment');
     }

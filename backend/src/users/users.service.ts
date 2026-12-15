@@ -1,3 +1,4 @@
+import { reviewableCourseId } from '../reviews/reviewable-course';
 import {
   Injectable,
   NotFoundException,
@@ -410,20 +411,12 @@ export class UsersService {
       );
     }
 
-    let courseId = dto.course_id;
-    if (!courseId) {
-      const course = await this.prisma.course.findFirst({
-        where: { instructor_id: profile.id, status: 'published' },
-        select: { id: true },
-        orderBy: { created_at: 'desc' },
-      });
-      if (!course) {
-        throw new BadRequestException(
-          'Instructor has no published courses to review',
-        );
-      }
-      courseId = course.id;
-    }
+    const courseId = await reviewableCourseId(
+      this.prisma,
+      userId,
+      profile.id,
+      dto.course_id,
+    );
 
     const ratingVal = Math.round(dto.rating);
     const review = await this.prisma.courseReview.upsert({
