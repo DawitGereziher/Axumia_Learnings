@@ -276,5 +276,25 @@
   "language": {
     "label": "ቋንቋ",
     "choose": "ቋንቋ ይምረጡ"
+  },
+  "home": {
+    "heroTitle": "እውቀት ከፈጠራ ጋር<br></br><hl>ይገናኛል።</hl>",
+    "searchLabel": "ኮርሶችን ፈልግ",
+    "search": "ፈልግ",
+    "free": "ነፃ",
+    "step": "ደረጃ {n, number}",
+    "featuredViewAll": "ሁሉንም ኮርሶች ይመልከቱ"
+  },
+  "auth": {
+    "email": "የኢሜይል አድራሻ",
+    "password": "የይለፍ ቃል",
+    "signIn": "ግባ",
+    "forgotPassword": "የይለፍ ቃል ረሱ?",
+    "showPassword": "የይለፍ ቃል አሳይ",
+    "hidePassword": "የይለፍ ቃል ደብቅ",
+    "iAmStudent": "ተማሪ ነኝ",
+    "iAmInstructor": "አስተማሪ ነኝ",
+    "firstName": "ስም",
+    "lastName": "የአባት ስም"
   }
 }

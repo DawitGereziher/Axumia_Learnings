@@ -20,6 +20,8 @@ export function formatsFor(calendar: CalendarId): Formats {
       percent: { style: 'percent', maximumFractionDigits: 0 },
       compact: { notation: 'compact', maximumFractionDigits: 1 },
       decimal: { maximumFractionDigits: 2 },
+      // Prices are in Ethiopian birr. The locale decides the symbol and digit grouping.
+      etb: { style: 'currency', currency: 'ETB', minimumFractionDigits: 0, maximumFractionDigits: 2 },
     },
   };
 }

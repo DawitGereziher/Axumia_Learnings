@@ -8,6 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useTranslations } from 'next-intl';
 import SsoButtons from '@/components/SsoButtons';
 import Navbar from '@/components/Navbar';
+import Highlight from '@/components/Highlight';
 import { GraduationCap, UserCheck, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 
 function LoginContent() {
@@ -25,13 +26,15 @@ function LoginContent() {
   const [mfaCode, setMfaCode]   = useState('');
   const [useRecovery, setUseRecovery] = useState(false);
   const [notice, setNotice]     = useState('');
+  const [roleMismatch, setRoleMismatch] = useState(false);
   const { refresh } = useAuth();
-  const t = useTranslations();
+  const t = useTranslations('auth');
   const router = useRouter();
 
   const handleRoleChange = (newRole: 'student' | 'instructor') => {
     setRole(newRole);
     setError('');
+    setRoleMismatch(false);
     // Optionally keep query param in URL without full reload
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
@@ -49,7 +52,7 @@ function LoginContent() {
     // Deferred so the state change happens after this effect, not during it.
     queueMicrotask(() => {
       setMfaToken(pending);
-      setNotice('Enter the 6-digit code from your authenticator app.');
+      setNotice(t('mfaNotice'));
     });
   }, [searchParams]);
 
@@ -64,17 +67,19 @@ function LoginContent() {
     if (role === 'student' && user.role === 'instructor') {
       await logout();
       setMfaToken(null);
-      setError('This account is registered as an Instructor. Please switch to "I am an Instructor" above to sign in.');
+      setError(t('isInstructorAccount'));
+      setRoleMismatch(true);
       return;
     }
     if (role === 'instructor' && user.role !== 'instructor' && user.role !== 'admin') {
       await logout();
       setMfaToken(null);
-      setError('This account is registered as a Student. Please switch to "I am a Student" above to sign in.');
+      setError(t('isStudentAccount'));
+      setRoleMismatch(true);
       return;
     }
     if (typeof recoveryCodesRemaining === 'number' && recoveryCodesRemaining <= 3) {
-      window.alert(`You have ${recoveryCodesRemaining} recovery codes left. Make new ones under Settings → Security.`);
+      window.alert(t('recoveryCodesLow', { count: recoveryCodesRemaining }));
     }
     await refresh();
     const fallback = user.role === 'instructor' ? '/instructor/courses' : user.role === 'admin' ? '/admin' : '/dashboard';
@@ -85,7 +90,7 @@ function LoginContent() {
     if (result.mfaRequired) {
       setMfaToken(result.mfaToken);
       setMfaCode('');
-      setNotice('Enter the 6-digit code from your authenticator app.');
+      setNotice(t('mfaNotice'));
       return;
     }
     await finishSignIn(result.user, result.recoveryCodesRemaining);
@@ -94,6 +99,7 @@ function LoginContent() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setRoleMismatch(false);
     setLoading(true);
     try {
       if (mfaToken) {
@@ -108,7 +114,7 @@ function LoginContent() {
         setMfaToken(null);
         setNotice('');
       }
-      setError(err?.message || 'Login failed. Please check your credentials.');
+      setError(err?.message || t('signInFailed'));
     } finally {
       setLoading(false);
     }
@@ -155,7 +161,7 @@ function LoginContent() {
             onError={(e) => {
               e.currentTarget.src = isInstructor ? '/assets/instructor-2.jpg' : '/assets/hero-student.jpg';
             }}
-            alt={isInstructor ? 'AXumia Instructor Portal' : 'AXumia Learnings Platform'}
+            alt=""
             style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
           />
           <div style={{
@@ -171,7 +177,7 @@ function LoginContent() {
                 borderRadius: 999, padding: '5px 14px', fontSize: '0.72rem',
                 color: '#fde047', fontWeight: 800, letterSpacing: '0.18em', textTransform: 'uppercase',
               }}>
-                {isInstructor ? 'A X U M I A  I N S T R U C T O R' : 'A X U M I A  L E A R N I N G S'}
+                {isInstructor ? t('instructorEyebrow') : t('studentEyebrow')}
               </span>
             </div>
 
@@ -180,49 +186,25 @@ function LoginContent() {
               fontSize: 'clamp(1.8rem, 3.2vw, 2.6rem)',
               color: '#ffffff', lineHeight: 1.2, marginBottom: '1rem',
             }}>
-              {isInstructor ? (
-                <>
-                  Teach, Inspire<br />
-                  <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
-                    &amp; Grow Your Income.
-                    <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
-                      <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
-                    </svg>
-                  </span>
-                </>
-              ) : (
-                <>
-                  Welcome Back to<br />
-                  <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
-                    Your Learning Hub.
-                    <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
-                      <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
-                    </svg>
-                  </span>
-                </>
-              )}
+              {t.rich(isInstructor ? 'instructorHeadline' : 'studentHeadline', {
+                br: () => <br />,
+                hl: (chunks) => <Highlight color="#fde047">{chunks}</Highlight>,
+              })}
             </h2>
 
             <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '0.92rem', lineHeight: 1.65, marginBottom: '1.75rem', maxWidth: 400 }}>
               {isInstructor
-                ? 'Empower thousands of learners across Ethiopia and beyond. Manage your curriculum, live tutoring bookings, and direct payouts.'
-                : 'Pick up where you left off. Access your interactive video lessons, assignments, quizzes, and live tutoring mentoring.'}
+                ? t('instructorPitch')
+                : t('studentPitch')}
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {(isInstructor ? [
-                'Full control over course creation, video modules & pricing',
-                'Host live 1-on-1 and group video mentoring sessions',
-                'Direct, guaranteed payouts via Telebirr & CBE',
-                'Escrow-protected academic assistance marketplace',
-              ] : [
-                'Resume enrolled courses & track your certificate progress',
-                '1-on-1 live tutoring sessions with verified educators',
-                'Gamified quizzes, leaderboards & daily streak XP',
-                'Escrow protection on all tutoring & academic requests',
-              ]).map(item => (
+              {(isInstructor
+                ? [t('instructorPoint1'), t('instructorPoint2'), t('instructorPoint3'), t('instructorPoint4')]
+                : [t('studentPoint1'), t('studentPoint2'), t('studentPoint3'), t('studentPoint4')]
+              ).map(item => (
                 <div key={item} style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'rgba(255,255,255,0.92)', fontSize: '0.88rem', fontWeight: 600 }}>
-                  <CheckCircle2 size={16} color="#fde047" style={{ flexShrink: 0 }} />
+                  <CheckCircle2 size={16} color="#fde047" aria-hidden="true" style={{ flexShrink: 0 }} />
                   {item}
                 </div>
               ))}
@@ -242,18 +224,18 @@ function LoginContent() {
             {/* Logo + title */}
             <div style={{ marginBottom: '1.75rem' }}>
               <Link href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 10, marginBottom: '1.5rem' }}>
-                <img src="/axumia_logo_icon.svg" onError={(e) => { e.currentTarget.src = '/axumia_logo_concept_v4.svg'; }} alt="AXumia" style={{ height: 36 }} />
+                <img src="/axumia_logo_icon.svg" onError={(e) => { e.currentTarget.src = '/axumia_logo_concept_v4.svg'; }} alt="" style={{ height: 36 }} />
                 <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: '1.2rem', color: 'var(--text-primary)' }}>
                   AXumia<span style={{ color: 'var(--accent-text)', fontWeight: 600, marginInlineStart: 3 }}>Learnings</span>
                 </span>
               </Link>
               <h1 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: '1.85rem', color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
-                {isInstructor ? 'Instructor Sign In' : 'Welcome back.'}
+                {isInstructor ? t('instructorSignInTitle') : t('studentSignInTitle')}
               </h1>
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
                 {isInstructor
-                  ? 'Sign in to access your instructor dashboard, students & earnings.'
-                  : 'Sign in to access your enrolled courses, quizzes, and live tutoring.'}
+                  ? t('instructorSignInBody')
+                  : t('studentSignInBody')}
               </p>
             </div>
 
@@ -268,6 +250,7 @@ function LoginContent() {
                   key={r}
                   type="button"
                   id={`login-role-${r}`}
+                  aria-pressed={role === r}
                   onClick={() => handleRoleChange(r)}
                   style={{
                     flex: 1, padding: '0.6rem 1rem', borderRadius: 999, border: 'none',
@@ -278,8 +261,8 @@ function LoginContent() {
                     boxShadow: role === r ? '0 4px 12px rgba(12, 59, 46, 0.25)' : 'none',
                   }}
                 >
-                  {r === 'student' ? <GraduationCap size={16} /> : <UserCheck size={16} />}
-                  {r === 'student' ? 'I am a Student' : 'I am an Instructor'}
+                  {r === 'student' ? <GraduationCap size={16} aria-hidden="true" /> : <UserCheck size={16} aria-hidden="true" />}
+                  {r === 'student' ? t('iAmStudent') : t('iAmInstructor')}
                 </button>
               ))}
             </div>
@@ -289,7 +272,7 @@ function LoginContent() {
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', margin: '1.25rem 0' }}>
               <div style={{ flex: 1, height: 1, background: 'var(--card-border)' }} />
-              <span style={{ color: 'var(--text-muted)', fontSize: '0.78rem', whiteSpace: 'nowrap' }}>or continue with email</span>
+              <span style={{ color: 'var(--text-muted)', fontSize: '0.78rem', whiteSpace: 'nowrap' }}>{t('orEmail')}</span>
               <div style={{ flex: 1, height: 1, background: 'var(--card-border)' }} />
             </div>
 
@@ -298,7 +281,7 @@ function LoginContent() {
               {mfaToken ? (
                 <div>
                   <label htmlFor="login-mfa-code" style={{ display: 'block', fontSize: '0.83rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>
-                    {useRecovery ? 'Recovery code' : 'Authentication code'}
+                    {useRecovery ? t('recoveryCode') : t('authCode')}
                   </label>
                   {notice && !useRecovery && (
                     <p style={{ color: 'var(--text-secondary)', fontSize: '0.83rem', margin: '0 0 8px' }}>{notice}</p>
@@ -319,19 +302,19 @@ function LoginContent() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
                     <button type="button" onClick={() => { setUseRecovery(v => !v); setMfaCode(''); }}
                       style={{ background: 'none', border: 'none', padding: 0, color: 'var(--accent-text)', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer' }}>
-                      {useRecovery ? 'Use authenticator app instead' : 'Use a recovery code'}
+                      {useRecovery ? t('useAuthenticator') : t('useRecoveryCode')}
                     </button>
                     <button type="button" onClick={cancelMfa}
                       style={{ background: 'none', border: 'none', padding: 0, color: 'var(--text-muted)', fontSize: '0.82rem', cursor: 'pointer' }}>
-                      Start over
+                      {t('startOver')}
                     </button>
                   </div>
                 </div>
               ) : (
                 <>
               <div>
-                <label style={{ display: 'block', fontSize: '0.83rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>
-                  Email address
+                <label htmlFor="login-email" style={{ display: 'block', fontSize: '0.83rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>
+                  {t('email')}
                 </label>
                 <input
                   id="login-email"
@@ -347,11 +330,11 @@ function LoginContent() {
 
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                  <label style={{ fontSize: '0.83rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                    Password
+                  <label htmlFor="login-password" style={{ fontSize: '0.83rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                    {t('password')}
                   </label>
                   <Link href="/forgot-password" style={{ color: 'var(--accent-text)', fontSize: '0.82rem', textDecoration: 'none', fontWeight: 600 }}>
-                    Forgot password?
+                    {t('forgotPassword')}
                   </Link>
                 </div>
                 <div style={{ position: 'relative' }}>
@@ -373,9 +356,10 @@ function LoginContent() {
                       position: 'absolute', insetInlineEnd: 12, top: '50%', transform: 'translateY(-50%)',
                       background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 4,
                     }}
-                    aria-label={showPw ? 'Hide password' : 'Show password'}
+                    aria-label={showPw ? t('hidePassword') : t('showPassword')}
+                    aria-pressed={showPw}
                   >
-                    {showPw ? <EyeOff size={17} /> : <Eye size={17} />}
+                    {showPw ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
                   </button>
                 </div>
               </div>
@@ -383,16 +367,16 @@ function LoginContent() {
               )}
 
               {error && (
-                <div style={{
+                <div role="alert" style={{
                   background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)',
                   borderRadius: 10, padding: '0.85rem 1rem', color: '#f87171', fontSize: '0.85rem',
                   display: 'flex', flexDirection: 'column', gap: 6,
                 }}>
                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                    <span style={{ fontSize: '1rem', lineHeight: 1 }}>⚠️</span>
+                    <span aria-hidden="true" style={{ fontSize: '1rem', lineHeight: 1 }}>⚠️</span>
                     <span>{error}</span>
                   </div>
-                  {(error.includes('registered as a Student') || error.includes('registered as an Instructor')) && (
+                  {roleMismatch && (
                     <button
                       type="button"
                       onClick={() => handleRoleChange(role === 'student' ? 'instructor' : 'student')}
@@ -409,7 +393,7 @@ function LoginContent() {
                         marginTop: 2,
                       }}
                     >
-                      Switch to {role === 'student' ? 'Instructor' : 'Student'} tab now →
+                      {role === 'student' ? t('switchToInstructor') : t('switchToStudent')}
                     </button>
                   )}
                 </div>
@@ -427,22 +411,22 @@ function LoginContent() {
                   cursor: loading ? 'not-allowed' : 'pointer',
                 }}
               >
-                {loading ? 'Signing in…' : mfaToken ? 'Verify and sign in' : `Sign In as ${isInstructor ? 'Instructor' : 'Student'}`}
+                {loading ? t('signingIn') : mfaToken ? t('verifyAndSignIn') : isInstructor ? t('signInInstructor') : t('signInStudent')}
               </button>
             </form>
 
             <p style={{ textAlign: 'center', marginTop: '1.5rem', color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
-              Don&apos;t have an account?{' '}
+              {t('noAccount')}{' '}
               <Link href={`/register?role=${role}`} style={{ color: 'var(--accent-text)', fontWeight: 700, textDecoration: 'none' }}>
-                Sign up free →
+                {t('signUpFree')}
               </Link>
             </p>
 
             <p style={{ textAlign: 'center', marginTop: '1rem', color: 'var(--text-muted)', fontSize: '0.75rem', lineHeight: 1.5 }}>
-              By signing in, you agree to our{' '}
-              <Link href="#" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>Terms of Service</Link>
-              {' '}and{' '}
-              <Link href="#" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>Privacy Policy</Link>.
+              {t.rich('agreeSignIn', {
+                terms: (chunks) => <Link href="#" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>{chunks}</Link>,
+                privacy: (chunks) => <Link href="#" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>{chunks}</Link>,
+              })}
             </p>
           </div>
         </div>
@@ -451,11 +435,15 @@ function LoginContent() {
   );
 }
 
+function LoadingText() {
+  return <>{useTranslations('a11y')('loading')}</>;
+}
+
 export default function LoginPage() {
   return (
     <Suspense fallback={
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)', color: 'var(--text-muted)' }}>
-        Loading…
+        <LoadingText />
       </div>
     }>
       <LoginContent />

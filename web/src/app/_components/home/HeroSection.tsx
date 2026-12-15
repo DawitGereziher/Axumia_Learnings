@@ -2,11 +2,13 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { Search, CheckCircle2, ShieldCheck, Award } from 'lucide-react';
 
 export function HeroSection() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
+  const t = useTranslations('home');
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,7 +28,7 @@ export function HeroSection() {
           boxShadow: '0 20px 50px rgba(0, 0, 0, 0.45)',
         }}>
           {/* Decorative accent */}
-          <div style={{
+          <div aria-hidden="true" style={{
             position: 'absolute', top: 30, insetInlineEnd: '42%',
             width: 90, height: 45, borderRadius: '90px 90px 0 0',
             background: '#edf7f4', opacity: 0.18,
@@ -45,7 +47,7 @@ export function HeroSection() {
                 textTransform: 'uppercase', color: '#fde047',
                 marginBottom: '1.25rem',
               }}>
-                A X U M I A &nbsp; L E A R N I N G S
+                {t('heroEyebrow')}
               </div>
 
               <h1 style={{
@@ -54,13 +56,17 @@ export function HeroSection() {
                 letterSpacing: '-0.02em', color: '#ffffff', marginBottom: '1.25rem',
                 textShadow: '0 2px 10px rgba(0,0,0,0.3)',
               }}>
-                Knowledge Meets<br />
-                <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
-                  Innovation.
-                  <svg style={{ position: 'absolute', bottom: -8, insetInlineStart: 0, width: '100%', height: 12 }} viewBox="0 0 100 20" preserveAspectRatio="none">
-                    <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
-                  </svg>
-                </span>
+                {t.rich('heroTitle', {
+                  br: () => <br />,
+                  hl: (chunks) => (
+                    <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
+                      {chunks}
+                      <svg aria-hidden="true" focusable="false" style={{ position: 'absolute', bottom: -8, insetInlineStart: 0, width: '100%', height: 12 }} viewBox="0 0 100 20" preserveAspectRatio="none">
+                        <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+                      </svg>
+                    </span>
+                  ),
+                })}
               </h1>
 
               <p style={{
@@ -68,15 +74,15 @@ export function HeroSection() {
                 maxWidth: 500, marginBottom: '2.25rem',
                 textShadow: '0 1px 4px rgba(0,0,0,0.3)',
               }}>
-                Ethiopia&apos;s premier learning platform — from Amharic mastery to
-                fullstack engineering, learn from verified local experts.
+                {t('heroSubtitle')}
               </p>
 
-              <form onSubmit={handleSearch} className="search-capsule" style={{ maxWidth: 480, background: '#ffffff', border: '1px solid rgba(253, 224, 71, 0.4)' }}>
-                <Search size={18} color="#0c3b2e" style={{ marginInlineEnd: 8, flexShrink: 0 }} />
+              <form role="search" aria-label={t('searchLabel')} onSubmit={handleSearch} className="search-capsule" style={{ maxWidth: 480, background: '#ffffff', border: '1px solid rgba(253, 224, 71, 0.4)' }}>
+                <Search size={18} color="#0c3b2e" aria-hidden="true" style={{ marginInlineEnd: 8, flexShrink: 0 }} />
                 <input
-                  type="text"
-                  placeholder="Search Courses, Tutors, Skills..."
+                  type="search"
+                  aria-label={t('searchLabel')}
+                  placeholder={t('searchPlaceholder')}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   style={{ background: 'transparent', border: 'none', outline: 'none', color: '#0c3b2e', fontSize: '0.95rem', fontWeight: 600, width: '100%' }}
@@ -91,22 +97,22 @@ export function HeroSection() {
                     gap: 4, whiteSpace: 'nowrap', borderInlineStart: '1px solid #cbd5e1', marginInlineStart: 6,
                   }}
                 >
-                  Courses ▾
+                  {t('allCourses')}
                 </button>
                 <button
                   type="submit"
                   className="btn-primary"
                   style={{ padding: '0.55rem 1.4rem', fontSize: '0.88rem', background: '#0c3b2e', color: '#ffffff', borderRadius: 999, marginInlineStart: 6, fontWeight: 700 }}
                 >
-                  Search
+                  {t('search')}
                 </button>
               </form>
 
               <div style={{ display: 'flex', gap: '1.5rem', marginTop: '2rem', flexWrap: 'wrap' }}>
                 {[
-                  { icon: <CheckCircle2 size={16} color="#fde047" />, label: '5,000+ Courses' },
-                  { icon: <ShieldCheck size={16} color="#fde047" />, label: 'Telebirr & CBE Birr' },
-                  { icon: <Award size={16} color="#fde047" />, label: 'Verified Certificates' },
+                  { icon: <CheckCircle2 size={16} color="#fde047" aria-hidden="true" />, label: t('heroPointCourses', { value: 5000 }) },
+                  { icon: <ShieldCheck size={16} color="#fde047" aria-hidden="true" />, label: t('heroPointPayments') },
+                  { icon: <Award size={16} color="#fde047" aria-hidden="true" />, label: t('heroPointCertificates') },
                 ].map(({ icon, label }) => (
                   <span key={label} style={{ fontSize: '0.85rem', color: '#ffffff', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 7, textShadow: '0 1px 3px rgba(0,0,0,0.5)' }}>
                     {icon} {label}
@@ -128,7 +134,7 @@ export function HeroSection() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/assets/hero.png"
-                  alt="Axumia Learnings Hero"
+                  alt=""
                   style={{
                     width: '100%',
                     height: '100%',

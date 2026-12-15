@@ -203,6 +203,18 @@ export async function exchangeOAuthCode(code: string): Promise<SignInResult> {
   return sessionResult(body);
 }
 
+/** Asks for a reset link. The answer is the same whether or not the account exists. */
+export async function requestPasswordReset(email: string): Promise<void> {
+  const { res, body } = await authCall('/auth/forgot-password', { method: 'POST', json: { email } });
+  if (!res.ok) throw errorFrom(res, body, 'Could not send the reset link');
+}
+
+/** Sets a new password with the token from the reset email. */
+export async function resetPassword(token: string, password: string): Promise<void> {
+  const { res, body } = await authCall('/auth/reset-password', { method: 'POST', json: { token, password } });
+  if (!res.ok) throw errorFrom(res, body, 'Could not reset the password');
+}
+
 export async function register(payload: {
   email: string; password: string; first_name: string; last_name: string; role?: string;
 }) {
