@@ -12,6 +12,7 @@ import AvatarUploader from '@/components/settings/AvatarUploader';
 import DocumentUploader from '@/components/DocumentUploader';
 import MaterialUploader, { UploadedMaterial } from '@/components/instructor/MaterialUploader';
 import PackageButton from '@/components/instructor/PackageButton';
+import LessonTracksEditor from '@/components/instructor/LessonTracksEditor';
 import { Paperclip, FileText, Trash2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -58,6 +59,8 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
   
   // Materials state
   const [selectedLessonForMaterials, setSelectedLessonForMaterials] = useState<string | null>(null);
+  const [selectedLessonForTracks, setSelectedLessonForTracks] = useState<string | null>(null);
+  const [missingAlternatives, setMissingAlternatives] = useState<{ lesson_id: string; title: string; needs: string }[]>([]);
   const [showMaterialForm, setShowMaterialForm] = useState(false);
   const [materialTitle, setMaterialTitle] = useState('');
   const [materialType, setMaterialType] = useState('pdf');
@@ -142,8 +145,13 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
     setMessage('');
     setError('');
     try {
+      setMissingAlternatives([]);
       const res = await authFetch(`/api/courses/${courseId}/publish`, { method: 'POST' });
       const data = await res.json();
+      if (!res.ok && data?.code === 'MEDIA_ALTERNATIVES_MISSING' && Array.isArray(data.lessons)) {
+        setMissingAlternatives(data.lessons);
+        return;
+      }
       if (!res.ok) throw new Error(data.message || t('couldNotPublishCourse'));
       setMessage(t('coursePublishedSuccessfullyIt'));
       fetchCourse();
@@ -418,14 +426,33 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
           </div>
 
           {message && (
-            <div style={{ background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 10, padding: '0.75rem 1rem', color: '#6ee7b7', marginBottom: '1.5rem', fontSize: '0.9rem' }}>
+            <div role="status" style={{ background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 10, padding: '0.75rem 1rem', color: '#6ee7b7', marginBottom: '1.5rem', fontSize: '0.9rem' }}>
               {message}
             </div>
           )}
 
           {error && (
-            <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 10, padding: '0.75rem 1rem', color: '#fca5a5', marginBottom: '1.5rem', fontSize: '0.9rem' }}>
+            <div role="alert" style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 10, padding: '0.75rem 1rem', color: '#fca5a5', marginBottom: '1.5rem', fontSize: '0.9rem' }}>
               {error}
+            </div>
+          )}
+
+          {missingAlternatives.length > 0 && (
+            <div role="alert" style={{ background: 'rgba(234,179,8,0.1)', border: '1px solid rgba(234,179,8,0.35)', borderRadius: 10, padding: '0.75rem 1rem', color: '#fde68a', marginBottom: '1.5rem', fontSize: '0.88rem' }}>
+              <p style={{ margin: '0 0 0.4rem' }}>{t('missingAlternatives')}</p>
+              <ul style={{ margin: 0, paddingInlineStart: '1.2rem' }}>
+                {missingAlternatives.map((m) => (
+                  <li key={m.lesson_id}>
+                    <button
+                      type="button"
+                      onClick={() => { setActiveTab('content'); setSelectedLessonForTracks(m.lesson_id); }}
+                      style={{ background: 'none', border: 'none', padding: 0, color: '#fde68a', textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }}
+                    >
+                      {t('missingLesson', { title: m.title, needs: m.needs })}
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
 
@@ -813,6 +840,17 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                                 >
                                   {lesson.quiz ? t('quizQs', { countQuestions: lesson.quiz._count?.questions ?? 0 }) : t('quiz')}
                                 </Link>
+                                {['video', 'youtube', 'audio'].includes(lesson.content_type) && (
+                                  <button
+                                    type="button"
+                                    aria-expanded={selectedLessonForTracks === lesson.id}
+                                    aria-controls={`tracks-${lesson.id}`}
+                                    onClick={() => setSelectedLessonForTracks(selectedLessonForTracks === lesson.id ? null : lesson.id)}
+                                    style={{ padding: '0.4rem 0.8rem', borderRadius: 6, background: selectedLessonForTracks === lesson.id ? '#4f46e5' : '#374151', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '0.8rem' }}
+                                  >
+                                    {t('captions')}
+                                  </button>
+                                )}
                                 <PackageButton
                                   lessonId={lesson.id}
                                   hasPackage={lesson.content_type === 'package'}
@@ -857,6 +895,12 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                                     </button>
                                   </div>
                                 ))}
+                              </div>
+                            )}
+
+                            {selectedLessonForTracks === lesson.id && (
+                              <div id={`tracks-${lesson.id}`} style={{ marginTop: '0.5rem', padding: '0.75rem', background: 'rgba(99,102,241,0.05)', borderRadius: 8, border: '1px solid rgba(99,102,241,0.2)' }}>
+                                <LessonTracksEditor lessonId={lesson.id} contentType={lesson.content_type} onChanged={() => setMissingAlternatives((m) => m.filter((x) => x.lesson_id !== lesson.id))} />
                               </div>
                             )}
 

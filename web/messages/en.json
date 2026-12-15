@@ -992,6 +992,30 @@
       "permanentlyDeleteAccount": "Permanently Delete Account",
       "accountDeletionRequestRegistered": "Account deletion request registered. An account safety link has been dispatched to your email.",
       "cancel": "Cancel"
+    },
+    "instructorLessonTracks": {
+      "heading": "Captions and transcripts",
+      "needCaptions": "This video needs captions before the course can be published.",
+      "needTranscript": "This audio lesson needs a transcript before the course can be published.",
+      "needMet": "This lesson has the captions or transcript it needs.",
+      "trackMeta": "{kind, select, captions {captions} subtitles {subtitles} descriptions {audio description} other {transcript}}{cues, plural, =0 {} one {, # cue} other {, # cues}}{isDefault, select, true {, shown by default} other {}}",
+      "removeTrack": "Remove {name}",
+      "confirmRemove": "Remove {name} from this lesson?",
+      "removeFailed": "The track could not be removed. Please try again.",
+      "kind": "Type",
+      "kindName": "{kind, select, captions {Captions (same language, with sounds)} subtitles {Subtitles (translation)} descriptions {Audio description} other {Transcript}}",
+      "language": "Language",
+      "languageHint": "A language code such as am, en or ti-ER.",
+      "label": "Name shown to learners (optional)",
+      "captionFile": "WebVTT (.vtt) or SubRip (.srt) file",
+      "transcriptFile": "Text, WebVTT or SubRip file",
+      "pasteTranscript": "Or paste the transcript",
+      "isDefault": "Show by default",
+      "save": "Save track",
+      "saved": "Track saved.",
+      "saveFailed": "The track could not be saved. Please check the file and try again.",
+      "chooseFile": "Choose a .vtt or .srt file.",
+      "chooseFileOrPaste": "Choose a file or paste the transcript."
     }
   },
   "pages": {
@@ -1856,7 +1880,10 @@
       "viewOnly": "View only",
       "studentReviewsFeedback": "Student Reviews & Feedback",
       "respondToStudentReviews": "Respond to student reviews to build engagement and improve your course.",
-      "removeLink": "Remove link"
+      "removeLink": "Remove link",
+      "captions": "Captions",
+      "missingAlternatives": "Before publishing, add captions to every video lesson and a transcript to every audio lesson. Still missing:",
+      "missingLesson": "{title} ({needs, select, captions {needs captions} other {needs a transcript}})"
     },
     "verifyCertificateNumber": {
       "certificateNotFoundOr": "Certificate not found or invalid certificate ID.",
