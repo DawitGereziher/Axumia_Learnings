@@ -287,6 +287,7 @@ export class CoursesService {
         } else {
           const purchase = await this.prisma.coursePurchase.findUnique({
             where: {
+              access_revoked_at: null,
               user_id_course_id: {
                 user_id: requestingUserId,
                 course_id: course.id,

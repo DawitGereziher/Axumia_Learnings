@@ -1,4 +1,11 @@
-import { IsString, IsNumber, IsOptional, Min, IsUUID } from 'class-validator';
+import {
+  IsString,
+  IsNumber,
+  IsOptional,
+  Min,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -42,7 +49,13 @@ export class AddAnswerDto {
 export class ValidateCouponDto {
   @ApiProperty()
   @IsString()
+  @MaxLength(40)
   code: string;
+
+  @ApiPropertyOptional({ description: 'Course to price the coupon against' })
+  @IsOptional()
+  @IsUUID()
+  courseId?: string;
 }
 
 export class ToggleCompleteDto {

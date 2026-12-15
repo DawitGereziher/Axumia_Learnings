@@ -289,6 +289,7 @@ export class QuizService {
       }
       const purchase = await this.prisma.coursePurchase.findUnique({
         where: {
+          access_revoked_at: null,
           user_id_course_id: {
             user_id: userId,
             course_id: quiz.lesson.course_id,
@@ -356,6 +357,7 @@ export class QuizService {
       if (!isInstructorOrAdmin) {
         const purchase = await this.prisma.coursePurchase.findUnique({
           where: {
+            access_revoked_at: null,
             user_id_course_id: {
               user_id: userId,
               course_id: quiz.lesson.course_id,

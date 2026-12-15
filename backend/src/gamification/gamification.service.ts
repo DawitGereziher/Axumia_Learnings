@@ -266,6 +266,7 @@ export class GamificationService {
 
       const purchase = await this.prisma.coursePurchase.findFirst({
         where: {
+          access_revoked_at: null,
           user_id: userId,
           course_id: courseId,
           OR: [

@@ -19,6 +19,7 @@ import {
   VerifyUserEmailDto,
 } from './dto/admin-users.dto';
 import { AdminService } from './admin.service';
+import { LegacyPayoutStatusDto } from '../finance/dto/finance.dto';
 import { Roles } from '../common/decorators/roles.decorator';
 import {
   CurrentUser,
@@ -240,10 +241,16 @@ export class AdminController {
     bodyFields: ['status'],
   })
   updatePayout(
-    @Param('id') id: string,
-    @Body() body: { status: 'paid' | 'failed'; notes?: string },
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: LegacyPayoutStatusDto,
+    @CurrentUser() adminUser: AuthUser,
   ) {
-    return this.adminService.updatePayoutStatus(id, body.status, body.notes);
+    return this.adminService.updatePayoutStatus(
+      id,
+      body.status,
+      adminUser.id,
+      body.notes,
+    );
   }
 
   // ── Stats ─────────────────────────────────────────────────────────────────

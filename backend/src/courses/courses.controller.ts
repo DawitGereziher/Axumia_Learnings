@@ -427,7 +427,7 @@ export class CoursesController {
   @Post('coupons/validate')
   @ApiOperation({ summary: 'Validate a promotional coupon code' })
   validateCoupon(@Body() body: ValidateCouponDto) {
-    return this.enrollment.validateCoupon(body.code);
+    return this.enrollment.validateCoupon(body.code, body.courseId);
   }
 
   // ── Q&A ───────────────────────────────────────────────────────────────────────

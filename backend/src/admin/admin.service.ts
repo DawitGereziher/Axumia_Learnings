@@ -12,6 +12,11 @@ import { Queue } from 'bullmq';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import {
+  PayoutsService,
+  PayoutDecision,
+} from '../finance/payouts/payouts.service';
+import { SETTLED_TRANSACTION_STATUSES } from '../common/enums';
+import {
   QUEUE_NOTIFICATIONS,
   QUEUE_TRANSCODING,
   QUEUE_PAYOUTS,
@@ -26,6 +31,7 @@ export class AdminService {
     @InjectQueue(QUEUE_NOTIFICATIONS) private notificationsQueue: Queue,
     @InjectQueue(QUEUE_TRANSCODING) private transcodingQueue: Queue,
     @InjectQueue(QUEUE_PAYOUTS) private payoutsQueue: Queue,
+    private payouts: PayoutsService,
   ) {}
 
   // ── Users ─────────────────────────────────────────────────────────────────
@@ -326,34 +332,18 @@ export class AdminService {
     return updated;
   }
 
-  // ── Payouts ───────────────────────────────────────────────────────────────
-  async getPendingPayouts() {
-    return this.prisma.payout.findMany({
-      where: { status: 'pending' },
-      include: {
-        transaction: {
-          select: { amount: true, currency: true, created_at: true },
-        },
-      },
-      orderBy: { created_at: 'asc' },
-    });
+  // ── Payouts (all money movement goes through the finance module) ──────────
+  getPendingPayouts() {
+    return this.payouts.listForAdmin('pending');
   }
 
-  async updatePayoutStatus(
+  updatePayoutStatus(
     payoutId: string,
-    status: 'paid' | 'failed',
+    status: PayoutDecision,
+    adminUserId: string,
     notes?: string,
   ) {
-    const payout = await this.prisma.payout.findUnique({
-      where: { id: payoutId },
-    });
-    if (!payout) throw new NotFoundException('Payout not found');
-
-    const data: any = { status };
-    if (status === 'paid') data.paid_at = new Date();
-    if (notes) data.notes = notes;
-
-    return this.prisma.payout.update({ where: { id: payoutId }, data });
+    return this.payouts.decide(payoutId, status, adminUserId, notes);
   }
 
   // ── Platform Stats ────────────────────────────────────────────────────────
@@ -375,8 +365,8 @@ export class AdminService {
       }),
       this.prisma.course.count({ where: { status: 'published' } }),
       this.prisma.transaction.aggregate({
-        _sum: { amount: true },
-        where: { status: 'paid' },
+        _sum: { amount: true, refunded_amount: true },
+        where: { status: { in: [...SETTLED_TRANSACTION_STATUSES] } },
       }),
       this.prisma.payout.count({ where: { status: 'pending' } }),
     ]);
@@ -389,7 +379,9 @@ export class AdminService {
       },
       content: { publishedCourses },
       finance: {
-        totalRevenue: totalRevenue._sum.amount ?? 0,
+        totalRevenue:
+          Number(totalRevenue._sum.amount ?? 0) -
+          Number(totalRevenue._sum.refunded_amount ?? 0),
         pendingPayouts,
         pendingKycApprovals: pendingKyc,
       },
@@ -582,14 +574,8 @@ export class AdminService {
   }
 
   // ── All Payouts ────────────────────────────────────────────────────────────
-  async getAllPayouts() {
-    return this.prisma.payout.findMany({
-      include: {
-        transaction: {
-          select: { amount: true, currency: true, created_at: true },
-        },
-      },
-      orderBy: { created_at: 'desc' },
-    });
+  getAllPayouts() {
+    // Destinations are shown masked; the full one is a separate, audited request.
+    return this.payouts.listForAdmin();
   }
 }
