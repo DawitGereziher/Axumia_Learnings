@@ -12,6 +12,7 @@ import {
   SubmitKycApplicationDto,
   CreateInstructorReviewDto,
 } from './dto/instructor-profile.dto';
+import { PUBLIC_INSTRUCTOR_SELECT } from '../common/privacy/public-selects';
 
 @Injectable()
 export class UsersService {
@@ -228,15 +229,8 @@ export class UsersService {
       where: {
         OR: [{ id: profileId }, { user_id: profileId }],
       },
-      include: {
-        user: {
-          select: {
-            first_name: true,
-            last_name: true,
-            image: true,
-            // email intentionally excluded from public profile
-          },
-        },
+      select: {
+        ...PUBLIC_INSTRUCTOR_SELECT,
         courses: {
           where: { status: 'published' },
           include: {
@@ -495,16 +489,7 @@ export class UsersService {
     const [data, total] = await this.prisma.$transaction([
       this.prisma.instructorProfile.findMany({
         where,
-        include: {
-          user: {
-            select: {
-              id: true,
-              first_name: true,
-              last_name: true,
-              image: true,
-            },
-          },
-        },
+        select: PUBLIC_INSTRUCTOR_SELECT,
         skip,
         take: limit,
         orderBy: { avg_rating: 'desc' },
@@ -524,7 +509,7 @@ export class UsersService {
       },
       include: {
         course: {
-          include: { instructor: { include: { user: true } } },
+          include: { instructor: { select: PUBLIC_INSTRUCTOR_SELECT } },
         },
       },
       orderBy: { created_at: 'desc' },
