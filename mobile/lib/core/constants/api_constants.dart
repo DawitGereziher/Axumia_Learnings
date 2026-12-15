@@ -37,15 +37,23 @@ class ApiConstants {
   static const String refresh = '/auth/refresh';
   static const String logout = '/auth/logout';
   static const String mfaVerify = '/auth/mfa/verify';
+  static const String verifyEmail = '/auth/verify-email';
+  static const String resendVerification = '/auth/resend-verification';
+  static const String forgotPassword = '/auth/forgot-password';
+  static const String changePassword = '/auth/change-password';
 
   // ── Privacy Endpoints (phase 7) ─────────────────────────────────────────────
   static const String privacyStatus = '/api/privacy/status';
+  /// Date of birth, current terms and the marketing choice for accounts made before phase 7.
+  static const String privacyOnboarding = '/api/privacy/onboarding';
   static const String deletionBlockers = '/api/privacy/deletion/blockers';
   static const String deletion = '/api/privacy/deletion';
   static const String deletionConfirm = '/api/privacy/deletion/confirm';
 
   // ── User & Profile Endpoints ────────────────────────────────────────────────
   static const String me = '/api/users/me';
+  static const String myPreferences = '/api/users/me/preferences';
+  static const String myKyc = '/api/users/me/kyc';
   static const String myPurchases = '/api/users/me/purchases';
   static const String instructors = '/api/users/instructors';
   static String instructorDetail(String id) => '/api/users/instructors/$id';
@@ -58,6 +66,15 @@ class ApiConstants {
   static String enrollFree(String courseId) => '/api/courses/$courseId/enroll-free';
   static String lessonProgress(String lessonId) => '/api/courses/lessons/$lessonId/progress';
   static String courseProgress(String courseId) => '/api/courses/$courseId/progress';
+  static String checkPurchase(String courseId) => '/api/courses/$courseId/check-purchase';
+  /// Marks a reading or PDF lesson done (video and audio complete by being watched).
+  static String toggleLessonComplete(String lessonId) => '/api/courses/lessons/$lessonId/toggle-complete';
+  /// The address to play or open a lesson (signed for uploaded files).
+  static String lessonVideoUrl(String lessonId) => '/api/courses/lessons/$lessonId/video-url';
+
+  // ── Review Endpoints ────────────────────────────────────────────────────────
+  /// GET lists a course's reviews (public); POST writes one (buyers only).
+  static String courseReviews(String courseId) => '/api/reviews/course/$courseId';
   /// Starts a SCORM or cmi5 lesson and returns the address to open (phase 5).
   static String packageLaunch(String lessonId) => '/api/lessons/$lessonId/package/launch';
   static String materialDownload(String materialId) => '/api/courses/materials/$materialId/download-url';
@@ -67,6 +84,8 @@ class ApiConstants {
   /// GET reads the certificate or what is still missing; POST claims it.
   static String claimCertificate(String courseId) => '/api/certificates/courses/$courseId';
   static String certificateStatus(String courseId) => '/api/certificates/courses/$courseId';
+  static String certificateDownload(String certNumber) =>
+      '/api/certificates/${Uri.encodeComponent(certNumber)}/download';
   static String verifyCertificate(String certNumber) =>
       '/api/certificates/verify/${Uri.encodeComponent(certNumber)}';
 
@@ -88,8 +107,11 @@ class ApiConstants {
   static const String instructorBookings = '/api/bookings/instructor/mine';
   static const String createSlot = '/api/bookings/slots';
   static String deleteSlot(String slotId) => '/api/bookings/slots/$slotId';
-  static String instructorSlots(String profileId) => '/api/bookings/instructor/$profileId/slots';
+  static String instructorSlots(String profileId) => '/api/bookings/slots/instructor/$profileId';
   static String requestBooking(String slotId) => '/api/bookings/request/$slotId';
+  static String confirmBooking(String bookingId) => '/api/bookings/$bookingId/confirm';
+  static String rejectBooking(String bookingId) => '/api/bookings/$bookingId/reject';
+  static String cancelBooking(String bookingId) => '/api/bookings/$bookingId/cancel';
 
   // ── Help Requests & Escrow Endpoints ────────────────────────────────────────
   static const String helpRequests = '/api/help-requests';

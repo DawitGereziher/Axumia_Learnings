@@ -1,68 +1,136 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
 import '../models/course_model.dart';
 
+/// A course category as GET /api/courses/categories returns it. [id] is empty for "All".
+class CourseCategory {
+  final String id;
+  final String name;
+  final String? slug;
+
+  const CourseCategory({required this.id, required this.name, this.slug});
+
+  static const all = CourseCategory(id: '', name: 'All');
+
+  bool get isAll => id.isEmpty;
+}
+
 class CourseProvider extends ChangeNotifier {
+  static const int pageSize = 20;
+
   List<CourseModel> _courses = [];
   List<EnrolledCourseModel> _enrolledCourses = [];
-  List<String> _categories = ['All'];
-  String _selectedCategory = 'All';
+  List<CourseCategory> _categories = const [CourseCategory.all];
+  CourseCategory _selectedCategory = CourseCategory.all;
   String _searchQuery = '';
   bool _isLoading = false;
+  bool _isLoadingMore = false;
   bool _isLoadingEnrolled = false;
+  int _page = 1;
+  int _total = 0;
+  int _requestSerial = 0;
+  Timer? _searchDebounce;
   String? _error;
 
   List<CourseModel> get courses => _courses;
   List<EnrolledCourseModel> get enrolledCourses => _enrolledCourses;
-  List<String> get categories => _categories;
-  String get selectedCategory => _selectedCategory;
+  List<CourseCategory> get categories => _categories;
+  CourseCategory get selectedCategory => _selectedCategory;
   String get searchQuery => _searchQuery;
   bool get isLoading => _isLoading;
+  bool get isLoadingMore => _isLoadingMore;
   bool get isLoadingEnrolled => _isLoadingEnrolled;
+  bool get hasMore => _courses.length < _total;
   String? get error => _error;
 
-  List<CourseModel> get filteredCourses {
-    return _courses.where((c) {
-      final matchesSearch = _searchQuery.isEmpty ||
-          c.title.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          (c.description?.toLowerCase().contains(_searchQuery.toLowerCase()) ?? false);
+  /// The catalogue as the server filtered it (search and category are sent with the request).
+  List<CourseModel> get filteredCourses => _courses;
 
-      final matchesCategory = _selectedCategory == 'All' ||
-          (c.category?.toLowerCase() == _selectedCategory.toLowerCase());
+  Map<String, dynamic> _query(int page) => {
+        'page': page,
+        'limit': pageSize,
+        if (_searchQuery.trim().isNotEmpty) 'search': _searchQuery.trim(),
+        if (!_selectedCategory.isAll)
+          'category': _selectedCategory.slug ?? _selectedCategory.id,
+      };
 
-      return matchesSearch && matchesCategory;
-    }).toList();
-  }
-
+  /// Loads the first page of the catalogue for the current search and category.
   Future<void> fetchCourses() async {
+    final serial = ++_requestSerial;
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
-      final res = await ApiClient.get(ApiConstants.courses, requiresAuth: false);
+      final res = await ApiClient.get(ApiConstants.courses,
+          queryParams: _query(1), requiresAuth: false);
+      if (serial != _requestSerial) return;
       if (res.isSuccess && res.data != null) {
-        final list = res.data is List ? res.data : res.data['data'] ?? [];
-        _courses = (list as List).map((e) => CourseModel.fromJson(e)).toList();
+        _applyPage(res.data, 1, replace: true);
       } else {
         _error = res.errorMessage;
       }
 
-      // Fetch categories
-      final catRes = await ApiClient.get(ApiConstants.categories, requiresAuth: false);
-      if (catRes.isSuccess && catRes.data is List) {
-        final cats = (catRes.data as List)
-            .map((e) => e is Map ? e['name']?.toString() : e.toString())
-            .whereType<String>()
-            .toList();
-        _categories = ['All', ...cats];
-      }
+      if (_categories.length <= 1) await _fetchCategories();
     } catch (e) {
       _error = 'Failed to load courses';
     } finally {
-      _isLoading = false;
+      if (serial == _requestSerial) {
+        _isLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  /// Loads the next page, when there is one.
+  Future<void> loadMore() async {
+    if (_isLoading || _isLoadingMore || !hasMore) return;
+    final serial = _requestSerial;
+    _isLoadingMore = true;
+    notifyListeners();
+    try {
+      final res = await ApiClient.get(ApiConstants.courses,
+          queryParams: _query(_page + 1), requiresAuth: false);
+      if (serial != _requestSerial) return;
+      if (res.isSuccess && res.data != null) {
+        _applyPage(res.data, _page + 1, replace: false);
+      } else {
+        _error = res.errorMessage;
+      }
+    } finally {
+      _isLoadingMore = false;
       notifyListeners();
+    }
+  }
+
+  void _applyPage(dynamic data, int page, {required bool replace}) {
+    final list = data is List ? data : (data is Map ? data['data'] : null);
+    final parsed = (list is List ? list : const [])
+        .whereType<Map>()
+        .map((e) => CourseModel.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+    _courses = replace ? parsed : [..._courses, ...parsed];
+    _page = page;
+    final total = data is Map ? int.tryParse('${data['total']}') : null;
+    _total = total ?? _courses.length;
+  }
+
+  Future<void> _fetchCategories() async {
+    final catRes =
+        await ApiClient.get(ApiConstants.categories, requiresAuth: false);
+    if (catRes.isSuccess && catRes.data is List) {
+      final cats = (catRes.data as List)
+          .whereType<Map>()
+          .map((e) => CourseCategory(
+                id: e['id']?.toString() ?? '',
+                name: e['name']?.toString() ?? '',
+                slug: e['slug']?.toString(),
+              ))
+          .where((c) => c.id.isNotEmpty && c.name.isNotEmpty)
+          .toList();
+      _categories = [CourseCategory.all, ...cats];
     }
   }
 
@@ -74,7 +142,8 @@ class CourseProvider extends ChangeNotifier {
       final res = await ApiClient.get(ApiConstants.myPurchases);
       if (res.isSuccess && res.data is List) {
         _enrolledCourses = (res.data as List)
-            .map((e) => EnrolledCourseModel.fromJson(e))
+            .whereType<Map>()
+            .map((e) => EnrolledCourseModel.fromJson(Map<String, dynamic>.from(e)))
             .toList();
       }
     } catch (_) {
@@ -86,9 +155,29 @@ class CourseProvider extends ChangeNotifier {
   }
 
   Future<CourseModel?> fetchCourseDetail(String slugOrId) async {
-    final res = await ApiClient.get('${ApiConstants.courses}/$slugOrId', requiresAuth: false);
-    if (res.isSuccess && res.data != null) {
-      return CourseModel.fromJson(res.data);
+    // Sent with the token when there is one, so owners get the lesson media.
+    final res = await ApiClient.get(ApiConstants.courseDetail(slugOrId));
+    if (res.isSuccess && res.data is Map) {
+      return CourseModel.fromJson(Map<String, dynamic>.from(res.data as Map));
+    }
+    return null;
+  }
+
+  /// The purchase id when the signed-in user owns the course, otherwise null.
+  Future<String?> checkPurchase(String courseId) async {
+    final res = await ApiClient.get(ApiConstants.checkPurchase(courseId));
+    if (res.isSuccess && res.data is Map && res.data['purchased'] == true) {
+      return res.data['purchaseId']?.toString();
+    }
+    return null;
+  }
+
+  /// The learner's progress through a course they own; null when they do not own it.
+  Future<CourseProgressModel?> fetchCourseProgress(String courseId) async {
+    final res = await ApiClient.get(ApiConstants.courseProgress(courseId));
+    if (res.isSuccess && res.data is Map) {
+      return CourseProgressModel.fromJson(
+          Map<String, dynamic>.from(res.data as Map));
     }
     return null;
   }
@@ -109,27 +198,32 @@ class CourseProvider extends ChangeNotifier {
       final res = await ApiClient.get(ApiConstants.myWishlist);
       if (res.isSuccess && res.data != null) {
         final list = res.data is List ? res.data : res.data['data'] ?? [];
-        _wishlist = (list as List).map((e) => CourseModel.fromJson(e)).toList();
+        _wishlist = (list as List)
+            .whereType<Map>()
+            .map((e) => CourseModel.fromJson(Map<String, dynamic>.from(e)))
+            .toList();
       }
-    } catch (_) {}
-    finally {
+    } catch (_) {
+    } finally {
       _isLoadingWishlist = false;
       notifyListeners();
     }
   }
 
-  Future<bool> toggleWishlist(CourseModel course) async {
+  /// Adds or removes the course; returns the server's error message when that failed.
+  Future<String?> toggleWishlist(CourseModel course) async {
     final alreadyWishlisted = isWishlisted(course.id);
     if (alreadyWishlisted) {
+      final index = _wishlist.indexWhere((c) => c.id == course.id);
       _wishlist.removeWhere((c) => c.id == course.id);
       notifyListeners();
       final res = await ApiClient.delete(ApiConstants.courseWishlist(course.id));
       if (!res.isSuccess) {
-        _wishlist.add(course);
+        _wishlist.insert(index.clamp(0, _wishlist.length), course);
         notifyListeners();
-        return false;
+        return res.errorMessage ?? 'Could not remove the course';
       }
-      return true;
+      return null;
     } else {
       _wishlist.add(course);
       notifyListeners();
@@ -137,9 +231,9 @@ class CourseProvider extends ChangeNotifier {
       if (!res.isSuccess) {
         _wishlist.removeWhere((c) => c.id == course.id);
         notifyListeners();
-        return false;
+        return res.errorMessage ?? 'Could not save the course';
       }
-      return true;
+      return null;
     }
   }
 
@@ -152,13 +246,24 @@ class CourseProvider extends ChangeNotifier {
     return false;
   }
 
-  void setCategory(String category) {
+  void setCategory(CourseCategory category) {
+    if (category.id == _selectedCategory.id) return;
     _selectedCategory = category;
-    notifyListeners();
+    fetchCourses();
   }
 
+  /// Searches on the server once typing pauses.
   void setSearchQuery(String query) {
     _searchQuery = query;
     notifyListeners();
+    _searchDebounce?.cancel();
+    _searchDebounce =
+        Timer(const Duration(milliseconds: 400), () => fetchCourses());
+  }
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    super.dispose();
   }
 }

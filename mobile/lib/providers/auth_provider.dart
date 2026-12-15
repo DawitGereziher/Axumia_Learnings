@@ -64,6 +64,20 @@ class AuthProvider extends ChangeNotifier {
     return true;
   }
 
+  /// Whether a failed profile request at start-up proves the session is gone. Only then are the
+  /// stored tokens wiped; a network error or a server hiccup keeps the user signed in.
+  /// A 401 after the client tried to refresh means the refresh token was refused (the client
+  /// then clears storage itself, so no refresh token is left).
+  @visibleForTesting
+  static bool isSessionInvalid({
+    required int statusCode,
+    String? code,
+    required bool hasRefreshToken,
+  }) {
+    if (code == 'ACCOUNT_DISABLED' || code == 'ACCOUNT_LOCKED') return true;
+    return statusCode == 401 && !hasRefreshToken;
+  }
+
   Future<void> initAuth() async {
     _status = AuthStatus.loading;
     notifyListeners();
@@ -78,19 +92,119 @@ class AuthProvider extends ChangeNotifier {
 
       // Try fetching current user profile
       final res = await ApiClient.get(ApiConstants.me);
-      if (res.isSuccess && res.data != null) {
-        _user = UserModel.fromJson(res.data);
+      if (res.isSuccess && res.data is Map) {
+        _user = UserModel.fromJson(Map<String, dynamic>.from(res.data as Map));
         _status = AuthStatus.authenticated;
         await TokenStorage.saveCachedUser(jsonEncode(_user!.toJson()));
       } else {
-        // The client already tried a refresh; the session is gone.
-        if (res.statusCode == 401) await TokenStorage.clear();
-        _status = AuthStatus.unauthenticated;
+        final refreshToken = await TokenStorage.getRefreshToken();
+        final invalid = isSessionInvalid(
+          statusCode: res.statusCode,
+          code: res.code,
+          hasRefreshToken: refreshToken != null && refreshToken.isNotEmpty,
+        );
+        if (invalid) {
+          await TokenStorage.clear();
+          _user = null;
+          _status = AuthStatus.unauthenticated;
+        } else {
+          // Offline or the server is unwell: keep the session and show the last known profile.
+          await _restoreCachedUser();
+        }
       }
     } catch (_) {
-      _status = AuthStatus.unauthenticated;
+      await _restoreCachedUser();
     }
     notifyListeners();
+  }
+
+  Future<void> _restoreCachedUser() async {
+    try {
+      final cached = await TokenStorage.getCachedUser();
+      if (cached != null && cached.isNotEmpty) {
+        final decoded = jsonDecode(cached);
+        if (decoded is Map) {
+          _user = UserModel.fromJson(Map<String, dynamic>.from(decoded));
+          _status = AuthStatus.authenticated;
+          return;
+        }
+      }
+    } catch (_) {}
+    _status = AuthStatus.unauthenticated;
+  }
+
+  /// Reloads the profile, e.g. after the email address was verified.
+  Future<void> refreshUser() async {
+    final res = await ApiClient.get(ApiConstants.me);
+    if (res.isSuccess && res.data is Map) {
+      _user = UserModel.fromJson(Map<String, dynamic>.from(res.data as Map));
+      await TokenStorage.saveCachedUser(jsonEncode(_user!.toJson()));
+      notifyListeners();
+    }
+  }
+
+  /// Confirms the email address with the code from the verification mail.
+  /// Returns null when it worked, otherwise the server's message.
+  Future<String?> verifyEmail(String code) async {
+    final res = await ApiClient.post(ApiConstants.verifyEmail,
+        body: {'code': code.trim()});
+    if (!res.isSuccess) return res.errorMessage ?? 'That code did not work';
+    await refreshUser();
+    return null;
+  }
+
+  /// Sends a new verification code. Returns null when sent, otherwise the server's message.
+  Future<String?> resendVerification() async {
+    final res = await ApiClient.post(ApiConstants.resendVerification);
+    if (res.isSuccess) return null;
+    if (res.code == 'ALREADY_VERIFIED') {
+      await refreshUser();
+    }
+    return res.errorMessage ?? 'Could not send a new code';
+  }
+
+  /// Asks for a password reset mail. The server answers the same whether or not the address exists.
+  Future<String?> forgotPassword(String email) async {
+    final res = await ApiClient.post(ApiConstants.forgotPassword,
+        body: {'email': email.trim()}, requiresAuth: false);
+    return res.isSuccess ? null : (res.errorMessage ?? 'Request failed');
+  }
+
+  /// Changes the password; the server ends other sessions and returns a new token pair.
+  Future<String?> changePassword(String currentPassword, String newPassword) async {
+    final res = await ApiClient.patch(ApiConstants.changePassword, body: {
+      'currentPassword': currentPassword,
+      'newPassword': newPassword,
+    });
+    if (!res.isSuccess) return res.errorMessage ?? 'Could not change the password';
+    final data = res.data;
+    if (data is Map && data['accessToken'] != null) {
+      await TokenStorage.saveTokens(
+        accessToken: data['accessToken'].toString(),
+        refreshToken: data['refreshToken']?.toString(),
+      );
+    }
+    return null;
+  }
+
+  /// Saves the first and last name.
+  Future<String?> updateName(String firstName, String lastName) async {
+    final res = await ApiClient.patch(ApiConstants.me, body: {
+      'first_name': firstName.trim(),
+      'last_name': lastName.trim(),
+    });
+    if (!res.isSuccess) return res.errorMessage ?? 'Could not save your name';
+    await refreshUser();
+    return null;
+  }
+
+  /// Saves the app language; null follows the device.
+  Future<String?> updateLocale(String? locale) async {
+    final res = await ApiClient.patch(ApiConstants.myPreferences,
+        body: {'locale': locale});
+    if (!res.isSuccess) return res.errorMessage ?? 'Could not save the language';
+    await refreshUser();
+    return null;
   }
 
   /// Signs in with email and password. Returns true when signed in; false with [errorMessage] set,
@@ -206,12 +320,18 @@ class AuthProvider extends ChangeNotifier {
       requiresAuth: false,
     );
 
-    if (res.isSuccess) {
-      final privacy = res.data is Map ? (res.data as Map)['privacy'] : null;
+    if (res.isSuccess && res.data is Map) {
+      final data = Map<String, dynamic>.from(res.data as Map);
+      final privacy = data['privacy'];
       _needsGuardian = privacy is Map && privacy['needs_guardian'] == true;
-      // Auto-login after successful registration
-      _busy = false;
-      return await login(email, password);
+      // The sign-up response already carries the session: no second sign-in.
+      final signedIn = await _completeSignIn(data);
+      if (!signedIn) {
+        _errorMessage = 'Account created. Please sign in.';
+        _status = AuthStatus.unauthenticated;
+      }
+      _setBusy(false);
+      return signedIn;
     }
 
     _errorCode = res.code;

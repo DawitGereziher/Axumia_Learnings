@@ -31,6 +31,13 @@ class ApiClient {
   /// Called when the session cannot be refreshed, so the app can show the sign-in screen.
   static void Function()? onSessionExpired;
 
+  /// Reasons the API refuses an action until the account does something first. The app opens the
+  /// matching screen (verify the email address, finish the privacy questions) when one comes back.
+  static const Set<String> accountActionCodes = {'EMAIL_NOT_VERIFIED', 'PRIVACY_ONBOARDING_REQUIRED'};
+
+  /// Called with one of [accountActionCodes] when a request is refused for that reason.
+  static void Function(String code)? onAccountActionRequired;
+
   /// Rotates the refresh token. Each refresh token works once; the new pair replaces it.
   static Future<bool> refreshSession() async {
     final inFlight = _refreshing;
@@ -106,7 +113,12 @@ class ApiClient {
         response = await send(await _headers(requiresAuth: requiresAuth))
             .timeout(const Duration(seconds: 15));
       }
-      return _handleResponse(response);
+      final result = handleResponse(response);
+      final code = result.code;
+      if (result.statusCode == 403 && code != null && accountActionCodes.contains(code)) {
+        onAccountActionRequired?.call(code);
+      }
+      return result;
     } catch (e) {
       debugPrint('ApiClient.$method error on $path: $e');
       return ApiResponse(
@@ -183,7 +195,24 @@ class ApiClient {
     return _send('delete', path, (h) => http.delete(uri, headers: h), requiresAuth: requiresAuth);
   }
 
-  static ApiResponse _handleResponse(http.Response response) {
+  /// GET that returns the raw response (e.g. a PDF); refreshes the session once on 401.
+  /// Returns null when the request could not be sent.
+  static Future<http.Response?> getRaw(String path) async {
+    final uri = _buildUri(path);
+    try {
+      var response = await http.get(uri, headers: await _headers()).timeout(const Duration(seconds: 30));
+      if (response.statusCode == 401 && await refreshSession()) {
+        response = await http.get(uri, headers: await _headers()).timeout(const Duration(seconds: 30));
+      }
+      return response;
+    } catch (e) {
+      debugPrint('ApiClient.getRaw error on $path: $e');
+      return null;
+    }
+  }
+
+  /// Turns an HTTP response into an [ApiResponse] with the server's message and reason code.
+  static ApiResponse handleResponse(http.Response response) {
     dynamic decodedBody;
     try {
       if (response.body.isNotEmpty) {

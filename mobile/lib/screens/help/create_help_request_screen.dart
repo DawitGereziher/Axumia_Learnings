@@ -40,7 +40,7 @@ class _CreateHelpRequestScreenState extends State<CreateHelpRequestScreen> {
     }
 
     setState(() => _isSubmitting = true);
-    final ok = await context.read<HelpRequestProvider>().createRequest(
+    final error = await context.read<HelpRequestProvider>().createRequest(
           subject: subject,
           description: description,
           budget: budget,
@@ -49,7 +49,7 @@ class _CreateHelpRequestScreenState extends State<CreateHelpRequestScreen> {
 
     if (mounted) {
       setState(() => _isSubmitting = false);
-      if (ok) {
+      if (error == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Help request posted to marketplace!'),
@@ -59,10 +59,7 @@ class _CreateHelpRequestScreenState extends State<CreateHelpRequestScreen> {
         Navigator.of(context).pop();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to post request'),
-            backgroundColor: AppColors.error,
-          ),
+          SnackBar(content: Text(error), backgroundColor: AppColors.error),
         );
       }
     }

@@ -14,13 +14,27 @@ class PaymentInitiationResult {
   final String? txRef;
   final String? errorMessage;
 
+  /// The server settled the payment already (a 100 % coupon or the development gateway), so
+  /// there is no payment page to open: the app goes straight to the result.
+  final bool isSettled;
+
   PaymentInitiationResult({
     required this.isSuccess,
     this.isDirectEnrollment = false,
     this.checkoutUrl,
     this.txRef,
     this.errorMessage,
+    this.isSettled = false,
   });
+
+  /// True when a checkout response needs no payment page: the server says it enrolled
+  /// directly, or the checkout address is already the app's own success page.
+  static bool isSettledCheckout({bool? enrolledDirectly, String? checkoutUrl}) {
+    if (enrolledDirectly == true) return true;
+    if (checkoutUrl == null || checkoutUrl.isEmpty) return false;
+    final uri = Uri.tryParse(checkoutUrl);
+    return uri != null && uri.path.endsWith('/payment-success');
+  }
 }
 
 class PaymentVerificationResult {
@@ -105,11 +119,16 @@ class PaymentService {
       final checkoutUrl = data['checkoutUrl']?.toString();
       final txRef = data['txRef']?.toString();
 
-      if (checkoutUrl != null && checkoutUrl.isNotEmpty) {
+      final settled = PaymentInitiationResult.isSettledCheckout(
+        enrolledDirectly: data['enrolledDirectly'] == true,
+        checkoutUrl: checkoutUrl,
+      );
+      if (settled || (checkoutUrl != null && checkoutUrl.isNotEmpty)) {
         return PaymentInitiationResult(
           isSuccess: true,
           checkoutUrl: checkoutUrl,
           txRef: txRef,
+          isSettled: settled,
         );
       }
     }

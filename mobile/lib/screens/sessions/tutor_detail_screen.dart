@@ -6,6 +6,8 @@ import '../../core/services/payment_service.dart';
 import '../../models/booking_model.dart';
 import '../../providers/booking_provider.dart';
 import '../payment/chapa_checkout_screen.dart';
+import '../../l10n/app_localizations.dart';
+import 'session_labels.dart';
 
 class TutorDetailScreen extends StatefulWidget {
   final TutorModel tutor;
@@ -18,15 +20,8 @@ class TutorDetailScreen extends StatefulWidget {
 
 class _TutorDetailScreenState extends State<TutorDetailScreen> {
   AvailabilitySlotModel? _selectedSlot;
-  String _sessionType = '1-on-1';
   final _notesController = TextEditingController();
   bool _isSubmitting = false;
-
-  final Map<String, double> _multipliers = {
-    '1-on-1': 1.0,
-    'Group Study': 0.7,
-    'Consultation': 1.25,
-  };
 
   @override
   void initState() {
@@ -42,11 +37,8 @@ class _TutorDetailScreenState extends State<TutorDetailScreen> {
     super.dispose();
   }
 
-  double get _totalPrice {
-    final base = widget.tutor.hourlyRate;
-    final mult = _multipliers[_sessionType] ?? 1.0;
-    return (base * mult);
-  }
+  /// The slot's own price; the server sets it from the tutor's rate and the session type.
+  double? get _totalPrice => _selectedSlot?.price;
 
   Future<void> _handleBookSession() async {
     if (_selectedSlot == null) {
@@ -60,23 +52,19 @@ class _TutorDetailScreenState extends State<TutorDetailScreen> {
 
     final result = await context.read<BookingProvider>().requestBooking(
           slotId: _selectedSlot!.id,
-          sessionType: _sessionType,
           notes: _notesController.text.trim(),
         );
 
     if (!mounted) return;
     setState(() => _isSubmitting = false);
 
-    if (result.isSuccess && result.checkoutUrl != null) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => ChapaCheckoutScreen(
-            checkoutUrl: result.checkoutUrl!,
-            txRef: result.txRef ?? '',
-            itemTitle: 'Live Tutoring with ${widget.tutor.name}',
-            entityType: PayableEntityType.booking,
-          ),
-        ),
+    if (result.isSuccess) {
+      await openCheckout(
+        context,
+        result: result.checkout,
+        itemTitle: 'Live Tutoring with ${widget.tutor.name}',
+        entityType: PayableEntityType.booking,
+        replace: true,
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -92,6 +80,7 @@ class _TutorDetailScreenState extends State<TutorDetailScreen> {
   Widget build(BuildContext context) {
     final bookingProv = context.watch<BookingProvider>();
     final slots = bookingProv.availableSlots;
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -172,54 +161,6 @@ class _TutorDetailScreenState extends State<TutorDetailScreen> {
               const SizedBox(height: 24),
             ],
 
-            // Session Type Selector
-            const Text('Select Session Type', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-            const SizedBox(height: 10),
-            Row(
-              children: _multipliers.keys.map((type) {
-                final isSelected = _sessionType == type;
-                return Expanded(
-                  child: GestureDetector(
-                    onTap: () => setState(() => _sessionType = type),
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      decoration: BoxDecoration(
-                        color: isSelected ? AppColors.primary.withOpacity(0.18) : AppColors.surface,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: isSelected ? AppColors.primaryLight : AppColors.cardBorder,
-                          width: isSelected ? 1.5 : 1,
-                        ),
-                      ),
-                      child: Column(
-                        children: [
-                          Text(
-                            type,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: isSelected ? AppColors.primaryLight : AppColors.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${(widget.tutor.hourlyRate * (_multipliers[type] ?? 1.0)).toStringAsFixed(0)} ETB',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: isSelected ? AppColors.accentGreen : AppColors.textMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 24),
-
             // Availability Slots
             const Text('Available Time Slots', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
             const SizedBox(height: 10),
@@ -244,20 +185,38 @@ class _TutorDetailScreenState extends State<TutorDetailScreen> {
                     children: slots.map((slot) {
                       final isSelected = _selectedSlot?.id == slot.id;
                       final isFull = slot.isFull;
-                      final dateStr = DateFormat('EEE, MMM d · hh:mm a').format(slot.startsAt);
+                      final dateStr = DateFormat('EEE, MMM d · hh:mm a').format(slot.startsAt.toLocal());
+                      final details = [
+                        sessionTypeLabel(l10n, slot.sessionType),
+                        if (slot.maxParticipants > 1) l10n.seatsLeft.replaceAll('{count}', '${slot.seatsLeft}'),
+                        if (slot.price != null) '${slot.price!.toStringAsFixed(0)} ETB',
+                      ].join(' · ');
 
                       return ChoiceChip(
-                        label: Text(
-                          isFull ? '$dateStr (Full)' : dateStr,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: isSelected
-                                ? Colors.white
-                                : isFull
-                                    ? AppColors.textMuted
-                                    : AppColors.textPrimary,
-                          ),
+                        label: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isFull ? '$dateStr (Full)' : dateStr,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: isSelected
+                                    ? Colors.white
+                                    : isFull
+                                        ? AppColors.textMuted
+                                        : AppColors.textPrimary,
+                              ),
+                            ),
+                            Text(
+                              details,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: isSelected ? Colors.white70 : AppColors.textMuted,
+                              ),
+                            ),
+                          ],
                         ),
                         selected: isSelected,
                         selectedColor: AppColors.primary,
@@ -305,7 +264,7 @@ class _TutorDetailScreenState extends State<TutorDetailScreen> {
                       const Text('Total Investment', style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
                       const SizedBox(height: 2),
                       Text(
-                        '${_totalPrice.toStringAsFixed(0)} ETB',
+                        _totalPrice == null ? '—' : '${_totalPrice!.toStringAsFixed(0)} ETB',
                         style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20, color: AppColors.accentGreen),
                       ),
                     ],

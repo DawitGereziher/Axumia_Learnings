@@ -7,7 +7,6 @@ import '../../models/help_request_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/help_request_provider.dart';
 import '../payment/chapa_checkout_screen.dart';
-import '../payment/payment_result_screen.dart';
 import '../../l10n/app_localizations.dart';
 
 class HelpRequestDetailScreen extends StatefulWidget {
@@ -113,31 +112,20 @@ class _HelpRequestDetailScreenState extends State<HelpRequestDetailScreen> {
     if (!mounted) return;
     setState(() => _isProcessingAction = false);
 
-    if (result.success && result.checkoutUrl != null) {
-      final nav = Navigator.of(context);
-      final paidRef = await nav.push<String>(
-        MaterialPageRoute(
-          builder: (_) => ChapaCheckoutScreen(
-            checkoutUrl: result.checkoutUrl!,
-            txRef: result.txRef ?? '',
-            itemTitle: 'Escrow: ${bid.helperName}',
-            entityType: PayableEntityType.helpSession,
-          ),
+    if (result.success) {
+      // The escrow checkout opens, or the result straight away when the server settled it.
+      await openCheckout(
+        context,
+        result: PaymentInitiationResult(
+          isSuccess: true,
+          checkoutUrl: result.checkoutUrl,
+          txRef: result.txRef,
+          isSettled: PaymentInitiationResult.isSettledCheckout(checkoutUrl: result.checkoutUrl),
         ),
+        itemTitle: 'Escrow: ${bid.helperName}',
+        entityType: PayableEntityType.helpSession,
       );
-
-      if (paidRef != null && mounted) {
-        nav.pushReplacement(
-          MaterialPageRoute(
-            builder: (_) => PaymentResultScreen(
-              txRef: paidRef,
-              entityType: PayableEntityType.helpSession,
-            ),
-          ),
-        );
-      } else if (mounted) {
-        context.read<HelpRequestProvider>().fetchRequestDetail(widget.requestId);
-      }
+      if (mounted) context.read<HelpRequestProvider>().fetchRequestDetail(widget.requestId);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -146,6 +134,75 @@ class _HelpRequestDetailScreenState extends State<HelpRequestDetailScreen> {
         ),
       );
     }
+  }
+
+  /// Starts (or resumes) the escrow checkout for a session that is waiting for payment.
+  Future<void> _payForSession(HelpSessionModel session) async {
+    setState(() => _isProcessingAction = true);
+    final res = await PaymentService.initiateCheckout(
+      entityType: PayableEntityType.helpSession,
+      entityId: session.id,
+    );
+    if (!mounted) return;
+    setState(() => _isProcessingAction = false);
+    if (!res.isSuccess) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(res.errorMessage ?? 'Payment initiation failed'), backgroundColor: AppColors.error),
+      );
+      return;
+    }
+    await openCheckout(
+      context,
+      result: res,
+      itemTitle: 'Confirm Tutoring Escrow',
+      entityType: PayableEntityType.helpSession,
+    );
+    if (mounted) context.read<HelpRequestProvider>().fetchRequestDetail(widget.requestId);
+  }
+
+  /// The helper reports the hours worked; the student then confirms or disputes.
+  Future<void> _handleMarkComplete(HelpSessionModel session) async {
+    final l10n = AppLocalizations.of(context);
+    final controller = TextEditingController(text: '1');
+    final hours = await showDialog<double>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: Text(l10n.markSessionComplete),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(labelText: l10n.actualHoursLabel),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel', style: TextStyle(color: AppColors.textMuted)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final value = double.tryParse(controller.text.trim().replaceAll(',', '.'));
+              if (value == null || value < 0.1) return;
+              Navigator.pop(ctx, value);
+            },
+            child: Text(l10n.markSessionComplete),
+          ),
+        ],
+      ),
+    );
+    if (hours == null || !mounted) return;
+    setState(() => _isProcessingAction = true);
+    final error = await context.read<HelpRequestProvider>().reportHelperComplete(session.id, hours);
+    if (!mounted) return;
+    setState(() => _isProcessingAction = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(error ?? l10n.sessionMarkedComplete),
+        backgroundColor: error == null ? AppColors.accentGreen : AppColors.error,
+      ),
+    );
+    if (error == null) context.read<HelpRequestProvider>().fetchRequestDetail(widget.requestId);
   }
 
   Future<void> _handleReleaseEscrow(String sessionId) async {
@@ -175,18 +232,18 @@ class _HelpRequestDetailScreenState extends State<HelpRequestDetailScreen> {
     if (confirmed != true || !mounted) return;
 
     setState(() => _isProcessingAction = true);
-    final ok = await context.read<HelpRequestProvider>().confirmSessionCompletion(sessionId, true);
+    final error = await context.read<HelpRequestProvider>().confirmSessionCompletion(sessionId, true);
     if (!mounted) return;
     setState(() => _isProcessingAction = false);
 
-    if (ok) {
+    if (error == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Escrow released! Session marked completed.'), backgroundColor: AppColors.accentGreen),
       );
       context.read<HelpRequestProvider>().fetchRequestDetail(widget.requestId);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to release escrow.'), backgroundColor: AppColors.error),
+        SnackBar(content: Text(error), backgroundColor: AppColors.error),
       );
     }
   }
@@ -218,15 +275,19 @@ class _HelpRequestDetailScreenState extends State<HelpRequestDetailScreen> {
     if (dispute != true || !mounted) return;
 
     setState(() => _isProcessingAction = true);
-    final ok = await context.read<HelpRequestProvider>().confirmSessionCompletion(sessionId, false);
+    final error = await context.read<HelpRequestProvider>().confirmSessionCompletion(sessionId, false);
     if (!mounted) return;
     setState(() => _isProcessingAction = false);
 
-    if (ok) {
+    if (error == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Session disputed. Admin notified for mediation.'), backgroundColor: AppColors.warning),
       );
       context.read<HelpRequestProvider>().fetchRequestDetail(widget.requestId);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error), backgroundColor: AppColors.error),
+      );
     }
   }
 
@@ -271,19 +332,21 @@ class _HelpRequestDetailScreenState extends State<HelpRequestDetailScreen> {
                           final link = linkController.text.trim();
                           if (link.isEmpty) return;
                           setModalState(() => isSaving = true);
-                          final ok = await context.read<HelpRequestProvider>().setMeetingLink(sessionId, link);
-                          if (ctx.mounted) {
+                          final prov = context.read<HelpRequestProvider>();
+                          final messenger = ScaffoldMessenger.of(context);
+                          final error = await prov.setMeetingLink(sessionId, link);
+                          if (!ctx.mounted) return;
+                          if (error == null) {
                             Navigator.pop(ctx);
-                            if (ok) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Meeting link updated!'), backgroundColor: AppColors.accentGreen),
-                              );
-                              context.read<HelpRequestProvider>().fetchRequestDetail(widget.requestId);
-                            } else {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Failed to set link. Must be Zoom or Google Meet.'), backgroundColor: AppColors.error),
-                              );
-                            }
+                            messenger.showSnackBar(
+                              const SnackBar(content: Text('Meeting link updated!'), backgroundColor: AppColors.accentGreen),
+                            );
+                            prov.fetchRequestDetail(widget.requestId);
+                          } else {
+                            setModalState(() => isSaving = false);
+                            messenger.showSnackBar(
+                              SnackBar(content: Text(error), backgroundColor: AppColors.error),
+                            );
                           }
                         },
                   child: isSaving
@@ -369,21 +432,25 @@ class _HelpRequestDetailScreenState extends State<HelpRequestDetailScreen> {
                           if (rate <= 0 || msg.isEmpty) return;
 
                           setModalState(() => isSubmitting = true);
-                          final ok = await context.read<HelpRequestProvider>().submitBid(
+                          final messenger = ScaffoldMessenger.of(context);
+                          final error = await context.read<HelpRequestProvider>().submitBid(
                                 requestId: request.id,
                                 amount: rate,
                                 estimatedHours: hours,
                                 message: msg,
                               );
-                          if (ctx.mounted) {
+                          if (!ctx.mounted) return;
+                          if (error == null) {
                             Navigator.pop(ctx);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(ok ? 'Proposal submitted successfully!' : 'Failed to submit proposal'),
-                                backgroundColor: ok ? AppColors.accentGreen : AppColors.error,
-                              ),
-                            );
+                          } else {
+                            setModalState(() => isSubmitting = false);
                           }
+                          messenger.showSnackBar(
+                            SnackBar(
+                              content: Text(error ?? 'Proposal submitted successfully!'),
+                              backgroundColor: error == null ? AppColors.accentGreen : AppColors.error,
+                            ),
+                          );
                         },
                   child: isSubmitting
                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
@@ -535,7 +602,14 @@ class _HelpRequestDetailScreenState extends State<HelpRequestDetailScreen> {
 
               // Active Session / Escrow Status Card (if session exists)
               if (session != null) ...[
-                _buildSessionEscrowCard(context, session, request, isOwner, isInstructor),
+                _buildSessionEscrowCard(
+                  context,
+                  session,
+                  request,
+                  isOwner,
+                  // Only the session's own helper may set the link or report the work.
+                  user?.instructorProfile?.id != null && session.helperId == user!.instructorProfile!.id,
+                ),
                 const SizedBox(height: 20),
               ],
 
@@ -625,7 +699,7 @@ class _HelpRequestDetailScreenState extends State<HelpRequestDetailScreen> {
     );
   }
 
-  Widget _buildSessionEscrowCard(BuildContext context, HelpSessionModel session, HelpRequestModel request, bool isOwner, bool isInstructor) {
+  Widget _buildSessionEscrowCard(BuildContext context, HelpSessionModel session, HelpRequestModel request, bool isOwner, bool isHelper) {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -681,27 +755,7 @@ class _HelpRequestDetailScreenState extends State<HelpRequestDetailScreen> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: _isProcessingAction
-                    ? null
-                    : () async {
-                        final nav = Navigator.of(context);
-                        setState(() => _isProcessingAction = true);
-                        final res = await context.read<HelpRequestProvider>().acceptBid(widget.requestId);
-                        if (!mounted) return;
-                        setState(() => _isProcessingAction = false);
-                        if (res.checkoutUrl != null) {
-                          nav.push(
-                            MaterialPageRoute(
-                              builder: (_) => ChapaCheckoutScreen(
-                                checkoutUrl: res.checkoutUrl!,
-                                txRef: res.txRef ?? '',
-                                itemTitle: 'Confirm Tutoring Escrow',
-                                entityType: PayableEntityType.helpSession,
-                              ),
-                            ),
-                          );
-                        }
-                      },
+                onPressed: _isProcessingAction ? null : () => _payForSession(session),
                 icon: const Icon(Icons.payment_rounded),
                 label: const Text('Pay & Lock Escrow'),
                 style: ElevatedButton.styleFrom(backgroundColor: AppColors.accentGreen),
@@ -762,7 +816,7 @@ class _HelpRequestDetailScreenState extends State<HelpRequestDetailScreen> {
                 'Waiting for the instructor to attach the Zoom/Google Meet video link.',
                 style: TextStyle(fontSize: 12, color: AppColors.textMuted),
               ),
-              if (isInstructor) ...[
+              if (isHelper) ...[
                 const SizedBox(height: 10),
                 SizedBox(
                   width: double.infinity,
@@ -773,6 +827,18 @@ class _HelpRequestDetailScreenState extends State<HelpRequestDetailScreen> {
                   ),
                 ),
               ],
+            ],
+            if (isHelper && session.helperCanComplete) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _isProcessingAction ? null : () => _handleMarkComplete(session),
+                  icon: const Icon(Icons.task_alt_rounded),
+                  label: Text(AppLocalizations.of(context).markSessionComplete),
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.accentGreen),
+                ),
+              ),
             ],
           ],
 

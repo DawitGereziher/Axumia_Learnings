@@ -99,6 +99,110 @@ class AppLocalizations {
     'deleteCancel': 'Keep my account',
     'deleteCancelled': 'Deletion cancelled. Your account stays.',
     'genericError': 'Something went wrong. Please try again.',
+    'aboutApp': 'About AXumia',
+    'aboutLegalese': 'Learn, teach and get help on AXumia.',
+    'appVersion': 'Version {version}',
+    'appLanguage': 'App language',
+    'followDevice': 'Same as the device',
+    'editName': 'Your name',
+    'firstName': 'First name',
+    'lastName': 'Last name',
+    'profileSaved': 'Saved.',
+    'save': 'Save',
+    'sending': 'Sending…',
+    'fillAllFields': 'Please fill in all fields',
+    'enterValidEmail': 'Enter a valid email address',
+    'passwordMinHint': 'At least 8 characters',
+    'passwordTooShort': 'Password must be at least 8 characters',
+    'passwordsDoNotMatch': 'The new passwords do not match',
+    'changePassword': 'Change password',
+    'changePasswordHelp': 'Other devices are signed out',
+    'currentPassword': 'Current password',
+    'newPassword': 'New password',
+    'repeatNewPassword': 'Repeat the new password',
+    'passwordChanged': 'Your password was changed.',
+    'forgotPassword': 'Forgot password?',
+    'forgotPasswordTitle': 'Reset your password',
+    'forgotPasswordHelp': 'Enter your account\'s email address and we will send you a link to choose a new password.',
+    'forgotPasswordSubmit': 'Send reset link',
+    'forgotPasswordSent': 'If an account uses that address, a reset link is on its way. Open it on this phone or a computer to choose a new password.',
+    'backToSignIn': 'Back to sign in',
+    'verifyEmailTitle': 'Email verification',
+    'verifyEmailHelp': 'We sent a code to {email}. Enter it here to confirm your address.',
+    'verifyEmailCodeLabel': 'Verification code',
+    'verifyEmailEnterCode': 'Enter the code from the email',
+    'verifyEmailSubmit': 'Verify email',
+    'verifyEmailResend': 'Send a new code',
+    'verifyEmailCodeSent': 'A new code is on its way.',
+    'verifyEmailDone': 'Your email address is verified.',
+    'emailVerified': 'Verified',
+    'emailNotVerified': 'Not verified yet: tap to verify',
+    'privacyOnboardingTitle': 'Finish your privacy settings',
+    'privacyOnboardingHelp': 'We need a few answers before you can keep learning.',
+    'privacyOnboardingSaved': 'Thanks, your answers are saved.',
+    'kycApproved': 'Approved',
+    'kycPending': 'Under review',
+    'kycRejected': 'Not approved: see the reason',
+    'kycNotStarted': 'Not submitted yet',
+    'kycOnWeb': 'Identity documents are sent from the website.',
+    'openOnWeb': 'Open the website',
+    'myCertificates': 'My certificates',
+    'myCertificatesHelp': 'Download or share your certificates',
+    'noCertificates': 'Finish a course to earn your first certificate.',
+    'certificateRevoked': 'Revoked',
+    'certificateOpenOnWeb': 'No app here opens PDFs, so the certificate page opens instead.',
+    'verifyCertificate': 'Verify',
+    'couldNotOpenLink': 'Could not open the link.',
+    'allCategories': 'All',
+    'continueLearning': 'Continue learning',
+    'courseHasNoLessons': 'This course has no lessons yet.',
+    'noPreviewLessons': 'This course has no free preview lessons. Buy it to start learning.',
+    'buyToOpenLesson': 'Buy the course to open this lesson.',
+    'previewLesson': 'Free preview',
+    'lessonLockedHelp': 'Pass the quiz before this lesson to unlock it.',
+    'lessonMediaMissing': 'This lesson has no content yet.',
+    'lessonText': 'Lesson',
+    'readingLesson': 'Reading lesson: the text is below.',
+    'quizLessonHelp': 'This lesson is a quiz: open the Quiz tab below.',
+    'openLesson': 'Open lesson',
+    'completesByWatching': 'Completes when you have watched it',
+    'quiz': 'Quiz',
+    'reviews': 'Reviews',
+    'writeReview': 'Write a review',
+    'noReviewsYet': 'No reviews yet.',
+    'showMore': 'Show more',
+    'chooseRating': 'Choose a rating from 1 to 5 stars',
+    'reviewTitleLabel': 'Title (optional)',
+    'reviewCommentLabel': 'Your review (optional)',
+    'postReview': 'Post review',
+    'sessionType': 'Session type',
+    'sessionTypeOneOnOne': '1-on-1',
+    'sessionTypeOneOnMany': 'Small group',
+    'sessionTypeGroupClass': 'Group class',
+    'seatsLeft': '{count} seats left',
+    'slotPriceHelp': 'The price per seat comes from your hourly rate and the session type.',
+    'bookingAwaitingPayment': 'Payment pending',
+    'bookingPending': 'Waiting for the tutor',
+    'bookingConfirmed': 'Confirmed',
+    'bookingCompleted': 'Completed',
+    'bookingCancelled': 'Cancelled',
+    'bookingNoShow': 'No-show',
+    'bookingWaitingForTutor': 'Paid. The tutor will confirm and send the meeting link.',
+    'cancelBooking': 'Cancel booking',
+    'cancelBookingHelp': 'Cancel this booking? If you paid, the refund follows the platform\'s rules.',
+    'keepBooking': 'Keep it',
+    'bookingCancelledDone': 'Booking cancelled.',
+    'confirmBooking': 'Confirm',
+    'declineBooking': 'Decline',
+    'meetingLinkLabel': 'Zoom, Google Meet or Teams link',
+    'declineReasonLabel': 'Reason (optional)',
+    'bookingConfirmedDone': 'Booking confirmed. The student can join with the link.',
+    'bookingDeclinedDone': 'Booking declined. The student is refunded.',
+    'markSessionComplete': 'Mark complete',
+    'actualHoursLabel': 'Hours worked',
+    'sessionMarkedComplete': 'Reported. The student now confirms the session.',
+    'payoutCodeLabel': '6-digit code from the email',
+    'payoutNeedsMfa': 'Payouts need two-step sign-in. Turn it on in your account settings on the website, sign in again with it, then try again.',
   };
 
   static const Map<String, String> _am = {
@@ -129,6 +233,110 @@ class AppLocalizations {
     'leaderboard': 'የደረጃ ሰንጠረዥ',
     'savedCourses': 'የተቀመጡ ኮርሶች',
     'removeFromWishlist': 'ከምኞት ዝርዝር አስወግድ',
+    'aboutApp': 'ስለ AXumia',
+    'aboutLegalese': 'በAXumia ይማሩ፣ ያስተምሩ እና እገዛ ያግኙ።',
+    'appVersion': 'ስሪት {version}',
+    'appLanguage': 'የመተግበሪያ ቋንቋ',
+    'followDevice': 'እንደ መሣሪያው',
+    'editName': 'ስምዎ',
+    'firstName': 'የመጀመሪያ ስም',
+    'lastName': 'የአባት ስም',
+    'profileSaved': 'ተቀምጧል።',
+    'save': 'አስቀምጥ',
+    'sending': 'በመላክ ላይ…',
+    'fillAllFields': 'እባክዎ ሁሉንም መስኮች ይሙሉ',
+    'enterValidEmail': 'ትክክለኛ የኢሜይል አድራሻ ያስገቡ',
+    'passwordMinHint': 'ቢያንስ 8 ቁምፊዎች',
+    'passwordTooShort': 'የይለፍ ቃል ቢያንስ 8 ቁምፊዎች መሆን አለበት',
+    'passwordsDoNotMatch': 'አዲሶቹ የይለፍ ቃሎች አይዛመዱም',
+    'changePassword': 'የይለፍ ቃል ቀይር',
+    'changePasswordHelp': 'ሌሎች መሣሪያዎች ይወጣሉ',
+    'currentPassword': 'የአሁኑ የይለፍ ቃል',
+    'newPassword': 'አዲስ የይለፍ ቃል',
+    'repeatNewPassword': 'አዲሱን የይለፍ ቃል ይድገሙ',
+    'passwordChanged': 'የይለፍ ቃልዎ ተቀይሯል።',
+    'forgotPassword': 'የይለፍ ቃል ረሱ?',
+    'forgotPasswordTitle': 'የይለፍ ቃልዎን ዳግም ያስጀምሩ',
+    'forgotPasswordHelp': 'የመለያዎን ኢሜይል ያስገቡ፤ አዲስ የይለፍ ቃል ለመምረጥ ማገናኛ እንልክልዎታለን።',
+    'forgotPasswordSubmit': 'ማገናኛ ላክ',
+    'forgotPasswordSent': 'ያ አድራሻ ያለው መለያ ካለ ማገናኛ ተልኳል። አዲስ የይለፍ ቃል ለመምረጥ በዚህ ስልክ ወይም በኮምፒውተር ይክፈቱት።',
+    'backToSignIn': 'ወደ መግቢያ ተመለስ',
+    'verifyEmailTitle': 'የኢሜይል ማረጋገጫ',
+    'verifyEmailHelp': 'ወደ {email} ኮድ ልከናል። አድራሻዎን ለማረጋገጥ እዚህ ያስገቡት።',
+    'verifyEmailCodeLabel': 'የማረጋገጫ ኮድ',
+    'verifyEmailEnterCode': 'ከኢሜይሉ ያለውን ኮድ ያስገቡ',
+    'verifyEmailSubmit': 'ኢሜይል አረጋግጥ',
+    'verifyEmailResend': 'አዲስ ኮድ ላክ',
+    'verifyEmailCodeSent': 'አዲስ ኮድ ተልኳል።',
+    'verifyEmailDone': 'የኢሜይል አድራሻዎ ተረጋግጧል።',
+    'emailVerified': 'ተረጋግጧል',
+    'emailNotVerified': 'ገና አልተረጋገጠም፤ ለማረጋገጥ ይንኩ',
+    'privacyOnboardingTitle': 'የግላዊነት ቅንብሮችዎን ያጠናቅቁ',
+    'privacyOnboardingHelp': 'መማርዎን ለመቀጠል ጥቂት መልሶች ያስፈልጉናል።',
+    'privacyOnboardingSaved': 'እናመሰግናለን፤ መልሶችዎ ተቀምጠዋል።',
+    'kycApproved': 'ጸድቋል',
+    'kycPending': 'በግምገማ ላይ',
+    'kycRejected': 'አልጸደቀም፤ ምክንያቱን ይመልከቱ',
+    'kycNotStarted': 'ገና አልቀረበም',
+    'kycOnWeb': 'የማንነት ሰነዶች ከድረ-ገጹ ይላካሉ።',
+    'openOnWeb': 'ድረ-ገጹን ክፈት',
+    'myCertificates': 'የእኔ ሰርተፊኬቶች',
+    'myCertificatesHelp': 'ሰርተፊኬቶችዎን ያውርዱ ወይም ያጋሩ',
+    'noCertificates': 'የመጀመሪያ ሰርተፊኬትዎን ለማግኘት ኮርስ ያጠናቅቁ።',
+    'certificateRevoked': 'ተሰርዟል',
+    'certificateOpenOnWeb': 'እዚህ PDF የሚከፍት መተግበሪያ ስለሌለ የሰርተፊኬቱ ገጽ ይከፈታል።',
+    'verifyCertificate': 'አረጋግጥ',
+    'couldNotOpenLink': 'ማገናኛውን መክፈት አልተቻለም።',
+    'allCategories': 'ሁሉም',
+    'continueLearning': 'መማር ቀጥል',
+    'courseHasNoLessons': 'ይህ ኮርስ ገና ትምህርቶች የሉትም።',
+    'noPreviewLessons': 'ይህ ኮርስ ነጻ የቅድመ እይታ ትምህርቶች የሉትም። መማር ለመጀመር ይግዙት።',
+    'buyToOpenLesson': 'ይህን ትምህርት ለመክፈት ኮርሱን ይግዙ።',
+    'previewLesson': 'ነጻ ቅድመ እይታ',
+    'lessonLockedHelp': 'ይህን ትምህርት ለመክፈት ከዚህ በፊት ያለውን ፈተና ያልፉ።',
+    'lessonMediaMissing': 'ይህ ትምህርት ገና ይዘት የለውም።',
+    'lessonText': 'ትምህርት',
+    'readingLesson': 'የንባብ ትምህርት፤ ጽሑፉ ከታች ነው።',
+    'quizLessonHelp': 'ይህ ትምህርት ፈተና ነው፤ ከታች ያለውን የፈተና ትር ይክፈቱ።',
+    'openLesson': 'ትምህርቱን ክፈት',
+    'completesByWatching': 'ሲመለከቱት ይጠናቀቃል',
+    'quiz': 'ፈተና',
+    'reviews': 'ግምገማዎች',
+    'writeReview': 'ግምገማ ይጻፉ',
+    'noReviewsYet': 'ገና ግምገማ የለም።',
+    'showMore': 'ተጨማሪ አሳይ',
+    'chooseRating': 'ከ1 እስከ 5 ኮከቦች ደረጃ ይምረጡ',
+    'reviewTitleLabel': 'ርዕስ (አማራጭ)',
+    'reviewCommentLabel': 'ግምገማዎ (አማራጭ)',
+    'postReview': 'ግምገማ ለጥፍ',
+    'sessionType': 'የክፍለ ጊዜ አይነት',
+    'sessionTypeOneOnOne': 'አንድ ለአንድ',
+    'sessionTypeOneOnMany': 'አነስተኛ ቡድን',
+    'sessionTypeGroupClass': 'የቡድን ክፍል',
+    'seatsLeft': '{count} ቦታዎች ቀርተዋል',
+    'slotPriceHelp': 'የአንድ ቦታ ዋጋ ከሰዓት ክፍያዎ እና ከክፍለ ጊዜው አይነት ይሰላል።',
+    'bookingAwaitingPayment': 'ክፍያ በመጠባበቅ ላይ',
+    'bookingPending': 'አስተማሪውን በመጠባበቅ ላይ',
+    'bookingConfirmed': 'ተረጋግጧል',
+    'bookingCompleted': 'ተጠናቋል',
+    'bookingCancelled': 'ተሰርዟል',
+    'bookingNoShow': 'አልተገኘም',
+    'bookingWaitingForTutor': 'ተከፍሏል። አስተማሪው አረጋግጦ የስብሰባ ማገናኛ ይልካል።',
+    'cancelBooking': 'ቦታ ማስያዝ ሰርዝ',
+    'cancelBookingHelp': 'ይህን ቦታ ማስያዝ ይሰርዙ? ከከፈሉ ተመላሽ ገንዘቡ በመድረኩ ደንቦች መሠረት ይሆናል።',
+    'keepBooking': 'ይቆይ',
+    'bookingCancelledDone': 'ቦታ ማስያዙ ተሰርዟል።',
+    'confirmBooking': 'አረጋግጥ',
+    'declineBooking': 'አትቀበል',
+    'meetingLinkLabel': 'የZoom፣ Google Meet ወይም Teams ማገናኛ',
+    'declineReasonLabel': 'ምክንያት (አማራጭ)',
+    'bookingConfirmedDone': 'ቦታ ማስያዙ ተረጋግጧል። ተማሪው በማገናኛው መግባት ይችላል።',
+    'bookingDeclinedDone': 'ቦታ ማስያዙ ውድቅ ሆኗል። ለተማሪው ገንዘቡ ይመለሳል።',
+    'markSessionComplete': 'እንደተጠናቀቀ ምልክት አድርግ',
+    'actualHoursLabel': 'የተሠራበት ሰዓት',
+    'sessionMarkedComplete': 'ሪፖርት ተደርጓል። አሁን ተማሪው ክፍለ ጊዜውን ያረጋግጣል።',
+    'payoutCodeLabel': 'ከኢሜይሉ ባለ 6 አሃዝ ኮድ',
+    'payoutNeedsMfa': 'ክፍያ ለማውጣት ባለ ሁለት ደረጃ መግቢያ ያስፈልጋል። በድረ-ገጹ የመለያ ቅንብሮች ውስጥ ያብሩት፣ በእሱ እንደገና ይግቡ፣ ከዚያ እንደገና ይሞክሩ።',
   };
 
   static const Map<String, Map<String, String>> _all = {
@@ -208,6 +416,110 @@ class AppLocalizations {
   String get deleteCancel => _t('deleteCancel');
   String get deleteCancelled => _t('deleteCancelled');
   String get genericError => _t('genericError');
+  String get aboutApp => _t('aboutApp');
+  String get aboutLegalese => _t('aboutLegalese');
+  String get appVersion => _t('appVersion');
+  String get appLanguage => _t('appLanguage');
+  String get followDevice => _t('followDevice');
+  String get editName => _t('editName');
+  String get firstName => _t('firstName');
+  String get lastName => _t('lastName');
+  String get profileSaved => _t('profileSaved');
+  String get save => _t('save');
+  String get sending => _t('sending');
+  String get fillAllFields => _t('fillAllFields');
+  String get enterValidEmail => _t('enterValidEmail');
+  String get passwordMinHint => _t('passwordMinHint');
+  String get passwordTooShort => _t('passwordTooShort');
+  String get passwordsDoNotMatch => _t('passwordsDoNotMatch');
+  String get changePassword => _t('changePassword');
+  String get changePasswordHelp => _t('changePasswordHelp');
+  String get currentPassword => _t('currentPassword');
+  String get newPassword => _t('newPassword');
+  String get repeatNewPassword => _t('repeatNewPassword');
+  String get passwordChanged => _t('passwordChanged');
+  String get forgotPassword => _t('forgotPassword');
+  String get forgotPasswordTitle => _t('forgotPasswordTitle');
+  String get forgotPasswordHelp => _t('forgotPasswordHelp');
+  String get forgotPasswordSubmit => _t('forgotPasswordSubmit');
+  String get forgotPasswordSent => _t('forgotPasswordSent');
+  String get backToSignIn => _t('backToSignIn');
+  String get verifyEmailTitle => _t('verifyEmailTitle');
+  String get verifyEmailHelp => _t('verifyEmailHelp');
+  String get verifyEmailCodeLabel => _t('verifyEmailCodeLabel');
+  String get verifyEmailEnterCode => _t('verifyEmailEnterCode');
+  String get verifyEmailSubmit => _t('verifyEmailSubmit');
+  String get verifyEmailResend => _t('verifyEmailResend');
+  String get verifyEmailCodeSent => _t('verifyEmailCodeSent');
+  String get verifyEmailDone => _t('verifyEmailDone');
+  String get emailVerified => _t('emailVerified');
+  String get emailNotVerified => _t('emailNotVerified');
+  String get privacyOnboardingTitle => _t('privacyOnboardingTitle');
+  String get privacyOnboardingHelp => _t('privacyOnboardingHelp');
+  String get privacyOnboardingSaved => _t('privacyOnboardingSaved');
+  String get kycApproved => _t('kycApproved');
+  String get kycPending => _t('kycPending');
+  String get kycRejected => _t('kycRejected');
+  String get kycNotStarted => _t('kycNotStarted');
+  String get kycOnWeb => _t('kycOnWeb');
+  String get openOnWeb => _t('openOnWeb');
+  String get myCertificates => _t('myCertificates');
+  String get myCertificatesHelp => _t('myCertificatesHelp');
+  String get noCertificates => _t('noCertificates');
+  String get certificateRevoked => _t('certificateRevoked');
+  String get certificateOpenOnWeb => _t('certificateOpenOnWeb');
+  String get verifyCertificate => _t('verifyCertificate');
+  String get couldNotOpenLink => _t('couldNotOpenLink');
+  String get allCategories => _t('allCategories');
+  String get continueLearning => _t('continueLearning');
+  String get courseHasNoLessons => _t('courseHasNoLessons');
+  String get noPreviewLessons => _t('noPreviewLessons');
+  String get buyToOpenLesson => _t('buyToOpenLesson');
+  String get previewLesson => _t('previewLesson');
+  String get lessonLockedHelp => _t('lessonLockedHelp');
+  String get lessonMediaMissing => _t('lessonMediaMissing');
+  String get lessonText => _t('lessonText');
+  String get readingLesson => _t('readingLesson');
+  String get quizLessonHelp => _t('quizLessonHelp');
+  String get openLesson => _t('openLesson');
+  String get completesByWatching => _t('completesByWatching');
+  String get quiz => _t('quiz');
+  String get reviews => _t('reviews');
+  String get writeReview => _t('writeReview');
+  String get noReviewsYet => _t('noReviewsYet');
+  String get showMore => _t('showMore');
+  String get chooseRating => _t('chooseRating');
+  String get reviewTitleLabel => _t('reviewTitleLabel');
+  String get reviewCommentLabel => _t('reviewCommentLabel');
+  String get postReview => _t('postReview');
+  String get sessionType => _t('sessionType');
+  String get sessionTypeOneOnOne => _t('sessionTypeOneOnOne');
+  String get sessionTypeOneOnMany => _t('sessionTypeOneOnMany');
+  String get sessionTypeGroupClass => _t('sessionTypeGroupClass');
+  String get seatsLeft => _t('seatsLeft');
+  String get slotPriceHelp => _t('slotPriceHelp');
+  String get bookingAwaitingPayment => _t('bookingAwaitingPayment');
+  String get bookingPending => _t('bookingPending');
+  String get bookingConfirmed => _t('bookingConfirmed');
+  String get bookingCompleted => _t('bookingCompleted');
+  String get bookingCancelled => _t('bookingCancelled');
+  String get bookingNoShow => _t('bookingNoShow');
+  String get bookingWaitingForTutor => _t('bookingWaitingForTutor');
+  String get cancelBooking => _t('cancelBooking');
+  String get cancelBookingHelp => _t('cancelBookingHelp');
+  String get keepBooking => _t('keepBooking');
+  String get bookingCancelledDone => _t('bookingCancelledDone');
+  String get confirmBooking => _t('confirmBooking');
+  String get declineBooking => _t('declineBooking');
+  String get meetingLinkLabel => _t('meetingLinkLabel');
+  String get declineReasonLabel => _t('declineReasonLabel');
+  String get bookingConfirmedDone => _t('bookingConfirmedDone');
+  String get bookingDeclinedDone => _t('bookingDeclinedDone');
+  String get markSessionComplete => _t('markSessionComplete');
+  String get actualHoursLabel => _t('actualHoursLabel');
+  String get sessionMarkedComplete => _t('sessionMarkedComplete');
+  String get payoutCodeLabel => _t('payoutCodeLabel');
+  String get payoutNeedsMfa => _t('payoutNeedsMfa');
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

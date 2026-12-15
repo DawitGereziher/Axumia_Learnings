@@ -155,8 +155,14 @@ class _WishlistScreenState extends State<WishlistScreen> {
                               IconButton(
                                 icon: const Icon(Icons.favorite_rounded, color: AppColors.accentRose),
                                 tooltip: AppLocalizations.of(context).removeFromWishlist,
-                                onPressed: () {
-                                  prov.toggleWishlist(course);
+                                onPressed: () async {
+                                  final messenger = ScaffoldMessenger.of(context);
+                                  final error = await prov.toggleWishlist(course);
+                                  if (error != null) {
+                                    messenger.showSnackBar(
+                                      SnackBar(content: Text(error), backgroundColor: AppColors.error),
+                                    );
+                                  }
                                 },
                               ),
                             ],

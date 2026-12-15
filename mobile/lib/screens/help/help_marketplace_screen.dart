@@ -86,17 +86,23 @@ class _HelpMarketplaceScreenState extends State<HelpMarketplaceScreen> with Sing
                           if (amt <= 0 || msg.isEmpty) return;
 
                           setModalState(() => isSubmitting = true);
-                          final ok = await context.read<HelpRequestProvider>().submitBid(
+                          final messenger = ScaffoldMessenger.of(context);
+                          final error = await context.read<HelpRequestProvider>().submitBid(
                                 requestId: request.id,
                                 amount: amt,
                                 message: msg,
                               );
                           if (ctx.mounted) {
-                            Navigator.pop(ctx);
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            if (error != null) {
+                              // Keep the form open so the helper can fix it.
+                              setModalState(() => isSubmitting = false);
+                            } else {
+                              Navigator.pop(ctx);
+                            }
+                            messenger.showSnackBar(
                               SnackBar(
-                                content: Text(ok ? 'Proposal submitted successfully!' : 'Failed to submit proposal'),
-                                backgroundColor: ok ? AppColors.accentGreen : AppColors.error,
+                                content: Text(error ?? 'Proposal submitted successfully!'),
+                                backgroundColor: error == null ? AppColors.accentGreen : AppColors.error,
                               ),
                             );
                           }
@@ -205,9 +211,11 @@ class _HelpMarketplaceScreenState extends State<HelpMarketplaceScreen> with Sing
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          isMyRequestsTab
-                              ? 'Tap "+ Post Request" to get 1-on-1 personalized tutoring or homework help.'
-                              : 'Be the first to post a custom tutoring need or homework request.',
+                          // Shows the server's message when loading failed.
+                          context.read<HelpRequestProvider>().error ??
+                              (isMyRequestsTab
+                                  ? 'Tap "+ Post Request" to get 1-on-1 personalized tutoring or homework help.'
+                                  : 'Be the first to post a custom tutoring need or homework request.'),
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: AppColors.textMuted, fontSize: 13, height: 1.4),
                         ),

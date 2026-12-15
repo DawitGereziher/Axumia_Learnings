@@ -1,7 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/network/api_client.dart';
 import '../../providers/auth_provider.dart';
+import '../account/account_gate.dart';
+import '../account/change_password_screen.dart';
+import '../account/edit_profile_screen.dart';
+import '../learning/certificates_screen.dart';
 import '../course/wishlist_screen.dart';
 import '../gamification/leaderboard_screen.dart';
 import '../instructor/instructor_earnings_screen.dart';
@@ -15,6 +22,7 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final user = auth.user;
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -102,9 +110,9 @@ class ProfileScreen extends StatelessWidget {
               _SettingsTile(
                 icon: Icons.verified_user_rounded,
                 title: 'KYC & Tutor Verification',
-                subtitle: user?.instructorProfile?.kycStatus.toUpperCase() ?? 'APPROVED / VERIFIED',
-                trailingColor: AppColors.accentGreen,
-                onTap: () {},
+                subtitle: _kycLabel(l10n, user?.instructorProfile?.kycStatus),
+                trailingColor: user?.instructorProfile?.kycStatus == 'approved' ? AppColors.accentGreen : AppColors.accentAmber,
+                onTap: () => _showKyc(context),
               ),
               const SizedBox(height: 16),
             ],
@@ -121,33 +129,51 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
             _SettingsTile(
-              icon: Icons.badge_outlined,
-              title: 'Account Role',
-              subtitle: user?.role.toUpperCase() ?? 'STUDENT',
-              onTap: () {},
+              icon: Icons.person_outline_rounded,
+              title: l10n.editName,
+              subtitle: user?.fullName ?? '',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const EditProfileScreen()),
+              ),
             ),
             _SettingsTile(
               icon: Icons.language_rounded,
-              title: 'Preferred Language',
-              subtitle: user?.preferredLanguage ?? 'English',
-              onTap: () {},
+              title: l10n.appLanguage,
+              subtitle: _languageName(l10n, user?.locale),
+              onTap: () => _showLanguagePicker(context),
             ),
             _SettingsTile(
               icon: Icons.mark_email_read_outlined,
-              title: 'Email Verification',
-              subtitle: user?.isEmailVerified == true ? 'Verified' : 'Unverified',
+              title: l10n.verifyEmailTitle,
+              subtitle: user?.isEmailVerified == true ? l10n.emailVerified : l10n.emailNotVerified,
               trailingColor: user?.isEmailVerified == true ? AppColors.accentGreen : AppColors.accentAmber,
-              onTap: () {},
+              onTap: () => AccountGate.openVerifyEmail(),
+            ),
+            _SettingsTile(
+              icon: Icons.password_rounded,
+              title: l10n.changePassword,
+              subtitle: l10n.changePasswordHelp,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const ChangePasswordScreen()),
+              ),
             ),
             _SettingsTile(
               icon: Icons.privacy_tip_outlined,
-              title: AppLocalizations.of(context).privacyTitle,
-              subtitle: AppLocalizations.of(context).privacySubtitle,
+              title: l10n.privacyTitle,
+              subtitle: l10n.privacySubtitle,
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const PrivacyScreen()),
                 );
               },
+            ),
+            _SettingsTile(
+              icon: Icons.workspace_premium_outlined,
+              title: l10n.myCertificates,
+              subtitle: l10n.myCertificatesHelp,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const CertificatesScreen()),
+              ),
             ),
             _SettingsTile(
               icon: Icons.favorite_border_rounded,
@@ -171,18 +197,16 @@ class ProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
 
-            // Support & About
-            _SettingsTile(
-              icon: Icons.help_outline_rounded,
-              title: 'Help & Support',
-              subtitle: 'FAQs and platform guidelines',
-              onTap: () {},
-            ),
             _SettingsTile(
               icon: Icons.info_outline_rounded,
-              title: 'About AXumia',
-              subtitle: 'Version 1.0.0 Mobile',
-              onTap: () {},
+              title: l10n.aboutApp,
+              subtitle: l10n.appVersion.replaceAll('{version}', _appVersion),
+              onTap: () => showAboutDialog(
+                context: context,
+                applicationName: l10n.appTitle,
+                applicationVersion: _appVersion,
+                applicationLegalese: l10n.aboutLegalese,
+              ),
             ),
             const SizedBox(height: 32),
 
@@ -228,6 +252,109 @@ class ProfileScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Shown in About; matches the version in pubspec.yaml.
+const String _appVersion = '1.0.0';
+
+String _languageName(AppLocalizations l10n, String? locale) {
+  switch (locale?.split(RegExp('[-_]')).first) {
+    case 'en':
+      return 'English';
+    case 'am':
+      return 'አማርኛ';
+    case null:
+    case '':
+      return l10n.followDevice;
+    default:
+      return locale!;
+  }
+}
+
+String _kycLabel(AppLocalizations l10n, String? status) {
+  switch (status) {
+    case 'approved':
+      return l10n.kycApproved;
+    case 'submitted':
+      return l10n.kycPending;
+    case 'rejected':
+      return l10n.kycRejected;
+    default:
+      return l10n.kycNotStarted;
+  }
+}
+
+Future<void> _showLanguagePicker(BuildContext context) async {
+  final l10n = AppLocalizations.of(context);
+  final auth = context.read<AuthProvider>();
+  final messenger = ScaffoldMessenger.of(context);
+  final current = auth.user?.locale;
+  // '' stands for "follow the device" (null on the server).
+  final picked = await showModalBottomSheet<String>(
+    context: context,
+    backgroundColor: AppColors.surface,
+    builder: (ctx) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final option in const ['', 'en', 'am'])
+            ListTile(
+              title: Text(_languageName(l10n, option.isEmpty ? null : option)),
+              trailing: (current ?? '') == option
+                  ? const Icon(Icons.check_rounded, color: AppColors.primaryLight)
+                  : null,
+              onTap: () => Navigator.of(ctx).pop(option),
+            ),
+        ],
+      ),
+    ),
+  );
+  if (picked == null || picked == (current ?? '')) return;
+  final error = await auth.updateLocale(picked.isEmpty ? null : picked);
+  if (error != null) {
+    messenger.showSnackBar(SnackBar(content: Text(error), backgroundColor: AppColors.error));
+  }
+}
+
+Future<void> _showKyc(BuildContext context) async {
+  final l10n = AppLocalizations.of(context);
+  final res = await ApiClient.get(ApiConstants.myKyc);
+  if (!context.mounted) return;
+  final data = res.isSuccess && res.data is Map ? res.data as Map : null;
+  final status = data?['status']?.toString();
+  final reason = data?['rejection_reason']?.toString();
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: AppColors.surface,
+      title: const Text('KYC & Tutor Verification'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(data == null ? (res.errorMessage ?? l10n.genericError) : _kycLabel(l10n, status),
+              style: const TextStyle(fontWeight: FontWeight.w700)),
+          if (reason != null && reason.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(reason, style: const TextStyle(color: AppColors.textSecondary)),
+          ],
+          const SizedBox(height: 12),
+          Text(l10n.kycOnWeb, style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(l10n.close)),
+        TextButton(
+          onPressed: () {
+            Navigator.of(ctx).pop();
+            launchUrl(Uri.parse('${ApiConstants.webBaseUrl}/settings/instructor'),
+                mode: LaunchMode.externalApplication);
+          },
+          child: Text(l10n.openOnWeb),
+        ),
+      ],
+    ),
+  );
 }
 
 class _SettingsTile extends StatelessWidget {
