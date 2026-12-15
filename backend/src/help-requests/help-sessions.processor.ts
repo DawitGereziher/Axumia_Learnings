@@ -16,7 +16,9 @@ export class HelpSessionsProcessor extends WorkerHost {
 
   async process(job: Job): Promise<unknown> {
     if (job.name !== FINANCE_JOBS.AUTO_CONFIRM_HELP_SESSIONS) {
-      this.logger.warn(`Ignoring unknown job ${job.name} on the help-sessions queue`);
+      this.logger.warn(
+        `Ignoring unknown job ${job.name} on the help-sessions queue`,
+      );
       return null;
     }
     return { confirmed: await this.helpRequests.autoConfirmDue() };
@@ -28,17 +30,28 @@ export class HelpSessionsProcessor extends WorkerHost {
 export class HelpSessionsScheduler implements OnApplicationBootstrap {
   private readonly logger = new Logger(HelpSessionsScheduler.name);
 
-  constructor(@InjectQueue(QUEUE_HELP_SESSIONS) private readonly queue: Queue) {}
+  constructor(
+    @InjectQueue(QUEUE_HELP_SESSIONS) private readonly queue: Queue,
+  ) {}
 
   async onApplicationBootstrap() {
     if (process.env.NODE_ENV === 'test') return;
     try {
-      await this.queue.upsertJobScheduler('help-sessions-auto-confirm', { every: 15 * 60 * 1000 }, {
-        name: FINANCE_JOBS.AUTO_CONFIRM_HELP_SESSIONS,
-        opts: { removeOnComplete: { count: 20 }, removeOnFail: { count: 50 } },
-      });
+      await this.queue.upsertJobScheduler(
+        'help-sessions-auto-confirm',
+        { every: 15 * 60 * 1000 },
+        {
+          name: FINANCE_JOBS.AUTO_CONFIRM_HELP_SESSIONS,
+          opts: {
+            removeOnComplete: { count: 20 },
+            removeOnFail: { count: 50 },
+          },
+        },
+      );
     } catch (err) {
-      this.logger.warn(`Could not schedule help-session auto-confirm: ${(err as Error).message}`);
+      this.logger.warn(
+        `Could not schedule help-session auto-confirm: ${(err as Error).message}`,
+      );
     }
   }
 }

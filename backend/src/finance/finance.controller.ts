@@ -11,7 +11,10 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CurrentUser, AuthUser } from '../common/decorators/current-user.decorator';
+import {
+  CurrentUser,
+  AuthUser,
+} from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Audited } from '../identity/audited.decorator';
 import { ReceiptsService } from './receipts/receipts.service';
@@ -20,7 +23,11 @@ import { SettlementService } from './settlement/settlement.service';
 import { ReconciliationService } from './reconciliation/reconciliation.service';
 import { LedgerService } from './ledger/ledger.service';
 import { CouponsService } from './coupons/coupons.service';
-import { CreateCouponDto, PayoutDecisionDto, RefundRequestDto } from './dto/finance.dto';
+import {
+  CreateCouponDto,
+  PayoutDecisionDto,
+  RefundRequestDto,
+} from './dto/finance.dto';
 import { fromMinor } from './money';
 import { PrismaService } from '../prisma/prisma.service';
 import { RefundStatus } from '../common/enums';
@@ -39,7 +46,10 @@ export class FinanceController {
 
   @Get('receipts/:id')
   @ApiOperation({ summary: 'One of my receipts or credit notes' })
-  myReceipt(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+  myReceipt(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     return this.receipts.getForUser(user.id, id);
   }
 }
@@ -62,39 +72,62 @@ export class AdminFinanceController {
   // ── Ledger ────────────────────────────────────────────────────────────────
 
   @Get('ledger/accounts')
-  @ApiOperation({ summary: 'Balance of every ledger account (positive = debit)' })
+  @ApiOperation({
+    summary: 'Balance of every ledger account (positive = debit)',
+  })
   async accounts() {
     const rows = await this.ledger.accountBalances();
-    return rows.map((row) => ({ ...row, balance: fromMinor(row.total), total: undefined }));
+    return rows.map((row) => ({
+      ...row,
+      balance: fromMinor(row.total),
+      total: undefined,
+    }));
   }
 
   @Get('ledger/trial-balance')
   @ApiOperation({ summary: 'Sum of all postings per currency; always zero' })
   async trialBalance() {
     const rows = await this.ledger.trialBalance();
-    return rows.map((row) => ({ currency: row.currency, total: fromMinor(row.total) }));
+    return rows.map((row) => ({
+      currency: row.currency,
+      total: fromMinor(row.total),
+    }));
   }
 
   @Get('ledger/transactions/:id')
   @ApiOperation({ summary: 'Journal entries of one payment' })
   entriesForTransaction(@Param('id', ParseUUIDPipe) id: string) {
-    return this.prisma.journalEntry.findMany({
-      where: { transaction_id: id },
-      include: { postings: { include: { account: { select: { code: true } } } } },
-      orderBy: { entry_number: 'asc' },
-    }).then((entries) =>
-      entries.map((e) => ({
-        ...e,
-        entry_number: e.entry_number.toString(),
-        postings: e.postings.map((p) => ({ account: p.account.code, amount: fromMinor(p.amount_minor), currency: p.currency })),
-      })),
-    );
+    return this.prisma.journalEntry
+      .findMany({
+        where: { transaction_id: id },
+        include: {
+          postings: { include: { account: { select: { code: true } } } },
+        },
+        orderBy: { entry_number: 'asc' },
+      })
+      .then((entries) =>
+        entries.map((e) => ({
+          ...e,
+          entry_number: e.entry_number.toString(),
+          postings: e.postings.map((p) => ({
+            account: p.account.code,
+            amount: fromMinor(p.amount_minor),
+            currency: p.currency,
+          })),
+        })),
+      );
   }
 
   @Post('transactions/:id/release')
-  @Audited('admin.finance.earnings_released', { targetType: 'transaction', targetParam: 'id' })
+  @Audited('admin.finance.earnings_released', {
+    targetType: 'transaction',
+    targetParam: 'id',
+  })
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Make a payment’s held earnings withdrawable now (dispute resolution)' })
+  @ApiOperation({
+    summary:
+      'Make a payment’s held earnings withdrawable now (dispute resolution)',
+  })
   async release(@Param('id', ParseUUIDPipe) id: string) {
     return { released: await this.settlement.releaseNow(id) };
   }
@@ -107,7 +140,11 @@ export class AdminFinanceController {
   }
 
   @Post('payouts/:id/decision')
-  @Audited('admin.payout.decided', { targetType: 'payout', targetParam: 'id', bodyFields: ['decision'] })
+  @Audited('admin.payout.decided', {
+    targetType: 'payout',
+    targetParam: 'id',
+    bodyFields: ['decision'],
+  })
   @HttpCode(HttpStatus.OK)
   decide(
     @Param('id', ParseUUIDPipe) id: string,
@@ -118,8 +155,13 @@ export class AdminFinanceController {
   }
 
   @Get('payouts/:id/destination')
-  @Audited('admin.payout.destination_viewed', { targetType: 'payout', targetParam: 'id' })
-  @ApiOperation({ summary: 'Full payout destination, for sending the money (audited)' })
+  @Audited('admin.payout.destination_viewed', {
+    targetType: 'payout',
+    targetParam: 'id',
+  })
+  @ApiOperation({
+    summary: 'Full payout destination, for sending the money (audited)',
+  })
   destination(@Param('id', ParseUUIDPipe) id: string) {
     return this.payouts.revealDestination(id);
   }
@@ -136,7 +178,11 @@ export class AdminFinanceController {
   }
 
   @Post('transactions/:id/refunds')
-  @Audited('admin.payment.refunded', { targetType: 'transaction', targetParam: 'id', bodyFields: ['amount'] })
+  @Audited('admin.payment.refunded', {
+    targetType: 'transaction',
+    targetParam: 'id',
+    bodyFields: ['amount'],
+  })
   @HttpCode(HttpStatus.OK)
   refund(
     @Param('id', ParseUUIDPipe) id: string,
@@ -185,13 +231,18 @@ export class AdminFinanceController {
   }
 
   @Post('coupons')
-  @Audited('admin.coupon.created', { bodyFields: ['code', 'discount_type', 'discount_value', 'max_uses'] })
+  @Audited('admin.coupon.created', {
+    bodyFields: ['code', 'discount_type', 'discount_value', 'max_uses'],
+  })
   createCoupon(@Body() body: CreateCouponDto) {
     return this.coupons.create(body);
   }
 
   @Patch('coupons/:id/deactivate')
-  @Audited('admin.coupon.deactivated', { targetType: 'coupon', targetParam: 'id' })
+  @Audited('admin.coupon.deactivated', {
+    targetType: 'coupon',
+    targetParam: 'id',
+  })
   deactivateCoupon(@Param('id', ParseUUIDPipe) id: string) {
     return this.coupons.setActive(id, false);
   }
@@ -200,9 +251,13 @@ export class AdminFinanceController {
   @Get('overview')
   async overview() {
     const [pendingPayouts, failedRefunds, lastRun] = await Promise.all([
-      this.prisma.payout.count({ where: { status: { in: ['pending', 'processing'] } } }),
+      this.prisma.payout.count({
+        where: { status: { in: ['pending', 'processing'] } },
+      }),
       this.prisma.refund.count({ where: { status: RefundStatus.FAILED } }),
-      this.prisma.reconciliationRun.findFirst({ orderBy: { started_at: 'desc' } }),
+      this.prisma.reconciliationRun.findFirst({
+        orderBy: { started_at: 'desc' },
+      }),
     ]);
     return { pendingPayouts, failedRefunds, lastReconciliation: lastRun };
   }

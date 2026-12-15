@@ -29,7 +29,9 @@ export class FinanceProcessor extends WorkerHost {
         return { runId: run.id, summary: run.summary };
       }
       default:
-        this.logger.warn(`Ignoring unknown job ${job.name} on the payouts queue`);
+        this.logger.warn(
+          `Ignoring unknown job ${job.name} on the payouts queue`,
+        );
         return null;
     }
   }

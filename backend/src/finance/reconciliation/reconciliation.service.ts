@@ -1,7 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { RefundStatus, SETTLED_TRANSACTION_STATUSES, TransactionStatus } from '../../common/enums';
+import {
+  RefundStatus,
+  SETTLED_TRANSACTION_STATUSES,
+  TransactionStatus,
+} from '../../common/enums';
 import { FinanceSettings } from '../finance.settings';
 import { LedgerService } from '../ledger/ledger.service';
 import { PaymentGatewayService } from '../gateway/payment-gateway.service';
@@ -41,7 +45,9 @@ export class ReconciliationService {
 
   async run(trigger: 'schedule' | 'admin', now = new Date()) {
     const windowEnd = now;
-    const windowStart = new Date(now.getTime() - this.settings.number('RECONCILIATION_WINDOW_DAYS') * DAY);
+    const windowStart = new Date(
+      now.getTime() - this.settings.number('RECONCILIATION_WINDOW_DAYS') * DAY,
+    );
     const run = await this.prisma.reconciliationRun.create({
       data: { trigger, window_start: windowStart, window_end: windowEnd },
     });
@@ -72,14 +78,18 @@ export class ReconciliationService {
         critical: findings.filter((f) => f.severity === 'critical').length,
         warnings: findings.filter((f) => f.severity === 'warning').length,
         gatewayChecked: gateway.checked,
-        settledFromGateway: findings.filter((f) => f.check === 'settled_from_gateway').length,
+        settledFromGateway: findings.filter(
+          (f) => f.check === 'settled_from_gateway',
+        ).length,
       };
       const finished = await this.prisma.reconciliationRun.update({
         where: { id: run.id },
         data: { status: 'completed', summary, finished_at: new Date() },
       });
       if (summary.critical) {
-        this.logger.error(`Reconciliation ${run.id}: ${summary.critical} critical item(s)`);
+        this.logger.error(
+          `Reconciliation ${run.id}: ${summary.critical} critical item(s)`,
+        );
       } else {
         this.logger.log(`Reconciliation ${run.id}: ${summary.items} item(s)`);
       }
@@ -88,7 +98,11 @@ export class ReconciliationService {
       const message = err instanceof Error ? err.message : String(err);
       await this.prisma.reconciliationRun.update({
         where: { id: run.id },
-        data: { status: 'failed', error: message.slice(0, 1000), finished_at: new Date() },
+        data: {
+          status: 'failed',
+          error: message.slice(0, 1000),
+          finished_at: new Date(),
+        },
       });
       this.logger.error(`Reconciliation ${run.id} failed: ${message}`);
       throw err;
@@ -96,13 +110,18 @@ export class ReconciliationService {
   }
 
   async listRuns(limit = 30) {
-    return this.prisma.reconciliationRun.findMany({ orderBy: { started_at: 'desc' }, take: limit });
+    return this.prisma.reconciliationRun.findMany({
+      orderBy: { started_at: 'desc' },
+      take: limit,
+    });
   }
 
   async getRun(id: string) {
     return this.prisma.reconciliationRun.findUnique({
       where: { id },
-      include: { items: { orderBy: [{ severity: 'asc' }, { created_at: 'asc' }] } },
+      include: {
+        items: { orderBy: [{ severity: 'asc' }, { created_at: 'asc' }] },
+      },
     });
   }
 
@@ -121,7 +140,9 @@ export class ReconciliationService {
 
   private async checkSalesMatchPayments(): Promise<Finding[]> {
     const findings: Finding[] = [];
-    const missing = await this.prisma.$queryRaw<{ id: string; amount: string; instructor_id: string | null }[]>`
+    const missing = await this.prisma.$queryRaw<
+      { id: string; amount: string; instructor_id: string | null }[]
+    >`
       SELECT t."id", t."amount"::text AS amount, t."instructor_id"
       FROM "transactions" t
       WHERE t."status" IN ('paid', 'partially_refunded', 'refunded') AND t."amount" > 0
@@ -138,7 +159,12 @@ export class ReconciliationService {
     }
 
     const mismatched = await this.prisma.$queryRaw<
-      { id: string; status: string | null; amount: string | null; posted: bigint }[]
+      {
+        id: string;
+        status: string | null;
+        amount: string | null;
+        posted: bigint;
+      }[]
     >`
       SELECT e."transaction_id" AS id, t."status", t."amount"::text AS amount, p."amount_minor" AS posted
       FROM "journal_entries" e
@@ -148,13 +174,18 @@ export class ReconciliationService {
       WHERE e."kind" = 'sale'
       LIMIT 100000`;
     for (const row of mismatched) {
-      const settled = row.status !== null && SETTLED_TRANSACTION_STATUSES.includes(row.status);
+      const settled =
+        row.status !== null &&
+        SETTLED_TRANSACTION_STATUSES.includes(row.status);
       if (!settled) {
         findings.push({
           check: 'orphan_sale_entry',
           severity: 'critical',
           transactionId: row.id,
-          details: { transaction_status: row.status ?? 'missing', posted: fromMinor(row.posted) },
+          details: {
+            transaction_status: row.status ?? 'missing',
+            posted: fromMinor(row.posted),
+          },
         });
       } else if (row.amount !== null && toMinor(row.amount) !== row.posted) {
         findings.push({
@@ -168,7 +199,10 @@ export class ReconciliationService {
     return findings;
   }
 
-  private async checkAgainstGateway(from: Date, to: Date): Promise<{ findings: Finding[]; checked: number }> {
+  private async checkAgainstGateway(
+    from: Date,
+    to: Date,
+  ): Promise<{ findings: Finding[]; checked: number }> {
     if (this.gateway.isMock()) return { findings: [], checked: 0 };
     const cap = this.settings.number('RECONCILIATION_MAX_GATEWAY_CALLS');
     const candidates = await this.prisma.transaction.findMany({
@@ -195,7 +229,9 @@ export class ReconciliationService {
     for (const t of candidates) {
       let response: { status?: string; data?: Record<string, unknown> | null };
       try {
-        response = await this.gateway.chapa.verifyTransaction(t.provider_tx_ref!);
+        response = await this.gateway.chapa.verifyTransaction(
+          t.provider_tx_ref!,
+        );
       } catch (err) {
         const message = (err as Error).message;
         // Chapa answers 404/400 for references nobody paid; only report it for settled payments.
@@ -219,7 +255,9 @@ export class ReconciliationService {
       const settled = SETTLED_TRANSACTION_STATUSES.includes(t.status);
 
       if (verdict.outcome === 'success' && !settled) {
-        const result = await this.settlement.settle(t.id, { reference: verdict.reference });
+        const result = await this.settlement.settle(t.id, {
+          reference: verdict.reference,
+        });
         findings.push({
           check: 'settled_from_gateway',
           severity: 'warning',
@@ -238,7 +276,11 @@ export class ReconciliationService {
           check: 'gateway_mismatch',
           severity: 'critical',
           transactionId: t.id,
-          details: { our_status: t.status, gateway: verdict.outcome, reason: 'reason' in verdict ? verdict.reason : '' },
+          details: {
+            our_status: t.status,
+            gateway: verdict.outcome,
+            reason: 'reason' in verdict ? verdict.reason : '',
+          },
         });
       } else if (verdict.outcome === 'mismatch') {
         findings.push({
@@ -257,7 +299,10 @@ export class ReconciliationService {
       where: {
         OR: [
           { status: RefundStatus.FAILED },
-          { status: RefundStatus.PENDING, created_at: { lt: new Date(now.getTime() - DAY) } },
+          {
+            status: RefundStatus.PENDING,
+            created_at: { lt: new Date(now.getTime() - DAY) },
+          },
         ],
       },
       take: 500,
@@ -276,7 +321,9 @@ export class ReconciliationService {
   }
 
   private async checkNegativeBalances(): Promise<Finding[]> {
-    const rows = await this.prisma.$queryRaw<{ instructor_id: string; total: bigint }[]>`
+    const rows = await this.prisma.$queryRaw<
+      { instructor_id: string; total: bigint }[]
+    >`
       SELECT a."instructor_id", COALESCE(SUM(p."amount_minor"), 0)::bigint AS total
       FROM "ledger_accounts" a JOIN "ledger_postings" p ON p."account_id" = a."id"
       WHERE a."code" LIKE 'LIABILITY:INSTRUCTOR_AVAILABLE:%'

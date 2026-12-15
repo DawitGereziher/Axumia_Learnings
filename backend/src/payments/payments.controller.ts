@@ -57,9 +57,16 @@ export class PaymentsController {
     @Body() body?: CheckoutDto,
     @Headers('idempotency-key') idempotencyKey?: string,
   ) {
-    return this.payments.initiateCoursePayment(user.id, courseId, user.email, user.name, {
-      couponCode: body?.couponCode, idempotencyKey,
-    });
+    return this.payments.initiateCoursePayment(
+      user.id,
+      courseId,
+      user.email,
+      user.name,
+      {
+        couponCode: body?.couponCode,
+        idempotencyKey,
+      },
+    );
   }
 
   @Post('bookings/:bookingId/checkout')
@@ -73,9 +80,15 @@ export class PaymentsController {
     @Body() body?: CheckoutDto,
     @Headers('idempotency-key') idempotencyKey?: string,
   ) {
-    return this.payments.initiateBookingPayment(user.id, bookingId, user.email, user.name, {
-      idempotencyKey,
-    });
+    return this.payments.initiateBookingPayment(
+      user.id,
+      bookingId,
+      user.email,
+      user.name,
+      {
+        idempotencyKey,
+      },
+    );
   }
 
   @Post('help-sessions/:sessionId/checkout')
@@ -91,9 +104,15 @@ export class PaymentsController {
     @Body() body?: CheckoutDto,
     @Headers('idempotency-key') idempotencyKey?: string,
   ) {
-    return this.payments.initiateHelpSessionPayment(user.id, sessionId, user.email, user.name, {
-      idempotencyKey,
-    });
+    return this.payments.initiateHelpSessionPayment(
+      user.id,
+      sessionId,
+      user.email,
+      user.name,
+      {
+        idempotencyKey,
+      },
+    );
   }
 
   // ── Verify (client-side polling) ──────────────────────────────────────────────

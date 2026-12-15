@@ -14,7 +14,10 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { createHash, randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
-import { QUEUE_NOTIFICATIONS, JOB_PAYMENT_RECEIVED } from '../queue/queue.constants';
+import {
+  QUEUE_NOTIFICATIONS,
+  JOB_PAYMENT_RECEIVED,
+} from '../queue/queue.constants';
 import {
   BookingStatus,
   HelpSessionStatus,
@@ -25,7 +28,10 @@ import {
 import { ChapaService } from '../finance/gateway/chapa.service';
 import { PaymentGatewayService } from '../finance/gateway/payment-gateway.service';
 import { interpretChapaVerification } from '../finance/gateway/chapa-verification';
-import { SettlementService, SettlementResult } from '../finance/settlement/settlement.service';
+import {
+  SettlementService,
+  SettlementResult,
+} from '../finance/settlement/settlement.service';
 import { CouponsService } from '../finance/coupons/coupons.service';
 import { PayoutsService } from '../finance/payouts/payouts.service';
 import { LedgerService } from '../finance/ledger/ledger.service';
@@ -61,7 +67,10 @@ interface CheckoutRequest extends CheckoutOptions {
 }
 
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9_\-:.]{8,128}$/;
-const FINAL_STATUSES = [...SETTLED_TRANSACTION_STATUSES, TransactionStatus.FAILED] as string[];
+const FINAL_STATUSES = [
+  ...SETTLED_TRANSACTION_STATUSES,
+  TransactionStatus.FAILED,
+] as string[];
 
 /**
  * Checkout, gateway confirmation and the payment history views. Every change to money after
@@ -81,7 +90,8 @@ export class PaymentsService {
     private readonly ledger: LedgerService,
     private readonly settings: FinanceSettings,
     private readonly config: ConfigService,
-    @InjectQueue(QUEUE_NOTIFICATIONS) private readonly notificationsQueue: Queue,
+    @InjectQueue(QUEUE_NOTIFICATIONS)
+    private readonly notificationsQueue: Queue,
   ) {}
 
   // ── Checkout ────────────────────────────────────────────────────────────────
@@ -93,11 +103,15 @@ export class PaymentsService {
     userName: string,
     options: CheckoutOptions = {},
   ): Promise<CheckoutResponse> {
-    const course = await this.prisma.course.findUnique({ where: { id: courseId } });
+    const course = await this.prisma.course.findUnique({
+      where: { id: courseId },
+    });
     if (!course) throw new NotFoundException('Course not found');
     const price = toMinor(course.price.toString());
     if (price === 0n) {
-      throw new BadRequestException('This course is free. Please use the free enrollment endpoint.');
+      throw new BadRequestException(
+        'This course is free. Please use the free enrollment endpoint.',
+      );
     }
     const owned = await this.prisma.coursePurchase.findFirst({
       where: { user_id: userId, course_id: courseId, access_revoked_at: null },
@@ -131,9 +145,12 @@ export class PaymentsService {
       include: { instructor: true },
     });
     if (!booking) throw new NotFoundException('Booking not found');
-    if (booking.student_id !== userId) throw new ForbiddenException('This booking does not belong to you');
+    if (booking.student_id !== userId)
+      throw new ForbiddenException('This booking does not belong to you');
     if (booking.status !== BookingStatus.AWAITING_PAYMENT) {
-      throw new BadRequestException(`Booking cannot be checked out because its status is '${booking.status}'`);
+      throw new BadRequestException(
+        `Booking cannot be checked out because its status is '${booking.status}'`,
+      );
     }
     return this.startCheckout({
       entityType: 'booking',
@@ -141,7 +158,9 @@ export class PaymentsService {
       userId,
       userEmail,
       userName,
-      priceMinor: toMinor((booking.price_paid ?? booking.instructor.hourly_rate).toString()),
+      priceMinor: toMinor(
+        (booking.price_paid ?? booking.instructor.hourly_rate).toString(),
+      ),
       description: `Live tutoring session (${booking.session_type || '1-on-1'})`,
       idempotencyKey: options.idempotencyKey,
     });
@@ -159,9 +178,12 @@ export class PaymentsService {
       include: { bid: true, request: true },
     });
     if (!session) throw new NotFoundException('Help session not found');
-    if (session.student_id !== userId) throw new ForbiddenException('This session does not belong to you');
+    if (session.student_id !== userId)
+      throw new ForbiddenException('This session does not belong to you');
     if (session.status !== HelpSessionStatus.AWAITING_PAYMENT) {
-      throw new BadRequestException(`Help session cannot be checked out because its status is '${session.status}'`);
+      throw new BadRequestException(
+        `Help session cannot be checked out because its status is '${session.status}'`,
+      );
     }
     // rate (cents) × hours (hundredths) / 100, rounded half up
     const rate = toMinor(session.bid.quoted_rate.toString());
@@ -179,10 +201,16 @@ export class PaymentsService {
   }
 
   private async startCheckout(req: CheckoutRequest): Promise<CheckoutResponse> {
-    if (req.idempotencyKey !== undefined && !IDEMPOTENCY_KEY.test(req.idempotencyKey)) {
-      throw new BadRequestException('Idempotency-Key must be 8 to 128 letters, digits, or - _ : .');
+    if (
+      req.idempotencyKey !== undefined &&
+      !IDEMPOTENCY_KEY.test(req.idempotencyKey)
+    ) {
+      throw new BadRequestException(
+        'Idempotency-Key must be 8 to 128 letters, digits, or - _ : .',
+      );
     }
-    if (req.priceMinor <= 0n) throw new BadRequestException('Nothing to pay for this item');
+    if (req.priceMinor <= 0n)
+      throw new BadRequestException('Nothing to pay for this item');
     if (req.idempotencyKey) {
       const replay = await this.replayCheckout(req);
       if (replay) return replay;
@@ -192,17 +220,24 @@ export class PaymentsService {
       const alreadyPaid = await this.prisma.transaction.findFirst({
         where: {
           user_id: req.userId,
-          status: { in: [TransactionStatus.PAID, TransactionStatus.PARTIALLY_REFUNDED] },
+          status: {
+            in: [TransactionStatus.PAID, TransactionStatus.PARTIALLY_REFUNDED],
+          },
           metadata: { path: ['entity_id'], equals: req.entityId },
         },
         select: { id: true },
       });
-      if (alreadyPaid) throw new ForbiddenException(`This ${req.entityType.replace('_', ' ')} is already paid`);
+      if (alreadyPaid)
+        throw new ForbiddenException(
+          `This ${req.entityType.replace('_', ' ')} is already paid`,
+        );
     }
 
     const txRef = `${req.entityType.charAt(0)}${Date.now().toString(36)}${randomUUID().replace(/-/g, '').slice(0, 10)}`;
     const commission = this.settings.commissionPercent;
-    const couponCode = req.couponCode?.trim() ? req.couponCode.trim().toUpperCase() : undefined;
+    const couponCode = req.couponCode?.trim()
+      ? req.couponCode.trim().toUpperCase()
+      : undefined;
     if (couponCode && req.entityType !== 'course') {
       throw new BadRequestException('Coupons apply to courses only');
     }
@@ -218,7 +253,10 @@ export class PaymentsService {
         select: { id: true },
       });
       for (const old of stale) {
-        await tx.transaction.update({ where: { id: old.id }, data: { status: TransactionStatus.ABANDONED } });
+        await tx.transaction.update({
+          where: { id: old.id },
+          data: { status: TransactionStatus.ABANDONED },
+        });
         await this.coupons.release(tx, old.id);
       }
 
@@ -267,20 +305,36 @@ export class PaymentsService {
     const discount = toMinor(transaction.discount_amount.toString());
     const { frontendUrl, apiUrl } = this.urls();
     const successUrl = `${frontendUrl}/payment-success?ref=${txRef}`;
-    const base = { txRef, amount: minorToNumber(amount), discount: minorToNumber(discount) };
+    const base = {
+      txRef,
+      amount: minorToNumber(amount),
+      discount: minorToNumber(discount),
+    };
 
     // Nothing to pay (100 % coupon): settle at once without the gateway.
     if (amount === 0n) {
-      await this.prisma.transaction.update({ where: { id: transaction.id }, data: { checkout_url: successUrl } });
+      await this.prisma.transaction.update({
+        where: { id: transaction.id },
+        data: { checkout_url: successUrl },
+      });
       await this.afterSettlement(await this.settlement.settle(transaction.id));
       return { ...base, checkoutUrl: successUrl, enrolledDirectly: true };
     }
 
     if (this.gateway.isMock()) {
       this.gateway.assertMockAllowed();
-      this.logger.log(`[Dev-Mock] ${req.entityType} checkout ${txRef} settled without payment`);
-      await this.prisma.transaction.update({ where: { id: transaction.id }, data: { checkout_url: successUrl } });
-      await this.afterSettlement(await this.settlement.settle(transaction.id, { reference: `mock-${txRef}` }));
+      this.logger.log(
+        `[Dev-Mock] ${req.entityType} checkout ${txRef} settled without payment`,
+      );
+      await this.prisma.transaction.update({
+        where: { id: transaction.id },
+        data: { checkout_url: successUrl },
+      });
+      await this.afterSettlement(
+        await this.settlement.settle(transaction.id, {
+          reference: `mock-${txRef}`,
+        }),
+      );
       return { ...base, checkoutUrl: successUrl };
     }
 
@@ -298,30 +352,48 @@ export class PaymentsService {
         description: req.description.slice(0, 50),
       });
       const checkoutUrl = chapaRes.data.checkout_url;
-      await this.prisma.transaction.update({ where: { id: transaction.id }, data: { checkout_url: checkoutUrl } });
+      await this.prisma.transaction.update({
+        where: { id: transaction.id },
+        data: { checkout_url: checkoutUrl },
+      });
       return { ...base, checkoutUrl };
     } catch (err) {
-      this.logger.error(`Chapa checkout for ${txRef} failed: ${(err as Error).message}`);
+      this.logger.error(
+        `Chapa checkout for ${txRef} failed: ${(err as Error).message}`,
+      );
       await this.settlement.markFailed(transaction.id);
-      throw new BadGatewayException('The payment provider is not responding. Please try again.');
+      throw new BadGatewayException(
+        'The payment provider is not responding. Please try again.',
+      );
     }
   }
 
   /** Same Idempotency-Key and same item gives the same checkout; a different item is refused. */
-  private async replayCheckout(req: CheckoutRequest): Promise<CheckoutResponse | null> {
+  private async replayCheckout(
+    req: CheckoutRequest,
+  ): Promise<CheckoutResponse | null> {
     const previous = await this.prisma.transaction.findUnique({
-      where: { user_id_idempotency_key: { user_id: req.userId, idempotency_key: req.idempotencyKey! } },
+      where: {
+        user_id_idempotency_key: {
+          user_id: req.userId,
+          idempotency_key: req.idempotencyKey!,
+        },
+      },
     });
     if (!previous) return null;
     const meta = (previous.metadata ?? {}) as Record<string, unknown>;
-    const wantCoupon = req.couponCode?.trim() ? req.couponCode.trim().toUpperCase() : '';
+    const wantCoupon = req.couponCode?.trim()
+      ? req.couponCode.trim().toUpperCase()
+      : '';
     if (
       meta.entity_id !== req.entityId ||
       meta.entity_type !== req.entityType ||
-      String(meta.coupon_code ?? '') !== wantCoupon
+      (typeof meta.coupon_code === 'string' ? meta.coupon_code : '') !==
+        wantCoupon
     ) {
       throw new UnprocessableEntityException({
-        message: 'This Idempotency-Key was already used for a different checkout',
+        message:
+          'This Idempotency-Key was already used for a different checkout',
         code: 'IDEMPOTENCY_KEY_REUSED',
       });
     }
@@ -330,17 +402,25 @@ export class PaymentsService {
       amount: minorToNumber(toMinor(previous.amount.toString())),
       discount: minorToNumber(toMinor(previous.discount_amount.toString())),
     };
-    if (previous.status === TransactionStatus.PENDING && previous.checkout_url) {
+    if (
+      previous.status === TransactionStatus.PENDING &&
+      previous.checkout_url
+    ) {
       return { ...response, checkoutUrl: previous.checkout_url };
     }
     if ((SETTLED_TRANSACTION_STATUSES as string[]).includes(previous.status)) {
       return {
         ...response,
-        checkoutUrl: previous.checkout_url ?? `${this.urls().frontendUrl}/payment-success?ref=${response.txRef}`,
+        checkoutUrl:
+          previous.checkout_url ??
+          `${this.urls().frontendUrl}/payment-success?ref=${response.txRef}`,
         ...(previous.provider === 'coupon' ? { enrolledDirectly: true } : {}),
       };
     }
-    throw new ConflictException({ message: 'This checkout has expired. Start a new one.', code: 'CHECKOUT_EXPIRED' });
+    throw new ConflictException({
+      message: 'This checkout has expired. Start a new one.',
+      code: 'CHECKOUT_EXPIRED',
+    });
   }
 
   // ── Gateway confirmation ────────────────────────────────────────────────────
@@ -349,15 +429,24 @@ export class PaymentsService {
    * Chapa's webhook. The signature must match the raw body, and even then the payment is
    * re-verified with Chapa before anything is settled. Every call is recorded.
    */
-  async handleChapaWebhook(rawBody: string | Buffer, signature: string): Promise<{ received: boolean; status?: string }> {
-    const bodyText = Buffer.isBuffer(rawBody) ? rawBody.toString('utf8') : rawBody;
+  async handleChapaWebhook(
+    rawBody: string | Buffer,
+    signature: string,
+  ): Promise<{ received: boolean; status?: string }> {
+    const bodyText = Buffer.isBuffer(rawBody)
+      ? rawBody.toString('utf8')
+      : rawBody;
     const digest = createHash('sha256').update(bodyText).digest('hex');
     let txRef: string | null = null;
     let eventType: string | null = null;
     try {
       const payload = JSON.parse(bodyText) as Record<string, unknown>;
-      txRef = typeof payload.tx_ref === 'string' ? payload.tx_ref.slice(0, 100) : null;
-      eventType = typeof payload.event === 'string' ? payload.event.slice(0, 60) : null;
+      txRef =
+        typeof payload.tx_ref === 'string'
+          ? payload.tx_ref.slice(0, 100)
+          : null;
+      eventType =
+        typeof payload.event === 'string' ? payload.event.slice(0, 60) : null;
     } catch {
       // Unparseable bodies are recorded as ignored (or rejected when the signature fails).
     }
@@ -366,7 +455,13 @@ export class PaymentsService {
     const record = async (outcome: string) => {
       try {
         await this.prisma.paymentWebhookEvent.create({
-          data: { tx_ref: txRef, event_type: eventType, signature_valid: valid, outcome, payload_sha256: digest },
+          data: {
+            tx_ref: txRef,
+            event_type: eventType,
+            signature_valid: valid,
+            outcome,
+            payload_sha256: digest,
+          },
         });
       } catch (err) {
         this.logger.warn(`Could not record webhook: ${(err as Error).message}`);
@@ -384,12 +479,16 @@ export class PaymentsService {
     }
 
     try {
-      const transaction = await this.prisma.transaction.findUnique({ where: { provider_tx_ref: txRef } });
+      const transaction = await this.prisma.transaction.findUnique({
+        where: { provider_tx_ref: txRef },
+      });
       if (!transaction) {
         await record('not_found');
         return { received: true, status: 'not_found' };
       }
-      if ((SETTLED_TRANSACTION_STATUSES as string[]).includes(transaction.status)) {
+      if (
+        (SETTLED_TRANSACTION_STATUSES as string[]).includes(transaction.status)
+      ) {
         await record('already_paid');
         return { received: true, status: 'already_paid' };
       }
@@ -397,7 +496,9 @@ export class PaymentsService {
       await record(status === TransactionStatus.PAID ? 'settled' : status);
       return { received: true, status };
     } catch (err) {
-      this.logger.error(`Webhook processing error for ${txRef}: ${(err as Error).message}`);
+      this.logger.error(
+        `Webhook processing error for ${txRef}: ${(err as Error).message}`,
+      );
       await record('error');
       return { received: true, status: 'processing_error' };
     }
@@ -405,11 +506,14 @@ export class PaymentsService {
 
   /** The buyer's page polls this after returning from Chapa. Own transactions only. */
   async verifyPaymentStatus(txRef: string, userId: string) {
-    const transaction = await this.prisma.transaction.findFirst({ where: { provider_tx_ref: txRef, user_id: userId } });
+    const transaction = await this.prisma.transaction.findFirst({
+      where: { provider_tx_ref: txRef, user_id: userId },
+    });
     if (!transaction) return { status: 'not_found', txRef };
 
     let status = transaction.status;
-    if (!FINAL_STATUSES.includes(status)) status = await this.confirmWithGateway(transaction.id);
+    if (!FINAL_STATUSES.includes(status))
+      status = await this.confirmWithGateway(transaction.id);
 
     const meta = (transaction.metadata ?? {}) as Record<string, unknown>;
     const receipt = await this.prisma.receipt.findFirst({
@@ -427,20 +531,25 @@ export class PaymentsService {
       itemTitle: meta.item_title ?? null,
       courseSlug: meta.course_slug ?? null,
       bookingId: meta.entity_type === 'booking' ? meta.entity_id : null,
-      helpSessionId: meta.entity_type === 'help_session' ? meta.entity_id : null,
+      helpSessionId:
+        meta.entity_type === 'help_session' ? meta.entity_id : null,
       receipt,
     };
   }
 
   /** Ask Chapa what happened to a payment and act on the answer. Returns the new status. */
   async confirmWithGateway(transactionId: string): Promise<string> {
-    const t = await this.prisma.transaction.findUniqueOrThrow({ where: { id: transactionId } });
+    const t = await this.prisma.transaction.findUniqueOrThrow({
+      where: { id: transactionId },
+    });
     if (!t.provider_tx_ref || t.provider !== 'chapa') return t.status;
     let response: Awaited<ReturnType<ChapaService['verifyTransaction']>>;
     try {
       response = await this.chapa.verifyTransaction(t.provider_tx_ref);
     } catch (err) {
-      this.logger.warn(`Chapa verify for ${t.provider_tx_ref} failed: ${(err as Error).message}`);
+      this.logger.warn(
+        `Chapa verify for ${t.provider_tx_ref} failed: ${(err as Error).message}`,
+      );
       return t.status;
     }
     const verdict = interpretChapaVerification(response, {
@@ -451,15 +560,21 @@ export class PaymentsService {
 
     if (verdict.outcome === 'success') {
       if (verdict.overpaidMinor > 0n) {
-        this.logger.warn(`Payment ${t.provider_tx_ref} was overpaid by ${fromMinor(verdict.overpaidMinor)}`);
+        this.logger.warn(
+          `Payment ${t.provider_tx_ref} was overpaid by ${fromMinor(verdict.overpaidMinor)}`,
+        );
       }
-      const result = await this.settlement.settle(t.id, { reference: verdict.reference });
+      const result = await this.settlement.settle(t.id, {
+        reference: verdict.reference,
+      });
       await this.afterSettlement(result);
       return result.status;
     }
     if (verdict.outcome === 'failed' || verdict.outcome === 'mismatch') {
       if (verdict.outcome === 'mismatch') {
-        this.logger.error(`SECURITY: payment ${t.provider_tx_ref} rejected: ${verdict.reason}`);
+        this.logger.error(
+          `SECURITY: payment ${t.provider_tx_ref} rejected: ${verdict.reason}`,
+        );
       }
       await this.settlement.markFailed(t.id);
       return TransactionStatus.FAILED;
@@ -497,14 +612,19 @@ export class PaymentsService {
           await this.notificationsQueue.add('booking_new', {
             instructorEmail: booking.instructor.user.email,
             bookingId: booking.id,
-            studentName: `${booking.student.first_name || ''} ${booking.student.last_name || ''}`.trim() || 'Student',
+            studentName:
+              `${booking.student.first_name || ''} ${booking.student.last_name || ''}`.trim() ||
+              'Student',
           });
         }
       }
       if (result.entityType === 'help_session') {
         const session = await this.prisma.helpSession.findUnique({
           where: { id: result.entityId },
-          include: { helper: { include: { user: { select: { email: true } } } }, request: { select: { title: true } } },
+          include: {
+            helper: { include: { user: { select: { email: true } } } },
+            request: { select: { title: true } },
+          },
         });
         if (session?.helper.user.email) {
           await this.notificationsQueue.add(JOB_PAYMENT_RECEIVED, {
@@ -516,7 +636,9 @@ export class PaymentsService {
         }
       }
     } catch (err) {
-      this.logger.error(`Could not queue payment emails: ${(err as Error).message}`);
+      this.logger.error(
+        `Could not queue payment emails: ${(err as Error).message}`,
+      );
     }
   }
 
@@ -526,7 +648,12 @@ export class PaymentsService {
     return this.settlement.expireAbandonedCheckouts();
   }
 
-  async refundTransaction(txRef: string, requestedByUserId: string, amount?: number, reason?: string) {
+  async refundTransaction(
+    txRef: string,
+    requestedByUserId: string,
+    amount?: number,
+    reason?: string,
+  ) {
     const outcome = await this.settlement.refund({
       txRef,
       amount,
@@ -581,10 +708,14 @@ export class PaymentsService {
 
   /** Earnings read from the ledger: sold, refunded, commission, held and available. */
   async getInstructorEarnings(instructorUserId: string) {
-    const profile = await this.prisma.instructorProfile.findUnique({ where: { user_id: instructorUserId } });
+    const profile = await this.prisma.instructorProfile.findUnique({
+      where: { user_id: instructorUserId },
+    });
     if (!profile) throw new ForbiddenException('Instructor profile not found');
 
-    const totals = await this.prisma.$queryRaw<{ kind: string; code: string; total: bigint }[]>`
+    const totals = await this.prisma.$queryRaw<
+      { kind: string; code: string; total: bigint }[]
+    >`
       SELECT e."kind", a."code", COALESCE(SUM(p."amount_minor"), 0)::bigint AS total
       FROM "journal_entries" e
       JOIN "ledger_postings" p ON p."entry_id" = e."id"
@@ -593,10 +724,15 @@ export class PaymentsService {
         AND a."code" IN (${ACCOUNT.GATEWAY}, ${ACCOUNT.COMMISSION})
       GROUP BY e."kind", a."code"`;
     const sum = (kind: string, code: string) =>
-      BigInt(totals.find((row) => row.kind === kind && row.code === code)?.total ?? 0n);
+      BigInt(
+        totals.find((row) => row.kind === kind && row.code === code)?.total ??
+          0n,
+      );
     const gross = sum('sale', ACCOUNT.GATEWAY);
     const refunded = -sum('refund', ACCOUNT.GATEWAY);
-    const fees = -(sum('sale', ACCOUNT.COMMISSION) + sum('refund', ACCOUNT.COMMISSION));
+    const fees = -(
+      sum('sale', ACCOUNT.COMMISSION) + sum('refund', ACCOUNT.COMMISSION)
+    );
     const balances = await this.ledger.instructorBalances(profile.id);
 
     const paid = await this.prisma.payout.aggregate({
@@ -608,9 +744,15 @@ export class PaymentsService {
       where: { instructor_id: profile.id, kind: { in: ['sale', 'refund'] } },
       orderBy: { occurred_at: 'desc' },
       take: 100,
-      include: { postings: { include: { account: { select: { code: true } } } } },
+      include: {
+        postings: { include: { account: { select: { code: true } } } },
+      },
     });
-    const txIds = [...new Set(entries.map((e) => e.transaction_id).filter((id): id is string => !!id))];
+    const txIds = [
+      ...new Set(
+        entries.map((e) => e.transaction_id).filter((id): id is string => !!id),
+      ),
+    ];
     const transactions = await this.prisma.transaction.findMany({
       where: { id: { in: txIds } },
       select: {
@@ -642,31 +784,48 @@ export class PaymentsService {
           .reduce((s, p) => s + p.amount_minor, 0n);
         // Buyers are shown by first name and last initial only.
         const buyer = t?.user
-          ? `${t.user.first_name ?? ''} ${(t.user.last_name ?? '').charAt(0)}`.trim() || 'Student'
+          ? `${t.user.first_name ?? ''} ${(t.user.last_name ?? '').charAt(0)}`.trim() ||
+            'Student'
           : 'Student';
         return {
           id: e.id,
-          type: e.kind === 'refund' ? 'refund' : String(meta.entity_type ?? 'sale'),
-          title: String(meta.item_title ?? e.description ?? ''),
+          type:
+            e.kind === 'refund'
+              ? 'refund'
+              : typeof meta.entity_type === 'string'
+                ? meta.entity_type
+                : 'sale',
+          title:
+            typeof meta.item_title === 'string'
+              ? meta.item_title
+              : (e.description ?? ''),
           student: buyer,
           amount: minorToNumber(grossPart),
           net: minorToNumber(instructorShare),
           available: !!t?.funds_released_at,
-          availableFrom: t?.funds_released_at ? null : (t?.funds_release_at ?? null),
+          availableFrom: t?.funds_released_at
+            ? null
+            : (t?.funds_release_at ?? null),
           date: e.occurred_at,
         };
       }),
     };
   }
 
-  requestInstructorPayout(instructorUserId: string, dto: { amount: number; method: string; account_details: string }) {
+  requestInstructorPayout(
+    instructorUserId: string,
+    dto: { amount: number; method: string; account_details: string },
+  ) {
     return this.payouts.request(instructorUserId, dto);
   }
 
   private urls(): { frontendUrl: string; apiUrl: string } {
     return {
-      frontendUrl: this.config.get<string>('FRONTEND_URL') || 'http://localhost:3002',
-      apiUrl: this.config.get<string>('API_PUBLIC_URL') || `http://localhost:${this.config.get<string>('PORT') || 3000}`,
+      frontendUrl:
+        this.config.get<string>('FRONTEND_URL') || 'http://localhost:3002',
+      apiUrl:
+        this.config.get<string>('API_PUBLIC_URL') ||
+        `http://localhost:${this.config.get<string>('PORT') || 3000}`,
     };
   }
 }

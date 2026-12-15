@@ -11,7 +11,10 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PayoutStatus } from '../../common/enums';
-import { FieldCipher, resolveEncryptionKey } from '../../common/crypto/field-cipher';
+import {
+  FieldCipher,
+  resolveEncryptionKey,
+} from '../../common/crypto/field-cipher';
 import { QUEUE_NOTIFICATIONS, JOB_EMAIL } from '../../queue/queue.constants';
 import { ACCOUNT, EntryKind } from '../finance.constants';
 import { FinanceSettings } from '../finance.settings';
@@ -52,14 +55,19 @@ export class PayoutsService {
     );
   }
 
-  async request(instructorUserId: string, dto: { amount: number; method: string; account_details: string }) {
+  async request(
+    instructorUserId: string,
+    dto: { amount: number; method: string; account_details: string },
+  ) {
     const profile = await this.prisma.instructorProfile.findUnique({
       where: { user_id: instructorUserId },
       include: { user: { select: { email: true } } },
     });
     if (!profile) throw new ForbiddenException('Instructor profile not found');
     if (profile.kyc_status !== 'approved') {
-      throw new ForbiddenException('Identity verification must be approved before payouts');
+      throw new ForbiddenException(
+        'Identity verification must be approved before payouts',
+      );
     }
 
     let amount: bigint;
@@ -70,86 +78,115 @@ export class PayoutsService {
     }
     const minimum = toMinor(this.settings.number('PAYOUT_MIN_AMOUNT'));
     if (amount <= 0n || amount < minimum) {
-      throw new BadRequestException(`The smallest payout is ${fromMinor(minimum)} ETB`);
+      throw new BadRequestException(
+        `The smallest payout is ${fromMinor(minimum)} ETB`,
+      );
     }
     const destination = normaliseDestination(dto.method, dto.account_details);
-    const fingerprint = this.cipher.fingerprint(`${destination.method}:${destination.value}`);
-    const withholding = percentOf(amount, this.settings.number('PAYOUT_WITHHOLDING_PERCENT'));
+    const fingerprint = this.cipher.fingerprint(
+      `${destination.method}:${destination.value}`,
+    );
+    const withholding = percentOf(
+      amount,
+      this.settings.number('PAYOUT_WITHHOLDING_PERCENT'),
+    );
 
-    const { payout, newDestination } = await this.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'payout:' + profile.id}, 0))`;
-      const balances = await this.ledger.instructorBalances(profile.id, tx);
-      if (amount > balances.available) {
-        throw new BadRequestException(
-          `Requested amount (${fromMinor(amount)} ETB) exceeds available balance (${fromMinor(
-            balances.available > 0n ? balances.available : 0n,
-          )} ETB)`,
-        );
-      }
-      const previous = await tx.payout.findFirst({
-        where: { instructor_id: profile.id, destination_fingerprint: { not: null } },
-        orderBy: { created_at: 'desc' },
-        select: { destination_fingerprint: true },
-      });
-      const created = await tx.payout.create({
-        data: {
-          instructor_id: profile.id,
-          amount: fromMinor(amount),
-          net_amount: fromMinor(amount - withholding),
-          withholding_amount: fromMinor(withholding),
-          currency: 'ETB',
-          status: PayoutStatus.PENDING,
-          method: destination.method,
-          destination_encrypted: this.cipher.encrypt(destination.value),
-          destination_masked: destination.masked,
-          destination_fingerprint: fingerprint,
-        },
-      });
-      await this.ledger.post(tx, {
-        kind: EntryKind.PAYOUT_REQUEST,
-        idempotencyKey: `payout:${created.id}:request`,
-        description: `Payout requested to ${destination.masked}`,
-        payoutId: created.id,
-        instructorId: profile.id,
-        createdBy: instructorUserId,
-        lines: [
-          { account: ACCOUNT.instructorAvailable(profile.id), amount },
-          { account: ACCOUNT.payoutInFlight(profile.id), amount: -(amount - withholding) },
-          { account: ACCOUNT.WITHHOLDING_TAX, amount: -withholding },
-        ],
-      });
-      return {
-        payout: created,
-        newDestination: !!previous && previous.destination_fingerprint !== fingerprint,
-      };
-    });
-
-    await this.notify(profile.user.email, newDestination
-      ? {
-          subject: 'New payout destination used on Axumia',
-          html: `<p>A payout of <strong>${fromMinor(amount)} ETB</strong> was requested to <strong>${destination.masked}</strong>, which is different from your previous payout.</p><p>If this wasn't you, change your password and contact support straight away.</p>`,
+    const { payout, newDestination } = await this.prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'payout:' + profile.id}, 0))`;
+        const balances = await this.ledger.instructorBalances(profile.id, tx);
+        if (amount > balances.available) {
+          throw new BadRequestException(
+            `Requested amount (${fromMinor(amount)} ETB) exceeds available balance (${fromMinor(
+              balances.available > 0n ? balances.available : 0n,
+            )} ETB)`,
+          );
         }
-      : {
-          subject: 'Payout request received',
-          html: `<p>We received your payout request of <strong>${fromMinor(amount)} ETB</strong> to <strong>${destination.masked}</strong>.</p>`,
+        const previous = await tx.payout.findFirst({
+          where: {
+            instructor_id: profile.id,
+            destination_fingerprint: { not: null },
+          },
+          orderBy: { created_at: 'desc' },
+          select: { destination_fingerprint: true },
         });
+        const created = await tx.payout.create({
+          data: {
+            instructor_id: profile.id,
+            amount: fromMinor(amount),
+            net_amount: fromMinor(amount - withholding),
+            withholding_amount: fromMinor(withholding),
+            currency: 'ETB',
+            status: PayoutStatus.PENDING,
+            method: destination.method,
+            destination_encrypted: this.cipher.encrypt(destination.value),
+            destination_masked: destination.masked,
+            destination_fingerprint: fingerprint,
+          },
+        });
+        await this.ledger.post(tx, {
+          kind: EntryKind.PAYOUT_REQUEST,
+          idempotencyKey: `payout:${created.id}:request`,
+          description: `Payout requested to ${destination.masked}`,
+          payoutId: created.id,
+          instructorId: profile.id,
+          createdBy: instructorUserId,
+          lines: [
+            { account: ACCOUNT.instructorAvailable(profile.id), amount },
+            {
+              account: ACCOUNT.payoutInFlight(profile.id),
+              amount: -(amount - withholding),
+            },
+            { account: ACCOUNT.WITHHOLDING_TAX, amount: -withholding },
+          ],
+        });
+        return {
+          payout: created,
+          newDestination:
+            !!previous && previous.destination_fingerprint !== fingerprint,
+        };
+      },
+    );
+
+    await this.notify(
+      profile.user.email,
+      newDestination
+        ? {
+            subject: 'New payout destination used on Axumia',
+            html: `<p>A payout of <strong>${fromMinor(amount)} ETB</strong> was requested to <strong>${destination.masked}</strong>, which is different from your previous payout.</p><p>If this wasn't you, change your password and contact support straight away.</p>`,
+          }
+        : {
+            subject: 'Payout request received',
+            html: `<p>We received your payout request of <strong>${fromMinor(amount)} ETB</strong> to <strong>${destination.masked}</strong>.</p>`,
+          },
+    );
     return this.present(payout);
   }
 
   /** Admin decisions. Failing or rejecting returns the money to the instructor's available balance. */
-  async decide(payoutId: string, decision: PayoutDecision, adminUserId: string, notes?: string) {
+  async decide(
+    payoutId: string,
+    decision: PayoutDecision,
+    adminUserId: string,
+    notes?: string,
+  ) {
     const result = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT 1 FROM "payouts" WHERE "id" = ${payoutId}::uuid FOR UPDATE`;
       const payout = await tx.payout.findUnique({ where: { id: payoutId } });
       if (!payout) throw new NotFoundException('Payout not found');
       const allowed = TRANSITIONS[payout.status] ?? [];
       if (!allowed.includes(decision)) {
-        throw new ConflictException(`A ${payout.status} payout cannot become ${decision}`);
+        throw new ConflictException(
+          `A ${payout.status} payout cannot become ${decision}`,
+        );
       }
       const amount = toMinor(payout.amount.toString());
       const net = toMinor((payout.net_amount ?? payout.amount).toString());
       const withholding = toMinor(payout.withholding_amount.toString());
-      const requested = await this.ledger.hasEntry(`payout:${payout.id}:request`, tx);
+      const requested = await this.ledger.hasEntry(
+        `payout:${payout.id}:request`,
+        tx,
+      );
 
       if (decision === 'paid' && requested) {
         await this.ledger.post(tx, {
@@ -160,7 +197,10 @@ export class PayoutsService {
           instructorId: payout.instructor_id,
           createdBy: adminUserId,
           lines: [
-            { account: ACCOUNT.payoutInFlight(payout.instructor_id), amount: net },
+            {
+              account: ACCOUNT.payoutInFlight(payout.instructor_id),
+              amount: net,
+            },
             { account: ACCOUNT.GATEWAY, amount: -net },
           ],
         });
@@ -174,9 +214,15 @@ export class PayoutsService {
           instructorId: payout.instructor_id,
           createdBy: adminUserId,
           lines: [
-            { account: ACCOUNT.payoutInFlight(payout.instructor_id), amount: net },
+            {
+              account: ACCOUNT.payoutInFlight(payout.instructor_id),
+              amount: net,
+            },
             { account: ACCOUNT.WITHHOLDING_TAX, amount: withholding },
-            { account: ACCOUNT.instructorAvailable(payout.instructor_id), amount: -amount },
+            {
+              account: ACCOUNT.instructorAvailable(payout.instructor_id),
+              amount: -amount,
+            },
           ],
         });
       }
@@ -188,18 +234,36 @@ export class PayoutsService {
           reviewed_at: new Date(),
           paid_at: decision === 'paid' ? new Date() : undefined,
           notes: notes?.slice(0, 1000) ?? undefined,
-          failure_reason: decision === 'failed' || decision === 'rejected' ? notes?.slice(0, 500) ?? decision : null,
+          failure_reason:
+            decision === 'failed' || decision === 'rejected'
+              ? (notes?.slice(0, 500) ?? decision)
+              : null,
         },
       });
     });
 
-    if (decision === 'paid' || decision === 'failed' || decision === 'rejected') {
+    if (
+      decision === 'paid' ||
+      decision === 'failed' ||
+      decision === 'rejected'
+    ) {
       const user = await this.instructorUser(result.instructor_id);
       if (user?.email) {
-        const amount = fromMinor(toMinor((result.net_amount ?? result.amount).toString()));
-        await this.notify(user.email, decision === 'paid'
-          ? { subject: 'Your payout was sent', html: `<p>Your payout of <strong>${amount} ETB</strong> was sent to <strong>${result.destination_masked ?? result.method}</strong>.</p>` }
-          : { subject: 'Your payout could not be sent', html: `<p>Your payout of <strong>${amount} ETB</strong> was ${decision}. The amount is back in your available balance.</p>${notes ? `<p>Reason: ${escapeHtml(notes)}</p>` : ''}` });
+        const amount = fromMinor(
+          toMinor((result.net_amount ?? result.amount).toString()),
+        );
+        await this.notify(
+          user.email,
+          decision === 'paid'
+            ? {
+                subject: 'Your payout was sent',
+                html: `<p>Your payout of <strong>${amount} ETB</strong> was sent to <strong>${result.destination_masked ?? result.method}</strong>.</p>`,
+              }
+            : {
+                subject: 'Your payout could not be sent',
+                html: `<p>Your payout of <strong>${amount} ETB</strong> was ${decision}. The amount is back in your available balance.</p>${notes ? `<p>Reason: ${escapeHtml(notes)}</p>` : ''}`,
+              },
+        );
       }
     }
     return this.present(result);
@@ -207,7 +271,9 @@ export class PayoutsService {
 
   /** Full destination for the admin who sends the money (route is MFA-gated and audited). */
   async revealDestination(payoutId: string) {
-    const payout = await this.prisma.payout.findUnique({ where: { id: payoutId } });
+    const payout = await this.prisma.payout.findUnique({
+      where: { id: payoutId },
+    });
     if (!payout) throw new NotFoundException('Payout not found');
     const destination = payout.destination_encrypted
       ? this.cipher.decrypt(payout.destination_encrypted)
@@ -252,11 +318,26 @@ export class PayoutsService {
   }
 
   /** API shape: never the encrypted value or legacy plain text. */
-  present<T extends { destination_encrypted?: string | null; destination_fingerprint?: string | null; account_details?: string | null; destination_masked?: string | null; method: string }>(payout: T) {
-    const { destination_encrypted, destination_fingerprint, account_details, ...rest } = payout;
+  present<
+    T extends {
+      destination_encrypted?: string | null;
+      destination_fingerprint?: string | null;
+      account_details?: string | null;
+      destination_masked?: string | null;
+      method: string;
+    },
+  >(payout: T) {
+    const {
+      destination_encrypted,
+      destination_fingerprint,
+      account_details,
+      ...rest
+    } = payout;
     void destination_encrypted;
     void destination_fingerprint;
-    const legacyMask = account_details ? `${payout.method} ••••${account_details.replace(/\D/g, '').slice(-4)}` : null;
+    const legacyMask = account_details
+      ? `${payout.method} ••••${account_details.replace(/\D/g, '').slice(-4)}`
+      : null;
     return {
       ...rest,
       destination_masked: payout.destination_masked ?? legacyMask,
@@ -268,8 +349,12 @@ export class PayoutsService {
   summary(balances: { held: bigint; available: bigint; inFlight: bigint }) {
     return {
       heldBalance: minorToNumber(balances.held),
-      availableBalance: minorToNumber(balances.available > 0n ? balances.available : 0n),
-      owedToPlatform: minorToNumber(balances.available < 0n ? -balances.available : 0n),
+      availableBalance: minorToNumber(
+        balances.available > 0n ? balances.available : 0n,
+      ),
+      owedToPlatform: minorToNumber(
+        balances.available < 0n ? -balances.available : 0n,
+      ),
       totalPendingPayouts: minorToNumber(balances.inFlight),
     };
   }
@@ -282,16 +367,27 @@ export class PayoutsService {
     return profile?.user ?? null;
   }
 
-  private async notify(email: string | null | undefined, message: { subject: string; html: string }) {
+  private async notify(
+    email: string | null | undefined,
+    message: { subject: string; html: string },
+  ) {
     if (!email) return;
     try {
       await this.notifications.add(JOB_EMAIL, { to: email, ...message });
     } catch (err) {
-      this.logger.warn(`Could not queue payout email: ${(err as Error).message}`);
+      this.logger.warn(
+        `Could not queue payout email: ${(err as Error).message}`,
+      );
     }
   }
 }
 
 function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  return text.replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
+        c
+      ]!,
+  );
 }

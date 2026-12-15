@@ -134,6 +134,14 @@ jobs:
           D_AUTH_TEST_DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: node --test test/pg/*.test.js
 
+      - name: Generate Prisma Client
+        run: npm run db:generate
+
+      - name: Money flows against the migrated database (ledger, refunds, payouts, coupons)
+        env:
+          FINANCE_TEST_DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: npm run test:int -- --ci
+
   # ── Web ────────────────────────────────────────────────────────────────────
   frontend:
     name: Web — type check and build

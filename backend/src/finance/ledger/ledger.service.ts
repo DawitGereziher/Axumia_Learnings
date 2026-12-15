@@ -1,7 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { ACCOUNT, AccountType, DEFAULT_CURRENCY, EntryKind } from '../finance.constants';
+import {
+  ACCOUNT,
+  AccountType,
+  DEFAULT_CURRENCY,
+  EntryKind,
+} from '../finance.constants';
 
 export type Tx = Prisma.TransactionClient;
 
@@ -45,7 +50,10 @@ const TYPE_BY_PREFIX: Record<string, AccountType> = {
 
 /** Instructor profile id carried at the end of an instructor account code, if any. */
 function instructorOf(code: string): string | null {
-  const match = /^LIABILITY:(?:INSTRUCTOR_HELD|INSTRUCTOR_AVAILABLE|PAYOUT_IN_FLIGHT):(.+)$/.exec(code);
+  const match =
+    /^LIABILITY:(?:INSTRUCTOR_HELD|INSTRUCTOR_AVAILABLE|PAYOUT_IN_FLIGHT):(.+)$/.exec(
+      code,
+    );
   return match ? match[1] : null;
 }
 
@@ -66,11 +74,15 @@ export class LedgerService {
     const currency = input.currency ?? DEFAULT_CURRENCY;
     const lines = input.lines.filter((line) => line.amount !== 0n);
     if (lines.length < 2) {
-      throw new Error(`Journal entry ${input.idempotencyKey} needs at least two non-zero lines`);
+      throw new Error(
+        `Journal entry ${input.idempotencyKey} needs at least two non-zero lines`,
+      );
     }
     const total = lines.reduce((sum, line) => sum + line.amount, 0n);
     if (total !== 0n) {
-      throw new Error(`Journal entry ${input.idempotencyKey} does not balance (off by ${total})`);
+      throw new Error(
+        `Journal entry ${input.idempotencyKey} does not balance (off by ${total})`,
+      );
     }
 
     // Serialise concurrent posts of the same business event, then make the second one a no-op.
@@ -84,7 +96,10 @@ export class LedgerService {
     const accountIds = new Map<string, string>();
     for (const line of lines) {
       if (!accountIds.has(line.account)) {
-        accountIds.set(line.account, await this.ensureAccount(tx, line.account, currency));
+        accountIds.set(
+          line.account,
+          await this.ensureAccount(tx, line.account, currency),
+        );
       }
     }
 
@@ -135,13 +150,17 @@ export class LedgerService {
    * What the platform owes an instructor, by bucket, as positive numbers.
    * Liabilities carry credit (negative) balances, so each is negated.
    */
-  async instructorBalances(instructorId: string, tx: Tx = this.prisma): Promise<InstructorBalances> {
+  async instructorBalances(
+    instructorId: string,
+    tx: Tx = this.prisma,
+  ): Promise<InstructorBalances> {
     const rows = await tx.$queryRaw<{ code: string; total: bigint }[]>`
       SELECT a."code", COALESCE(SUM(p."amount_minor"), 0)::bigint AS total
       FROM "ledger_accounts" a LEFT JOIN "ledger_postings" p ON p."account_id" = a."id"
       WHERE a."instructor_id" = ${instructorId}::uuid
       GROUP BY a."code"`;
-    const of = (code: string) => -(rows.find((row) => row.code === code)?.total ?? 0n);
+    const of = (code: string) =>
+      -(rows.find((row) => row.code === code)?.total ?? 0n);
     return {
       held: of(ACCOUNT.instructorHeld(instructorId)),
       available: of(ACCOUNT.instructorAvailable(instructorId)),
@@ -150,7 +169,9 @@ export class LedgerService {
   }
 
   /** Sum of all postings per currency; must always be zero. */
-  async trialBalance(tx: Tx = this.prisma): Promise<{ currency: string; total: bigint }[]> {
+  async trialBalance(
+    tx: Tx = this.prisma,
+  ): Promise<{ currency: string; total: bigint }[]> {
     return tx.$queryRaw<{ currency: string; total: bigint }[]>`
       SELECT "currency", COALESCE(SUM("amount_minor"), 0)::bigint AS total
       FROM "ledger_postings" GROUP BY "currency"`;
@@ -159,7 +180,13 @@ export class LedgerService {
   /** Balances of every account, for the admin finance view. */
   async accountBalances(tx: Tx = this.prisma) {
     return tx.$queryRaw<
-      { code: string; type: string; instructor_id: string | null; currency: string; total: bigint }[]
+      {
+        code: string;
+        type: string;
+        instructor_id: string | null;
+        currency: string;
+        total: bigint;
+      }[]
     >`
       SELECT a."code", a."type", a."instructor_id", a."currency",
              COALESCE(SUM(p."amount_minor"), 0)::bigint AS total
@@ -167,7 +194,11 @@ export class LedgerService {
       GROUP BY a."id" ORDER BY a."code"`;
   }
 
-  private async ensureAccount(tx: Tx, code: string, currency: string): Promise<string> {
+  private async ensureAccount(
+    tx: Tx,
+    code: string,
+    currency: string,
+  ): Promise<string> {
     const type = TYPE_BY_PREFIX[code.split(':')[0]];
     if (!type) throw new Error(`Unknown ledger account type for ${code}`);
     const instructorId = instructorOf(code);

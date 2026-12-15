@@ -1,4 +1,8 @@
-import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ChapaService } from './chapa.service';
 import { assertMockPaymentsAllowed, resolvePaymentMode } from './payment-mode';
@@ -36,9 +40,13 @@ export class PaymentGatewayService {
   /** Throws (503) if a no-payment path is reached in production. */
   assertMockAllowed(): void {
     try {
-      assertMockPaymentsAllowed({ NODE_ENV: this.config.get<string>('NODE_ENV') });
+      assertMockPaymentsAllowed({
+        NODE_ENV: this.config.get<string>('NODE_ENV'),
+      });
     } catch {
-      this.logger.error('CRITICAL: mock payment path reached in production — refusing');
+      this.logger.error(
+        'CRITICAL: mock payment path reached in production — refusing',
+      );
       throw new ServiceUnavailableException(
         'Payment processing is currently unavailable. Please contact support.',
       );
@@ -46,13 +54,25 @@ export class PaymentGatewayService {
   }
 
   /** Ask the gateway to refund part or all of a payment. Never throws; failures are returned. */
-  async refund(txRef: string, amountMinor: bigint, reason: string): Promise<GatewayRefundResult> {
+  async refund(
+    txRef: string,
+    amountMinor: bigint,
+    reason: string,
+  ): Promise<GatewayRefundResult> {
     if (this.isMock()) {
       this.assertMockAllowed();
-      return { ok: true, reference: `mock-refund-${txRef}`, message: '[Mock] refund accepted' };
+      return {
+        ok: true,
+        reference: `mock-refund-${txRef}`,
+        message: '[Mock] refund accepted',
+      };
     }
     try {
-      const result = await this.chapa.refundTransaction(txRef, Number(fromMinor(amountMinor)), reason);
+      const result = await this.chapa.refundTransaction(
+        txRef,
+        Number(fromMinor(amountMinor)),
+        reason,
+      );
       const ok = String(result.status).toLowerCase() === 'success';
       return {
         ok,

@@ -33,7 +33,12 @@ export class PayoutRequestDto {
   account_details!: string;
 }
 
-export const PAYOUT_DECISIONS = ['processing', 'paid', 'failed', 'rejected'] as const;
+export const PAYOUT_DECISIONS = [
+  'processing',
+  'paid',
+  'failed',
+  'rejected',
+] as const;
 
 export class PayoutDecisionDto {
   @IsIn(PAYOUT_DECISIONS)
@@ -82,7 +87,9 @@ export class CouponQuoteDto {
 }
 
 export class CreateCouponDto {
-  @Matches(/^[A-Za-z0-9_-]{3,40}$/, { message: 'code: 3–40 letters, digits, _ or -' })
+  @Matches(/^[A-Za-z0-9_-]{3,40}$/, {
+    message: 'code: 3–40 letters, digits, _ or -',
+  })
   code!: string;
 
   @IsIn(['percent', 'fixed'])

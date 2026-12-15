@@ -26,7 +26,8 @@ export class EnrollmentService {
     const directPurchase = await this.prisma.coursePurchase.findUnique({
       where: { user_id_course_id: { user_id: userId, course_id: courseId } },
     });
-    if (directPurchase && !directPurchase.access_revoked_at) return directPurchase;
+    if (directPurchase && !directPurchase.access_revoked_at)
+      return directPurchase;
 
     // The course's own instructor and admins always have access.
     const course = await this.prisma.course.findUnique({

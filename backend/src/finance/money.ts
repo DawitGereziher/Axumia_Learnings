@@ -12,7 +12,8 @@ const DECIMAL_PATTERN = /^(-)?(\d+)(?:\.(\d{1,}))?$/;
 /** Convert a decimal amount (e.g. "1234.5", Prisma.Decimal, 99.99) to minor units, rounding half up. */
 export function toMinor(value: MoneyInput): bigint {
   if (typeof value === 'bigint') return value * MINOR_PER_MAJOR;
-  const text = typeof value === 'number' ? numberToPlain(value) : value.toString().trim();
+  const text =
+    typeof value === 'number' ? numberToPlain(value) : value.toString().trim();
   const match = DECIMAL_PATTERN.exec(text);
   if (!match) throw new RangeError(`Not a decimal amount: ${text}`);
   const [, sign, whole, fraction = ''] = match;
@@ -37,9 +38,14 @@ export function minorToNumber(minor: bigint): number {
 }
 
 /** a × numerator / denominator, rounded half up (non-negative inputs). */
-export function mulDivRound(a: bigint, numerator: bigint, denominator: bigint): bigint {
+export function mulDivRound(
+  a: bigint,
+  numerator: bigint,
+  denominator: bigint,
+): bigint {
   if (denominator <= 0n) throw new RangeError('denominator must be positive');
-  if (a < 0n || numerator < 0n) throw new RangeError('mulDivRound expects non-negative values');
+  if (a < 0n || numerator < 0n)
+    throw new RangeError('mulDivRound expects non-negative values');
   const product = a * numerator;
   const quotient = product / denominator;
   const remainder = product % denominator;
@@ -66,7 +72,8 @@ export function splitProportionally(args: {
 }): { fee: bigint; instructor: bigint } {
   const { gross, fee, part, alreadyRefunded, alreadyFee } = args;
   if (part <= 0n) throw new RangeError('part must be positive');
-  if (alreadyRefunded + part > gross) throw new RangeError('part exceeds what is left to refund');
+  if (alreadyRefunded + part > gross)
+    throw new RangeError('part exceeds what is left to refund');
   // Cumulative method: fee returned after this refund = round(totalRefunded × fee / gross).
   const cumulativeFee =
     alreadyRefunded + part === gross
@@ -77,7 +84,8 @@ export function splitProportionally(args: {
 }
 
 function numberToPlain(value: number): string {
-  if (!Number.isFinite(value)) throw new RangeError(`Not a finite amount: ${value}`);
+  if (!Number.isFinite(value))
+    throw new RangeError(`Not a finite amount: ${value}`);
   // toFixed(3) keeps one extra digit for half-up rounding and avoids exponent notation.
   return value.toFixed(3);
 }

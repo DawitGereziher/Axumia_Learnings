@@ -77,7 +77,7 @@ export class ChapaService {
       `${this.baseUrl}/transaction/verify/${encodeURIComponent(txRef)}`,
       {
         signal: AbortSignal.timeout(TIMEOUT_MS),
-          headers: { Authorization: `Bearer ${this.secretKey}` },
+        headers: { Authorization: `Bearer ${this.secretKey}` },
       },
     );
     if (!res.ok) throw new Error(`Chapa verify failed: ${res.status}`);
@@ -93,7 +93,11 @@ export class ChapaService {
     txRef: string,
     amount?: number,
     reason = 'Customer requested refund',
-  ): Promise<{ status: string; message: string; data?: { reference?: string } }> {
+  ): Promise<{
+    status: string;
+    message: string;
+    data?: { reference?: string };
+  }> {
     const body: Record<string, any> = { tx_ref: txRef, reason };
     if (amount !== undefined) body.amount = amount.toString();
 
@@ -153,7 +157,9 @@ export class ChapaService {
       (env === 'development' || env === 'test') &&
       (secret.includes('mock') || secret.includes('change-me'))
     ) {
-      this.logger.debug('[Dev-Mock] Permitting webhook verification in mock mode');
+      this.logger.debug(
+        '[Dev-Mock] Permitting webhook verification in mock mode',
+      );
       return true;
     }
     return false;

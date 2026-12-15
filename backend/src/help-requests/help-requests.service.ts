@@ -493,7 +493,9 @@ export class HelpRequestsService {
     const due = await this.prisma.helpSession.findMany({
       where: {
         status: HelpSessionStatus.HELPER_COMPLETED,
-        helper_completed_at: { lte: new Date(now.getTime() - hours * 3600_000) },
+        helper_completed_at: {
+          lte: new Date(now.getTime() - hours * 3600_000),
+        },
       },
       select: { id: true },
       take: 200,

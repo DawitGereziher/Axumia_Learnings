@@ -19,7 +19,12 @@ import { LedgerService, Tx } from '../ledger/ledger.service';
 import { ReceiptsService } from '../receipts/receipts.service';
 import { CouponsService } from '../coupons/coupons.service';
 import { PaymentGatewayService } from '../gateway/payment-gateway.service';
-import { fromMinor, minorToNumber, splitProportionally, toMinor } from '../money';
+import {
+  fromMinor,
+  minorToNumber,
+  splitProportionally,
+  toMinor,
+} from '../money';
 
 type EntityType = 'course' | 'booking' | 'help_session';
 
@@ -62,15 +67,28 @@ export interface RefundOutcome {
 }
 
 const HOUR = 60 * 60 * 1000;
-const SETTLEABLE = [TransactionStatus.PENDING, TransactionStatus.ABANDONED, TransactionStatus.FAILED] as string[];
-const REFUNDABLE = [TransactionStatus.PAID, TransactionStatus.PARTIALLY_REFUNDED] as string[];
+const SETTLEABLE = [
+  TransactionStatus.PENDING,
+  TransactionStatus.ABANDONED,
+  TransactionStatus.FAILED,
+] as string[];
+const REFUNDABLE = [
+  TransactionStatus.PAID,
+  TransactionStatus.PARTIALLY_REFUNDED,
+] as string[];
 
-function entityOf(metadata: Prisma.JsonValue): { type: EntityType | null; id: string | null } {
+function entityOf(metadata: Prisma.JsonValue): {
+  type: EntityType | null;
+  id: string | null;
+} {
   const meta = (metadata ?? {}) as Record<string, unknown>;
   const type = meta.entity_type;
   const id = meta.entity_id;
   return {
-    type: type === 'course' || type === 'booking' || type === 'help_session' ? type : null,
+    type:
+      type === 'course' || type === 'booking' || type === 'help_session'
+        ? type
+        : null,
     id: typeof id === 'string' ? id : null,
   };
 }
@@ -107,15 +125,25 @@ export class SettlementService {
       const t = await this.lockTransaction(tx, transactionId);
       const { type, id } = entityOf(t.metadata);
       if (!SETTLEABLE.includes(t.status)) {
-        return { settled: false, status: t.status, transactionId, entityType: type, entityId: id };
+        return {
+          settled: false,
+          status: t.status,
+          transactionId,
+          entityType: type,
+          entityId: id,
+        };
       }
-      if (!type || !id) throw new Error(`Transaction ${transactionId} has no entity to settle`);
+      if (!type || !id)
+        throw new Error(`Transaction ${transactionId} has no entity to settle`);
 
       const now = new Date();
       const link = await this.linkEntity(tx, t, type, id);
       const releaseAt =
         type === 'course'
-          ? new Date(now.getTime() + this.settings.number('FINANCE_COURSE_HOLD_DAYS') * 24 * HOUR)
+          ? new Date(
+              now.getTime() +
+                this.settings.number('FINANCE_COURSE_HOLD_DAYS') * 24 * HOUR,
+            )
           : null;
 
       await tx.transaction.update({
@@ -146,7 +174,10 @@ export class SettlementService {
           lines: [
             { account: ACCOUNT.GATEWAY, amount: gross },
             { account: ACCOUNT.COMMISSION, amount: -fee },
-            { account: ACCOUNT.instructorHeld(link.instructorId), amount: -(gross - fee) },
+            {
+              account: ACCOUNT.instructorHeld(link.instructorId),
+              amount: -(gross - fee),
+            },
           ],
         });
       }
@@ -156,14 +187,12 @@ export class SettlementService {
         where: { id: t.user_id },
         select: { first_name: true, last_name: true, email: true },
       });
-      await this.receipts.issueReceipt(
-        tx,
-        t,
-        {
-          name: `${buyer?.first_name ?? ''} ${buyer?.last_name ?? ''}`.trim() || 'Customer',
-          email: buyer?.email ?? '',
-        },
-      );
+      await this.receipts.issueReceipt(tx, t, {
+        name:
+          `${buyer?.first_name ?? ''} ${buyer?.last_name ?? ''}`.trim() ||
+          'Customer',
+        email: buyer?.email ?? '',
+      });
 
       return {
         settled: true,
@@ -175,7 +204,10 @@ export class SettlementService {
       };
     });
 
-    if (result.refundedLatePayment && toMinor((await this.amountOf(transactionId)).toString()) > 0n) {
+    if (
+      result.refundedLatePayment &&
+      toMinor((await this.amountOf(transactionId)).toString()) > 0n
+    ) {
       // Money arrived for a booking or help session that had already been cancelled
       // (usually because checkout expired). Give it back automatically.
       await this.refund({
@@ -192,10 +224,16 @@ export class SettlementService {
   async markFailed(transactionId: string): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
       const t = await this.lockTransaction(tx, transactionId);
-      if (t.status !== TransactionStatus.PENDING && t.status !== TransactionStatus.ABANDONED) {
+      if (
+        t.status !== TransactionStatus.PENDING &&
+        t.status !== TransactionStatus.ABANDONED
+      ) {
         return false;
       }
-      await tx.transaction.update({ where: { id: t.id }, data: { status: TransactionStatus.FAILED } });
+      await tx.transaction.update({
+        where: { id: t.id },
+        data: { status: TransactionStatus.FAILED },
+      });
       await this.coupons.release(tx, t.id);
       return true;
     });
@@ -206,10 +244,18 @@ export class SettlementService {
    * become abandoned (coupon uses are returned), and bookings or help sessions still waiting
    * for that payment are cancelled so the slot is free again.
    */
-  async expireAbandonedCheckouts(now = new Date()): Promise<{ abandoned: number; bookings: number; sessions: number }> {
-    const threshold = new Date(now.getTime() - this.settings.number('CHECKOUT_EXPIRY_MINUTES') * 60 * 1000);
+  async expireAbandonedCheckouts(
+    now = new Date(),
+  ): Promise<{ abandoned: number; bookings: number; sessions: number }> {
+    const threshold = new Date(
+      now.getTime() -
+        this.settings.number('CHECKOUT_EXPIRY_MINUTES') * 60 * 1000,
+    );
     const stale = await this.prisma.transaction.findMany({
-      where: { status: TransactionStatus.PENDING, created_at: { lt: threshold } },
+      where: {
+        status: TransactionStatus.PENDING,
+        created_at: { lt: threshold },
+      },
       select: { id: true },
       take: 1000,
     });
@@ -218,7 +264,10 @@ export class SettlementService {
       const changed = await this.prisma.$transaction(async (tx) => {
         const t = await this.lockTransaction(tx, id);
         if (t.status !== TransactionStatus.PENDING) return false;
-        await tx.transaction.update({ where: { id }, data: { status: TransactionStatus.ABANDONED } });
+        await tx.transaction.update({
+          where: { id },
+          data: { status: TransactionStatus.ABANDONED },
+        });
         await this.coupons.release(tx, id);
         return true;
       });
@@ -227,7 +276,10 @@ export class SettlementService {
 
     let bookings = 0;
     const stuckBookings = await this.prisma.booking.findMany({
-      where: { status: BookingStatus.AWAITING_PAYMENT, created_at: { lt: threshold } },
+      where: {
+        status: BookingStatus.AWAITING_PAYMENT,
+        created_at: { lt: threshold },
+      },
       select: { id: true },
       take: 1000,
     });
@@ -239,7 +291,11 @@ export class SettlementService {
         },
       });
       if (hasLivePayment > 0) continue;
-      if (await this.cancelBookingAndFreeSlot(this.prisma, id, [BookingStatus.AWAITING_PAYMENT])) {
+      if (
+        await this.cancelBookingAndFreeSlot(this.prisma, id, [
+          BookingStatus.AWAITING_PAYMENT,
+        ])
+      ) {
         bookings += 1;
       }
     }
@@ -264,13 +320,19 @@ export class SettlementService {
   // ── Hold window and release ─────────────────────────────────────────────────
 
   /** Booking finished: earnings become withdrawable after the hold, unless monitoring blocked it. */
-  async onBookingCompleted(bookingId: string, opts: { blocked: boolean; flag?: string | null }) {
+  async onBookingCompleted(
+    bookingId: string,
+    opts: { blocked: boolean; flag?: string | null },
+  ) {
     if (opts.blocked) return;
     const hours =
       opts.flag === 'short_session'
         ? this.settings.number('FINANCE_SHORT_SESSION_HOLD_HOURS')
         : this.settings.number('FINANCE_BOOKING_HOLD_HOURS');
-    await this.scheduleRelease({ booking_id: bookingId }, new Date(Date.now() + hours * HOUR));
+    await this.scheduleRelease(
+      { booking_id: bookingId },
+      new Date(Date.now() + hours * HOUR),
+    );
   }
 
   /** An admin cleared a monitoring flag: release a completed booking's earnings now. */
@@ -291,10 +353,14 @@ export class SettlementService {
 
   /** Admin override for disputes: make a payment's remaining earnings withdrawable now. */
   async releaseNow(transactionId: string) {
-    const t = await this.prisma.transaction.findUnique({ where: { id: transactionId } });
+    const t = await this.prisma.transaction.findUnique({
+      where: { id: transactionId },
+    });
     if (!t) throw new NotFoundException('Transaction not found');
     if (!REFUNDABLE.includes(t.status)) {
-      throw new BadRequestException(`A ${t.status} payment has no earnings to release`);
+      throw new BadRequestException(
+        `A ${t.status} payment has no earnings to release`,
+      );
     }
     await this.prisma.transaction.updateMany({
       where: { id: transactionId, funds_released_at: null },
@@ -320,16 +386,26 @@ export class SettlementService {
       try {
         if (await this.releaseOne(id, now)) released += 1;
       } catch (err) {
-        this.logger.error(`Could not release earnings for ${id}: ${(err as Error).message}`);
+        this.logger.error(
+          `Could not release earnings for ${id}: ${(err as Error).message}`,
+        );
       }
     }
     return released;
   }
 
-  private async releaseOne(transactionId: string, now = new Date()): Promise<boolean> {
+  private async releaseOne(
+    transactionId: string,
+    now = new Date(),
+  ): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
       const t = await this.lockTransaction(tx, transactionId);
-      if (t.funds_released_at || !t.funds_release_at || t.funds_release_at > now) return false;
+      if (
+        t.funds_released_at ||
+        !t.funds_release_at ||
+        t.funds_release_at > now
+      )
+        return false;
       if (!REFUNDABLE.includes(t.status) || !t.instructor_id) return false;
       const held = await this.heldForTransaction(tx, t.id, t.instructor_id);
       if (held > 0n) {
@@ -343,11 +419,17 @@ export class SettlementService {
           occurredAt: now,
           lines: [
             { account: ACCOUNT.instructorHeld(t.instructor_id), amount: held },
-            { account: ACCOUNT.instructorAvailable(t.instructor_id), amount: -held },
+            {
+              account: ACCOUNT.instructorAvailable(t.instructor_id),
+              amount: -held,
+            },
           ],
         });
       }
-      await tx.transaction.update({ where: { id: t.id }, data: { funds_released_at: now } });
+      await tx.transaction.update({
+        where: { id: t.id },
+        data: { funds_released_at: now },
+      });
       return true;
     });
   }
@@ -363,7 +445,11 @@ export class SettlementService {
   }
 
   /** What is still held for one payment: its share credited to HELD minus refunds taken from HELD. */
-  private async heldForTransaction(tx: Tx, transactionId: string, instructorId: string): Promise<bigint> {
+  private async heldForTransaction(
+    tx: Tx,
+    transactionId: string,
+    instructorId: string,
+  ): Promise<bigint> {
     const rows = await tx.$queryRaw<{ total: bigint }[]>`
       SELECT COALESCE(SUM(p."amount_minor"), 0)::bigint AS total
       FROM "ledger_postings" p
@@ -389,13 +475,17 @@ export class SettlementService {
     idempotencyKey?: string;
   }): Promise<RefundOutcome> {
     const found = await this.prisma.transaction.findFirst({
-      where: args.transactionId ? { id: args.transactionId } : { provider_tx_ref: args.txRef },
+      where: args.transactionId
+        ? { id: args.transactionId }
+        : { provider_tx_ref: args.txRef },
       select: { id: true },
     });
     if (!found) throw new NotFoundException('Transaction not found');
 
     const key = args.idempotencyKey ?? `refund:${found.id}:${Date.now()}`;
-    const existing = await this.prisma.refund.findUnique({ where: { idempotency_key: key } });
+    const existing = await this.prisma.refund.findUnique({
+      where: { idempotency_key: key },
+    });
     if (existing) return this.describeRefund(existing.id);
 
     const refund = await this.prisma.$transaction(async (tx) => {
@@ -411,8 +501,11 @@ export class SettlementService {
         _sum: { amount: true },
       });
       const remaining =
-        gross - toMinor(t.refunded_amount.toString()) - toMinor((pending._sum.amount ?? 0).toString());
-      const amount = args.amount !== undefined ? toMinor(args.amount) : remaining;
+        gross -
+        toMinor(t.refunded_amount.toString()) -
+        toMinor((pending._sum.amount ?? 0).toString());
+      const amount =
+        args.amount !== undefined ? toMinor(args.amount) : remaining;
       if (amount <= 0n || amount > remaining) {
         throw new BadRequestException(
           `Refund amount must be more than 0 and at most ${fromMinor(remaining)} ${t.currency}`,
@@ -436,10 +529,14 @@ export class SettlementService {
 
   /** Ask the gateway again for a refund that failed (admin action). */
   async retryRefund(refundId: string): Promise<RefundOutcome> {
-    const refund = await this.prisma.refund.findUnique({ where: { id: refundId } });
+    const refund = await this.prisma.refund.findUnique({
+      where: { id: refundId },
+    });
     if (!refund) throw new NotFoundException('Refund not found');
     if (refund.status !== RefundStatus.FAILED) {
-      throw new ConflictException(`Refund is ${refund.status}; only failed refunds can be retried`);
+      throw new ConflictException(
+        `Refund is ${refund.status}; only failed refunds can be retried`,
+      );
     }
     await this.prisma.refund.updateMany({
       where: { id: refundId, status: RefundStatus.FAILED },
@@ -451,42 +548,66 @@ export class SettlementService {
   private async executeRefund(refundId: string): Promise<RefundOutcome> {
     const refund = await this.prisma.refund.findUniqueOrThrow({
       where: { id: refundId },
-      include: { transaction: { select: { provider_tx_ref: true, provider: true } } },
+      include: {
+        transaction: { select: { provider_tx_ref: true, provider: true } },
+      },
     });
-    if (refund.status !== RefundStatus.PENDING) return this.describeRefund(refundId);
+    if (refund.status !== RefundStatus.PENDING)
+      return this.describeRefund(refundId);
 
     const amount = toMinor(refund.amount.toString());
     // Zero-amount coupon orders never reach Chapa; nothing to send back.
-    const viaGateway = refund.transaction.provider === 'chapa' && !!refund.transaction.provider_tx_ref;
+    const viaGateway =
+      refund.transaction.provider === 'chapa' &&
+      !!refund.transaction.provider_tx_ref;
     const result = viaGateway
-      ? await this.gateway.refund(refund.transaction.provider_tx_ref!, amount, refund.reason)
+      ? await this.gateway.refund(
+          refund.transaction.provider_tx_ref!,
+          amount,
+          refund.reason,
+        )
       : { ok: true, reference: null, message: 'No gateway payment to return' };
 
     if (!result.ok) {
       await this.prisma.refund.update({
         where: { id: refundId },
-        data: { status: RefundStatus.FAILED, failure_reason: result.message.slice(0, 500) },
+        data: {
+          status: RefundStatus.FAILED,
+          failure_reason: result.message.slice(0, 500),
+        },
       });
-      this.logger.warn(`Refund ${refundId} failed at the gateway: ${result.message}`);
+      this.logger.warn(
+        `Refund ${refundId} failed at the gateway: ${result.message}`,
+      );
       return this.describeRefund(refundId, result.message);
     }
 
     await this.prisma.$transaction(async (tx) => {
       const t = await this.lockTransaction(tx, refund.transaction_id);
-      const current = await tx.refund.findUniqueOrThrow({ where: { id: refundId } });
+      const current = await tx.refund.findUniqueOrThrow({
+        where: { id: refundId },
+      });
       if (current.status !== RefundStatus.PENDING) return;
 
       const gross = toMinor(t.amount.toString());
       const fee = toMinor(t.platform_fee.toString());
       const alreadyRefunded = toMinor(t.refunded_amount.toString());
       const alreadyFee = await this.feeReturnedSoFar(tx, t.id);
-      const split = splitProportionally({ gross, fee, part: amount, alreadyRefunded, alreadyFee });
+      const split = splitProportionally({
+        gross,
+        fee,
+        part: amount,
+        alreadyRefunded,
+        alreadyFee,
+      });
       const instructorAccount =
         t.funds_released_at && t.instructor_id
           ? ACCOUNT.instructorAvailable(t.instructor_id)
           : ACCOUNT.instructorHeld(t.instructor_id ?? 'unknown');
       if (!t.instructor_id && split.instructor !== 0n) {
-        throw new Error(`Transaction ${t.id} has no instructor; run finance:backfill first`);
+        throw new Error(
+          `Transaction ${t.id} has no instructor; run finance:backfill first`,
+        );
       }
 
       await this.ledger.post(tx, {
@@ -511,7 +632,9 @@ export class SettlementService {
         where: { id: t.id },
         data: {
           refunded_amount: fromMinor(refundedTotal),
-          status: full ? TransactionStatus.REFUNDED : TransactionStatus.PARTIALLY_REFUNDED,
+          status: full
+            ? TransactionStatus.REFUNDED
+            : TransactionStatus.PARTIALLY_REFUNDED,
         },
       });
       await tx.refund.update({
@@ -529,7 +652,9 @@ export class SettlementService {
         select: { first_name: true, last_name: true, email: true },
       });
       await this.receipts.issueCreditNote(tx, current, t, {
-        name: `${buyer?.first_name ?? ''} ${buyer?.last_name ?? ''}`.trim() || 'Customer',
+        name:
+          `${buyer?.first_name ?? ''} ${buyer?.last_name ?? ''}`.trim() ||
+          'Customer',
         email: buyer?.email ?? '',
       });
     });
@@ -560,7 +685,8 @@ export class SettlementService {
         BookingStatus.CONFIRMED,
       ]);
     }
-    const sessionId = t.help_session_id ?? (type === 'help_session' ? id : null);
+    const sessionId =
+      t.help_session_id ?? (type === 'help_session' ? id : null);
     if (sessionId) {
       await tx.helpSession.updateMany({
         where: { id: sessionId, status: { not: HelpSessionStatus.COMPLETED } },
@@ -570,11 +696,17 @@ export class SettlementService {
     // Nothing is left to release once everything has been refunded.
     await tx.transaction.update({
       where: { id: t.id },
-      data: { funds_release_at: null, funds_released_at: t.funds_released_at ?? new Date() },
+      data: {
+        funds_release_at: null,
+        funds_released_at: t.funds_released_at ?? new Date(),
+      },
     });
   }
 
-  private async feeReturnedSoFar(tx: Tx, transactionId: string): Promise<bigint> {
+  private async feeReturnedSoFar(
+    tx: Tx,
+    transactionId: string,
+  ): Promise<bigint> {
     const rows = await tx.$queryRaw<{ total: bigint }[]>`
       SELECT COALESCE(SUM(p."amount_minor"), 0)::bigint AS total
       FROM "ledger_postings" p
@@ -584,7 +716,10 @@ export class SettlementService {
     return rows[0]?.total ?? 0n;
   }
 
-  private async describeRefund(refundId: string, message?: string): Promise<RefundOutcome> {
+  private async describeRefund(
+    refundId: string,
+    message?: string,
+  ): Promise<RefundOutcome> {
     const refund = await this.prisma.refund.findUniqueOrThrow({
       where: { id: refundId },
       include: { transaction: { select: { status: true } } },
@@ -617,14 +752,23 @@ export class SettlementService {
 
   private async pendingEntityIds(entityType: EntityType): Promise<string[]> {
     const rows = await this.prisma.transaction.findMany({
-      where: { status: TransactionStatus.PENDING, metadata: { path: ['entity_type'], equals: entityType } },
+      where: {
+        status: TransactionStatus.PENDING,
+        metadata: { path: ['entity_type'], equals: entityType },
+      },
       select: { metadata: true },
       take: 5000,
     });
-    return rows.map((row) => entityOf(row.metadata).id).filter((id): id is string => !!id);
+    return rows
+      .map((row) => entityOf(row.metadata).id)
+      .filter((id): id is string => !!id);
   }
 
-  private async cancelBookingAndFreeSlot(tx: Tx, bookingId: string, from: string[]): Promise<boolean> {
+  private async cancelBookingAndFreeSlot(
+    tx: Tx,
+    bookingId: string,
+    from: string[],
+  ): Promise<boolean> {
     const booking = await tx.booking.findUnique({
       where: { id: bookingId },
       select: { status: true, slot_id: true },
@@ -648,10 +792,18 @@ export class SettlementService {
     t: TransactionRow,
     type: EntityType,
     id: string,
-  ): Promise<{ instructorId: string; purchaseId?: string; lateForCancelledItem: boolean }> {
+  ): Promise<{
+    instructorId: string;
+    purchaseId?: string;
+    lateForCancelledItem: boolean;
+  }> {
     if (type === 'course') {
-      const course = await tx.course.findUnique({ where: { id }, select: { instructor_id: true } });
-      if (!course) throw new Error(`Course ${id} not found for transaction ${t.id}`);
+      const course = await tx.course.findUnique({
+        where: { id },
+        select: { instructor_id: true },
+      });
+      if (!course)
+        throw new Error(`Course ${id} not found for transaction ${t.id}`);
       const purchase = await tx.coursePurchase.upsert({
         where: { user_id_course_id: { user_id: t.user_id, course_id: id } },
         create: {
@@ -667,7 +819,11 @@ export class SettlementService {
         where: { purchase_id: purchase.id, id: { not: t.id } },
         data: { purchase_id: null },
       });
-      return { instructorId: course.instructor_id, purchaseId: purchase.id, lateForCancelledItem: false };
+      return {
+        instructorId: course.instructor_id,
+        purchaseId: purchase.id,
+        lateForCancelledItem: false,
+      };
     }
 
     if (type === 'booking') {
@@ -675,7 +831,8 @@ export class SettlementService {
         where: { id },
         select: { instructor_id: true, status: true },
       });
-      if (!booking) throw new Error(`Booking ${id} not found for transaction ${t.id}`);
+      if (!booking)
+        throw new Error(`Booking ${id} not found for transaction ${t.id}`);
       if (booking.status === BookingStatus.AWAITING_PAYMENT) {
         await tx.booking.update({
           where: { id },
@@ -692,9 +849,13 @@ export class SettlementService {
       where: { id },
       select: { helper_id: true, status: true },
     });
-    if (!session) throw new Error(`Help session ${id} not found for transaction ${t.id}`);
+    if (!session)
+      throw new Error(`Help session ${id} not found for transaction ${t.id}`);
     if (session.status === HelpSessionStatus.AWAITING_PAYMENT) {
-      await tx.helpSession.update({ where: { id }, data: { status: HelpSessionStatus.SCHEDULED } });
+      await tx.helpSession.update({
+        where: { id },
+        data: { status: HelpSessionStatus.SCHEDULED },
+      });
     }
     return {
       instructorId: session.helper_id,

@@ -1,4 +1,9 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { Tx } from '../ledger/ledger.service';
 import { fromMinor, minorToNumber, percentOf, toMinor } from '../money';
@@ -33,8 +38,15 @@ export interface CouponQuote {
 }
 
 /** Discount for a price in minor units; never more than the price, never negative. */
-export function couponDiscount(type: string, value: unknown, priceMinor: bigint): bigint {
-  const raw = type === 'fixed' ? toMinor(String(value)) : percentOf(priceMinor, String(value));
+export function couponDiscount(
+  type: string,
+  value: unknown,
+  priceMinor: bigint,
+): bigint {
+  const raw =
+    type === 'fixed'
+      ? toMinor(String(value))
+      : percentOf(priceMinor, String(value));
   if (raw <= 0n) return 0n;
   return raw > priceMinor ? priceMinor : raw;
 }
@@ -52,15 +64,23 @@ export class CouponsService {
   constructor(private readonly prisma: PrismaService) {}
 
   /** Check a code for a course without reserving it; used by the "apply coupon" button. */
-  async quote(code: string, priceMinor: bigint, opts: { userId?: string; courseId?: string } = {}) {
-    const coupon = await this.prisma.coupon.findUnique({ where: { code: normaliseCouponCode(code) } });
+  async quote(
+    code: string,
+    priceMinor: bigint,
+    opts: { userId?: string; courseId?: string } = {},
+  ) {
+    const coupon = await this.prisma.coupon.findUnique({
+      where: { code: normaliseCouponCode(code) },
+    });
     this.assertUsable(coupon, opts.courseId);
     if (opts.userId) {
       const used = await this.prisma.couponRedemption.count({
         where: {
           coupon_id: coupon!.id,
           user_id: opts.userId,
-          status: { in: [RedemptionStatus.RESERVED, RedemptionStatus.REDEEMED] },
+          status: {
+            in: [RedemptionStatus.RESERVED, RedemptionStatus.REDEEMED],
+          },
         },
       });
       if (used >= coupon!.per_user_limit) {
@@ -89,7 +109,13 @@ export class CouponsService {
    */
   async reserve(
     tx: Tx,
-    args: { code: string; userId: string; courseId: string; priceMinor: bigint; transactionId: string },
+    args: {
+      code: string;
+      userId: string;
+      courseId: string;
+      priceMinor: bigint;
+      transactionId: string;
+    },
   ): Promise<CouponQuote> {
     const code = normaliseCouponCode(args.code);
     const updated = await tx.$queryRaw<{ id: string }[]>`
@@ -103,7 +129,9 @@ export class CouponsService {
       this.assertUsable(coupon, args.courseId);
       throw new ForbiddenException('Coupon usage limit reached');
     }
-    const coupon = await tx.coupon.findUniqueOrThrow({ where: { id: updated[0].id } });
+    const coupon = await tx.coupon.findUniqueOrThrow({
+      where: { id: updated[0].id },
+    });
     const used = await tx.couponRedemption.count({
       where: {
         coupon_id: coupon.id,
@@ -129,7 +157,10 @@ export class CouponsService {
 
   async redeem(tx: Tx, transactionId: string): Promise<void> {
     await tx.couponRedemption.updateMany({
-      where: { transaction_id: transactionId, status: RedemptionStatus.RESERVED },
+      where: {
+        transaction_id: transactionId,
+        status: RedemptionStatus.RESERVED,
+      },
       data: { status: RedemptionStatus.REDEEMED },
     });
   }
@@ -137,7 +168,10 @@ export class CouponsService {
   /** Give the use back when a checkout is abandoned or fails. Idempotent. */
   async release(tx: Tx, transactionId: string): Promise<void> {
     const released = await tx.couponRedemption.updateMany({
-      where: { transaction_id: transactionId, status: RedemptionStatus.RESERVED },
+      where: {
+        transaction_id: transactionId,
+        status: RedemptionStatus.RESERVED,
+      },
       data: { status: RedemptionStatus.RELEASED },
     });
     if (released.count > 0) {
@@ -150,7 +184,10 @@ export class CouponsService {
   // ── Admin management ─────────────────────────────────────────────────────────
 
   async list() {
-    return this.prisma.coupon.findMany({ orderBy: { created_at: 'desc' }, take: 500 });
+    return this.prisma.coupon.findMany({
+      orderBy: { created_at: 'desc' },
+      take: 500,
+    });
   }
 
   async create(dto: {
@@ -163,11 +200,14 @@ export class CouponsService {
     expires_at?: string;
   }) {
     if (dto.discount_type === 'percent' && dto.discount_value > 100) {
-      throw new BadRequestException('A percentage discount cannot be more than 100');
+      throw new BadRequestException(
+        'A percentage discount cannot be more than 100',
+      );
     }
     const code = normaliseCouponCode(dto.code);
     const exists = await this.prisma.coupon.findUnique({ where: { code } });
-    if (exists) throw new BadRequestException('A coupon with this code already exists');
+    if (exists)
+      throw new BadRequestException('A coupon with this code already exists');
     return this.prisma.coupon.create({
       data: {
         code,
@@ -184,22 +224,34 @@ export class CouponsService {
   async setActive(id: string, active: boolean) {
     const coupon = await this.prisma.coupon.findUnique({ where: { id } });
     if (!coupon) throw new NotFoundException('Coupon not found');
-    return this.prisma.coupon.update({ where: { id }, data: { is_active: active } });
+    return this.prisma.coupon.update({
+      where: { id },
+      data: { is_active: active },
+    });
   }
 
-  private assertUsable(coupon: CouponRow | null, courseId?: string): asserts coupon is CouponRow {
-    if (!coupon || !coupon.is_active) throw new NotFoundException('Invalid or expired coupon code');
+  private assertUsable(
+    coupon: CouponRow | null,
+    courseId?: string,
+  ): asserts coupon is CouponRow {
+    if (!coupon || !coupon.is_active)
+      throw new NotFoundException('Invalid or expired coupon code');
     if (coupon.expires_at && new Date() > coupon.expires_at) {
       throw new ForbiddenException('Coupon code has expired');
     }
-    if (coupon.used_count >= coupon.max_uses) throw new ForbiddenException('Coupon usage limit reached');
+    if (coupon.used_count >= coupon.max_uses)
+      throw new ForbiddenException('Coupon usage limit reached');
     if (coupon.course_id && courseId && coupon.course_id !== courseId) {
       throw new BadRequestException('This coupon is not valid for this course');
     }
   }
 
   private toQuote(coupon: CouponRow, priceMinor: bigint): CouponQuote {
-    const discount = couponDiscount(coupon.discount_type, coupon.discount_value, priceMinor);
+    const discount = couponDiscount(
+      coupon.discount_type,
+      coupon.discount_value,
+      priceMinor,
+    );
     return {
       couponId: coupon.id,
       code: coupon.code,

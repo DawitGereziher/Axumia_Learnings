@@ -3,9 +3,12 @@ export const ACCOUNT = {
   GATEWAY: 'ASSET:GATEWAY',
   COMMISSION: 'REVENUE:COMMISSION',
   WITHHOLDING_TAX: 'LIABILITY:WITHHOLDING_TAX',
-  instructorHeld: (instructorId: string) => `LIABILITY:INSTRUCTOR_HELD:${instructorId}`,
-  instructorAvailable: (instructorId: string) => `LIABILITY:INSTRUCTOR_AVAILABLE:${instructorId}`,
-  payoutInFlight: (instructorId: string) => `LIABILITY:PAYOUT_IN_FLIGHT:${instructorId}`,
+  instructorHeld: (instructorId: string) =>
+    `LIABILITY:INSTRUCTOR_HELD:${instructorId}`,
+  instructorAvailable: (instructorId: string) =>
+    `LIABILITY:INSTRUCTOR_AVAILABLE:${instructorId}`,
+  payoutInFlight: (instructorId: string) =>
+    `LIABILITY:PAYOUT_IN_FLIGHT:${instructorId}`,
 } as const;
 
 export type AccountType = 'asset' | 'liability' | 'revenue' | 'expense';

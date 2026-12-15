@@ -1,5 +1,8 @@
 import { Module } from '@nestjs/common';
-import { FinanceController, AdminFinanceController } from './finance.controller';
+import {
+  FinanceController,
+  AdminFinanceController,
+} from './finance.controller';
 import { FinanceSettings } from './finance.settings';
 import { LedgerService } from './ledger/ledger.service';
 import { ReceiptsService } from './receipts/receipts.service';

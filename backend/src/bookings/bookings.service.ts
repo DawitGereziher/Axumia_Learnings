@@ -21,7 +21,6 @@ import {
 } from '../session-monitoring/oauth/oauth.service';
 import {
   QUEUE_NOTIFICATIONS,
-  JOB_BOOKING_NEW,
   JOB_BOOKING_CONFIRMED,
   JOB_BOOKING_REMINDER_24H,
   JOB_BOOKING_REMINDER_1H,
@@ -361,7 +360,9 @@ export class BookingsService {
       const moved = await tx.booking.updateMany({
         where: {
           id: bookingId,
-          status: { in: [BookingStatus.AWAITING_PAYMENT, BookingStatus.PENDING] },
+          status: {
+            in: [BookingStatus.AWAITING_PAYMENT, BookingStatus.PENDING],
+          },
         },
         data: { status: BookingStatus.CANCELLED },
       });
