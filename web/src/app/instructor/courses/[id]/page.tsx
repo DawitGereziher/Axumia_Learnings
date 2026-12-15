@@ -11,6 +11,7 @@ import InstructorResponseForm from '@/components/reviews/InstructorResponseForm'
 import AvatarUploader from '@/components/settings/AvatarUploader';
 import DocumentUploader from '@/components/DocumentUploader';
 import MaterialUploader, { UploadedMaterial } from '@/components/instructor/MaterialUploader';
+import PackageButton from '@/components/instructor/PackageButton';
 import { Paperclip, FileText, Trash2, X } from 'lucide-react';
 
 export default function EditCoursePage({ params }: { params: Promise<{ id: string }> }) {
@@ -754,7 +755,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                           const dS = lesson.duration_s;
                           const durStr = dS ? `${Math.floor(dS/60)}:${(dS%60).toString().padStart(2,'0')}` : '';
                           const section = sections.find((s: any) => s.id === lesson.section_id);
-                          const typeIcon = lesson.content_type === 'youtube' ? '▶' : lesson.content_type === 'video' ? '🎞' : lesson.content_type === 'pdf' ? '📄' : '▶';
+                          const typeIcon = lesson.content_type === 'youtube' ? '▶' : lesson.content_type === 'video' ? '🎞' : lesson.content_type === 'pdf' ? '📄' : lesson.content_type === 'package' ? '🧩' : '▶';
                           return (
                           <div key={lesson.id} className="card" style={{ padding: '0.85rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.6rem', borderLeft: '3px solid rgba(99,102,241,0.3)' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -810,6 +811,11 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                                 >
                                   {lesson.quiz ? `✓ Quiz (${lesson.quiz._count?.questions ?? 0} Qs)` : '＋ Quiz'}
                                 </Link>
+                                <PackageButton
+                                  lessonId={lesson.id}
+                                  hasPackage={lesson.content_type === 'package'}
+                                  onChanged={(msg) => { setMessage(msg); fetchCourse(); }}
+                                />
                                 <button 
                                   onClick={() => handleDeleteLesson(lesson.id)}
                                   style={{ background: 'none', border: 'none', color: '#fca5a5', cursor: 'pointer', fontSize: '0.8rem' }}

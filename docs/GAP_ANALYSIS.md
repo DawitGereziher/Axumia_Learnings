@@ -131,6 +131,8 @@ interoperability, accessibility and privacy work that international buyers and r
 | I-04 | No QTI import/export of question banks. | 1EdTech QTI 3.0 | Low | 5 |
 | I-05 | No public, versioned API contract for partners (OpenAPI exists only in dev). | OpenAPI 3.1 | Medium | 5 |
 
+> **Status:** I-01 … I-05 are addressed on branch `phase-5/interoperability`; see [phases/PHASE_5.md](phases/PHASE_5.md#8-what-was-implemented).
+
 ### 3.6 Accessibility
 
 | ID | Finding | Standard | Severity | Phase |

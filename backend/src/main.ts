@@ -79,6 +79,8 @@ async function bootstrap() {
       'X-Auth-Delivery',
       'X-Request-Id',
     ],
+    // Lets the web app name downloads (certificates, QTI exports) as the API does.
+    exposedHeaders: ['Content-Disposition'],
   });
 
   // ── Rate limiting ────────────────────────────────────────────────────────────

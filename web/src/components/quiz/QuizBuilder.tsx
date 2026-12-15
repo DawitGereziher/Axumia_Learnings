@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { authFetch } from '@/lib/auth';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -348,6 +348,11 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
   const [editingQuestion, setEditingQuestion]   = useState<QuizQuestion | null>(null);
   const [questionSaving, setQuestionSaving]     = useState(false);
 
+  // QTI exchange
+  const qtiInput = useRef<HTMLInputElement>(null);
+  const [qtiBusy, setQtiBusy] = useState(false);
+  const [qtiSkipped, setQtiSkipped] = useState<{ file: string; identifier: string | null; reason: string }[]>([]);
+
   // ── Load quiz ────────────────────────────────────────────────────────────
   async function loadQuiz() {
     setLoading(true);
@@ -376,6 +381,51 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
   }
 
   useEffect(() => { loadQuiz(); }, [lessonId]);
+
+  // ── QTI 3.0 export and import ───────────────────────────────────────────
+  async function handleExportQti() {
+    if (!quiz) return;
+    setQtiBusy(true);
+    setError('');
+    try {
+      const res = await authFetch(`/api/quizzes/${quiz.id}/qti`);
+      if (!res.ok) throw new Error('The quiz could not be exported');
+      const blob = await res.blob();
+      const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'quiz-qti3.zip';
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Something went wrong');
+    } finally {
+      setQtiBusy(false);
+    }
+  }
+
+  async function handleImportQti(file: File) {
+    if (!quiz) return;
+    setQtiBusy(true);
+    setError('');
+    setQtiSkipped([]);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const res = await authFetch(`/api/quizzes/${quiz.id}/qti`, { method: 'POST', body: form });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || 'The file could not be imported');
+      setQtiSkipped(data.skipped ?? []);
+      flash(`${data.imported} question${data.imported === 1 ? '' : 's'} added`);
+      await loadQuiz();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Something went wrong');
+    } finally {
+      setQtiBusy(false);
+      if (qtiInput.current) qtiInput.current.value = '';
+    }
+  }
 
   function flash(msg: string) {
     setMessage(msg);
@@ -652,6 +702,39 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
               + Add Question
             </button>
             <button
+              onClick={() => qtiInput.current?.click()}
+              disabled={qtiBusy}
+              title="Add questions from a QTI 3.0 or 2.1 file (zip or XML)"
+              style={{
+                padding: '0.55rem 1.15rem', borderRadius: 10, cursor: 'pointer',
+                fontWeight: 600, fontSize: '0.88rem',
+                background: 'rgba(255,255,255,0.06)', color: '#94a3b8',
+                border: '1px solid rgba(255,255,255,0.1)',
+              }}
+            >
+              {qtiBusy ? 'Working…' : 'Import QTI'}
+            </button>
+            <input
+              ref={qtiInput}
+              type="file"
+              accept=".zip,.xml,application/zip,text/xml,application/xml"
+              style={{ display: 'none' }}
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImportQti(f); }}
+            />
+            <button
+              onClick={handleExportQti}
+              disabled={qtiBusy || quiz.questions.length === 0}
+              title="Download the questions as a QTI 3.0 package for another platform"
+              style={{
+                padding: '0.55rem 1.15rem', borderRadius: 10, cursor: 'pointer',
+                fontWeight: 600, fontSize: '0.88rem',
+                background: 'rgba(255,255,255,0.06)', color: '#94a3b8',
+                border: '1px solid rgba(255,255,255,0.1)',
+              }}
+            >
+              Export QTI
+            </button>
+            <button
               onClick={handleDeleteQuiz}
               disabled={saving}
               style={{
@@ -667,6 +750,17 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
           </>
         )}
       </div>
+
+      {qtiSkipped.length > 0 && (
+        <div role="status" style={{ padding: '0.75rem 1rem', borderRadius: 10, background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.25)', color: '#f59e0b', fontSize: '0.85rem' }}>
+          <strong>{qtiSkipped.length} question{qtiSkipped.length === 1 ? ' was' : 's were'} not imported:</strong>
+          <ul style={{ margin: '0.4rem 0 0', paddingLeft: '1.2rem' }}>
+            {qtiSkipped.slice(0, 20).map((s, i) => (
+              <li key={i}>{[s.identifier || s.file, s.reason].filter(Boolean).join(': ')}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* Settings form */}
       {settingsOpen && (

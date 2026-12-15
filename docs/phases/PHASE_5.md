@@ -86,9 +86,89 @@ Axumia is the **tool**; a university LMS (Moodle, Canvas, Blackboard, Brightspac
 | `CONTENT_ORIGIN` | production, when packages are used | Separate origin that serves package files |
 | `API_CONTRACT_VERSION` | no (1.0.0) | Version in the published contract |
 | `OUTBOUND_ALLOW_PRIVATE` | no; refused in production | Lets development and tests call LTI platforms on private addresses |
+| `LTI_FRAME_ANCESTORS` (web) | when LTI is used | LMS origins allowed to frame the `/lti` pages, space or comma separated |
+| `CONTENT_ORIGIN` (web) | when packages are used | Same value as the API's; the package player frames it |
 
 ## 7. Out of scope here
 
 * Axumia as an LTI **platform** launching outside tools (phase 10, with organisations).
 * LTI 1.1, Caliper, Common Cartridge, SCORM sequencing and navigation beyond single-SCO packages (multi-SCO packages launch their first item).
 * Institutional licence pricing and seat billing (phase 10, B2B).
+
+## 8. What was implemented
+
+All on branch `phase-5/interoperability`, one migration (`20261217000000_phase5_interoperability`).
+New backend libraries, approved by the owner: `fast-xml-parser` and `yauzl`.
+
+**LTI 1.3 tool (I-01).** `GET|POST /lti/login`, `POST /lti/launch`, `GET /lti/jwks` and
+`POST /lti/session` sit at the root so LMS settings stay short. The launch checks every `id_token`
+rule in §3.1; refusals go to `/lti/error?code=…` on the web app with a reason the learner can act on.
+Accounts are matched only by `(platform, sub)`, never by email; a learner the LMS sends without an
+email gets an `lti-<id>@lti.invalid` address, which both mailers skip. A licensed course grants a
+free enrolment marked as coming from the platform; removing the licence revokes those enrolments
+and leaves paid purchases alone. Deep Linking: `GET /api/lti/deep-linking/:id` lists licensed
+courses and lessons, `POST …/response` returns the signed `LtiDeepLinkingResponse` (each pick is
+validated) with a gradebook line item when the LMS accepts one. AGS: completion and quiz results
+queue a score in an outbox, posted with an RS256 client assertion and a cached token, retried with
+back-off up to 10 times. NRPS: admins can read an LMS course's members. Admin routes under
+`/api/admin/lti` register platforms, deployments and licences and show the values the LMS
+administrator needs. Outbound calls go through an SSRF guard (https only in production, no private
+addresses).
+
+**xAPI 2.0 (I-02).** Lesson completion, course progress, quiz results, certificates and package
+events are written as statements (`xapi_statements`) with `account` actors (no email), inside the
+caller's transaction where it has one; a failure to record never blocks the learner. `GET /api/xapi/statements` gives a learner their own record and
+`GET /api/admin/xapi/statements?courseId=` an admin a course's, both as paged StatementResults. When
+`XAPI_LRS_ENDPOINT` is set, a queue forwards statements to that LRS with Basic auth and
+`X-Experience-API-Version: 2.0.0`.
+
+**SCORM 1.2, SCORM 2004 and cmi5 (I-03).** `POST /api/lessons/:id/package` imports a zip (500 MB
+upload, 5,000 files, 2 GB unpacked, no symlinks, encrypted entries, duplicate names or paths outside
+the package; manifests are parsed with DTDs and entities refused). Files go to the private bucket
+under `packages/<id>/` and are served only from `CONTENT_ORIGIN` through a per-launch token, with a
+CSP that lets only the app frame them; the API host answers 404 for `/content` paths and the content
+host 404 for everything else. SCORM runs through an Axumia run-time page that provides `API` and
+`API_1484_11`, keeps the CMI elements that carry status, score, location and suspend data within
+their size limits, and saves on commit and finish. cmi5 gets `launched` and `LMS.LaunchData` before
+launch, a one-time fetch token and a small LRS for its own statements and state, with the cmi5
+session rules (one completed, passed or failed each; mastery score checked). When `moveOn` is met
+the server writes `satisfied` and completes the lesson. Multi-SCO packages launch their first item.
+
+**QTI 3.0 (I-04).** `GET /api/quizzes/:id/qti` downloads the quiz as a QTI 3.0 content package
+(manifest, assessment test and one item per question, with response processing written out so other
+players can score it). `POST /api/quizzes/:id/qti` adds questions from a QTI 3.0 or 2.1 zip or item
+file (20 MB, 500 questions per quiz), in the test's order. Choice items with one answer, true/false
+and text entry with accepted answers are supported; any other item is listed back with the reason
+and nothing is guessed.
+
+**API contract (I-05).** The document is OpenAPI 3.1 with semantic version 1.0.0 (raise
+`CONTRACT_VERSION` in `src/openapi/openapi.ts` with each change), served at `/api/openapi.json` in
+every environment and committed as `docs/api/openapi.json`. CI runs `npm run openapi:check` after
+the build and fails when the committed copy is out of date. The generator uses Nest's preview mode,
+so it needs no database. Swagger UI stays development-only.
+
+**Clients.** Web: `/lti/launch` (exchanges the fragment code for a session kept in memory only and
+handles 2-step sign-in), `/lti/error`, the Deep Linking picker `/lti/deep-link/:id` (posts the signed
+answer back to the LMS) and `/lti/learn/:course`, the course player inside the LMS. Only `/lti`
+pages may be framed, by the origins in `LTI_FRAME_ANCESTORS`. The course player plays packages in a
+sandboxed frame on the content origin and refreshes progress when the run-time saves. Instructors
+get a package button per lesson and QTI import and export in the quiz builder. Mobile: package
+lessons open in a web view limited to the content host and completion is re-read on return.
+
+**Tests.** Unit: each rejected `id_token` claim, deep-linking and client-assertion JWTs, outbound URL
+guard, score payloads and retry delays, deep-link body validation, xAPI statement builders, zip
+limits (traversal, bombs, symlinks, duplicates), manifest parsing for the three kinds, CMI clean-up,
+SCORM and cmi5 outcomes, QTI export, import and round trip (QTI 3.0 and 2.1), OpenAPI 3.1
+conversion, environment checks. Database: a full launch against a mock platform (login, launch,
+session code, enrolment), replayed and forged launches, licence removal, AGS queue and delivery,
+xAPI records, package import, SCORM and cmi5 runs completing the lesson, QTI export and import into
+another quiz.
+
+## 9. Owner actions
+
+* Generate the LTI tool key (`openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072`) and store it as `LTI_TOOL_PRIVATE_KEY`.
+* Choose a separate host for course packages (for example `content.axumia.com`), point it at the API, and set `CONTENT_ORIGIN` on both the API and the web app.
+* For each institution, register its LMS under `/api/admin/lti`, license the courses it bought, and add its LMS origin to `LTI_FRAME_ANCESTORS` on the web app.
+* If an outside learning record store is wanted, set `XAPI_LRS_ENDPOINT`, `XAPI_LRS_USERNAME` and `XAPI_LRS_PASSWORD`.
+* Share `/api/openapi.json` with partners, and decide who approves contract version changes.
+

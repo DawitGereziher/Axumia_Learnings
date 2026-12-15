@@ -1,3 +1,7 @@
+import 'reflect-metadata';
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
+import { DeepLinkResponseDto } from './dto/lti-platform.dto';
 import { generateKeyPairSync } from 'crypto';
 import {
   decodeJws,
@@ -393,5 +397,36 @@ describe('outbound URL checks', () => {
         OUTBOUND_ALLOW_PRIVATE: 'true',
       } as NodeJS.ProcessEnv),
     ).rejects.toThrow();
+  });
+});
+
+describe('Deep Linking response body', () => {
+  const check = (body: unknown) =>
+    validateSync(plainToInstance(DeepLinkResponseDto, body), {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+
+  it('checks each pick, not only the list', () => {
+    expect(check({ picks: [{ courseId: 'not-a-uuid' }] })).not.toHaveLength(0);
+    expect(
+      check({
+        picks: [{ courseId: '0b5c6f0e-8d0e-4a8e-9c1a-2f2f2f2f2f2f', extra: 1 }],
+      }),
+    ).not.toHaveLength(0);
+  });
+
+  it('accepts a course with or without a lesson', () => {
+    expect(
+      check({
+        picks: [
+          { courseId: '0b5c6f0e-8d0e-4a8e-9c1a-2f2f2f2f2f2f', lessonId: null },
+          {
+            courseId: '0b5c6f0e-8d0e-4a8e-9c1a-2f2f2f2f2f2f',
+            lessonId: '1b5c6f0e-8d0e-4a8e-9c1a-2f2f2f2f2f2f',
+          },
+        ],
+      }),
+    ).toHaveLength(0);
   });
 });

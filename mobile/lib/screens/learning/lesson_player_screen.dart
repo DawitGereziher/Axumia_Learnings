@@ -6,6 +6,7 @@ import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
 import '../../models/course_model.dart';
+import 'package_player_screen.dart';
 import 'quiz_sheet.dart';
 
 String? extractYoutubeVideoId(String? url) {
@@ -209,6 +210,28 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with SingleTick
         }
       } catch (_) {}
     });
+  }
+
+  /// Opens a SCORM or cmi5 lesson. The package reports its own progress, so completion is
+  /// re-read from the server when the learner comes back.
+  Future<void> _openPackage() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PackagePlayerScreen(lessonId: _activeLesson.id, title: _activeLesson.title),
+      ),
+    );
+    final res = await ApiClient.get(ApiConstants.courseProgress(widget.course.id));
+    if (!mounted || !res.isSuccess || res.data is! Map) return;
+    final map = (res.data as Map)['progressMap'];
+    if (map is! Map) return;
+    setState(() {
+      map.forEach((id, value) {
+        if (value is Map && value['completed'] == true) _completedLessonIds.add(id.toString());
+      });
+    });
+    if (_calculateCompletionPct() >= 100 && _claimedCertificate == null) {
+      _showCompletionCertificateModal();
+    }
   }
 
   Future<void> _toggleCompletion({bool? targetState}) async {
@@ -454,7 +477,22 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with SingleTick
               color: Colors.black,
               child: Stack(
                 children: [
-                  if (hasValidVideo && _youtubeController != null)
+                  if (_activeLesson.contentType == 'package')
+                    Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.extension_outlined, size: 48, color: AppColors.textMuted),
+                          const SizedBox(height: 12),
+                          ElevatedButton.icon(
+                            onPressed: _openPackage,
+                            icon: const Icon(Icons.play_arrow_rounded),
+                            label: const Text('Start lesson'),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (hasValidVideo && _youtubeController != null)
                     YoutubePlayer(controller: _youtubeController!)
                   else
                     Center(

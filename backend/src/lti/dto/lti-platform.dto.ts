@@ -8,7 +8,9 @@ import {
   IsUUID,
   Length,
   MaxLength,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 
 const URL_OPTS = {
   require_tld: false,
@@ -66,5 +68,9 @@ export class DeepLinkPickDto {
 }
 
 export class DeepLinkResponseDto {
-  @IsArray() @ArrayMaxSize(20) picks!: DeepLinkPickDto[];
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => DeepLinkPickDto)
+  picks!: DeepLinkPickDto[];
 }

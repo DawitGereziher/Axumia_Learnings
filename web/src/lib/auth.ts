@@ -7,6 +7,10 @@
 //     back as `X-CSRF-Token` on any request that changes data;
 //   - a "signed in" hint in localStorage, which holds no secret and only saves a round trip.
 // Requests that change data and lose their session get one silent refresh, shared by every caller.
+//
+// Inside an LMS (LTI launch in a cross-site iframe) browsers block the cookies, so that one case uses
+// an embedded session instead: the tokens from POST /lti/session are kept in this module's memory only,
+// never in storage, and sent as a bearer header. Reloading the frame ends it; the LMS launches again.
 
 export const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -15,6 +19,9 @@ const LEGACY_KEYS = ['access_token', 'token', 'refresh_token'];
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 let csrfToken: string | null = null;
+
+/** Embedded (LTI) session tokens, in memory only. */
+let embedded: { accessToken: string; refreshToken: string } | null = null;
 
 /** Parsed JSON from D-auth; fields are read defensively. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped server JSON, narrowed at each use
@@ -70,13 +77,26 @@ function markSignedIn(token?: string) {
 /** Forget the session locally. The cookies are cleared by the API on logout or a failed refresh. */
 export function clearSession() {
   csrfToken = null;
+  embedded = null;
   storage()?.removeItem(SESSION_HINT);
   dropLegacyTokens();
 }
 
 /** True when this browser probably has a session. Use it to skip calls; the API stays the authority. */
 export function hasSession(): boolean {
-  return storage()?.getItem(SESSION_HINT) === '1';
+  return embedded !== null || storage()?.getItem(SESSION_HINT) === '1';
+}
+
+/** True while this page runs on an embedded LMS session. */
+export function isEmbedded(): boolean {
+  return embedded !== null;
+}
+
+/** Keeps the tokens of a body-delivered session (LTI launch) in memory for this page. */
+function startEmbedded(body: Json): boolean {
+  if (typeof body.accessToken !== 'string' || typeof body.refreshToken !== 'string') return false;
+  embedded = { accessToken: body.accessToken, refreshToken: body.refreshToken };
+  return true;
 }
 
 export function getCsrfToken(): string | null {
@@ -126,17 +146,21 @@ function errorFrom(res: Response, body: Json, fallback: string): AuthApiError {
 /** Calls a D-auth endpoint (`/auth/...`) with cookie delivery. */
 async function authCall(path: string, init: RequestInit & { json?: unknown } = {}): Promise<{ res: Response; body: Json }> {
   const headers = new Headers(init.headers || {});
-  headers.set('X-Auth-Delivery', 'cookie');
   const method = (init.method || 'GET').toUpperCase();
+  if (embedded) {
+    headers.set('Authorization', `Bearer ${embedded.accessToken}`);
+  } else {
+    headers.set('X-Auth-Delivery', 'cookie');
+    if (!SAFE_METHODS.has(method) && csrfToken) headers.set('X-CSRF-Token', csrfToken);
+  }
   if (init.json !== undefined) headers.set('Content-Type', 'application/json');
-  if (!SAFE_METHODS.has(method) && csrfToken) headers.set('X-CSRF-Token', csrfToken);
   let res: Response;
   try {
     res = await fetch(`${API}${path}`, {
       ...init,
       method,
       headers,
-      credentials: 'include',
+      credentials: embedded ? 'omit' : 'include',
       body: init.json !== undefined ? JSON.stringify(init.json) : init.body,
     });
   } catch {
@@ -149,7 +173,7 @@ function sessionResult(body: Json): SignInResult {
   if (body.mfaRequired) {
     return { mfaRequired: true, mfaToken: body.mfaToken, methods: body.methods || ['totp'] };
   }
-  markSignedIn(body.csrfToken);
+  if (!startEmbedded(body)) markSignedIn(body.csrfToken);
   return {
     mfaRequired: false,
     user: normalizeAuthUser(body.user || {}),
@@ -196,6 +220,15 @@ export function refreshSession(): Promise<boolean> {
   if (refreshing) return refreshing;
   refreshing = (async () => {
     try {
+      if (embedded) {
+        const { res, body } = await authCall('/auth/refresh', {
+          method: 'POST',
+          json: { refreshToken: embedded.refreshToken },
+        });
+        if (res.ok && startEmbedded(body)) return true;
+        clearSession();
+        return false;
+      }
       const { res, body } = await authCall('/auth/refresh', { method: 'POST' });
       if (res.ok) {
         markSignedIn(body.csrfToken);
@@ -225,7 +258,7 @@ export async function getSession(allowRefresh = true): Promise<{ user: AuthUser;
       if (res.status === 401) clearSession();
       return null;
     }
-    markSignedIn(body.csrfToken);
+    if (!embedded) markSignedIn(body.csrfToken);
     return {
       user: normalizeAuthUser(body.user),
       session: {
@@ -244,7 +277,8 @@ export async function getMe(): Promise<AuthUser | null> {
 }
 
 export async function logout(): Promise<void> {
-  await authCall('/auth/logout', { method: 'POST' }).catch(() => undefined);
+  const json = embedded ? { refreshToken: embedded.refreshToken } : undefined;
+  await authCall('/auth/logout', { method: 'POST', json }).catch(() => undefined);
   clearSession();
 }
 
@@ -252,6 +286,35 @@ export async function logout(): Promise<void> {
 export async function logoutEverywhere(): Promise<void> {
   await authFetch('/auth/logout-all', { method: 'POST' }).catch(() => undefined);
   clearSession();
+}
+
+// ── LMS launch (LTI 1.3) ────────────────────────────────────────────────────
+
+export type LtiTarget =
+  | { kind: 'resource'; courseId: string | null; lessonId: string | null }
+  | { kind: 'deep_link'; requestId: string };
+
+/**
+ * Exchanges the one-time launch code from the URL fragment for an embedded session. When the
+ * account has 2-step sign-in, finish with `verifyMfa`, which keeps the session embedded too.
+ */
+export async function startLtiSession(
+  code: string,
+): Promise<{ target: LtiTarget; result: SignInResult }> {
+  let res: Response;
+  try {
+    res = await fetch(`${API}/lti/session`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'omit',
+      body: JSON.stringify({ code }),
+    });
+  } catch {
+    throw new AuthApiError('Unable to reach the server. Please check your connection.', 0);
+  }
+  const body = await readJson(res);
+  if (!res.ok) throw errorFrom(res, body, 'This launch did not work');
+  return { target: body.target as LtiTarget, result: sessionResult(body) };
 }
 
 // ── Authenticated requests ──────────────────────────────────────────────────
@@ -269,13 +332,14 @@ export async function authFetch(url: string, options: RequestInit = {}, retry = 
   if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
-  if (!SAFE_METHODS.has(method) && csrfToken) headers.set('X-CSRF-Token', csrfToken);
+  if (embedded) headers.set('Authorization', `Bearer ${embedded.accessToken}`);
+  else if (!SAFE_METHODS.has(method) && csrfToken) headers.set('X-CSRF-Token', csrfToken);
 
   const res = await fetch(url.startsWith('http') ? url : `${API}${url}`, {
     ...options,
     method,
     headers,
-    credentials: 'include',
+    credentials: embedded ? 'omit' : 'include',
   });
   if (!retry) return res;
 

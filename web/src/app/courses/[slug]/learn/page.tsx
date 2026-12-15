@@ -4,7 +4,8 @@ import React, {
   useEffect, useRef, useState, useCallback, useMemo,
 } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { authFetch } from '@/lib/auth';
+import { authFetch, isEmbedded } from '@/lib/auth';
+import PackagePlayer from '@/components/PackagePlayer';
 import {
   coursesApi,
   downloadCertificatePdf,
@@ -12,7 +13,7 @@ import {
   type CourseLesson,
   type LessonMaterial,
 } from '@/lib/api';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import ProtectedYouTubePlayer from '@/components/ProtectedYouTubePlayer';
 import QuizPlayer from '@/components/quiz/QuizPlayer';
@@ -56,6 +57,9 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
   const { slug } = React.use(params as any) as { slug: string };
   const { user, isLoading: authLoading } = useAuth();
   const router = useRouter();
+  // Inside an LMS frame (/lti/learn) the links back into the catalogue are hidden: those pages
+  // refuse to be framed.
+  const inLms = usePathname()?.startsWith('/lti/') ?? false;
 
   // Course + progress state
   const [course, setCourse]           = useState<any>(null);
@@ -123,7 +127,9 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
   // ── Initial load ────────────────────────────────────────────────────────────
   useEffect(() => {
     if (authLoading) return;
-    if (!user) { router.push('/login'); return; }
+    // Inside an LMS frame the only way back is a new launch, so pages outside /lti are never opened.
+    const embedded = isEmbedded() || window.location.pathname.startsWith('/lti/');
+    if (!user) { router.push(embedded ? '/lti/error?code=SESSION_ENDED' : '/login'); return; }
 
     (async () => {
       try {
@@ -135,7 +141,10 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
 
         const purchaseRes  = await authFetch(`/api/courses/${courseId}/check-purchase`);
         const purchaseData = await purchaseRes.json();
-        if (!purchaseData?.purchased) { router.push(`/courses/${slug}`); return; }
+        if (!purchaseData?.purchased) {
+          router.push(embedded ? '/lti/error?code=NOT_LICENSED' : `/courses/${slug}`);
+          return;
+        }
 
         const progRes = await authFetch(`/api/courses/${courseId}/progress`);
         if (progRes.ok) {
@@ -161,6 +170,12 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
     const res = await authFetch(`/api/courses/${courseId}/progress`);
     if (res.ok) setProgress(await res.json());
   }, []);
+
+  /** A package saved progress: re-read it, the server completes the lesson when the package says so. */
+  const packageProgress = useCallback(() => {
+    const cId = courseRef.current?.id;
+    if (cId) refreshProgress(cId);
+  }, [refreshProgress]);
 
   const sendProgress = useCallback(async (
     lessonId: string, watched: number, total: number, purchaseId: string,
@@ -226,6 +241,12 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
 
     const pid = purchaseId || progressRef.current?.purchaseId || '';
     const cid = courseId   || courseRef.current?.id || '';
+
+    // Course packages start through their own launch (PackagePlayer), not a media address.
+    if ((lesson.content_type as string) === 'package') {
+      setLoadingVideo(false);
+      return;
+    }
 
     try {
       const res  = await authFetch(`/api/courses/lessons/${lesson.id}/video-url`);
@@ -474,6 +495,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
     return { map, unsectioned };
   }, [lessons]);
 
+  const isPackage = (activeLesson?.content_type as string) === 'package';
   const isPdf = activeLesson?.content_type === 'pdf' || videoUrl.toLowerCase().includes('.pdf');
   const isReading = (activeLesson?.content_type as string) === 'reading' || activeLesson?.content_type === 'text' || (!videoUrl && (activeLesson as any)?.requires_progress === false);
   const isYoutube = !isPdf && !isReading && (videoUrl.includes('youtube.com') || videoUrl.includes('youtu.be')
@@ -514,7 +536,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
     <main style={{ minHeight: '100vh', background: '#07090f', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem' }}>
       <div style={{ fontSize: '3rem' }}>⚠️</div>
       <h1 style={{ color: '#f87171', fontWeight: 700, fontSize: '1.2rem' }}>{pageError}</h1>
-      <Link href="/courses" style={{ color: '#fde047', textDecoration: 'none', fontSize: '0.9rem' }}>← Back to courses</Link>
+      {!inLms && <Link href="/courses" style={{ color: '#fde047', textDecoration: 'none', fontSize: '0.9rem' }}>← Back to courses</Link>}
     </main>
   );
 
@@ -533,6 +555,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
       }}>
         {/* Left: back + title */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
+{!inLms && (
           <Link href={`/courses/${slug}`} style={{
             color: '#fde047', textDecoration: 'none', fontSize: '0.82rem', fontWeight: 600,
             padding: '0.3rem 0.6rem', borderRadius: 8, background: 'rgba(253,224,71,0.08)',
@@ -540,6 +563,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
           }}>
             ← Back
           </Link>
+          )}
           <span style={{
             fontWeight: 700, fontSize: '0.88rem', color: '#f1f5f9',
             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
@@ -595,6 +619,12 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
               <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#000' }}>
                 <div className="learn-spinner" />
               </div>
+            ) : isPackage && activeLesson ? (
+              <PackagePlayer
+                key={activeLesson.id}
+                lessonId={activeLesson.id}
+                onProgress={packageProgress}
+              />
             ) : isPdf ? (
               <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', background: '#0f172a' }}>
                 <div style={{
@@ -1594,7 +1624,7 @@ function LessonRow({ lesson, active, progressMap, onClick }: LessonRowProps) {
   const isLocked    = !!lesson.is_locked && !isCompleted;
 
   const typeIcon: Record<string, string> = {
-    video: '🎞', youtube: '▶', pdf: '📄', audio: '🎵', text: '📖', quiz: '❓',
+    video: '🎞', youtube: '▶', pdf: '📄', audio: '🎵', text: '📖', quiz: '❓', package: '🧩',
   };
   const icon = typeIcon[lesson.content_type] ?? '▶';
 
