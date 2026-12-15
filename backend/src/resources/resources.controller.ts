@@ -16,6 +16,8 @@ import { DAuthGuard } from '../common/guards/d-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { ResourcesService } from './resources.service';
+import { Public } from '../identity/identity.decorators';
+import { Audited } from '../identity/audited.decorator';
 
 @ApiTags('Resources')
 @Controller('resources')
@@ -26,6 +28,7 @@ export class ResourcesController {
    * GET /api/resources?search=&category=&language=&page=&limit=
    * Public browsing — no auth required.
    */
+  @Public()
   @Get()
   @ApiOperation({ summary: 'Browse resources (public)' })
   async list(
@@ -52,10 +55,13 @@ export class ResourcesController {
   @Get(':id/download')
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
-  @ApiOperation({ summary: 'Download / redirect to resource file (auth required)' })
+  @ApiOperation({
+    summary: 'Download / redirect to resource file (auth required)',
+  })
   async download(@Param('id') id: string, @Res() res: Response) {
     const resource = await this.svc.incrementDownload(id);
-    if (!resource) return res.status(404).json({ message: 'Resource not found' });
+    if (!resource)
+      return res.status(404).json({ message: 'Resource not found' });
     if (resource.file_url && resource.file_url.startsWith('http')) {
       return res.redirect(resource.file_url);
     }
@@ -67,6 +73,10 @@ export class ResourcesController {
    * Admin-only — only admins may publish new resource entries.
    */
   @Post()
+  @Audited('admin.resource.created', {
+    targetType: 'resource',
+    bodyFields: ['title'],
+  })
   @HttpCode(201)
   @ApiBearerAuth()
   @UseGuards(DAuthGuard, RolesGuard)
@@ -92,6 +102,10 @@ export class ResourcesController {
    * Admin-only soft delete — never hard-deletes.
    */
   @Delete(':id')
+  @Audited('admin.resource.deleted', {
+    targetType: 'resource',
+    targetParam: 'id',
+  })
   @ApiBearerAuth()
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('admin')

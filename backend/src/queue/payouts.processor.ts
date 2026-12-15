@@ -45,7 +45,10 @@ export class PayoutsProcessor extends WorkerHost {
           this.logger.warn(`Unknown payouts job: ${job.name}`);
       }
     } catch (err: any) {
-      this.logger.error(`Payouts job [${job.name}] failed: ${err.message}`, err.stack);
+      this.logger.error(
+        `Payouts job [${job.name}] failed: ${err.message}`,
+        err.stack,
+      );
       throw err;
     }
   }
@@ -76,7 +79,10 @@ export class PayoutsProcessor extends WorkerHost {
             }),
             this.prisma.availabilitySlot.update({
               where: { id: booking.slot_id },
-              data: { current_participants: { decrement: 1 }, is_booked: false },
+              data: {
+                current_participants: { decrement: 1 },
+                is_booked: false,
+              },
             }),
           ]);
           this.logger.log(`Freed slot for abandoned booking ${booking.id}`);
@@ -103,7 +109,9 @@ export class PayoutsProcessor extends WorkerHost {
       }
     }
 
-    this.logger.log(`Abandoned cleanup: ${result.count} transactions marked abandoned`);
+    this.logger.log(
+      `Abandoned cleanup: ${result.count} transactions marked abandoned`,
+    );
   }
 
   // ── Release an instructor payout ──────────────────────────────────────────
@@ -118,7 +126,9 @@ export class PayoutsProcessor extends WorkerHost {
       return;
     }
     if (payout.status !== 'pending') {
-      this.logger.log(`Payout ${payoutId} already in status '${payout.status}' — skipping`);
+      this.logger.log(
+        `Payout ${payoutId} already in status '${payout.status}' — skipping`,
+      );
       return;
     }
 
@@ -147,10 +157,14 @@ export class PayoutsProcessor extends WorkerHost {
         }
       }
     } catch (notifErr) {
-      this.logger.error(`Failed to notify instructor for payout ${payoutId}:`, notifErr);
+      this.logger.error(
+        `Failed to notify instructor for payout ${payoutId}:`,
+        notifErr,
+      );
     }
 
-
-    this.logger.log(`Payout ${payoutId} released: ${payout.amount} ${payout.currency}`);
+    this.logger.log(
+      `Payout ${payoutId} released: ${payout.amount} ${payout.currency}`,
+    );
   }
 }

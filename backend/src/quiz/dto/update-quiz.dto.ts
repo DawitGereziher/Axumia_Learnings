@@ -39,7 +39,9 @@ export class UpdateQuizDto {
   @Min(1)
   time_limit?: number | null;
 
-  @ApiPropertyOptional({ description: 'Maximum allowed attempts (0 for unlimited)' })
+  @ApiPropertyOptional({
+    description: 'Maximum allowed attempts (0 for unlimited)',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()

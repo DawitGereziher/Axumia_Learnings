@@ -2,7 +2,11 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
+import type { Request } from 'express';
+import { AuditService } from '../identity/audit.service';
+import type { AuthUser } from '../common/decorators/current-user.decorator';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { PrismaService } from '../prisma/prisma.service';
@@ -18,6 +22,7 @@ export class AdminService {
   constructor(
     private prisma: PrismaService,
     private storage: StorageService,
+    private audit: AuditService,
     @InjectQueue(QUEUE_NOTIFICATIONS) private notificationsQueue: Queue,
     @InjectQueue(QUEUE_TRANSCODING) private transcodingQueue: Queue,
     @InjectQueue(QUEUE_PAYOUTS) private payoutsQueue: Queue,
@@ -53,6 +58,8 @@ export class AdminService {
           last_name: true,
           role: true,
           is_email_verified: true,
+          status: true,
+          last_login_at: true,
           created_at: true,
           instructorProfile: { select: { kyc_status: true, is_active: true } },
         },
@@ -63,45 +70,132 @@ export class AdminService {
     return { data, total, page, limit };
   }
 
-  async updateUserRole(userId: string, role: string) {
-    const allowed = ['student', 'instructor', 'admin'];
-    if (!allowed.includes(role)) {
-      throw new BadRequestException(
-        `Role must be one of: ${allowed.join(', ')}`,
-      );
-    }
-    const updatedUser = await this.prisma.user.update({
-      where: { id: userId },
-      data: { role },
-    });
+  /** Fields an admin may see about a user; never the password hash or lockout internals. */
+  private readonly safeUserSelect = {
+    id: true,
+    email: true,
+    first_name: true,
+    last_name: true,
+    role: true,
+    status: true,
+    is_email_verified: true,
+    created_at: true,
+  } as const;
 
-    if (role === 'instructor') {
-      const existingProfile = await this.prisma.instructorProfile.findUnique({
-        where: { user_id: userId },
+  /**
+   * Change a user's role. Ends every session of that user, so the new role applies at once
+   * (the API also reads the role from the database on each request). Admins cannot change their own role.
+   */
+  async updateUserRole(
+    actor: AuthUser,
+    userId: string,
+    role: 'student' | 'instructor' | 'admin',
+    req?: Request,
+  ) {
+    if (actor.id === userId) {
+      throw new ForbiddenException('You cannot change your own role');
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const before = await tx.user.findUnique({
+        where: { id: userId },
+        select: { role: true },
       });
-      if (!existingProfile) {
-        await this.prisma.instructorProfile.create({
-          data: {
-            user_id: userId,
-            kyc_status: 'submitted',
-            is_active: true,
-          },
+      if (!before) throw new NotFoundException('User not found');
+      const updated = await tx.user.update({
+        where: { id: userId },
+        data: { role, token_version: { increment: 1 } },
+        select: this.safeUserSelect,
+      });
+      await tx.refreshToken.updateMany({
+        where: { user_id: userId, revoked_at: null },
+        data: { revoked_at: new Date(), revoked_reason: 'role_changed' },
+      });
+      if (role === 'instructor') {
+        await tx.instructorProfile.upsert({
+          where: { user_id: userId },
+          update: {},
+          create: { user_id: userId, kyc_status: 'submitted', is_active: true },
         });
       }
+      await this.audit.recordIn(tx, {
+        action: 'admin.user.role_changed',
+        actor,
+        targetType: 'user',
+        targetId: userId,
+        metadata: { from: before.role, to: role },
+        req,
+      });
+      return updated;
+    });
+  }
+
+  /**
+   * Suspend or reactivate an account. Suspending ends every session at once; the person cannot sign in
+   * until reactivated. Admins cannot suspend themselves.
+   */
+  async setUserStatus(
+    actor: AuthUser,
+    userId: string,
+    status: 'active' | 'suspended',
+    reason: string | undefined,
+    req?: Request,
+  ) {
+    if (actor.id === userId) {
+      throw new ForbiddenException('You cannot change your own account status');
     }
-    return updatedUser;
+    return this.prisma.$transaction(async (tx) => {
+      const before = await tx.user.findUnique({
+        where: { id: userId },
+        select: { status: true },
+      });
+      if (!before) throw new NotFoundException('User not found');
+      if (before.status === 'deleted') {
+        throw new BadRequestException('This account has been deleted');
+      }
+      const suspending = status === 'suspended';
+      const updated = await tx.user.update({
+        where: { id: userId },
+        data: {
+          status,
+          ...(suspending ? { token_version: { increment: 1 } } : {}),
+        },
+        select: this.safeUserSelect,
+      });
+      if (suspending) {
+        await tx.refreshToken.updateMany({
+          where: { user_id: userId, revoked_at: null },
+          data: { revoked_at: new Date(), revoked_reason: 'suspended' },
+        });
+      }
+      await this.audit.recordIn(tx, {
+        action: suspending ? 'admin.user.suspended' : 'admin.user.reactivated',
+        actor,
+        targetType: 'user',
+        targetId: userId,
+        metadata: {
+          from: before.status,
+          to: status,
+          ...(reason ? { reason } : {}),
+        },
+        req,
+      });
+      return updated;
+    });
   }
 
   async verifyUserEmail(userId: string, isVerified: boolean) {
     return this.prisma.user.update({
       where: { id: userId },
       data: { is_email_verified: isVerified },
+      select: this.safeUserSelect,
     });
   }
 
   // ── KYC ───────────────────────────────────────────────────────────────────
   async getPendingKyc(statusFilter?: string) {
-    let whereClause: any = { kyc_status: { in: ['submitted', 'pending', 'in_review'] } };
+    let whereClause: any = {
+      kyc_status: { in: ['submitted', 'pending', 'in_review'] },
+    };
     if (statusFilter && statusFilter !== 'all') {
       whereClause = { kyc_status: statusFilter };
     } else if (statusFilter === 'all') {
@@ -111,7 +205,16 @@ export class AdminService {
     const profiles = await this.prisma.instructorProfile.findMany({
       where: whereClause,
       include: {
-        user: { select: { id: true, email: true, first_name: true, last_name: true, image: true, created_at: true } },
+        user: {
+          select: {
+            id: true,
+            email: true,
+            first_name: true,
+            last_name: true,
+            image: true,
+            created_at: true,
+          },
+        },
       },
       orderBy: { updated_at: 'desc' },
     });
@@ -154,7 +257,10 @@ export class AdminService {
           certificate: kycData.certificate_doc,
         })) {
           if (!key) continue;
-          if (typeof key === 'string' && (key.startsWith('http://') || key.startsWith('https://'))) {
+          if (
+            typeof key === 'string' &&
+            (key.startsWith('http://') || key.startsWith('https://'))
+          ) {
             docPreviews[field] = key;
           } else if (typeof key === 'string') {
             try {
@@ -199,7 +305,8 @@ export class AdminService {
     }
     if (status === 'rejected') {
       data.is_active = false;
-      data.kyc_rejection_reason = notes || 'Submitted verification documents did not meet requirements.';
+      data.kyc_rejection_reason =
+        notes || 'Submitted verification documents did not meet requirements.';
     }
 
     const updated = await this.prisma.instructorProfile.update({
@@ -208,10 +315,12 @@ export class AdminService {
     });
 
     if (status === 'approved') {
-      await this.prisma.user.update({
-        where: { id: profile.user_id },
-        data: { role: 'instructor' },
-      }).catch(() => {});
+      await this.prisma.user
+        .update({
+          where: { id: profile.user_id },
+          data: { role: 'instructor' },
+        })
+        .catch(() => {});
     }
 
     return updated;
@@ -291,7 +400,13 @@ export class AdminService {
   async getQueueStatus() {
     const getCounts = async (q: Queue) => {
       try {
-        const counts = await q.getJobCounts('active', 'completed', 'failed', 'delayed', 'waiting');
+        const counts = await q.getJobCounts(
+          'active',
+          'completed',
+          'failed',
+          'delayed',
+          'waiting',
+        );
         return counts;
       } catch {
         return { active: 0, completed: 0, failed: 0, delayed: 0, waiting: 0 };
@@ -352,7 +467,11 @@ export class AdminService {
         take: limit,
         include: {
           instructor: {
-            include: { user: { select: { first_name: true, last_name: true, email: true } } },
+            include: {
+              user: {
+                select: { first_name: true, last_name: true, email: true },
+              },
+            },
           },
           category: true,
           _count: { select: { purchases: true, lessons: true } },
@@ -366,7 +485,8 @@ export class AdminService {
 
   async updateCourseStatus(courseId: string, status: string) {
     const valid = ['draft', 'published', 'archived'];
-    if (!valid.includes(status)) throw new BadRequestException('Invalid course status');
+    if (!valid.includes(status))
+      throw new BadRequestException('Invalid course status');
     return this.prisma.course.update({
       where: { id: courseId },
       data: { status },
@@ -378,7 +498,11 @@ export class AdminService {
   }
 
   // ── Financial Ledger & CSV Export ──────────────────────────────────────────
-  async listTransactions(opts: { page: number; limit: number; search?: string }) {
+  async listTransactions(opts: {
+    page: number;
+    limit: number;
+    search?: string;
+  }) {
     const { page, limit, search } = opts;
     const skip = (page - 1) * limit;
     const where: any = {};
@@ -411,7 +535,8 @@ export class AdminService {
       orderBy: { created_at: 'desc' },
     });
 
-    const header = 'ID,TxRef,UserEmail,Amount,PlatformFee,Currency,Status,CreatedAt\n';
+    const header =
+      'ID,TxRef,UserEmail,Amount,PlatformFee,Currency,Status,CreatedAt\n';
     const rows = transactions
       .map(
         (t) =>
@@ -431,13 +556,21 @@ export class AdminService {
   }
 
   async createCategory(dto: { name: string; slug?: string; icon?: string }) {
-    const slug = dto.slug || dto.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const slug =
+      dto.slug ||
+      dto.name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
     return this.prisma.category.create({
       data: { name: dto.name, slug, icon: dto.icon },
     });
   }
 
-  async updateCategory(id: string, dto: { name?: string; slug?: string; icon?: string }) {
+  async updateCategory(
+    id: string,
+    dto: { name?: string; slug?: string; icon?: string },
+  ) {
     return this.prisma.category.update({
       where: { id },
       data: dto,
@@ -452,7 +585,9 @@ export class AdminService {
   async getAllPayouts() {
     return this.prisma.payout.findMany({
       include: {
-        transaction: { select: { amount: true, currency: true, created_at: true } },
+        transaction: {
+          select: { amount: true, currency: true, created_at: true },
+        },
       },
       orderBy: { created_at: 'desc' },
     });

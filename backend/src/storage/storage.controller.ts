@@ -8,10 +8,18 @@ import {
   UploadedFile,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiBearerAuth,
+  ApiOperation,
+  ApiConsumes,
+} from '@nestjs/swagger';
 import { DAuthGuard } from '../common/guards/d-auth.guard';
 import { StorageService, StorageBucket } from './storage.service';
-import { CurrentUser, AuthUser } from '../common/decorators/current-user.decorator';
+import {
+  CurrentUser,
+  AuthUser,
+} from '../common/decorators/current-user.decorator';
 
 /** Allowed MIME types per bucket to prevent abuse */
 const ALLOWED_PUBLIC_TYPES = [
@@ -79,7 +87,15 @@ export class StorageController {
        * Folder prefix for the object key.
        * E.g. 'thumbnail', 'profile', 'cover', 'kyc', 'pdf', 'certificate'
        */
-      folder: 'thumbnail' | 'profile' | 'cover' | 'kyc' | 'pdf' | 'certificate' | 'resource' | 'material';
+      folder:
+        | 'thumbnail'
+        | 'profile'
+        | 'cover'
+        | 'kyc'
+        | 'pdf'
+        | 'certificate'
+        | 'resource'
+        | 'material';
       /** Original file name (used in the key for traceability) */
       fileName: string;
     },
@@ -92,11 +108,12 @@ export class StorageController {
     }
 
     // Validate content type against allowed list
-    const allowed = bucket === 'public' ? ALLOWED_PUBLIC_TYPES : ALLOWED_PRIVATE_TYPES;
+    const allowed =
+      bucket === 'public' ? ALLOWED_PUBLIC_TYPES : ALLOWED_PRIVATE_TYPES;
     if (!allowed.includes(contentType)) {
       throw new BadRequestException(
         `contentType "${contentType}" is not allowed for the ${bucket} bucket. ` +
-        `Allowed: ${allowed.join(', ')}`,
+          `Allowed: ${allowed.join(', ')}`,
       );
     }
 
@@ -129,7 +146,9 @@ export class StorageController {
    */
   @Post('upload')
   @UseGuards(DAuthGuard)
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 50 * 1024 * 1024 } }))
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 50 * 1024 * 1024 } }),
+  )
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Upload file directly via server to R2' })
   async uploadFile(
@@ -141,13 +160,21 @@ export class StorageController {
       throw new BadRequestException('File is required');
     }
 
-    const bucket: StorageBucket = body.bucket === 'public' ? 'public' : 'private';
+    const bucket: StorageBucket =
+      body.bucket === 'public' ? 'public' : 'private';
     const folder = body.folder || 'material';
     const originalName = body.fileName || file.originalname || 'document';
-    const safeName = originalName.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 100);
+    const safeName = originalName
+      .replace(/[^a-zA-Z0-9._-]/g, '_')
+      .slice(0, 100);
     const key = `${folder}/${user.id}/${Date.now()}-${safeName}`;
 
-    await this.storage.uploadBuffer(file.buffer, bucket, key, file.mimetype || 'application/octet-stream');
+    await this.storage.uploadBuffer(
+      file.buffer,
+      bucket,
+      key,
+      file.mimetype || 'application/octet-stream',
+    );
 
     const response: Record<string, any> = {
       key,

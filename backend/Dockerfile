@@ -1,58 +1,54 @@
-# Production Dockerfile for NestJS API (Monorepo context)
-# Build from root directory: docker build -t ethiolearn-backend -f backend/Dockerfile .
+# Production image for the NestJS API (includes the D-auth library).
+# Build from the repository root:
+#   docker build -t axumia-backend -f backend/Dockerfile .
+#   docker build -t axumia-backend-migrate --target migrator -f backend/Dockerfile .
 
-# --- BUILD STAGE ---
-FROM node:20-alpine AS builder
-
+# ── Build stage ──────────────────────────────────────────────────────────────
+FROM node:22-alpine AS builder
 WORKDIR /usr/src/app
 
-# ── Step 1: Install D-auth dependencies ──────────────────────────────────────
-COPY D-auth/package.json ./D-auth/package.json
-WORKDIR /usr/src/app/D-auth
-RUN npm install --omit=dev
+# Install dependencies from the lock files so builds are reproducible.
+COPY D-auth/package.json D-auth/package-lock.json ./D-auth/
+RUN cd D-auth && npm ci --omit=dev --no-audit --no-fund
 
-# ── Step 2: Install backend dependencies ─────────────────────────────────────
-WORKDIR /usr/src/app
-COPY backend/package*.json ./backend/
-WORKDIR /usr/src/app/backend
-RUN npm install
+COPY backend/package.json backend/package-lock.json ./backend/
+RUN cd backend && npm ci --no-audit --no-fund
 
-# ── Step 3: Copy source files ─────────────────────────────────────────────────
-WORKDIR /usr/src/app
 COPY D-auth ./D-auth
-COPY backend/ ./backend/
+COPY backend ./backend
 
-# ── Step 4: Generate Prisma Client ───────────────────────────────────────────
 WORKDIR /usr/src/app/backend
 RUN npx prisma generate
-
-# ── Step 5: Build NestJS ─────────────────────────────────────────────────────
-# Increase heap limit to prevent OOM during TypeScript compilation
 ENV NODE_OPTIONS="--max-old-space-size=4096"
 RUN npm run build
 
+# ── Migration stage: runs `prisma migrate deploy` once per release ───────────
+# Kept separate so the runtime image carries no schema-changing tooling.
+FROM builder AS migrator
+ENV NODE_ENV=production
+USER node
+CMD ["npx", "prisma", "migrate", "deploy"]
 
-# ── Step 6: Prune dev dependencies ───────────────────────────────────────────
-RUN npm prune --production
+# ── Prune dev dependencies for the runtime image ─────────────────────────────
+FROM builder AS pruned
+RUN npm prune --omit=dev
 
-# --- PRODUCTION STAGE ---
-FROM node:20-alpine AS runner
-
+# ── Runtime stage ─────────────────────────────────────────────────────────────
+FROM node:22-alpine AS runner
+ENV NODE_ENV=production
 WORKDIR /usr/src/app
 
-ENV NODE_ENV=production
-
-# Copy D-auth with its OWN node_modules (so jsonwebtoken, bcrypt etc. resolve)
-COPY --from=builder /usr/src/app/D-auth ./D-auth
-
-# Copy backend production assets
-COPY --from=builder /usr/src/app/backend/package*.json ./backend/
-COPY --from=builder /usr/src/app/backend/node_modules ./backend/node_modules
-COPY --from=builder /usr/src/app/backend/dist ./backend/dist
-COPY --from=builder /usr/src/app/backend/prisma ./backend/prisma
+COPY --from=pruned --chown=node:node /usr/src/app/D-auth ./D-auth
+COPY --from=pruned --chown=node:node /usr/src/app/backend/package.json ./backend/package.json
+COPY --from=pruned --chown=node:node /usr/src/app/backend/node_modules ./backend/node_modules
+COPY --from=pruned --chown=node:node /usr/src/app/backend/dist ./backend/dist
+COPY --from=pruned --chown=node:node /usr/src/app/backend/prisma ./backend/prisma
 
 WORKDIR /usr/src/app/backend
-
+USER node
 EXPOSE 3000
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:3000/health/live || exit 1
 
 CMD ["node", "dist/main.js"]

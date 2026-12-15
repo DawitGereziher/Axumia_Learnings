@@ -3,77 +3,181 @@ name: Axumia Learnings CI
 on:
   push:
     branches: [main, master, develop]
+  # Every pull request, so stacked PRs (phase on phase) are checked too
   pull_request:
-    branches: [main, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: 22
 
 jobs:
   # ── Backend ────────────────────────────────────────────────────────────────
   backend:
-    name: Backend — Build, Lint & Test
+    name: Backend — type check, lint, test, build
     runs-on: ubuntu-latest
-
+    defaults:
+      run:
+        working-directory: ./backend
+    env:
+      # Only used to load the Prisma config; no database is contacted in this job.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: backend/package-lock.json
+          cache-dependency-path: |
+            backend/package-lock.json
+            D-auth/package-lock.json
+
+      - name: Install D-auth dependencies (imported by the API)
+        run: npm ci --no-audit --no-fund
+        working-directory: ./D-auth
 
       - name: Install dependencies
-        run: npm ci
-        working-directory: ./backend
+        run: npm ci --no-audit --no-fund
 
       - name: Generate Prisma Client
-        run: npx prisma generate
-        working-directory: ./backend
+        run: npm run db:generate
 
-      - name: TypeScript — type check
-        run: npx tsc --noEmit
-        working-directory: ./backend
+      - name: Type check
+        run: npm run typecheck
 
-      - name: ESLint
+      - name: Formatting
+        run: npm run format:check
+
+      - name: Lint
         run: npm run lint
-        working-directory: ./backend
-
-      - name: Build NestJS API
-        run: npm run build
-        working-directory: ./backend
 
       - name: Unit tests
-        run: npm test -- --passWithNoTests --forceExit
-        working-directory: ./backend
+        run: npm test -- --ci --passWithNoTests
 
-  # ── Frontend ───────────────────────────────────────────────────────────────
-  frontend:
-    name: Frontend — Build & Type Check
+      - name: Build
+        run: npm run build
+
+  # ── D-auth library ─────────────────────────────────────────────────────────
+  d-auth:
+    name: D-auth — tests
     runs-on: ubuntu-latest
-
+    defaults:
+      run:
+        working-directory: ./D-auth
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: D-auth/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+
+  # ── Database migrations ────────────────────────────────────────────────────
+  migrations:
+    name: Database — migrations apply cleanly and match the schema
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=public
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            D-auth/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Apply all migrations to an empty database
+        run: npm run db:migrate:deploy
+
+      - name: Fail if schema.prisma has changes without a migration
+        run: npm run db:drift
+
+      - name: Install D-auth dependencies
+        working-directory: ./D-auth
+        run: npm ci --no-audit --no-fund
+
+      - name: D-auth flows against the migrated database
+        working-directory: ./D-auth
+        env:
+          D_AUTH_TEST_DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: node --test test/pg/*.test.js
+
+  # ── Web ────────────────────────────────────────────────────────────────────
+  frontend:
+    name: Web — type check and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./web
+    env:
+      NEXT_PUBLIC_API_URL: http://localhost:3000
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: web/package-lock.json
 
-      - name: Install dependencies
-        run: npm ci
-        working-directory: ./web
+      - run: npm ci --no-audit --no-fund
 
-      - name: TypeScript — type check
+      - name: Type check
         run: npx tsc --noEmit
-        working-directory: ./web
-        env:
-          NEXT_PUBLIC_API_URL: http://localhost:3000
 
-      - name: Build Next.js
+      - name: Build
         run: npm run build
-        working-directory: ./web
-        env:
-          NEXT_PUBLIC_API_URL: http://localhost:3000
-          NEXT_TELEMETRY_DISABLED: 1
+
+  # ── Mobile ─────────────────────────────────────────────────────────────────
+  mobile:
+    name: Mobile — analyze
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      # Errors fail the build; existing warnings and hints are reported but do not, until they are cleaned up.
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings

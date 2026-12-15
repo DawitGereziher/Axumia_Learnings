@@ -30,7 +30,10 @@ export class CreateQuizDto {
   @IsString()
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Passing score percentage (0-100)', default: 70 })
+  @ApiPropertyOptional({
+    description: 'Passing score percentage (0-100)',
+    default: 70,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
@@ -38,7 +41,9 @@ export class CreateQuizDto {
   @Max(100)
   pass_score?: number;
 
-  @ApiPropertyOptional({ description: 'Time limit in minutes (null or omit for unlimited)' })
+  @ApiPropertyOptional({
+    description: 'Time limit in minutes (null or omit for unlimited)',
+  })
   @IsOptional()
   @ValidateIf((_, v) => v !== null && v !== undefined)
   @Type(() => Number)
@@ -46,14 +51,20 @@ export class CreateQuizDto {
   @Min(1)
   time_limit?: number | null;
 
-  @ApiPropertyOptional({ description: 'Maximum allowed attempts (0 for unlimited)', default: 3 })
+  @ApiPropertyOptional({
+    description: 'Maximum allowed attempts (0 for unlimited)',
+    default: 3,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
   @Min(0)
   max_attempts?: number;
 
-  @ApiPropertyOptional({ description: 'Block course progress until passed', default: true })
+  @ApiPropertyOptional({
+    description: 'Block course progress until passed',
+    default: true,
+  })
   @IsOptional()
   @IsBoolean()
   is_gating?: boolean;

@@ -48,7 +48,9 @@ describe('Phase 1: Auth & Role Security Regression Suite', () => {
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api', { exclude: ['auth', 'auth/(.*)', 'health'] });
     app.useGlobalFilters(new AllExceptionsFilter());
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, transform: true }),
+    );
     await app.init();
   });
 
@@ -109,12 +111,10 @@ describe('Phase 1: Auth & Role Security Regression Suite', () => {
 
   describe('2. User Login Flow', () => {
     it('POST /auth/login - should authenticate valid student credentials', async () => {
-      const res = await request(app.getHttpServer())
-        .post('/auth/login')
-        .send({
-          email: testStudent.email,
-          password: testStudent.password,
-        });
+      const res = await request(app.getHttpServer()).post('/auth/login').send({
+        email: testStudent.email,
+        password: testStudent.password,
+      });
 
       expect(res.status).toBe(200);
       expect(res.body).toHaveProperty('accessToken');
@@ -127,12 +127,10 @@ describe('Phase 1: Auth & Role Security Regression Suite', () => {
     });
 
     it('POST /auth/login - should return 401 on invalid password', async () => {
-      const res = await request(app.getHttpServer())
-        .post('/auth/login')
-        .send({
-          email: testStudent.email,
-          password: 'WrongPassword!',
-        });
+      const res = await request(app.getHttpServer()).post('/auth/login').send({
+        email: testStudent.email,
+        password: 'WrongPassword!',
+      });
 
       expect(res.status).toBe(401);
     });
@@ -175,7 +173,6 @@ describe('Phase 1: Auth & Role Security Regression Suite', () => {
 
   describe('4. Refresh Token Lifecycle & Rotation (RFC 6749 BCP)', () => {
     let nextAccessToken = '';
-    let nextRefreshToken = '';
 
     it('POST /auth/refresh - should issue a new access token and rotated refresh token', async () => {
       const res = await request(app.getHttpServer())
@@ -187,7 +184,6 @@ describe('Phase 1: Auth & Role Security Regression Suite', () => {
       expect(res.body).toHaveProperty('refreshToken');
 
       nextAccessToken = res.body.accessToken;
-      nextRefreshToken = res.body.refreshToken;
     });
 
     it('POST /auth/refresh - should reject replay of consumed refresh token with 401', async () => {
@@ -228,8 +224,7 @@ describe('Phase 1: Auth & Role Security Regression Suite', () => {
     });
 
     it('GET /api/admin/users - should reject unauthenticated request with 401 Unauthorized', async () => {
-      const res = await request(app.getHttpServer())
-        .get('/api/admin/users');
+      const res = await request(app.getHttpServer()).get('/api/admin/users');
 
       expect(res.status).toBe(401);
     });

@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import PDFDocument from 'pdfkit';
@@ -53,23 +57,32 @@ export class CertificatesService {
         characterSpacing: 3,
       });
 
-      doc.fillColor('#f8fafc').fontSize(28).text('CERTIFICATE OF COMPLETION', 0, 105, {
-        align: 'center',
-        characterSpacing: 2,
-      });
+      doc
+        .fillColor('#f8fafc')
+        .fontSize(28)
+        .text('CERTIFICATE OF COMPLETION', 0, 105, {
+          align: 'center',
+          characterSpacing: 2,
+        });
 
-      doc.fillColor('#94a3b8').fontSize(13).text('This is to certify that', 0, 160, {
-        align: 'center',
-      });
+      doc
+        .fillColor('#94a3b8')
+        .fontSize(13)
+        .text('This is to certify that', 0, 160, {
+          align: 'center',
+        });
 
       // Student Name
       doc.fillColor('#6366f1').fontSize(32).text(data.studentName, 0, 195, {
         align: 'center',
       });
 
-      doc.fillColor('#94a3b8').fontSize(13).text('has successfully completed the online course', 0, 250, {
-        align: 'center',
-      });
+      doc
+        .fillColor('#94a3b8')
+        .fontSize(13)
+        .text('has successfully completed the online course', 0, 250, {
+          align: 'center',
+        });
 
       // Course Title
       doc.fillColor('#f8fafc').fontSize(22).text(data.courseTitle, 0, 285, {
@@ -81,37 +94,78 @@ export class CertificatesService {
 
       // Date Left
       doc.fillColor('#94a3b8').fontSize(11).text('Date Issued', 100, yOffset);
-      doc.fillColor('#f8fafc').fontSize(12).text(data.dateStr, 100, yOffset + 18);
+      doc
+        .fillColor('#f8fafc')
+        .fontSize(12)
+        .text(data.dateStr, 100, yOffset + 18);
 
       // Certificate Number Center
-      doc.fillColor('#94a3b8').fontSize(11).text('Certificate ID', width / 2 - 80, yOffset, { align: 'center', width: 160 });
-      doc.fillColor('#d4af37').fontSize(12).text(data.certificateNumber, width / 2 - 100, yOffset + 18, { align: 'center', width: 200 });
+      doc
+        .fillColor('#94a3b8')
+        .fontSize(11)
+        .text('Certificate ID', width / 2 - 80, yOffset, {
+          align: 'center',
+          width: 160,
+        });
+      doc
+        .fillColor('#d4af37')
+        .fontSize(12)
+        .text(data.certificateNumber, width / 2 - 100, yOffset + 18, {
+          align: 'center',
+          width: 200,
+        });
 
       // Instructor Right
-      doc.fillColor('#94a3b8').fontSize(11).text('Instructor Signature', width - 250, yOffset, { align: 'right', width: 150 });
-      doc.fillColor('#f8fafc').fontSize(12).text(data.instructorName, width - 250, yOffset + 18, { align: 'right', width: 150 });
+      doc
+        .fillColor('#94a3b8')
+        .fontSize(11)
+        .text('Instructor Signature', width - 250, yOffset, {
+          align: 'right',
+          width: 150,
+        });
+      doc
+        .fillColor('#f8fafc')
+        .fontSize(12)
+        .text(data.instructorName, width - 250, yOffset + 18, {
+          align: 'right',
+          width: 150,
+        });
 
       // Seal / Badge Icon Text
-      doc.fillColor('rgba(212,175,55,0.6)').fontSize(10).text('VERIFIED & SECURED BY AXUMIA R2 SYSTEM', 0, height - 55, {
-        align: 'center',
-      });
+      doc
+        .fillColor('rgba(212,175,55,0.6)')
+        .fontSize(10)
+        .text('VERIFIED & SECURED BY AXUMIA R2 SYSTEM', 0, height - 55, {
+          align: 'center',
+        });
 
       doc.end();
     });
   }
 
-  async getOrCreateCertificate(userId: string, courseId: string, options?: { skipPaceCheck?: boolean }) {
+  async getOrCreateCertificate(
+    userId: string,
+    courseId: string,
+    options?: { skipPaceCheck?: boolean },
+  ) {
     // Check purchase/enrollment
     const purchase = await this.prisma.coursePurchase.findUnique({
       where: { user_id_course_id: { user_id: userId, course_id: courseId } },
       include: {
         user: true,
-        course: { include: { instructor: { include: { user: true } }, lessons: { where: { is_published: true } } } },
+        course: {
+          include: {
+            instructor: { include: { user: true } },
+            lessons: { where: { is_published: true } },
+          },
+        },
       },
     });
 
     if (!purchase) {
-      throw new ForbiddenException('You must be enrolled in this course to claim a certificate');
+      throw new ForbiddenException(
+        'You must be enrolled in this course to claim a certificate',
+      );
     }
 
     // ── Anti-cheat gate ────────────────────────────────────────────────────────
@@ -135,13 +189,18 @@ export class CertificatesService {
         }
 
         // For video lessons with duration, verify authentic watch engagement (min 70% required)
-        if (lesson.duration_s && lesson.duration_s > 60 && lesson.requires_progress !== false) {
+        if (
+          lesson.duration_s &&
+          lesson.duration_s > 60 &&
+          lesson.requires_progress !== false
+        ) {
           totalExpectedDurationSeconds += lesson.duration_s;
           totalWatchedSeconds += prog.watched_s || 0;
 
           const watchPct = prog.min_watch_pct || 0;
           const watchedSecs = prog.watched_s || 0;
-          const meetsWatchRequirement = watchPct >= 70 || watchedSecs >= lesson.duration_s * 0.7;
+          const meetsWatchRequirement =
+            watchPct >= 70 || watchedSecs >= lesson.duration_s * 0.7;
 
           if (!meetsWatchRequirement) {
             throw new ForbiddenException(
@@ -153,7 +212,8 @@ export class CertificatesService {
 
       // If the course has substantial video duration, verify cumulative watch integrity
       if (totalExpectedDurationSeconds > 300) {
-        const cumulativePct = (totalWatchedSeconds / totalExpectedDurationSeconds) * 100;
+        const cumulativePct =
+          (totalWatchedSeconds / totalExpectedDurationSeconds) * 100;
         if (cumulativePct < 70) {
           throw new ForbiddenException(
             `Course cumulative watch time requirement not met (${Math.round(cumulativePct)}%/70% verified).`,
@@ -181,9 +241,17 @@ export class CertificatesService {
 
     if (!cert) {
       const certNum = `AXM-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
-      const studentName = `${purchase.user.first_name || ''} ${purchase.user.last_name || ''}`.trim() || purchase.user.email;
-      const instructorName = `${purchase.course.instructor.user.first_name || ''} ${purchase.course.instructor.user.last_name || ''}`.trim() || 'AXumia Instructor';
-      const dateStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+      const studentName =
+        `${purchase.user.first_name || ''} ${purchase.user.last_name || ''}`.trim() ||
+        purchase.user.email;
+      const instructorName =
+        `${purchase.course.instructor.user.first_name || ''} ${purchase.course.instructor.user.last_name || ''}`.trim() ||
+        'AXumia Instructor';
+      const dateStr = new Date().toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      });
 
       // Generate PDF
       const pdfBuffer = await this.buildCertificatePdfBuffer({
@@ -196,7 +264,12 @@ export class CertificatesService {
 
       // Upload to R2 Private Bucket
       const pdfKey = `certificates/${certNum}.pdf`;
-      await this.storage.uploadBuffer(pdfBuffer, 'private', pdfKey, 'application/pdf');
+      await this.storage.uploadBuffer(
+        pdfBuffer,
+        'private',
+        pdfKey,
+        'application/pdf',
+      );
 
       // Save in DB
       cert = await (this.prisma as any).certificate.create({
@@ -218,7 +291,9 @@ export class CertificatesService {
       }
     }
 
-    const studentName = `${purchase.user.first_name || ''} ${purchase.user.last_name || ''}`.trim() || purchase.user.email;
+    const studentName =
+      `${purchase.user.first_name || ''} ${purchase.user.last_name || ''}`.trim() ||
+      purchase.user.email;
     return {
       ...cert,
       student_name: studentName,
@@ -233,8 +308,14 @@ export class CertificatesService {
     });
     if (!cert) throw new NotFoundException('Certificate not found');
 
-    const user = await this.prisma.user.findUnique({ where: { id: cert.user_id }, select: { first_name: true, last_name: true } });
-    const course = await this.prisma.course.findUnique({ where: { id: cert.course_id }, select: { title: true } });
+    const user = await this.prisma.user.findUnique({
+      where: { id: cert.user_id },
+      select: { first_name: true, last_name: true },
+    });
+    const course = await this.prisma.course.findUnique({
+      where: { id: cert.course_id },
+      select: { title: true },
+    });
 
     return {
       certificate_number: cert.certificate_number,

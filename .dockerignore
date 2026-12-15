@@ -27,3 +27,14 @@ Thumbs.db
 # Exclude Git files
 .git
 .gitignore
+
+# Never bake secrets into images
+**/.env
+**/.env.*
+!**/.env.example
+
+# Not needed in images
+mobile
+docs
+k8s
+**/coverage

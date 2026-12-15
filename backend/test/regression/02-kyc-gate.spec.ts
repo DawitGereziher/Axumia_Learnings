@@ -3,7 +3,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module';
 import { AllExceptionsFilter } from '../../src/common/filters/all-exceptions.filter';
-import { generateToken } from '../../../../D-auth/utils/jwt';
+import { generateToken } from '../../../D-auth/utils/jwt';
 
 /**
  * 02-KYC-GATE.SPEC.TS
@@ -30,7 +30,6 @@ describe('Phase 2: Instructor KYC & Marketplace Gating Regression Suite', () => 
   };
 
   let instructorToken = '';
-  let instructorId = '';
   let instructorProfileId = '';
 
   // Admin token generated via shared JWT secret
@@ -50,7 +49,9 @@ describe('Phase 2: Instructor KYC & Marketplace Gating Regression Suite', () => 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api', { exclude: ['auth', 'auth/(.*)', 'health'] });
     app.useGlobalFilters(new AllExceptionsFilter());
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, transform: true }),
+    );
     await app.init();
 
     // 1. Register instructor
@@ -59,7 +60,6 @@ describe('Phase 2: Instructor KYC & Marketplace Gating Regression Suite', () => 
       .send(testInstructor);
 
     instructorToken = regRes.body.accessToken;
-    instructorId = regRes.body.user.id;
   });
 
   afterAll(async () => {

@@ -3,7 +3,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module';
 import { AllExceptionsFilter } from '../../src/common/filters/all-exceptions.filter';
-import { generateToken } from '../../../../D-auth/utils/jwt';
+import { generateToken } from '../../../D-auth/utils/jwt';
 
 /**
  * 06-STUDENT-LEARNING-PROGRESS.SPEC.TS
@@ -43,7 +43,9 @@ describe('Phase 6: Student Post-Enrollment Learning, Video Streaming & Progress'
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, transform: true }),
+    );
     app.useGlobalFilters(new AllExceptionsFilter());
     await app.init();
   });
@@ -83,7 +85,11 @@ describe('Phase 6: Student Post-Enrollment Learning, Video Streaming & Progress'
       const res = await request(app.getHttpServer())
         .post(`/api/courses/lessons/${dummyLessonId}/progress`)
         .set('Authorization', `Bearer ${studentToken}`)
-        .send({ watchedSeconds: 30, totalSeconds: 100, purchaseId: 'invalid-id' });
+        .send({
+          watchedSeconds: 30,
+          totalSeconds: 100,
+          purchaseId: 'invalid-id',
+        });
 
       expect([400, 403, 404]).toContain(res.status);
     });

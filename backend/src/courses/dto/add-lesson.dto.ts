@@ -77,7 +77,10 @@ export class AddLessonDto {
   @Min(0)
   duration_s?: number;
 
-  @ApiPropertyOptional({ description: 'If false, lesson completes immediately on open (for reading/text)' })
+  @ApiPropertyOptional({
+    description:
+      'If false, lesson completes immediately on open (for reading/text)',
+  })
   @IsOptional()
   @IsBoolean()
   requires_progress?: boolean;

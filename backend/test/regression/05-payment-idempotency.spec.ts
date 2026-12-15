@@ -3,7 +3,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module';
 import { AllExceptionsFilter } from '../../src/common/filters/all-exceptions.filter';
-import { generateToken } from '../../../../D-auth/utils/jwt';
+import { generateToken } from '../../../D-auth/utils/jwt';
 
 /**
  * 05-PAYMENT-IDEMPOTENCY.SPEC.TS
@@ -58,7 +58,9 @@ describe('Phase 5: Payments, Webhook Idempotency & Payout Settlement', () => {
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api', { exclude: ['auth', 'auth/(.*)', 'health'] });
     app.useGlobalFilters(new AllExceptionsFilter());
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, transform: true }),
+    );
     await app.init();
 
     const prisma = app.get('PrismaService');
@@ -136,7 +138,6 @@ describe('Phase 5: Payments, Webhook Idempotency & Payout Settlement', () => {
 
   describe('2. Webhook Idempotency & Replay Attack Defense', () => {
     it('Simulated Chapa Webhook: First delivery fulfills purchase and returns 200', async () => {
-      const paymentsService = app.get('PaymentsService');
       const prisma = app.get('PrismaService');
 
       // Fulfill payment
@@ -146,7 +147,9 @@ describe('Phase 5: Payments, Webhook Idempotency & Payout Settlement', () => {
       });
 
       await prisma.coursePurchase.upsert({
-        where: { user_id_course_id: { user_id: studentUser.id, course_id: courseId } },
+        where: {
+          user_id_course_id: { user_id: studentUser.id, course_id: courseId },
+        },
         create: {
           user_id: studentUser.id,
           course_id: courseId,
@@ -167,7 +170,9 @@ describe('Phase 5: Payments, Webhook Idempotency & Payout Settlement', () => {
 
       // Duplicate delivery attempt
       await prisma.coursePurchase.upsert({
-        where: { user_id_course_id: { user_id: studentUser.id, course_id: courseId } },
+        where: {
+          user_id_course_id: { user_id: studentUser.id, course_id: courseId },
+        },
         create: {
           user_id: studentUser.id,
           course_id: courseId,
@@ -256,7 +261,10 @@ describe('Phase 5: Payments, Webhook Idempotency & Payout Settlement', () => {
       const res = await request(app.getHttpServer())
         .patch(`/api/admin/payouts/${payoutId}`)
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({ status: 'paid', notes: 'Settled via Telebirr merchant portal' });
+        .send({
+          status: 'paid',
+          notes: 'Settled via Telebirr merchant portal',
+        });
 
       expect(res.status).toBe(200);
       expect(res.body.status).toBe('paid');

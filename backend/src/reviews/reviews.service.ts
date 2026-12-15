@@ -1,4 +1,9 @@
-import { Injectable, BadRequestException, NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface CreateSessionReviewDto {
@@ -18,7 +23,11 @@ export class ReviewsService {
     bookingId: string,
     dto: CreateSessionReviewDto,
   ) {
-    if (!dto.overall_rating || dto.overall_rating < 1 || dto.overall_rating > 5) {
+    if (
+      !dto.overall_rating ||
+      dto.overall_rating < 1 ||
+      dto.overall_rating > 5
+    ) {
       throw new BadRequestException('Overall rating must be between 1 and 5');
     }
 
@@ -29,15 +38,21 @@ export class ReviewsService {
 
     if (!booking) throw new NotFoundException('Booking session not found');
     if (booking.student_id !== userId) {
-      throw new ForbiddenException('Only the student who attended can review this session');
+      throw new ForbiddenException(
+        'Only the student who attended can review this session',
+      );
     }
 
     const review = await this.prisma.sessionReview.upsert({
       where: { booking_id: bookingId },
       update: {
         overall_rating: Math.round(dto.overall_rating),
-        teaching_style_rating: dto.teaching_style_rating ? Math.round(dto.teaching_style_rating) : undefined,
-        communication_rating: dto.communication_rating ? Math.round(dto.communication_rating) : undefined,
+        teaching_style_rating: dto.teaching_style_rating
+          ? Math.round(dto.teaching_style_rating)
+          : undefined,
+        communication_rating: dto.communication_rating
+          ? Math.round(dto.communication_rating)
+          : undefined,
         comment: dto.comment?.trim() || null,
       },
       create: {
@@ -45,12 +60,18 @@ export class ReviewsService {
         instructor_id: booking.instructor_id,
         booking_id: bookingId,
         overall_rating: Math.round(dto.overall_rating),
-        teaching_style_rating: dto.teaching_style_rating ? Math.round(dto.teaching_style_rating) : undefined,
-        communication_rating: dto.communication_rating ? Math.round(dto.communication_rating) : undefined,
+        teaching_style_rating: dto.teaching_style_rating
+          ? Math.round(dto.teaching_style_rating)
+          : undefined,
+        communication_rating: dto.communication_rating
+          ? Math.round(dto.communication_rating)
+          : undefined,
         comment: dto.comment?.trim() || null,
       },
       include: {
-        student: { select: { id: true, first_name: true, last_name: true, image: true } },
+        student: {
+          select: { id: true, first_name: true, last_name: true, image: true },
+        },
         instructor: { include: { user: true } },
       },
     });
@@ -65,7 +86,11 @@ export class ReviewsService {
     helpSessionId: string,
     dto: CreateSessionReviewDto,
   ) {
-    if (!dto.overall_rating || dto.overall_rating < 1 || dto.overall_rating > 5) {
+    if (
+      !dto.overall_rating ||
+      dto.overall_rating < 1 ||
+      dto.overall_rating > 5
+    ) {
       throw new BadRequestException('Overall rating must be between 1 and 5');
     }
 
@@ -76,15 +101,21 @@ export class ReviewsService {
 
     if (!helpSession) throw new NotFoundException('Help session not found');
     if (helpSession.student_id !== userId) {
-      throw new ForbiddenException('Only the student who requested help can review this session');
+      throw new ForbiddenException(
+        'Only the student who requested help can review this session',
+      );
     }
 
     const review = await this.prisma.sessionReview.upsert({
       where: { help_session_id: helpSessionId },
       update: {
         overall_rating: Math.round(dto.overall_rating),
-        teaching_style_rating: dto.teaching_style_rating ? Math.round(dto.teaching_style_rating) : undefined,
-        communication_rating: dto.communication_rating ? Math.round(dto.communication_rating) : undefined,
+        teaching_style_rating: dto.teaching_style_rating
+          ? Math.round(dto.teaching_style_rating)
+          : undefined,
+        communication_rating: dto.communication_rating
+          ? Math.round(dto.communication_rating)
+          : undefined,
         comment: dto.comment?.trim() || null,
       },
       create: {
@@ -92,12 +123,18 @@ export class ReviewsService {
         instructor_id: helpSession.helper_id,
         help_session_id: helpSessionId,
         overall_rating: Math.round(dto.overall_rating),
-        teaching_style_rating: dto.teaching_style_rating ? Math.round(dto.teaching_style_rating) : undefined,
-        communication_rating: dto.communication_rating ? Math.round(dto.communication_rating) : undefined,
+        teaching_style_rating: dto.teaching_style_rating
+          ? Math.round(dto.teaching_style_rating)
+          : undefined,
+        communication_rating: dto.communication_rating
+          ? Math.round(dto.communication_rating)
+          : undefined,
         comment: dto.comment?.trim() || null,
       },
       include: {
-        student: { select: { id: true, first_name: true, last_name: true, image: true } },
+        student: {
+          select: { id: true, first_name: true, last_name: true, image: true },
+        },
         instructor: { include: { user: true } },
       },
     });
@@ -138,7 +175,9 @@ export class ReviewsService {
     return this.prisma.sessionReview.findUnique({
       where: { booking_id: bookingId },
       include: {
-        student: { select: { id: true, first_name: true, last_name: true, image: true } },
+        student: {
+          select: { id: true, first_name: true, last_name: true, image: true },
+        },
       },
     });
   }
@@ -148,7 +187,9 @@ export class ReviewsService {
     return this.prisma.sessionReview.findUnique({
       where: { help_session_id: helpSessionId },
       include: {
-        student: { select: { id: true, first_name: true, last_name: true, image: true } },
+        student: {
+          select: { id: true, first_name: true, last_name: true, image: true },
+        },
       },
     });
   }

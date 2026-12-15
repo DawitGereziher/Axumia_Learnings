@@ -38,7 +38,9 @@ export class AccessLogService {
         },
       });
 
-      this.logger.debug(`Access logged: User ${entry.userId} -> Lesson ${entry.lessonId}`);
+      this.logger.debug(
+        `Access logged: User ${entry.userId} -> Lesson ${entry.lessonId}`,
+      );
     } catch (error) {
       this.logger.error('Failed to log access:', error);
       // Don't throw error - logging shouldn't break the main flow
@@ -55,7 +57,7 @@ export class AccessLogService {
     accessByType: Record<string, number>;
   }> {
     try {
-      const stats = await this.prisma.$queryRaw`
+      const stats = (await this.prisma.$queryRaw`
         SELECT 
           COUNT(*) as total_accesses,
           COUNT(DISTINCT user_id) as unique_users,
@@ -65,14 +67,19 @@ export class AccessLogService {
         WHERE course_id = ${courseId}
         AND success = true
         GROUP BY access_type
-      ` as any[];
+      `) as any[];
 
-      const totalAccesses = stats.reduce((sum, stat) => sum + parseInt(stat.total_accesses), 0);
-      const uniqueUsers = stats.length > 0 ? parseInt(stats[0].unique_users) : 0;
-      const averageDuration = stats.length > 0 ? parseFloat(stats[0].avg_duration) || 0 : 0;
-      
+      const totalAccesses = stats.reduce(
+        (sum, stat) => sum + parseInt(stat.total_accesses),
+        0,
+      );
+      const uniqueUsers =
+        stats.length > 0 ? parseInt(stats[0].unique_users) : 0;
+      const averageDuration =
+        stats.length > 0 ? parseFloat(stats[0].avg_duration) || 0 : 0;
+
       const accessByType: Record<string, number> = {};
-      stats.forEach(stat => {
+      stats.forEach((stat) => {
         accessByType[stat.access_type] = parseInt(stat.total_accesses);
       });
 
@@ -96,9 +103,12 @@ export class AccessLogService {
   /**
    * Get user access history
    */
-  async getUserAccessHistory(userId: string, limit: number = 50): Promise<any[]> {
+  async getUserAccessHistory(
+    userId: string,
+    limit: number = 50,
+  ): Promise<any[]> {
     try {
-      const history = await this.prisma.$queryRaw`
+      const history = (await this.prisma.$queryRaw`
         SELECT 
           cal.*,
           cl.title as lesson_title,
@@ -109,7 +119,7 @@ export class AccessLogService {
         WHERE cal.user_id = ${userId}
         ORDER BY cal.created_at DESC
         LIMIT ${limit}
-      ` as any[];
+      `) as any[];
 
       return history;
     } catch (error) {
@@ -126,7 +136,7 @@ export class AccessLogService {
     reasons: string[];
   }> {
     try {
-      const recentAccesses = await this.prisma.$queryRaw`
+      const recentAccesses = (await this.prisma.$queryRaw`
         SELECT 
           COUNT(*) as access_count,
           COUNT(DISTINCT ip_address) as unique_ips,
@@ -134,7 +144,7 @@ export class AccessLogService {
         FROM content_access_logs
         WHERE user_id = ${userId}
         AND created_at > NOW() - INTERVAL '1 hour'
-      ` as any[];
+      `) as any[];
 
       const access = recentAccesses[0];
       const reasons: string[] = [];

@@ -10,6 +10,8 @@ import {
 import { ApiTags, ApiOperation, ApiExcludeEndpoint } from '@nestjs/swagger';
 import { WebhookGuard } from './webhook.guard';
 import { MonitorService } from '../monitor/monitor.service';
+import { createHmac } from 'crypto';
+import { Public } from '../../identity/identity.decorators';
 
 /**
  * Zoom sends POST requests to this endpoint for meeting lifecycle events.
@@ -28,6 +30,7 @@ export class ZoomWebhookController {
 
   constructor(private readonly monitorService: MonitorService) {}
 
+  @Public()
   @Post('zoom')
   @HttpCode(200)
   @UseGuards(WebhookGuard)
@@ -48,8 +51,7 @@ export class ZoomWebhookController {
         const token = payload?.plainToken;
         if (!token) return { message: 'missing plainToken' };
         // Must return this exact shape for Zoom to activate the webhook
-        const hash = require('crypto')
-          .createHmac('sha256', process.env.ZOOM_WEBHOOK_SECRET ?? '')
+        const hash = createHmac('sha256', process.env.ZOOM_WEBHOOK_SECRET ?? '')
           .update(token)
           .digest('hex');
         return { plainToken: token, encryptedToken: hash };

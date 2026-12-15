@@ -20,23 +20,32 @@ export class CreateQuestionDto {
   @IsIn(['multiple_choice', 'true_false', 'text'])
   type: 'multiple_choice' | 'true_false' | 'text';
 
-  @ApiPropertyOptional({ description: 'Options array for multiple_choice and true_false' })
+  @ApiPropertyOptional({
+    description: 'Options array for multiple_choice and true_false',
+  })
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
   options?: string[];
 
-  @ApiProperty({ description: 'Index string for MC/TF or expected text keyword for text' })
+  @ApiProperty({
+    description: 'Index string for MC/TF or expected text keyword for text',
+  })
   @IsString()
   @IsNotEmpty()
   correct: string;
 
-  @ApiPropertyOptional({ description: 'Explanation feedback shown after quiz submission' })
+  @ApiPropertyOptional({
+    description: 'Explanation feedback shown after quiz submission',
+  })
   @IsOptional()
   @IsString()
   explanation?: string;
 
-  @ApiPropertyOptional({ description: 'Point value for this question', default: 1 })
+  @ApiPropertyOptional({
+    description: 'Point value for this question',
+    default: 1,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()

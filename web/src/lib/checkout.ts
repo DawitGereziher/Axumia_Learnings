@@ -1,4 +1,4 @@
-import { authFetch, getAccessToken } from './auth';
+import { authFetch, hasSession } from './auth';
 import { paymentsApi } from './api';
 
 export type PayableEntityType = 'course' | 'booking' | 'help_session';
@@ -30,8 +30,8 @@ export interface CheckoutResult {
 export async function initiateUnifiedCheckout(options: InitiateCheckoutOptions): Promise<CheckoutResult> {
   const { entityType, entityId, isFree = false, autoRedirect = true, onSuccess, onError } = options;
 
-  const token = getAccessToken();
-  if (!token) {
+  const signedIn = hasSession();
+  if (!signedIn) {
     if (typeof window !== 'undefined') {
       const currentPath = window.location.pathname + window.location.search;
       window.location.href = `/login?redirect=${encodeURIComponent(currentPath)}`;

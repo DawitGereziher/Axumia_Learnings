@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { authFetch, hasSession } from '@/lib/auth';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import Link from 'next/link';
@@ -78,16 +79,15 @@ export default function InstructorPayoutsPage() {
   const [successMsg, setSuccessMsg] = useState('');
 
   const fetchData = async (isRefresh = false) => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    if (!token) return;
+    const signedIn = hasSession();
+    if (!signedIn) return;
 
     isRefresh ? setRefreshing(true) : setLoading(true);
     setErrorMsg('');
 
     try {
-      const res = await fetch(`${API}/api/payments/instructor/earnings`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await authFetch(`${API}/api/payments/instructor/earnings`, {
+              });
       if (!res.ok) throw new Error('Failed to load payout data');
       const data = await res.json();
       setAvailableBalance(data.availableBalance ?? 0);
@@ -107,8 +107,8 @@ export default function InstructorPayoutsPage() {
     setFormError('');
     setSuccessMsg('');
 
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    if (!token) return;
+    const signedIn = hasSession();
+    if (!signedIn) return;
 
     const reqAmount = Number(amount);
     if (!reqAmount || reqAmount <= 0) { setFormError('Enter a valid amount.'); return; }
@@ -117,13 +117,19 @@ export default function InstructorPayoutsPage() {
 
     setSubmitting(true);
     try {
-      const res = await fetch(`${API}/api/payments/instructor/request-payout`, {
+      const res = await authFetch(`${API}/api/payments/instructor/request-payout`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ amount: reqAmount, method, account_details: accountDetails.trim() }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'Failed to submit request');
+      if (!res.ok) {
+        throw new Error(
+          data.code === 'MFA_REQUIRED'
+            ? 'Payouts need two-step verification. Turn it on under Settings → Security, then sign in again with your code.'
+            : data.message || 'Failed to submit request',
+        );
+      }
 
       setSuccessMsg(`Withdrawal request of ${reqAmount.toLocaleString()} ETB submitted! Finance operations will process it shortly.`);
       setAmount('');

@@ -5,17 +5,33 @@ import {
   Post,
   Param,
   Body,
-  UseGuards,
   Query,
+  Req,
+  ParseUUIDPipe,
 } from '@nestjs/common';
+import type { Request } from 'express';
+import { AuditService } from '../identity/audit.service';
+import { Audited } from '../identity/audited.decorator';
+import {
+  AuditLogQueryDto,
+  UpdateUserRoleDto,
+  UpdateUserStatusDto,
+  VerifyUserEmailDto,
+} from './dto/admin-users.dto';
 import { AdminService } from './admin.service';
-import { AdminGuard } from '../common/guards/admin.guard';
-import { CurrentUser, AuthUser } from '../common/decorators/current-user.decorator';
+import { Roles } from '../common/decorators/roles.decorator';
+import {
+  CurrentUser,
+  AuthUser,
+} from '../common/decorators/current-user.decorator';
 
-@UseGuards(AdminGuard)
+@Roles('admin')
 @Controller('admin')
 export class AdminController {
-  constructor(private readonly adminService: AdminService) {}
+  constructor(
+    private readonly adminService: AdminService,
+    private readonly audit: AuditService,
+  ) {}
 
   // ── Users ─────────────────────────────────────────────────────────────────
   @Get('users')
@@ -34,19 +50,53 @@ export class AdminController {
   }
 
   @Patch('users/:id/role')
-  updateUserRole(@Param('id') id: string, @Body() body: { role: string }) {
-    return this.adminService.updateUserRole(id, body.role);
+  updateUserRole(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdateUserRoleDto,
+    @CurrentUser() actor: AuthUser,
+    @Req() req: Request,
+  ) {
+    return this.adminService.updateUserRole(actor, id, body.role, req);
+  }
+
+  /** Suspend or reactivate an account. Suspension signs the person out everywhere at once. */
+  @Patch('users/:id/status')
+  setUserStatus(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdateUserStatusDto,
+    @CurrentUser() actor: AuthUser,
+    @Req() req: Request,
+  ) {
+    return this.adminService.setUserStatus(
+      actor,
+      id,
+      body.status,
+      body.reason,
+      req,
+    );
   }
 
   @Patch('users/:id/verify-email')
+  @Audited('admin.user.email_verification_set', {
+    targetType: 'user',
+    targetParam: 'id',
+    bodyFields: ['is_email_verified'],
+  })
   verifyUserEmail(
-    @Param('id') id: string,
-    @Body() body: { is_email_verified: boolean },
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: VerifyUserEmailDto,
   ) {
     return this.adminService.verifyUserEmail(
       id,
       body.is_email_verified ?? true,
     );
+  }
+
+  // ── Audit log ─────────────────────────────────────────────────────────────
+  /** Security and admin events, newest first. Page with the returned nextCursor. */
+  @Get('audit-logs')
+  listAuditLogs(@Query() q: AuditLogQueryDto) {
+    return this.audit.list(q);
   }
 
   // ── KYC ───────────────────────────────────────────────────────────────────
@@ -61,6 +111,11 @@ export class AdminController {
   }
 
   @Patch('kyc/:profileId')
+  @Audited('admin.kyc.decided', {
+    targetType: 'instructor_profile',
+    targetParam: 'profileId',
+    bodyFields: ['status'],
+  })
   updateKyc(
     @Param('profileId') profileId: string,
     @Body() body: { status: 'approved' | 'rejected'; notes?: string },
@@ -92,6 +147,11 @@ export class AdminController {
   }
 
   @Patch('courses/:id/status')
+  @Audited('admin.course.status_changed', {
+    targetType: 'course',
+    targetParam: 'id',
+    bodyFields: ['status'],
+  })
   updateCourseStatus(
     @Param('id') id: string,
     @Body() body: { status: string },
@@ -100,6 +160,7 @@ export class AdminController {
   }
 
   @Post('courses/:id/delete')
+  @Audited('admin.course.deleted', { targetType: 'course', targetParam: 'id' })
   deleteCourse(@Param('id') id: string) {
     return this.adminService.deleteCourse(id);
   }
@@ -119,6 +180,7 @@ export class AdminController {
   }
 
   @Get('transactions/export-csv')
+  @Audited('admin.transactions.exported')
   async exportTransactionsCsv() {
     return this.adminService.exportTransactionsCsv();
   }
@@ -130,11 +192,20 @@ export class AdminController {
   }
 
   @Post('categories')
+  @Audited('admin.category.created', {
+    targetType: 'category',
+    bodyFields: ['name', 'slug'],
+  })
   createCategory(@Body() body: { name: string; slug?: string; icon?: string }) {
     return this.adminService.createCategory(body);
   }
 
   @Patch('categories/:id')
+  @Audited('admin.category.updated', {
+    targetType: 'category',
+    targetParam: 'id',
+    bodyFields: ['name', 'slug'],
+  })
   updateCategory(
     @Param('id') id: string,
     @Body() body: { name?: string; slug?: string; icon?: string },
@@ -143,6 +214,10 @@ export class AdminController {
   }
 
   @Post('categories/:id/delete')
+  @Audited('admin.category.deleted', {
+    targetType: 'category',
+    targetParam: 'id',
+  })
   deleteCategory(@Param('id') id: string) {
     return this.adminService.deleteCategory(id);
   }
@@ -159,6 +234,11 @@ export class AdminController {
   }
 
   @Patch('payouts/:id')
+  @Audited('admin.payout.status_changed', {
+    targetType: 'payout',
+    targetParam: 'id',
+    bodyFields: ['status'],
+  })
   updatePayout(
     @Param('id') id: string,
     @Body() body: { status: 'paid' | 'failed'; notes?: string },
@@ -179,6 +259,10 @@ export class AdminController {
   }
 
   @Post('queues/:queueName/retry-failed')
+  @Audited('admin.queue.retried', {
+    targetType: 'queue',
+    targetParam: 'queueName',
+  })
   retryFailedJobs(@Param('queueName') queueName: string) {
     return this.adminService.retryFailedJobs(queueName);
   }

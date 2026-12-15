@@ -40,12 +40,14 @@ spec:
             - name: POSTGRES_USER
               value: "postgres"
             - name: POSTGRES_PASSWORD
-              value: "password"
+              valueFrom:
+                secretKeyRef:
+                  name: ethiolearn-secrets
+                  key: POSTGRES_PASSWORD
           volumeMounts:
             - mountPath: /var/lib/postgresql/data
               name: postgres-storage
-          healthChecks:
-          # postgres health check using pg_isready
+          # Health checks use pg_isready.
           livenessProbe:
             exec:
               command: ["pg_isready", "-U", "postgres", "-d", "ethiolearn"]

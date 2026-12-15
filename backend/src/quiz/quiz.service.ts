@@ -48,10 +48,16 @@ export class QuizService {
 
   // ─── Grading helper ──────────────────────────────────────────────────────────
   // Returns true if the student's answer is correct for the given question.
-  private isCorrect(question: { type: string; correct: string }, studentAnswer: string): boolean {
+  private isCorrect(
+    question: { type: string; correct: string },
+    studentAnswer: string,
+  ): boolean {
     if (question.type === 'text') {
       // Case-insensitive substring match
-      return studentAnswer.trim().toLowerCase().includes(question.correct.trim().toLowerCase());
+      return studentAnswer
+        .trim()
+        .toLowerCase()
+        .includes(question.correct.trim().toLowerCase());
     }
     // multiple_choice and true_false: compare index strings exactly
     return question.correct === studentAnswer;
@@ -74,18 +80,20 @@ export class QuizService {
     }
 
     // A lesson can only have one quiz
-    const existing = await this.prisma.quiz.findUnique({ where: { lesson_id: dto.lesson_id } });
+    const existing = await this.prisma.quiz.findUnique({
+      where: { lesson_id: dto.lesson_id },
+    });
     if (existing) throw new ConflictException('This lesson already has a quiz');
 
     return this.prisma.quiz.create({
       data: {
-        lesson_id:    dto.lesson_id,
-        title:        dto.title,
-        description:  dto.description,
-        pass_score:   dto.pass_score   ?? 70,
-        time_limit:   dto.time_limit   ?? null,
+        lesson_id: dto.lesson_id,
+        title: dto.title,
+        description: dto.description,
+        pass_score: dto.pass_score ?? 70,
+        time_limit: dto.time_limit ?? null,
         max_attempts: dto.max_attempts ?? 3,
-        is_gating:    dto.is_gating    ?? true,
+        is_gating: dto.is_gating ?? true,
       },
       include: { questions: { orderBy: { position: 'asc' } } },
     });
@@ -97,12 +105,14 @@ export class QuizService {
     return this.prisma.quiz.update({
       where: { id: quizId },
       data: {
-        ...(dto.title        !== undefined && { title: dto.title }),
-        ...(dto.description  !== undefined && { description: dto.description }),
-        ...(dto.pass_score   !== undefined && { pass_score: dto.pass_score }),
-        ...(dto.time_limit   !== undefined && { time_limit: dto.time_limit }),
-        ...(dto.max_attempts !== undefined && { max_attempts: dto.max_attempts }),
-        ...(dto.is_gating    !== undefined && { is_gating: dto.is_gating }),
+        ...(dto.title !== undefined && { title: dto.title }),
+        ...(dto.description !== undefined && { description: dto.description }),
+        ...(dto.pass_score !== undefined && { pass_score: dto.pass_score }),
+        ...(dto.time_limit !== undefined && { time_limit: dto.time_limit }),
+        ...(dto.max_attempts !== undefined && {
+          max_attempts: dto.max_attempts,
+        }),
+        ...(dto.is_gating !== undefined && { is_gating: dto.is_gating }),
       },
       include: { questions: { orderBy: { position: 'asc' } } },
     });
@@ -129,36 +139,42 @@ export class QuizService {
 
     return this.prisma.quizQuestion.create({
       data: {
-        quiz_id:     quizId,
-        question:    dto.question,
-        type:        dto.type,
-        options:     dto.options ?? [],
-        correct:     dto.correct,
+        quiz_id: quizId,
+        question: dto.question,
+        type: dto.type,
+        options: dto.options ?? [],
+        correct: dto.correct,
         explanation: dto.explanation,
-        points:      dto.points ?? 1,
-        position:    nextPosition,
+        points: dto.points ?? 1,
+        position: nextPosition,
       },
     });
   }
 
-  async updateQuestion(userId: string, quizId: string, questionId: string, dto: UpdateQuestionDto) {
+  async updateQuestion(
+    userId: string,
+    quizId: string,
+    questionId: string,
+    dto: UpdateQuestionDto,
+  ) {
     await this.assertOwnsQuiz(quizId, userId);
 
     // Ensure the question belongs to this quiz
     const question = await this.prisma.quizQuestion.findFirst({
       where: { id: questionId, quiz_id: quizId },
     });
-    if (!question) throw new NotFoundException('Question not found in this quiz');
+    if (!question)
+      throw new NotFoundException('Question not found in this quiz');
 
     return this.prisma.quizQuestion.update({
       where: { id: questionId },
       data: {
-        ...(dto.question    !== undefined && { question: dto.question }),
-        ...(dto.type        !== undefined && { type: dto.type }),
-        ...(dto.options     !== undefined && { options: dto.options }),
-        ...(dto.correct     !== undefined && { correct: dto.correct }),
+        ...(dto.question !== undefined && { question: dto.question }),
+        ...(dto.type !== undefined && { type: dto.type }),
+        ...(dto.options !== undefined && { options: dto.options }),
+        ...(dto.correct !== undefined && { correct: dto.correct }),
         ...(dto.explanation !== undefined && { explanation: dto.explanation }),
-        ...(dto.points      !== undefined && { points: dto.points }),
+        ...(dto.points !== undefined && { points: dto.points }),
       },
     });
   }
@@ -169,14 +185,20 @@ export class QuizService {
     const question = await this.prisma.quizQuestion.findFirst({
       where: { id: questionId, quiz_id: quizId },
     });
-    if (!question) throw new NotFoundException('Question not found in this quiz');
+    if (!question)
+      throw new NotFoundException('Question not found in this quiz');
 
     await this.prisma.quizQuestion.delete({ where: { id: questionId } });
     return { message: 'Question deleted' };
   }
 
   // Move a question up or down by swapping positions with its neighbour
-  async reorderQuestion(userId: string, quizId: string, questionId: string, direction: 'up' | 'down') {
+  async reorderQuestion(
+    userId: string,
+    quizId: string,
+    questionId: string,
+    direction: 'up' | 'down',
+  ) {
     await this.assertOwnsQuiz(quizId, userId);
 
     const questions = await this.prisma.quizQuestion.findMany({
@@ -196,8 +218,14 @@ export class QuizService {
 
     // Swap the position values
     await this.prisma.$transaction([
-      this.prisma.quizQuestion.update({ where: { id: current.id }, data: { position: swap.position } }),
-      this.prisma.quizQuestion.update({ where: { id: swap.id },    data: { position: current.position } }),
+      this.prisma.quizQuestion.update({
+        where: { id: current.id },
+        data: { position: swap.position },
+      }),
+      this.prisma.quizQuestion.update({
+        where: { id: swap.id },
+        data: { position: current.position },
+      }),
     ]);
 
     return { message: 'Order updated' };
@@ -241,7 +269,10 @@ export class QuizService {
     let isInstructorOrAdmin = false;
     if (userId) {
       const user = await this.prisma.user.findUnique({ where: { id: userId } });
-      if (user?.role === 'admin' || quiz.lesson.course.instructor.user_id === userId) {
+      if (
+        user?.role === 'admin' ||
+        quiz.lesson.course.instructor.user_id === userId
+      ) {
         isInstructorOrAdmin = true;
       }
     }
@@ -257,7 +288,12 @@ export class QuizService {
         throw new ForbiddenException('Purchase this course to take this quiz');
       }
       const purchase = await this.prisma.coursePurchase.findUnique({
-        where: { user_id_course_id: { user_id: userId, course_id: quiz.lesson.course_id } },
+        where: {
+          user_id_course_id: {
+            user_id: userId,
+            course_id: quiz.lesson.course_id,
+          },
+        },
       });
       if (!purchase) {
         throw new ForbiddenException('Purchase this course to take this quiz');
@@ -297,7 +333,9 @@ export class QuizService {
         questions: true,
         lesson: {
           include: {
-            course: { select: { id: true, instructor: { select: { user_id: true } } } },
+            course: {
+              select: { id: true, instructor: { select: { user_id: true } } },
+            },
           },
         },
       },
@@ -308,14 +346,26 @@ export class QuizService {
     if (!quiz.lesson.is_free_preview) {
       const isInstructorOrAdmin =
         quiz.lesson.course.instructor?.user_id === userId ||
-        (await this.prisma.user.findUnique({ where: { id: userId }, select: { role: true } }))?.role === 'admin';
+        (
+          await this.prisma.user.findUnique({
+            where: { id: userId },
+            select: { role: true },
+          })
+        )?.role === 'admin';
 
       if (!isInstructorOrAdmin) {
         const purchase = await this.prisma.coursePurchase.findUnique({
-          where: { user_id_course_id: { user_id: userId, course_id: quiz.lesson.course_id } },
+          where: {
+            user_id_course_id: {
+              user_id: userId,
+              course_id: quiz.lesson.course_id,
+            },
+          },
         });
         if (!purchase) {
-          throw new ForbiddenException('Purchase this course to submit quiz attempts');
+          throw new ForbiddenException(
+            'Purchase this course to submit quiz attempts',
+          );
         }
       }
     }
@@ -335,7 +385,12 @@ export class QuizService {
     // Grade each answer
     let totalPoints = 0;
     let earnedPoints = 0;
-    const gradedAnswers: { question_id: string; answer: string; is_correct: boolean; explanation?: string | null }[] = [];
+    const gradedAnswers: {
+      question_id: string;
+      answer: string;
+      is_correct: boolean;
+      explanation?: string | null;
+    }[] = [];
 
     for (const question of quiz.questions) {
       totalPoints += question.points;
@@ -347,22 +402,23 @@ export class QuizService {
 
       gradedAnswers.push({
         question_id: question.id,
-        answer:      studentAnswer,
-        is_correct:  correct,
+        answer: studentAnswer,
+        is_correct: correct,
         explanation: question.explanation, // include now that quiz is submitted
       });
     }
 
     // Calculate score (0–100 percentage)
-    const score = totalPoints > 0 ? Math.round((earnedPoints / totalPoints) * 100) : 0;
+    const score =
+      totalPoints > 0 ? Math.round((earnedPoints / totalPoints) * 100) : 0;
     const passed = score >= quiz.pass_score;
 
     // Persist the attempt and all answers in one transaction
     const attempt = await this.prisma.$transaction(async (tx) => {
       const newAttempt = await tx.quizAttempt.create({
         data: {
-          quiz_id:    quizId,
-          user_id:    userId,
+          quiz_id: quizId,
+          user_id: userId,
           score,
           passed,
           time_taken: dto.time_taken,
@@ -371,10 +427,10 @@ export class QuizService {
 
       await tx.quizAnswer.createMany({
         data: gradedAnswers.map((a) => ({
-          attempt_id:  newAttempt.id,
+          attempt_id: newAttempt.id,
           question_id: a.question_id,
-          answer:      a.answer,
-          is_correct:  a.is_correct,
+          answer: a.answer,
+          is_correct: a.is_correct,
         })),
       });
 
@@ -383,14 +439,14 @@ export class QuizService {
 
     // Return results with per-question feedback so the UI can show it immediately
     return {
-      attempt_id:  attempt.id,
+      attempt_id: attempt.id,
       score,
       passed,
-      pass_score:  quiz.pass_score,
-      earned:      earnedPoints,
-      total:       totalPoints,
-      time_taken:  dto.time_taken,
-      answers:     gradedAnswers,
+      pass_score: quiz.pass_score,
+      earned: earnedPoints,
+      total: totalPoints,
+      time_taken: dto.time_taken,
+      answers: gradedAnswers,
     };
   }
 

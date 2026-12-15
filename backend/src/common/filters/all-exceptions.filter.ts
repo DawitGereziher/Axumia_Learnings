@@ -17,7 +17,10 @@ import { Request, Response } from 'express';
  *   - Unknown errors (never leaks stack traces in production)
  *
  * Response shape:
- *   { statusCode, message, error, path, timestamp }
+ *   { statusCode, message, error, code?, path, timestamp }
+ *
+ * `code` is a stable machine-readable reason (e.g. MFA_REQUIRED, EMAIL_NOT_VERIFIED) that clients branch on;
+ * it is only present when the thrower set one in UPPER_SNAKE_CASE.
  */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -31,6 +34,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let message: string | string[] = 'Internal server error';
     let error = 'Internal Server Error';
+    let code: string | undefined;
 
     // ── NestJS HttpException ──────────────────────────────────────────────────
     if (exception instanceof HttpException) {
@@ -41,10 +45,16 @@ export class AllExceptionsFilter implements ExceptionFilter {
       } else if (typeof res === 'object' && res !== null) {
         const body = res as Record<string, unknown>;
         message = (body.message as string | string[]) ?? exception.message;
+        if (
+          typeof body.code === 'string' &&
+          /^[A-Z][A-Z0-9_]{1,63}$/.test(body.code)
+        ) {
+          code = body.code;
+        }
       }
       error = HttpStatus[status] ?? 'Error';
 
-    // ── Prisma known errors ───────────────────────────────────────────────────
+      // ── Prisma known errors ───────────────────────────────────────────────────
     } else if (isPrismaError(exception)) {
       switch (exception.code) {
         case 'P2002': // Unique constraint violation
@@ -72,7 +82,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
           );
       }
 
-    // ── Unknown / unexpected errors ───────────────────────────────────────────
+      // ── Unknown / unexpected errors ───────────────────────────────────────────
     } else {
       this.logger.error(
         `Unhandled exception on ${request.method} ${request.url}`,
@@ -80,7 +90,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
       );
       // In production never expose internals
       if (process.env.NODE_ENV !== 'production') {
-        message = exception instanceof Error ? exception.message : String(exception);
+        message =
+          exception instanceof Error ? exception.message : String(exception);
       }
     }
 
@@ -88,6 +99,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       statusCode: status,
       error,
       message,
+      ...(code ? { code } : {}),
       path: request.url,
       timestamp: new Date().toISOString(),
     });

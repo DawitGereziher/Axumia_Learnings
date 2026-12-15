@@ -33,6 +33,7 @@ import {
   CompleteSessionDto,
   ConfirmSessionDto,
 } from './dto/session-actions.dto';
+import { Public, RequireVerifiedEmail } from '../identity/identity.decorators';
 
 @ApiTags('Help Requests')
 @ApiBearerAuth()
@@ -42,6 +43,7 @@ export class HelpRequestsController {
 
   // ── Public browse ───────────────────────────────────────────────────────────
 
+  @Public()
   @Get()
   @ApiOperation({ summary: 'Browse open help requests (public)' })
   @ApiQuery({ name: 'subject', required: false })
@@ -60,6 +62,7 @@ export class HelpRequestsController {
   // ── Student ─────────────────────────────────────────────────────────────────
 
   @Post()
+  @RequireVerifiedEmail()
   @UseGuards(DAuthGuard, RolesGuard)
   @ApiOperation({ summary: '[Student] Post a new help request' })
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateHelpRequestDto) {
@@ -100,6 +103,7 @@ export class HelpRequestsController {
   }
 
   @Post(':id/bids')
+  @RequireVerifiedEmail()
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('instructor', 'admin')
   @ApiOperation({ summary: '[Instructor] Submit a bid on a help request' })
@@ -116,10 +120,7 @@ export class HelpRequestsController {
   @Roles('instructor', 'admin')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: '[Instructor] Withdraw a pending bid' })
-  withdrawBid(
-    @Param('bidId') bidId: string,
-    @CurrentUser() user: AuthUser,
-  ) {
+  withdrawBid(@Param('bidId') bidId: string, @CurrentUser() user: AuthUser) {
     return this.helpRequests.withdrawBid(user.id, bidId);
   }
 
@@ -153,24 +154,37 @@ export class HelpRequestsController {
   @Patch('sessions/:id/complete')
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('instructor', 'admin')
-  @ApiOperation({ summary: '[Helper] Step 1 — Report session complete with actual hours (moves to helper_completed)' })
+  @ApiOperation({
+    summary:
+      '[Helper] Step 1 — Report session complete with actual hours (moves to helper_completed)',
+  })
   markComplete(
     @Param('id') sessionId: string,
     @CurrentUser() user: AuthUser,
     @Body() body: CompleteSessionDto,
   ) {
-    return this.helpRequests.markHelperCompleted(user.id, sessionId, body.actualHours);
+    return this.helpRequests.markHelperCompleted(
+      user.id,
+      sessionId,
+      body.actualHours,
+    );
   }
 
   @Patch('sessions/:id/confirm')
   @UseGuards(DAuthGuard)
-  @ApiOperation({ summary: '[Student] Step 2 — Confirm or dispute session completion' })
+  @ApiOperation({
+    summary: '[Student] Step 2 — Confirm or dispute session completion',
+  })
   confirmCompletion(
     @Param('id') sessionId: string,
     @CurrentUser() user: AuthUser,
     @Body() body: ConfirmSessionDto,
   ) {
-    return this.helpRequests.confirmCompletion(user.id, sessionId, body.confirmed);
+    return this.helpRequests.confirmCompletion(
+      user.id,
+      sessionId,
+      body.confirmed,
+    );
   }
 
   // ── Detail (must be last to avoid route collisions) ─────────────────────────
@@ -179,6 +193,6 @@ export class HelpRequestsController {
   @UseGuards(DAuthGuard)
   @ApiOperation({ summary: 'Get a single help request with bids' })
   getOne(@Param('id') id: string, @CurrentUser() user: AuthUser) {
-    return this.helpRequests.getRequest(id, user.id);
+    return this.helpRequests.getRequest(id, user);
   }
 }

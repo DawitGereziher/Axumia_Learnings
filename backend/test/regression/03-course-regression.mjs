@@ -30,7 +30,7 @@ const c = {
   bold:    '\x1b[1m',
 };
 
-const TEST_BYPASS_KEY = 'axumia-internal-regression-key-2026';
+const TEST_BYPASS_KEY = process.env.INTERNAL_TEST_KEY || '';
 
 async function req(method, path, { headers = {}, body } = {}) {
   const url = `${BASE_URL}${path}`;

@@ -12,7 +12,7 @@ import { CreateHelpRequestDto } from './dto/create-help-request.dto';
 import { CreateBidDto } from './dto/create-bid.dto';
 
 const ZOOM_MEET_PATTERN =
-  /^https:\/\/([a-z0-9\-]+\.)*zoom\.us\/j\/|^https:\/\/meet\.google\.com\//;
+  /^https:\/\/([a-z0-9-]+\.)*zoom\.us\/j\/|^https:\/\/meet\.google\.com\//;
 
 @Injectable()
 export class HelpRequestsService {
@@ -70,8 +70,14 @@ export class HelpRequestsService {
     });
   }
 
-  // ── Public: Get single request with bids (bids visible only to owner) ───────
-  async getRequest(requestId: string, requestingUserId?: string) {
+  /**
+   * One help request, shown according to who is asking:
+   *  - the student who posted it and admins see every bid and the session;
+   *  - a tutor sees only their own bid, and the session only if they are its helper;
+   *  - anyone else sees the request and how many bids it has.
+   * The session holds the meeting link, so it never goes to people outside it.
+   */
+  async getRequest(requestId: string, viewer: { id: string; role: string }) {
     const request = await this.prisma.helpRequest.findUnique({
       where: { id: requestId },
       include: {
@@ -81,7 +87,9 @@ export class HelpRequestsService {
         bids: {
           include: {
             helper: {
-              include: {
+              select: {
+                id: true,
+                user_id: true,
                 user: {
                   select: { first_name: true, last_name: true, image: true },
                 },
@@ -94,8 +102,32 @@ export class HelpRequestsService {
       },
     });
     if (!request) throw new NotFoundException('Help request not found');
-    // Non-owners see bids without sensitive rate info masked
-    return request;
+
+    const isOwner = request.student_id === viewer.id;
+    const isAdmin = viewer.role === 'admin';
+    const strip = <T extends { helper: { user_id: string } }>(bid: T) => {
+      const { user_id: _omit, ...helper } = bid.helper;
+      return { ...bid, helper };
+    };
+    const { bids, session, ...rest } = request;
+
+    if (isOwner || isAdmin) {
+      return {
+        ...rest,
+        bid_count: bids.length,
+        bids: bids.map(strip),
+        session,
+      };
+    }
+    const ownBids = bids.filter((b) => b.helper.user_id === viewer.id);
+    const isSessionHelper =
+      !!session && ownBids.some((b) => b.id === session.bid_id);
+    return {
+      ...rest,
+      bid_count: bids.length,
+      bids: ownBids.map(strip),
+      session: isSessionHelper ? session : null,
+    };
   }
 
   // ── Instructor: Submit a bid ────────────────────────────────────────────────
@@ -122,15 +154,22 @@ export class HelpRequestsService {
 
     // Prevent bidding on own help request
     if (request.student_id === instructorUserId) {
-      throw new BadRequestException('You cannot submit a bid on your own help request');
+      throw new BadRequestException(
+        'You cannot submit a bid on your own help request',
+      );
     }
 
     const quotedRate = Number(dto.quoted_rate ?? dto.amount);
     if (!quotedRate || quotedRate <= 0) {
-      throw new BadRequestException('A valid positive quoted rate (ETB/hr) is required');
+      throw new BadRequestException(
+        'A valid positive quoted rate (ETB/hr) is required',
+      );
     }
 
-    const estimatedHours = Math.max(0.25, Number(dto.estimated_hours ?? dto.hours ?? 1));
+    const estimatedHours = Math.max(
+      0.25,
+      Number(dto.estimated_hours ?? dto.hours ?? 1),
+    );
     const message = (dto.message ?? dto.proposal ?? '').trim();
     if (!message) {
       throw new BadRequestException('A proposal message is required');
@@ -238,12 +277,13 @@ export class HelpRequestsService {
     const studentName =
       `${student.first_name || ''} ${student.last_name || ''}`.trim() ||
       student.email;
-    const { checkoutUrl, txRef } = await this.payments.initiateHelpSessionPayment(
-      studentId,
-      session.id,
-      student.email,
-      studentName,
-    );
+    const { checkoutUrl, txRef } =
+      await this.payments.initiateHelpSessionPayment(
+        studentId,
+        session.id,
+        student.email,
+        studentName,
+      );
 
     // Helper notified only after payment is confirmed (via onHelpSessionPaymentConfirmed)
     return { session, checkoutUrl, txRef };
@@ -311,7 +351,7 @@ export class HelpRequestsService {
         updateData.platform_meeting_id = match ? match[1] : null;
       } else if (platform === 'google') {
         const match = updates.meeting_link.match(
-          /meet\.google\.com\/([a-z0-9\-]+)/i,
+          /meet\.google\.com\/([a-z0-9-]+)/i,
         );
         updateData.platform_meeting_id = match ? match[1] : null;
       }
@@ -359,7 +399,9 @@ export class HelpRequestsService {
         session.helper.user.email,
         session.request.title,
       );
-    } catch {}
+    } catch {
+      // Best effort: a failed e-mail must not undo the accepted bid.
+    }
   }
 
   // ── Helper: Mark session done (step 1 of 2) ──────────────────────────────────
@@ -384,7 +426,9 @@ export class HelpRequestsService {
     if (!session) throw new NotFoundException('Session not found');
     if (session.helper.user_id !== helperUserId) throw new ForbiddenException();
     if (!['scheduled', 'in_progress'].includes(session.status)) {
-      throw new BadRequestException(`Cannot complete a session in status '${session.status}'`);
+      throw new BadRequestException(
+        `Cannot complete a session in status '${session.status}'`,
+      );
     }
 
     return this.prisma.helpSession.update({
@@ -402,7 +446,11 @@ export class HelpRequestsService {
    * Student confirms the session is complete → triggers payout eligibility.
    * If student disputes instead, status becomes 'disputed' for admin review.
    */
-  async confirmCompletion(studentId: string, sessionId: string, confirmed: boolean) {
+  async confirmCompletion(
+    studentId: string,
+    sessionId: string,
+    confirmed: boolean,
+  ) {
     const session = await this.prisma.helpSession.findUnique({
       where: { id: sessionId },
       include: { request: true },
@@ -445,7 +493,9 @@ export class HelpRequestsService {
     });
     if (!session) throw new NotFoundException('Session not found');
     if (!['helper_completed', 'disputed'].includes(session.status)) {
-      throw new BadRequestException(`Cannot force-complete a session in status '${session.status}'`);
+      throw new BadRequestException(
+        `Cannot force-complete a session in status '${session.status}'`,
+      );
     }
 
     const [updatedSession] = await this.prisma.$transaction([

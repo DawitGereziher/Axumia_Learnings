@@ -16,19 +16,18 @@ import { SessionMonitoringModule } from './session-monitoring/session-monitoring
 import { HelpRequestsModule } from './help-requests/help-requests.module';
 import { ContentModule } from './content/content.module';
 import { CommonModule } from './common/common.module';
+import { IdentityModule } from './identity/identity.module';
 import { CertificatesModule } from './certificates/certificates.module';
 import { QuizModule } from './quiz/quiz.module';
 import { GamificationModule } from './gamification/gamification.module';
-
-
-
+import { validateEnv } from './config/env.validation';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { CustomThrottlerGuard } from './common/guards/custom-throttler.guard';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
     ThrottlerModule.forRoot([
       {
         name: 'short',
@@ -50,6 +49,7 @@ import { CustomThrottlerGuard } from './common/guards/custom-throttler.guard';
     QueueModule, // Global BullMQ — must be before modules that use queues
     PrismaModule,
     CommonModule,
+    IdentityModule, // global deny-by-default AuthGuard, sessions, audit log
     // Feature modules
     UsersModule,
     CoursesModule,

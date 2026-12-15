@@ -11,14 +11,57 @@ class AuthProvider extends ChangeNotifier {
   AuthStatus _status = AuthStatus.initial;
   UserModel? _user;
   String? _errorMessage;
+  bool _busy = false;
+  String? _mfaToken;
 
   AuthStatus get status => _status;
   UserModel? get user => _user;
   String? get errorMessage => _errorMessage;
   bool get isAuthenticated => _status == AuthStatus.authenticated && _user != null;
 
+  /// True while a sign-in or registration request is running (the sign-in screen stays visible).
+  bool get isBusy => _busy;
+
+  /// True after the password was accepted for an account with two-step verification: the sign-in
+  /// screen asks for the authenticator code and calls [verifyMfa].
+  bool get mfaPending => _mfaToken != null;
+
   AuthProvider() {
+    ApiClient.onSessionExpired = _sessionExpired;
     initAuth();
+  }
+
+  void _sessionExpired() {
+    _user = null;
+    _status = AuthStatus.unauthenticated;
+    notifyListeners();
+  }
+
+  void _setBusy(bool value) {
+    _busy = value;
+    notifyListeners();
+  }
+
+  /// Stores the tokens from a sign-in response and loads the profile.
+  Future<bool> _completeSignIn(Map<String, dynamic> data) async {
+    final accessToken = data['accessToken'];
+    if (accessToken == null) return false;
+    await TokenStorage.saveTokens(
+      accessToken: accessToken.toString(),
+      refreshToken: data['refreshToken']?.toString(),
+    );
+    _mfaToken = null;
+    final userRes = await ApiClient.get(ApiConstants.me);
+    if (userRes.isSuccess && userRes.data != null) {
+      _user = UserModel.fromJson(userRes.data);
+    } else if (data['user'] != null) {
+      _user = UserModel.fromJson(data['user']);
+    }
+    if (_user != null) {
+      await TokenStorage.saveCachedUser(jsonEncode(_user!.toJson()));
+    }
+    _status = AuthStatus.authenticated;
+    return true;
   }
 
   Future<void> initAuth() async {
@@ -40,8 +83,8 @@ class AuthProvider extends ChangeNotifier {
         _status = AuthStatus.authenticated;
         await TokenStorage.saveCachedUser(jsonEncode(_user!.toJson()));
       } else {
-        // Token expired or invalid
-        await TokenStorage.clear();
+        // The client already tried a refresh; the session is gone.
+        if (res.statusCode == 401) await TokenStorage.clear();
         _status = AuthStatus.unauthenticated;
       }
     } catch (_) {
@@ -50,10 +93,12 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Signs in with email and password. Returns true when signed in; false with [errorMessage] set,
+  /// or false with [mfaPending] true when a code from the authenticator app is needed next.
   Future<bool> login(String email, String password) async {
-    _status = AuthStatus.loading;
     _errorMessage = null;
-    notifyListeners();
+    _mfaToken = null;
+    _setBusy(true);
 
     final res = await ApiClient.post(
       ApiConstants.login,
@@ -61,35 +106,56 @@ class AuthProvider extends ChangeNotifier {
       requiresAuth: false,
     );
 
-    if (res.isSuccess && res.data != null) {
-      final data = res.data;
-      final accessToken = data['accessToken'] ?? data['token'] ?? data['access_token'];
-      final refreshToken = data['refreshToken'] ?? data['refresh_token'];
-
-      if (accessToken != null) {
-        await TokenStorage.saveTokens(
-          accessToken: accessToken.toString(),
-          refreshToken: refreshToken?.toString(),
-        );
-
-        // Fetch fresh user profile
-        final userRes = await ApiClient.get(ApiConstants.me);
-        if (userRes.isSuccess && userRes.data != null) {
-          _user = UserModel.fromJson(userRes.data);
-        } else if (data['user'] != null) {
-          _user = UserModel.fromJson(data['user']);
-        }
-
-        _status = AuthStatus.authenticated;
-        notifyListeners();
-        return true;
+    var signedIn = false;
+    if (res.isSuccess && res.data is Map<String, dynamic>) {
+      final data = res.data as Map<String, dynamic>;
+      if (data['mfaRequired'] == true && data['mfaToken'] is String) {
+        _mfaToken = data['mfaToken'] as String;
+      } else {
+        signedIn = await _completeSignIn(data);
       }
     }
+    if (!signedIn && !mfaPending) {
+      _errorMessage = res.errorMessage ?? 'Invalid email or password';
+      _status = AuthStatus.unauthenticated;
+    }
+    _setBusy(false);
+    return signedIn;
+  }
 
-    _errorMessage = res.errorMessage ?? 'Invalid email or password';
-    _status = AuthStatus.unauthenticated;
+  /// Second sign-in step: a 6-digit authenticator code, or one of the recovery codes.
+  Future<bool> verifyMfa({String? code, String? recoveryCode}) async {
+    final token = _mfaToken;
+    if (token == null) return false;
+    _errorMessage = null;
+    _setBusy(true);
+
+    final res = await ApiClient.post(
+      ApiConstants.mfaVerify,
+      body: {
+        'mfaToken': token,
+        if (code != null) 'code': code.replaceAll(RegExp(r'\s+'), ''),
+        if (recoveryCode != null) 'recoveryCode': recoveryCode.trim(),
+      },
+      requiresAuth: false,
+    );
+
+    var signedIn = false;
+    if (res.isSuccess && res.data is Map<String, dynamic>) {
+      signedIn = await _completeSignIn(res.data as Map<String, dynamic>);
+    } else {
+      if (res.code == 'MFA_CHALLENGE_INVALID') _mfaToken = null;
+      _errorMessage = res.errorMessage ?? 'That code did not work';
+    }
+    _setBusy(false);
+    return signedIn;
+  }
+
+  /// Leaves the code step and goes back to email and password.
+  void cancelMfa() {
+    _mfaToken = null;
+    _errorMessage = null;
     notifyListeners();
-    return false;
   }
 
   Future<bool> register({
@@ -99,9 +165,8 @@ class AuthProvider extends ChangeNotifier {
     required String lastName,
     String role = 'student',
   }) async {
-    _status = AuthStatus.loading;
     _errorMessage = null;
-    notifyListeners();
+    _setBusy(true);
 
     final res = await ApiClient.post(
       ApiConstants.register,
@@ -117,17 +182,28 @@ class AuthProvider extends ChangeNotifier {
 
     if (res.isSuccess) {
       // Auto-login after successful registration
+      _busy = false;
       return await login(email, password);
     }
 
     _errorMessage = res.errorMessage ?? 'Failed to register account';
     _status = AuthStatus.unauthenticated;
-    notifyListeners();
+    _setBusy(false);
     return false;
   }
 
+  /// Ends this device's session on the server, then forgets the tokens.
   Future<void> logout() async {
+    final refreshToken = await TokenStorage.getRefreshToken();
+    if (refreshToken != null && refreshToken.isNotEmpty) {
+      await ApiClient.post(
+        ApiConstants.logout,
+        body: {'refreshToken': refreshToken},
+        requiresAuth: false,
+      );
+    }
     await TokenStorage.clear();
+    _mfaToken = null;
     _user = null;
     _status = AuthStatus.unauthenticated;
     notifyListeners();

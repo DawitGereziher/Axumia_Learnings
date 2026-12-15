@@ -15,8 +15,17 @@ import { randomUUID } from 'crypto';
 
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { QUEUE_NOTIFICATIONS, QUEUE_PAYOUTS, JOB_PAYMENT_RECEIVED } from '../queue/queue.constants';
-import { TransactionStatus, BookingStatus, PayoutStatus } from '../common/enums';
+import {
+  QUEUE_NOTIFICATIONS,
+  QUEUE_PAYOUTS,
+  JOB_PAYMENT_RECEIVED,
+} from '../queue/queue.constants';
+import {
+  TransactionStatus,
+  BookingStatus,
+  PayoutStatus,
+} from '../common/enums';
+import { assertMockPaymentsAllowed, resolvePaymentMode } from './payment-mode';
 
 @Injectable()
 export class PaymentsService implements OnModuleInit {
@@ -53,9 +62,13 @@ export class PaymentsService implements OnModuleInit {
           removeOnFail: { count: 5 },
         },
       );
-      this.logger.log('Registered abandoned transaction cleanup job (every 30 min)');
+      this.logger.log(
+        'Registered abandoned transaction cleanup job (every 30 min)',
+      );
     } catch (err) {
-      this.logger.warn('Could not register cleanup job — Redis may not be available yet');
+      this.logger.warn(
+        'Could not register cleanup job — Redis may not be available yet',
+      );
     }
   }
 
@@ -85,20 +98,42 @@ export class PaymentsService implements OnModuleInit {
   }
 
   /** Parse user name into first and last */
-  private parseUserName(userName: string): { firstName: string; lastName: string } {
+  private parseUserName(userName: string): {
+    firstName: string;
+    lastName: string;
+  } {
     const [fn, ...ln] = userName.split(' ');
     return { firstName: fn || 'Student', lastName: ln.join(' ') || '' };
   }
 
-  /** Detect mock/dev mode (Chapa key not configured) — NEVER allowed in production */
+  /**
+   * Mock mode fulfils orders without payment. Only possible outside production;
+   * see resolvePaymentMode for the rules.
+   */
   private isMockMode(): boolean {
-    const chapaKey = this.config.get('CHAPA_SECRET_KEY');
-    const isChapaUnconfigured = !chapaKey || chapaKey.includes('mock') || chapaKey.includes('change-me') || chapaKey === '';
-    const isProd = this.config.get('NODE_ENV') === 'production';
-    if (isProd && !isChapaUnconfigured) {
-      return false;
+    return (
+      resolvePaymentMode({
+        NODE_ENV: this.config.get<string>('NODE_ENV'),
+        PAYMENTS_MOCK_MODE: this.config.get<string>('PAYMENTS_MOCK_MODE'),
+        CHAPA_SECRET_KEY: this.config.get<string>('CHAPA_SECRET_KEY'),
+      }) === 'mock'
+    );
+  }
+
+  /** Throws if a no-payment fulfilment path is reached in production. */
+  private assertMockAllowed(): void {
+    try {
+      assertMockPaymentsAllowed({
+        NODE_ENV: this.config.get<string>('NODE_ENV'),
+      });
+    } catch {
+      this.logger.error(
+        'CRITICAL: mock payment path reached in production — refusing',
+      );
+      throw new ServiceUnavailableException(
+        'Payment processing is currently unavailable. Please contact support.',
+      );
     }
-    return isChapaUnconfigured;
   }
 
   /** Resolve callback and return URLs — uses API_PUBLIC_URL in production */
@@ -131,7 +166,11 @@ export class PaymentsService implements OnModuleInit {
       await options.validateOwnership(userId, entityId);
     }
 
-    const alreadyPaid = await this.checkExistingPaidTransaction(userId, entityType, entityId);
+    const alreadyPaid = await this.checkExistingPaidTransaction(
+      userId,
+      entityType,
+      entityId,
+    );
     if (alreadyPaid) {
       throw new ForbiddenException(
         `${entityType.charAt(0).toUpperCase() + entityType.slice(1)} already paid`,
@@ -153,7 +192,9 @@ export class PaymentsService implements OnModuleInit {
         where: { id: existingPending.id },
         data: { status: 'abandoned' },
       });
-      this.logger.log(`Marked stale pending transaction as abandoned: ${existingPending.provider_tx_ref}`);
+      this.logger.log(
+        `Marked stale pending transaction as abandoned: ${existingPending.provider_tx_ref}`,
+      );
     }
 
     const txRef = this.generateTxRef(entityType);
@@ -177,20 +218,19 @@ export class PaymentsService implements OnModuleInit {
       },
     });
 
-    const isProd = this.config.get('NODE_ENV') === 'production';
-
     // Mock mode — immediately fulfill without hitting Chapa (dev/test only)
     if (this.isMockMode()) {
-      this.logger.log(`[Dev-Mock] Chapa ${entityType} checkout for txRef: ${txRef}`);
+      this.assertMockAllowed();
+      this.logger.log(
+        `[Dev-Mock] Chapa ${entityType} checkout for txRef: ${txRef}`,
+      );
       if (options.mockPaymentHandler) {
         await options.mockPaymentHandler(txRef);
       }
-      return { checkoutUrl: `${frontendUrl}/payment-success?ref=${txRef}`, txRef };
-    }
-
-    if (isProd && (!this.config.get('CHAPA_SECRET_KEY') || this.config.get('CHAPA_SECRET_KEY').includes('change-me'))) {
-      this.logger.error('CRITICAL: Payment attempted in production with invalid or unconfigured CHAPA_SECRET_KEY');
-      throw new ServiceUnavailableException('Payment processing is currently unavailable. Please contact support.');
+      return {
+        checkoutUrl: `${frontendUrl}/payment-success?ref=${txRef}`,
+        txRef,
+      };
     }
 
     const chapaRes = await this.chapa.initiatePayment({
@@ -209,82 +249,151 @@ export class PaymentsService implements OnModuleInit {
 
   // ── Initiate payments ─────────────────────────────────────────────────────────
 
-  async initiateCoursePayment(userId: string, courseId: string, userEmail: string, userName: string) {
-    const course = await this.prisma.course.findUnique({ where: { id: courseId } });
+  async initiateCoursePayment(
+    userId: string,
+    courseId: string,
+    userEmail: string,
+    userName: string,
+  ) {
+    const course = await this.prisma.course.findUnique({
+      where: { id: courseId },
+    });
     if (!course) throw new NotFoundException('Course not found');
     if (Number(course.price) === 0) {
-      throw new BadRequestException('This course is free. Please use the free enrollment endpoint.');
+      throw new BadRequestException(
+        'This course is free. Please use the free enrollment endpoint.',
+      );
     }
 
-    return this.initiatePaymentCommon('course', courseId, userId, userEmail, userName, {
-      amount: Number(course.price),
-      description: `Course: ${course.title}`,
-      extraMetadata: { course_slug: course.slug },
-      mockPaymentHandler: async (txRef) => {
-        const purchase = await this.prisma.coursePurchase.upsert({
-          where: { user_id_course_id: { user_id: userId, course_id: courseId } },
-          create: { user_id: userId, course_id: courseId, amount_paid: Number(course.price) },
-          update: {},
-        });
-        // Use updateMany — idempotent even if called twice
-        await this.prisma.transaction.updateMany({
-          where: { provider_tx_ref: txRef, status: TransactionStatus.PENDING },
-          data: { status: TransactionStatus.PAID, purchase_id: purchase.id },
-        });
+    return this.initiatePaymentCommon(
+      'course',
+      courseId,
+      userId,
+      userEmail,
+      userName,
+      {
+        amount: Number(course.price),
+        description: `Course: ${course.title}`,
+        extraMetadata: { course_slug: course.slug },
+        mockPaymentHandler: async (txRef) => {
+          const purchase = await this.prisma.coursePurchase.upsert({
+            where: {
+              user_id_course_id: { user_id: userId, course_id: courseId },
+            },
+            create: {
+              user_id: userId,
+              course_id: courseId,
+              amount_paid: Number(course.price),
+            },
+            update: {},
+          });
+          // Use updateMany — idempotent even if called twice
+          await this.prisma.transaction.updateMany({
+            where: {
+              provider_tx_ref: txRef,
+              status: TransactionStatus.PENDING,
+            },
+            data: { status: TransactionStatus.PAID, purchase_id: purchase.id },
+          });
+        },
       },
-    });
+    );
   }
 
-  async initiateBookingPayment(userId: string, bookingId: string, userEmail: string, userName: string) {
+  async initiateBookingPayment(
+    userId: string,
+    bookingId: string,
+    userEmail: string,
+    userName: string,
+  ) {
     const booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
       include: { instructor: true },
     });
     if (!booking) throw new NotFoundException('Booking not found');
     if (booking.status !== 'awaiting_payment') {
-      throw new BadRequestException(`Booking cannot be checked out because its status is '${booking.status}'`);
+      throw new BadRequestException(
+        `Booking cannot be checked out because its status is '${booking.status}'`,
+      );
     }
 
-    return this.initiatePaymentCommon('booking', bookingId, userId, userEmail, userName, {
-      amount: Number(booking.price_paid || booking.instructor.hourly_rate),
-      description: `Live tutoring session (${booking.session_type || '1-on-1'})`,
-      validateOwnership: async (uid, bid) => {
-        const b = await this.prisma.booking.findUnique({ where: { id: bid } });
-        if (b?.student_id !== uid) throw new ForbiddenException('This booking does not belong to you');
+    return this.initiatePaymentCommon(
+      'booking',
+      bookingId,
+      userId,
+      userEmail,
+      userName,
+      {
+        amount: Number(booking.price_paid || booking.instructor.hourly_rate),
+        description: `Live tutoring session (${booking.session_type || '1-on-1'})`,
+        validateOwnership: async (uid, bid) => {
+          const b = await this.prisma.booking.findUnique({
+            where: { id: bid },
+          });
+          if (b?.student_id !== uid)
+            throw new ForbiddenException('This booking does not belong to you');
+        },
+        mockPaymentHandler: async (txRef) => {
+          await this.prisma.transaction.updateMany({
+            where: {
+              provider_tx_ref: txRef,
+              status: TransactionStatus.PENDING,
+            },
+            data: { status: TransactionStatus.PAID, booking_id: bookingId },
+          });
+        },
       },
-      mockPaymentHandler: async (txRef) => {
-        await this.prisma.transaction.updateMany({
-          where: { provider_tx_ref: txRef, status: TransactionStatus.PENDING },
-          data: { status: TransactionStatus.PAID, booking_id: bookingId },
-        });
-      },
-    });
+    );
   }
 
-  async initiateHelpSessionPayment(userId: string, sessionId: string, userEmail: string, userName: string) {
+  async initiateHelpSessionPayment(
+    userId: string,
+    sessionId: string,
+    userEmail: string,
+    userName: string,
+  ) {
     const session = await (this.prisma as any).helpSession.findUnique({
       where: { id: sessionId },
       include: { bid: true, request: true },
     });
     if (!session) throw new NotFoundException('Help session not found');
     if (session.status !== 'awaiting_payment') {
-      throw new BadRequestException(`Help session cannot be checked out because its status is '${session.status}'`);
+      throw new BadRequestException(
+        `Help session cannot be checked out because its status is '${session.status}'`,
+      );
     }
 
-    return this.initiatePaymentCommon('help_session', sessionId, userId, userEmail, userName, {
-      amount: Number(session.bid.quoted_rate) * Number(session.bid.estimated_hours),
-      description: `Help session: ${session.request.title}`,
-      validateOwnership: async (uid, sid) => {
-        const s = await (this.prisma as any).helpSession.findUnique({ where: { id: sid } });
-        if (s?.student_id !== uid) throw new ForbiddenException('This session does not belong to you');
+    return this.initiatePaymentCommon(
+      'help_session',
+      sessionId,
+      userId,
+      userEmail,
+      userName,
+      {
+        amount:
+          Number(session.bid.quoted_rate) * Number(session.bid.estimated_hours),
+        description: `Help session: ${session.request.title}`,
+        validateOwnership: async (uid, sid) => {
+          const s = await (this.prisma as any).helpSession.findUnique({
+            where: { id: sid },
+          });
+          if (s?.student_id !== uid)
+            throw new ForbiddenException('This session does not belong to you');
+        },
+        mockPaymentHandler: async (txRef) => {
+          await this.prisma.transaction.updateMany({
+            where: {
+              provider_tx_ref: txRef,
+              status: TransactionStatus.PENDING,
+            },
+            data: {
+              status: TransactionStatus.PAID,
+              help_session_id: sessionId,
+            },
+          });
+        },
       },
-      mockPaymentHandler: async (txRef) => {
-        await this.prisma.transaction.updateMany({
-          where: { provider_tx_ref: txRef, status: TransactionStatus.PENDING },
-          data: { status: TransactionStatus.PAID, help_session_id: sessionId },
-        });
-      },
-    });
+    );
   }
 
   // ── Webhook ───────────────────────────────────────────────────────────────────
@@ -294,16 +403,23 @@ export class PaymentsService implements OnModuleInit {
    * Any internal error is logged but never surfaced as a non-200 response,
    * which would cause Chapa to retry and potentially double-process payments.
    */
-  async handleChapaWebhook(rawBody: string | Buffer, signature: string): Promise<{ received: boolean; status?: string }> {
+  async handleChapaWebhook(
+    rawBody: string | Buffer,
+    signature: string,
+  ): Promise<{ received: boolean; status?: string }> {
     // ── Signature check ──────────────────────────────────────────────────────
     const isValid = this.chapa.verifyWebhookSignature(rawBody, signature);
     if (!isValid) {
-      this.logger.warn('Invalid Chapa webhook signature — rejecting forged request');
+      this.logger.warn(
+        'Invalid Chapa webhook signature — rejecting forged request',
+      );
       throw new UnauthorizedException('Invalid webhook signature');
     }
 
     try {
-      const payloadString = Buffer.isBuffer(rawBody) ? rawBody.toString('utf8') : rawBody;
+      const payloadString = Buffer.isBuffer(rawBody)
+        ? rawBody.toString('utf8')
+        : rawBody;
       const payload = JSON.parse(payloadString);
       const txRef = payload.tx_ref;
 
@@ -367,8 +483,12 @@ export class PaymentsService implements OnModuleInit {
         entityId: meta?.entity_id ?? null,
         itemTitle: meta?.item_title ?? null,
         courseSlug: meta?.course_slug ?? null,
-        bookingId: transaction.booking_id || (meta?.entity_type === 'booking' ? meta?.entity_id : null),
-        helpSessionId: transaction.help_session_id || (meta?.entity_type === 'help_session' ? meta?.entity_id : null),
+        bookingId:
+          transaction.booking_id ||
+          (meta?.entity_type === 'booking' ? meta?.entity_id : null),
+        helpSessionId:
+          transaction.help_session_id ||
+          (meta?.entity_type === 'help_session' ? meta?.entity_id : null),
       };
     }
 
@@ -385,8 +505,12 @@ export class PaymentsService implements OnModuleInit {
       entityId: meta?.entity_id ?? null,
       itemTitle: meta?.item_title ?? null,
       courseSlug: meta?.course_slug ?? null,
-      bookingId: transaction.booking_id || (meta?.entity_type === 'booking' ? meta?.entity_id : null),
-      helpSessionId: transaction.help_session_id || (meta?.entity_type === 'help_session' ? meta?.entity_id : null),
+      bookingId:
+        transaction.booking_id ||
+        (meta?.entity_type === 'booking' ? meta?.entity_id : null),
+      helpSessionId:
+        transaction.help_session_id ||
+        (meta?.entity_type === 'help_session' ? meta?.entity_id : null),
     };
   }
 
@@ -401,8 +525,17 @@ export class PaymentsService implements OnModuleInit {
     // ── Course purchase ────────────────────────────────────────────────────────
     if (entityType === 'course') {
       const purchase = await this.prisma.coursePurchase.upsert({
-        where: { user_id_course_id: { user_id: transaction.user_id, course_id: entityId } },
-        create: { user_id: transaction.user_id, course_id: entityId, amount_paid: transaction.amount },
+        where: {
+          user_id_course_id: {
+            user_id: transaction.user_id,
+            course_id: entityId,
+          },
+        },
+        create: {
+          user_id: transaction.user_id,
+          course_id: entityId,
+          amount_paid: transaction.amount,
+        },
         update: {},
       });
       if (transaction.purchase_id !== purchase.id) {
@@ -428,7 +561,9 @@ export class PaymentsService implements OnModuleInit {
         data: { status: 'pending' },
       });
       if (updated.count > 0) {
-        this.logger.log(`Booking ${entityId}: awaiting_payment → pending (tx ${txRef})`);
+        this.logger.log(
+          `Booking ${entityId}: awaiting_payment → pending (tx ${txRef})`,
+        );
         // Queue instructor notification now that payment is confirmed
         try {
           const booking = await this.prisma.booking.findUnique({
@@ -442,11 +577,16 @@ export class PaymentsService implements OnModuleInit {
             await this.notificationsQueue.add('booking_new', {
               instructorEmail: booking.instructor.user.email,
               bookingId: entityId,
-              studentName: `${booking.student.first_name || ''} ${booking.student.last_name || ''}`.trim() || 'Student',
+              studentName:
+                `${booking.student.first_name || ''} ${booking.student.last_name || ''}`.trim() ||
+                'Student',
             });
           }
         } catch (notifErr) {
-          this.logger.error(`Failed to notify instructor for booking ${entityId}:`, notifErr);
+          this.logger.error(
+            `Failed to notify instructor for booking ${entityId}:`,
+            notifErr,
+          );
         }
       }
     }
@@ -465,7 +605,9 @@ export class PaymentsService implements OnModuleInit {
         data: { status: 'scheduled' },
       });
       if (updated.count > 0) {
-        this.logger.log(`HelpSession ${entityId}: awaiting_payment → scheduled (tx ${txRef})`);
+        this.logger.log(
+          `HelpSession ${entityId}: awaiting_payment → scheduled (tx ${txRef})`,
+        );
         // Notify helper that their bid was accepted and payment confirmed
         try {
           const session = await this.prisma.helpSession.findUnique({
@@ -484,7 +626,10 @@ export class PaymentsService implements OnModuleInit {
             });
           }
         } catch (notifErr) {
-          this.logger.error(`Failed to notify helper for session ${entityId}:`, notifErr);
+          this.logger.error(
+            `Failed to notify helper for session ${entityId}:`,
+            notifErr,
+          );
         }
       }
     }
@@ -492,7 +637,10 @@ export class PaymentsService implements OnModuleInit {
 
   // ── Update transaction status via Chapa verify ────────────────────────────────
 
-  private async updateTransactionStatus(transaction: any, txRef: string): Promise<string> {
+  private async updateTransactionStatus(
+    transaction: any,
+    txRef: string,
+  ): Promise<string> {
     try {
       const verified = await this.chapa.verifyTransaction(txRef);
       const chapaStatus = verified.data?.status;
@@ -507,7 +655,10 @@ export class PaymentsService implements OnModuleInit {
             `SECURITY ALERT: Payment underpaid for tx ${txRef}. Expected ${expectedAmount} ETB, received ${paidAmount} ETB. Rejecting.`,
           );
           await this.prisma.transaction.updateMany({
-            where: { id: transaction.id, status: { not: TransactionStatus.FAILED } },
+            where: {
+              id: transaction.id,
+              status: { not: TransactionStatus.FAILED },
+            },
             data: { status: TransactionStatus.FAILED },
           });
           return TransactionStatus.FAILED;
@@ -515,7 +666,10 @@ export class PaymentsService implements OnModuleInit {
 
         // Atomic state transition: only proceed with linking if this worker transitioned PENDING -> PAID
         const txUpdate = await this.prisma.transaction.updateMany({
-          where: { id: transaction.id, status: { not: TransactionStatus.PAID } },
+          where: {
+            id: transaction.id,
+            status: { not: TransactionStatus.PAID },
+          },
           data: { status: TransactionStatus.PAID },
         });
 
@@ -523,18 +677,28 @@ export class PaymentsService implements OnModuleInit {
         if (txUpdate.count > 0) {
           const metadata = transaction.metadata as any;
           if (metadata?.entity_type && metadata?.entity_id) {
-            await this.linkTransactionToEntity(transaction, metadata.entity_type, metadata.entity_id, txRef);
+            await this.linkTransactionToEntity(
+              transaction,
+              metadata.entity_type,
+              metadata.entity_id,
+              txRef,
+            );
           }
 
           // Async notification — failure here must never affect the payment outcome
           try {
-            const user = await this.prisma.user.findUnique({ where: { id: transaction.user_id } });
+            const user = await this.prisma.user.findUnique({
+              where: { id: transaction.user_id },
+            });
             if (user?.email) {
               await this.notificationsQueue.add(JOB_PAYMENT_RECEIVED, {
                 email: user.email,
                 amount: transaction.amount,
                 currency: transaction.currency || 'ETB',
-                itemTitle: metadata?.item_title || metadata?.entity_type || 'Axumia Purchase',
+                itemTitle:
+                  metadata?.item_title ||
+                  metadata?.entity_type ||
+                  'Axumia Purchase',
                 phone: (user as any).phone ?? undefined,
               });
             }
@@ -545,9 +709,15 @@ export class PaymentsService implements OnModuleInit {
         return TransactionStatus.PAID;
       }
 
-      if (chapaStatus === 'failed' && transaction.status !== TransactionStatus.FAILED) {
+      if (
+        chapaStatus === 'failed' &&
+        transaction.status !== TransactionStatus.FAILED
+      ) {
         await this.prisma.transaction.updateMany({
-          where: { id: transaction.id, status: { not: TransactionStatus.FAILED } },
+          where: {
+            id: transaction.id,
+            status: { not: TransactionStatus.FAILED },
+          },
           data: { status: TransactionStatus.FAILED },
         });
         return TransactionStatus.FAILED;
@@ -582,20 +752,29 @@ export class PaymentsService implements OnModuleInit {
     });
     for (const { booking_id } of abandonedBookingTxs) {
       if (!booking_id) continue;
-      const booking = await this.prisma.booking.findUnique({ where: { id: booking_id } });
+      const booking = await this.prisma.booking.findUnique({
+        where: { id: booking_id },
+      });
       if (booking?.status === 'awaiting_payment') {
         await this.prisma.$transaction([
-          this.prisma.booking.update({ where: { id: booking_id }, data: { status: 'cancelled' } }),
+          this.prisma.booking.update({
+            where: { id: booking_id },
+            data: { status: 'cancelled' },
+          }),
           this.prisma.availabilitySlot.update({
             where: { id: booking.slot_id },
             data: { current_participants: { decrement: 1 }, is_booked: false },
           }),
         ]);
-        this.logger.log(`Cancelled abandoned booking ${booking_id} and freed slot ${booking.slot_id}`);
+        this.logger.log(
+          `Cancelled abandoned booking ${booking_id} and freed slot ${booking.slot_id}`,
+        );
       }
     }
 
-    this.logger.log(`Cleanup: marked ${result.count} transactions as abandoned`);
+    this.logger.log(
+      `Cleanup: marked ${result.count} transactions as abandoned`,
+    );
     return { abandoned: result.count };
   }
 
@@ -615,28 +794,43 @@ export class PaymentsService implements OnModuleInit {
     const transaction = await this.prisma.transaction.findFirst({
       where: { provider_tx_ref: txRef },
     });
-    if (!transaction) throw new NotFoundException(`Transaction not found: ${txRef}`);
+    if (!transaction)
+      throw new NotFoundException(`Transaction not found: ${txRef}`);
     if (transaction.status !== TransactionStatus.PAID) {
-      throw new BadRequestException(`Only paid transactions can be refunded. Current status: ${transaction.status}`);
+      throw new BadRequestException(
+        `Only paid transactions can be refunded. Current status: ${transaction.status}`,
+      );
     }
 
     const refundAmount = amount ?? Number(transaction.amount);
     if (refundAmount <= 0 || refundAmount > Number(transaction.amount)) {
-      throw new BadRequestException(`Refund amount must be between 1 and ${transaction.amount} ETB`);
+      throw new BadRequestException(
+        `Refund amount must be between 1 and ${transaction.amount} ETB`,
+      );
     }
 
     // In mock mode — just mark as refunded locally
     if (this.isMockMode()) {
+      this.assertMockAllowed();
       this.logger.log(`[Mock] Refund ${refundAmount} ETB for tx ${txRef}`);
       await this.prisma.transaction.update({
         where: { id: transaction.id },
         data: { status: 'refunded' },
       });
-      return { status: 'success', message: '[Mock] Refund processed', txRef, amount: refundAmount };
+      return {
+        status: 'success',
+        message: '[Mock] Refund processed',
+        txRef,
+        amount: refundAmount,
+      };
     }
 
     // Call Chapa refund API
-    const chapaResult = await this.chapa.refundTransaction(txRef, refundAmount, reason);
+    const chapaResult = await this.chapa.refundTransaction(
+      txRef,
+      refundAmount,
+      reason,
+    );
 
     // Mark transaction as refunded locally
     await this.prisma.transaction.update({
@@ -646,10 +840,15 @@ export class PaymentsService implements OnModuleInit {
 
     // If booking refund — cancel booking and free slot
     if (transaction.booking_id) {
-      const booking = await this.prisma.booking.findUnique({ where: { id: transaction.booking_id } });
+      const booking = await this.prisma.booking.findUnique({
+        where: { id: transaction.booking_id },
+      });
       if (booking && !['completed', 'cancelled'].includes(booking.status)) {
         await this.prisma.$transaction([
-          this.prisma.booking.update({ where: { id: booking.id }, data: { status: 'cancelled' } }),
+          this.prisma.booking.update({
+            where: { id: booking.id },
+            data: { status: 'cancelled' },
+          }),
           this.prisma.availabilitySlot.update({
             where: { id: booking.slot_id },
             data: { current_participants: { decrement: 1 }, is_booked: false },
@@ -662,14 +861,26 @@ export class PaymentsService implements OnModuleInit {
     // If help session refund — mark session as cancelled
     if (transaction.help_session_id) {
       await this.prisma.helpSession.updateMany({
-        where: { id: transaction.help_session_id, status: { not: 'completed' } },
+        where: {
+          id: transaction.help_session_id,
+          status: { not: 'completed' },
+        },
         data: { status: 'cancelled' } as any,
       });
-      this.logger.log(`HelpSession ${transaction.help_session_id} cancelled after refund`);
+      this.logger.log(
+        `HelpSession ${transaction.help_session_id} cancelled after refund`,
+      );
     }
 
-    this.logger.log(`Refund issued: ${refundAmount} ETB for tx ${txRef} (Chapa: ${chapaResult.status})`);
-    return { status: chapaResult.status, message: chapaResult.message, txRef, amount: refundAmount };
+    this.logger.log(
+      `Refund issued: ${refundAmount} ETB for tx ${txRef} (Chapa: ${chapaResult.status})`,
+    );
+    return {
+      status: chapaResult.status,
+      message: chapaResult.message,
+      txRef,
+      amount: refundAmount,
+    };
   }
 
   // ── Transaction history ───────────────────────────────────────────────────────
@@ -719,7 +930,11 @@ export class PaymentsService implements OnModuleInit {
       .reduce((sum, p) => sum + Number(p.amount), 0);
 
     const totalPendingPayouts = payouts
-      .filter((p) => p.status === PayoutStatus.PENDING || p.status === PayoutStatus.PROCESSING)
+      .filter(
+        (p) =>
+          p.status === PayoutStatus.PENDING ||
+          p.status === PayoutStatus.PROCESSING,
+      )
       .reduce((sum, p) => sum + Number(p.amount), 0);
 
     const coursePurchases = await this.prisma.coursePurchase.findMany({
@@ -730,7 +945,10 @@ export class PaymentsService implements OnModuleInit {
       },
     });
 
-    const grossFromCourses = coursePurchases.reduce((sum, cp) => sum + Number(cp.amount_paid), 0);
+    const grossFromCourses = coursePurchases.reduce(
+      (sum, cp) => sum + Number(cp.amount_paid),
+      0,
+    );
 
     // ── FIX: Only count bookings with a linked PAID transaction ──────────────
     const paidBookingIds = (
@@ -756,11 +974,17 @@ export class PaymentsService implements OnModuleInit {
       },
     });
 
-    const grossFromBookings = bookings.reduce((sum, b) => sum + Number(b.price_paid), 0);
+    const grossFromBookings = bookings.reduce(
+      (sum, b) => sum + Number(b.price_paid),
+      0,
+    );
     const grossEarned = grossFromCourses + grossFromBookings;
     const platformFees = +((grossEarned * this.commissionPct) / 100).toFixed(2);
     const netEarned = +(grossEarned - platformFees).toFixed(2);
-    const availableBalance = Math.max(0, +(netEarned - totalPaidOut - totalPendingPayouts).toFixed(2));
+    const availableBalance = Math.max(
+      0,
+      +(netEarned - totalPaidOut - totalPendingPayouts).toFixed(2),
+    );
 
     return {
       grossEarned,
@@ -777,7 +1001,10 @@ export class PaymentsService implements OnModuleInit {
           title: cp.course.title,
           student: cp.user.email,
           amount: Number(cp.amount_paid),
-          net: +(Number(cp.amount_paid) * (1 - this.commissionPct / 100)).toFixed(2),
+          net: +(
+            Number(cp.amount_paid) *
+            (1 - this.commissionPct / 100)
+          ).toFixed(2),
           date: cp.created_at,
         })),
         ...bookings.map((b) => ({
@@ -786,7 +1013,9 @@ export class PaymentsService implements OnModuleInit {
           title: `Tutoring Session (${b.session_type})`,
           student: b.student.email,
           amount: Number(b.price_paid),
-          net: +(Number(b.price_paid) * (1 - this.commissionPct / 100)).toFixed(2),
+          net: +(Number(b.price_paid) * (1 - this.commissionPct / 100)).toFixed(
+            2,
+          ),
           date: b.created_at,
         })),
       ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),

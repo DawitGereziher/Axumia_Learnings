@@ -1,4 +1,4 @@
-import { Injectable, Logger, ForbiddenException, BadRequestException, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -10,7 +10,10 @@ export class ReviewValidationService {
   /**
    * Validate that user can review this course
    */
-  async validateCourseReviewAccess(userId: string, courseId: string): Promise<boolean> {
+  async validateCourseReviewAccess(
+    userId: string,
+    courseId: string,
+  ): Promise<boolean> {
     try {
       const user = await this.prisma.user.findUnique({ where: { id: userId } });
       if (user?.role === 'admin') return true;
@@ -25,10 +28,14 @@ export class ReviewValidationService {
       if (purchase) return true;
 
       // Also allow reviewing free courses
-      const course = await this.prisma.course.findUnique({ where: { id: courseId } });
+      const course = await this.prisma.course.findUnique({
+        where: { id: courseId },
+      });
       if (course && Number(course.price) === 0) return true;
 
-      this.logger.warn(`User ${userId} attempted to review unpurchased course ${courseId}`);
+      this.logger.warn(
+        `User ${userId} attempted to review unpurchased course ${courseId}`,
+      );
       return false;
     } catch (error) {
       this.logger.error('Error validating course review access:', error);
@@ -39,7 +46,10 @@ export class ReviewValidationService {
   /**
    * Get course completion percentage for a user
    */
-  async getCourseCompletion(userId: string, courseId: string): Promise<{
+  async getCourseCompletion(
+    userId: string,
+    courseId: string,
+  ): Promise<{
     completionPercentage: number;
     completedLessons: number;
     totalLessons: number;
@@ -56,7 +66,11 @@ export class ReviewValidationService {
 
       const totalLessons = course.lessons.length;
       if (totalLessons === 0) {
-        return { completionPercentage: 0, completedLessons: 0, totalLessons: 0 };
+        return {
+          completionPercentage: 0,
+          completedLessons: 0,
+          totalLessons: 0,
+        };
       }
 
       const completedLessons = await this.prisma.lessonProgress.count({
@@ -69,7 +83,9 @@ export class ReviewValidationService {
         },
       });
 
-      const completionPercentage = Math.round((completedLessons / totalLessons) * 100);
+      const completionPercentage = Math.round(
+        (completedLessons / totalLessons) * 100,
+      );
 
       return {
         completionPercentage,
@@ -117,13 +133,17 @@ export class ReviewValidationService {
     value_for_money: number;
   }): boolean {
     const ratings = Object.values(criteria);
-    return ratings.every(rating => this.validateRating(rating));
+    return ratings.every((rating) => this.validateRating(rating));
   }
 
   /**
    * Detect suspicious review patterns
    */
-  async detectSuspiciousReview(userId: string, courseId: string, reviewData: any): Promise<{
+  async detectSuspiciousReview(
+    userId: string,
+    courseId: string,
+    reviewData: any,
+  ): Promise<{
     isSuspicious: boolean;
     reasons: string[];
   }> {
@@ -138,7 +158,8 @@ export class ReviewValidationService {
       });
 
       if (purchase) {
-        const hoursSincePurchase = (Date.now() - purchase.created_at.getTime()) / (1000 * 60 * 60);
+        const hoursSincePurchase =
+          (Date.now() - purchase.created_at.getTime()) / (1000 * 60 * 60);
         if (hoursSincePurchase < 1) {
           reasons.push('Review submitted within 1 hour of purchase');
         }
@@ -153,7 +174,7 @@ export class ReviewValidationService {
         reviewData.value_for_money,
       ];
 
-      if (ratings.every(r => r === 5)) {
+      if (ratings.every((r) => r === 5)) {
         reasons.push('All ratings are perfect 5 stars');
       }
 
@@ -186,13 +207,15 @@ export class ReviewValidationService {
 
       const comment = reviewData.comment || '';
       let patternCount = 0;
-      suspiciousPatterns.forEach(pattern => {
+      suspiciousPatterns.forEach((pattern) => {
         const matches = comment.match(pattern);
         if (matches) patternCount += matches.length;
       });
 
       if (patternCount > 10) {
-        reasons.push('Review contains excessive repetitive positive/negative words');
+        reasons.push(
+          'Review contains excessive repetitive positive/negative words',
+        );
       }
 
       return {
@@ -208,7 +231,11 @@ export class ReviewValidationService {
   /**
    * Validate review data before submission
    */
-  async validateReviewSubmission(userId: string, courseId: string, reviewData: any): Promise<{
+  async validateReviewSubmission(
+    userId: string,
+    courseId: string,
+    reviewData: any,
+  ): Promise<{
     valid: boolean;
     errors: string[];
     warnings: string[];
@@ -234,8 +261,12 @@ export class ReviewValidationService {
     }
 
     // Check 4: Criteria ratings are valid
-    if (reviewData.content_quality || reviewData.instructor_quality || 
-        reviewData.course_structure || reviewData.value_for_money) {
+    if (
+      reviewData.content_quality ||
+      reviewData.instructor_quality ||
+      reviewData.course_structure ||
+      reviewData.value_for_money
+    ) {
       const criteria = {
         content_quality: reviewData.content_quality || 0,
         instructor_quality: reviewData.instructor_quality || 0,
@@ -260,9 +291,15 @@ export class ReviewValidationService {
     }
 
     // Check 7: Detect suspicious patterns
-    const suspicious = await this.detectSuspiciousReview(userId, courseId, reviewData);
+    const suspicious = await this.detectSuspiciousReview(
+      userId,
+      courseId,
+      reviewData,
+    );
     if (suspicious.isSuspicious) {
-      warnings.push(`Review flagged for review: ${suspicious.reasons.join(', ')}`);
+      warnings.push(
+        `Review flagged for review: ${suspicious.reasons.join(', ')}`,
+      );
     }
 
     return {
@@ -306,7 +343,10 @@ export class ReviewValidationService {
       let verifiedCount = 0;
 
       for (const review of unverifiedReviews) {
-        const hasPurchase = await this.validateCourseReviewAccess(review.user_id, review.course_id);
+        const hasPurchase = await this.validateCourseReviewAccess(
+          review.user_id,
+          review.course_id,
+        );
         if (hasPurchase) {
           await this.markReviewAsVerified(review.id);
           verifiedCount++;

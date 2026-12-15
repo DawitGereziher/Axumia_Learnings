@@ -1,4 +1,8 @@
-import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   S3Client,
@@ -95,7 +99,14 @@ export class StorageService {
    *   buildKey('kyc', 'user-id', 'passport.pdf')      → 'kyc/user-id/passport.pdf'
    */
   buildKey(
-    type: 'thumbnail' | 'profile' | 'cover' | 'kyc' | 'pdf' | 'certificate' | 'resource',
+    type:
+      | 'thumbnail'
+      | 'profile'
+      | 'cover'
+      | 'kyc'
+      | 'pdf'
+      | 'certificate'
+      | 'resource',
     ...parts: string[]
   ): string {
     return `${type}/${parts.join('/')}`;
@@ -114,7 +125,9 @@ export class StorageService {
     contentType: string,
   ): Promise<string> {
     if (!this.isConfigured(bucket)) {
-      this.logger.warn(`[StorageService] R2 ${bucket} bucket not configured — generating simulated pre-signed URL`);
+      this.logger.warn(
+        `[StorageService] R2 ${bucket} bucket not configured — generating simulated pre-signed URL`,
+      );
       return `https://upload.r2.cloudflarestorage.com/${this.getBucketName(bucket)}/${key}?X-Amz-Expires=600`;
     }
 
@@ -140,7 +153,9 @@ export class StorageService {
     contentType = 'application/octet-stream',
   ): Promise<void> {
     if (!this.isConfigured(bucket)) {
-      this.logger.warn(`[StorageService] R2 ${bucket} bucket not configured — skipping direct upload`);
+      this.logger.warn(
+        `[StorageService] R2 ${bucket} bucket not configured — skipping direct upload`,
+      );
       return;
     }
 
@@ -152,7 +167,9 @@ export class StorageService {
     });
 
     await this.getClient(bucket).send(command);
-    this.logger.log(`[StorageService] Direct buffer uploaded to ${bucket}/${key}`);
+    this.logger.log(
+      `[StorageService] Direct buffer uploaded to ${bucket}/${key}`,
+    );
   }
 
   // ─── Signed GET URL (private content delivery) ──────────────────────────────
@@ -165,10 +182,16 @@ export class StorageService {
     if (!this.isConfigured('private')) {
       const isProd = this.config.get('NODE_ENV') === 'production';
       if (isProd && this.r2Endpoint) {
-        this.logger.error(`[StorageService] CRITICAL: R2 private bucket not configured in production. Cannot serve ${key}`);
-        throw new ServiceUnavailableException('Private content storage is currently unavailable');
+        this.logger.error(
+          `[StorageService] CRITICAL: R2 private bucket not configured in production. Cannot serve ${key}`,
+        );
+        throw new ServiceUnavailableException(
+          'Private content storage is currently unavailable',
+        );
       }
-      this.logger.warn(`[StorageService] R2 private bucket not configured — returning dev preview for ${key}`);
+      this.logger.warn(
+        `[StorageService] R2 private bucket not configured — returning dev preview for ${key}`,
+      );
       return 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
     }
 
@@ -198,7 +221,9 @@ export class StorageService {
     // Fallback: derive from endpoint
     // endpoint = https://ACCOUNT_ID.r2.cloudflarestorage.com
     // public url = https://pub-HASH.r2.dev/key (set R2_PUBLIC_DOMAIN manually)
-    this.logger.warn('[StorageService] R2_PUBLIC_DOMAIN not set — returning raw key as URL placeholder');
+    this.logger.warn(
+      '[StorageService] R2_PUBLIC_DOMAIN not set — returning raw key as URL placeholder',
+    );
     return key;
   }
 

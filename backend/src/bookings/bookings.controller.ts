@@ -14,8 +14,13 @@ import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { DAuthGuard } from '../common/guards/d-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
-import { CurrentUser, AuthUser } from '../common/decorators/current-user.decorator';
+import {
+  CurrentUser,
+  AuthUser,
+} from '../common/decorators/current-user.decorator';
 import { BookingsService } from './bookings.service';
+import { RequireVerifiedEmail } from '../identity/identity.decorators';
+import { Audited } from '../identity/audited.decorator';
 
 @ApiTags('Bookings')
 @ApiBearerAuth()
@@ -27,7 +32,9 @@ export class BookingsController {
 
   @Get('slots/instructor/:profileId')
   @UseGuards(DAuthGuard)
-  @ApiOperation({ summary: 'Get available slots for an instructor (auth required)' })
+  @ApiOperation({
+    summary: 'Get available slots for an instructor (auth required)',
+  })
   getInstructorSlots(@Param('profileId') profileId: string) {
     return this.bookings.getInstructorSlots(profileId);
   }
@@ -39,9 +46,11 @@ export class BookingsController {
    * Student MUST complete payment — instructor is NOT notified until webhook fires.
    */
   @Post('request/:slotId')
+  @RequireVerifiedEmail()
   @UseGuards(DAuthGuard)
   @ApiOperation({
-    summary: '[Student] Request a booking — immediately initiates payment (returns checkoutUrl)',
+    summary:
+      '[Student] Request a booking — immediately initiates payment (returns checkoutUrl)',
   })
   requestBooking(
     @Param('slotId') slotId: string,
@@ -78,6 +87,7 @@ export class BookingsController {
   // ── Instructor ───────────────────────────────────────────────────────────────
 
   @Post('slots')
+  @RequireVerifiedEmail()
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('instructor', 'admin')
   @ApiOperation({ summary: '[Instructor] Create an availability slot' })
@@ -128,17 +138,26 @@ export class BookingsController {
   // ── Admin ────────────────────────────────────────────────────────────────────
 
   @Patch(':id/complete')
+  @Audited('admin.booking.completed', {
+    targetType: 'booking',
+    targetParam: 'id',
+  })
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('admin')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: '[Admin] Mark booking as completed — gates payout via session monitoring',
+    summary:
+      '[Admin] Mark booking as completed — gates payout via session monitoring',
   })
   completeBooking(@Param('id') id: string) {
     return this.bookings.completeBooking(id, true);
   }
 
   @Patch(':id/no-show')
+  @Audited('admin.booking.no_show', {
+    targetType: 'booking',
+    targetParam: 'id',
+  })
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('admin')
   @HttpCode(HttpStatus.OK)

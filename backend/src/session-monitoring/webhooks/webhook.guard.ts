@@ -71,9 +71,7 @@ export class WebhookGuard implements CanActivate {
     const expected =
       'v0=' + crypto.createHmac('sha256', secret).update(message).digest('hex');
 
-    if (
-      !crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature))
-    ) {
+    if (!constantTimeEquals(expected, signature)) {
       this.logger.warn('Zoom webhook signature mismatch');
       throw new UnauthorizedException('Invalid Zoom webhook signature');
     }
@@ -86,28 +84,39 @@ export class WebhookGuard implements CanActivate {
       'GOOGLE_WEBHOOK_CHANNEL_TOKEN',
     );
     if (!channelToken) {
-      // If not configured, allow but log (Google Calendar webhooks are lower risk)
+      // Fail closed in production: unverified events would change session records
+      // that payouts depend on. Development keeps working without setup.
+      if (this.config.get<string>('NODE_ENV') === 'production') {
+        this.logger.error(
+          'GOOGLE_WEBHOOK_CHANNEL_TOKEN not set — rejecting Google webhook calls',
+        );
+        throw new UnauthorizedException(
+          'Google webhook verification is not configured',
+        );
+      }
       this.logger.warn(
-        'GOOGLE_WEBHOOK_CHANNEL_TOKEN not set — skipping Google webhook verification',
+        'GOOGLE_WEBHOOK_CHANNEL_TOKEN not set — skipping Google webhook verification (non-production only)',
       );
       return true;
     }
 
-    const receivedToken = req.headers['x-goog-channel-token'] as string;
-    if (!receivedToken) {
+    const receivedToken = req.headers['x-goog-channel-token'];
+    if (typeof receivedToken !== 'string' || receivedToken.length === 0) {
       throw new UnauthorizedException('Missing x-goog-channel-token header');
     }
 
-    if (
-      !crypto.timingSafeEqual(
-        Buffer.from(channelToken),
-        Buffer.from(receivedToken),
-      )
-    ) {
+    if (!constantTimeEquals(channelToken, receivedToken)) {
       this.logger.warn('Google webhook channel token mismatch');
       throw new UnauthorizedException('Invalid Google webhook channel token');
     }
 
     return true;
   }
+}
+
+/** Constant-time string comparison that also handles different lengths without throwing. */
+export function constantTimeEquals(a: string, b: string): boolean {
+  const ha = crypto.createHash('sha256').update(a).digest();
+  const hb = crypto.createHash('sha256').update(b).digest();
+  return crypto.timingSafeEqual(ha, hb);
 }

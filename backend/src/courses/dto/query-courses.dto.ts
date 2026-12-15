@@ -1,4 +1,11 @@
-import { IsOptional, IsString, IsNumber, IsIn, Min, Max } from 'class-validator';
+import {
+  IsOptional,
+  IsString,
+  IsNumber,
+  IsIn,
+  Min,
+  Max,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { SortOrder, PriceRange } from '../../common/enums';

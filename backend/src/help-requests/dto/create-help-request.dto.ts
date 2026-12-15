@@ -39,4 +39,3 @@ export class CreateHelpRequestDto {
   @IsString()
   deadline?: string;
 }
-

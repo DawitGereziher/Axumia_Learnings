@@ -1,4 +1,19 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards, Request, HttpCode, HttpStatus, BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  Request,
+  HttpCode,
+  HttpStatus,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import { DAuthGuard } from '../common/guards/d-auth.guard';
 import { ReviewValidationService } from './review-validation.service';
 import { ReviewManagementService } from './review-management.service';
@@ -6,6 +21,9 @@ import { ReviewCommentService } from './review-comment.service';
 import { InstructorResponseService } from './instructor-response.service';
 import { ReviewsService } from './reviews.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { Public, RequireVerifiedEmail } from '../identity/identity.decorators';
+import { Roles } from '../common/decorators/roles.decorator';
+import { Audited } from '../identity/audited.decorator';
 
 @Controller('reviews')
 export class ReviewsController {
@@ -26,20 +44,32 @@ export class ReviewsController {
    * Submit review for a completed 1-on-1 booking session
    */
   @Post('sessions/booking/:bookingId')
+  @RequireVerifiedEmail()
   @UseGuards(DAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   async reviewBookingSession(
     @Request() req,
     @Param('bookingId') bookingId: string,
-    @Body() body: { overall_rating: number; teaching_style_rating?: number; communication_rating?: number; comment?: string },
+    @Body()
+    body: {
+      overall_rating: number;
+      teaching_style_rating?: number;
+      communication_rating?: number;
+      comment?: string;
+    },
   ) {
     const userId = req.user.id;
-    return this.reviewsService.createBookingSessionReview(userId, bookingId, body);
+    return this.reviewsService.createBookingSessionReview(
+      userId,
+      bookingId,
+      body,
+    );
   }
 
   /**
    * Get review for a 1-on-1 booking session
    */
+  @Public()
   @Get('sessions/booking/:bookingId')
   async getBookingSessionReview(@Param('bookingId') bookingId: string) {
     return this.reviewsService.getBookingSessionReview(bookingId);
@@ -49,20 +79,32 @@ export class ReviewsController {
    * Submit review for a completed help request session
    */
   @Post('sessions/help/:helpSessionId')
+  @RequireVerifiedEmail()
   @UseGuards(DAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   async reviewHelpSession(
     @Request() req,
     @Param('helpSessionId') helpSessionId: string,
-    @Body() body: { overall_rating: number; teaching_style_rating?: number; communication_rating?: number; comment?: string },
+    @Body()
+    body: {
+      overall_rating: number;
+      teaching_style_rating?: number;
+      communication_rating?: number;
+      comment?: string;
+    },
   ) {
     const userId = req.user.id;
-    return this.reviewsService.createHelpSessionReview(userId, helpSessionId, body);
+    return this.reviewsService.createHelpSessionReview(
+      userId,
+      helpSessionId,
+      body,
+    );
   }
 
   /**
    * Get review for a help request session
    */
+  @Public()
   @Get('sessions/help/:helpSessionId')
   async getHelpSessionReview(@Param('helpSessionId') helpSessionId: string) {
     return this.reviewsService.getHelpSessionReview(helpSessionId);
@@ -75,19 +117,31 @@ export class ReviewsController {
   /**
    * Get reviews for a course (Public)
    */
+  @Public()
   @Get('course/:courseId')
   async getCourseReviews(
     @Param('courseId') courseId: string,
     @Query('is_verified') isVerified?: string,
     @Query('is_featured') isFeatured?: string,
     @Query('min_rating') minRating?: string,
-    @Query('sort_by') sortBy?: 'recent' | 'helpful' | 'rating_high' | 'rating_low',
+    @Query('sort_by')
+    sortBy?: 'recent' | 'helpful' | 'rating_high' | 'rating_low',
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
   ) {
     const filters = {
-      is_verified: isVerified === 'true' ? true : isVerified === 'false' ? false : undefined,
-      is_featured: isFeatured === 'true' ? true : isFeatured === 'false' ? false : undefined,
+      is_verified:
+        isVerified === 'true'
+          ? true
+          : isVerified === 'false'
+            ? false
+            : undefined,
+      is_featured:
+        isFeatured === 'true'
+          ? true
+          : isFeatured === 'false'
+            ? false
+            : undefined,
       min_rating: minRating ? parseInt(minRating) : undefined,
       sort_by: sortBy || 'recent',
       limit: limit ? parseInt(limit) : 10,
@@ -100,6 +154,7 @@ export class ReviewsController {
   /**
    * Get course rating statistics (Public)
    */
+  @Public()
   @Get('course/:courseId/stats')
   async getCourseRatingStats(@Param('courseId') courseId: string) {
     return this.reviewManagement.getCourseRatingStats(courseId);
@@ -109,6 +164,7 @@ export class ReviewsController {
    * Create a direct instructor review
    */
   @Post('instructor/:instructorId')
+  @RequireVerifiedEmail()
   @UseGuards(DAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   async createInstructorReview(
@@ -122,7 +178,9 @@ export class ReviewsController {
     });
     if (!profile) throw new NotFoundException('Instructor profile not found');
     if (profile.user_id === userId) {
-      throw new BadRequestException('You cannot review your own instructor profile');
+      throw new BadRequestException(
+        'You cannot review your own instructor profile',
+      );
     }
     if (!body.rating || body.rating < 1 || body.rating > 5) {
       throw new BadRequestException('Rating must be between 1 and 5');
@@ -137,7 +195,9 @@ export class ReviewsController {
         orderBy: { created_at: 'desc' },
       });
       if (!course) {
-        throw new BadRequestException('Instructor has no published courses to review');
+        throw new BadRequestException(
+          'Instructor has no published courses to review',
+        );
       }
       courseId = course.id;
     }
@@ -170,7 +230,9 @@ export class ReviewsController {
         is_verified: true,
       },
       include: {
-        user: { select: { id: true, first_name: true, last_name: true, image: true } },
+        user: {
+          select: { id: true, first_name: true, last_name: true, image: true },
+        },
         course: { select: { id: true, title: true } },
       },
     });
@@ -207,12 +269,14 @@ export class ReviewsController {
    * Create a course review
    */
   @Post('course/:courseId')
+  @RequireVerifiedEmail()
   @UseGuards(DAuthGuard)
   @HttpCode(HttpStatus.CREATED)
   async createCourseReview(
     @Request() req,
     @Param('courseId') courseId: string,
-    @Body() reviewData: {
+    @Body()
+    reviewData: {
       overall_rating: number;
       content_quality?: number;
       instructor_quality?: number;
@@ -227,7 +291,11 @@ export class ReviewsController {
     const userId = req.user.id;
 
     // Validate review submission
-    const validation = await this.reviewValidation.validateReviewSubmission(userId, courseId, reviewData);
+    const validation = await this.reviewValidation.validateReviewSubmission(
+      userId,
+      courseId,
+      reviewData,
+    );
     if (!validation.valid) {
       return {
         success: false,
@@ -236,7 +304,11 @@ export class ReviewsController {
       };
     }
 
-    const review = await this.reviewManagement.createCourseReview(userId, courseId, reviewData);
+    const review = await this.reviewManagement.createCourseReview(
+      userId,
+      courseId,
+      reviewData,
+    );
     return {
       success: true,
       review,
@@ -273,7 +345,7 @@ export class ReviewsController {
   @Post(':reviewId/helpful')
   async voteReviewHelpful(@Request() req, @Param('reviewId') reviewId: string) {
     const userId = req.user.id;
-    
+
     // Check if user already voted
     const existingVote = await this.prisma.reviewHelpfulVote.findFirst({
       where: {
@@ -329,7 +401,8 @@ export class ReviewsController {
   async reportReview(
     @Request() req,
     @Param('reviewId') reviewId: string,
-    @Body() reportData: {
+    @Body()
+    reportData: {
       reason: string;
       description?: string;
     },
@@ -356,6 +429,7 @@ export class ReviewsController {
   /**
    * Get comments for a review
    */
+  @Public()
   @Get(':reviewId/comments')
   async getReviewComments(
     @Param('reviewId') reviewId: string,
@@ -371,17 +445,24 @@ export class ReviewsController {
    * Add comment to a review
    */
   @Post(':reviewId/comments')
+  @RequireVerifiedEmail()
   @HttpCode(HttpStatus.CREATED)
   async addComment(
     @Request() req,
     @Param('reviewId') reviewId: string,
-    @Body() commentData: {
+    @Body()
+    commentData: {
       comment: string;
       parent_id?: string;
     },
   ) {
     const userId = req.user.id;
-    return this.reviewComment.addComment(userId, reviewId, commentData.comment, commentData.parent_id);
+    return this.reviewComment.addComment(
+      userId,
+      reviewId,
+      commentData.comment,
+      commentData.parent_id,
+    );
   }
 
   /**
@@ -391,12 +472,17 @@ export class ReviewsController {
   async updateComment(
     @Request() req,
     @Param('commentId') commentId: string,
-    @Body() commentData: {
+    @Body()
+    commentData: {
       comment: string;
     },
   ) {
     const userId = req.user.id;
-    return this.reviewComment.updateComment(commentId, userId, commentData.comment);
+    return this.reviewComment.updateComment(
+      commentId,
+      userId,
+      commentData.comment,
+    );
   }
 
   /**
@@ -413,7 +499,10 @@ export class ReviewsController {
    * Vote comment as helpful
    */
   @Post('comments/:commentId/helpful')
-  async voteCommentHelpful(@Request() req, @Param('commentId') commentId: string) {
+  async voteCommentHelpful(
+    @Request() req,
+    @Param('commentId') commentId: string,
+  ) {
     const userId = req.user.id;
     return this.reviewComment.voteCommentHelpful(commentId, userId);
   }
@@ -426,11 +515,13 @@ export class ReviewsController {
    * Create instructor response to a review
    */
   @Post(':reviewId/instructor-response')
+  @RequireVerifiedEmail()
   @HttpCode(HttpStatus.CREATED)
   async createInstructorResponse(
     @Request() req,
     @Param('reviewId') reviewId: string,
-    @Body() responseData: {
+    @Body()
+    responseData: {
       course_id: string;
       response: string;
     },
@@ -451,12 +542,17 @@ export class ReviewsController {
   async updateInstructorResponse(
     @Request() req,
     @Param('responseId') responseId: string,
-    @Body() responseData: {
+    @Body()
+    responseData: {
       response: string;
     },
   ) {
     const instructorId = req.user.id;
-    return this.instructorResponse.updateInstructorResponse(responseId, instructorId, responseData.response);
+    return this.instructorResponse.updateInstructorResponse(
+      responseId,
+      instructorId,
+      responseData.response,
+    );
   }
 
   /**
@@ -464,18 +560,30 @@ export class ReviewsController {
    */
   @Delete('instructor-responses/:responseId')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async deleteInstructorResponse(@Request() req, @Param('responseId') responseId: string) {
+  async deleteInstructorResponse(
+    @Request() req,
+    @Param('responseId') responseId: string,
+  ) {
     const instructorId = req.user.id;
-    await this.instructorResponse.deleteInstructorResponse(responseId, instructorId);
+    await this.instructorResponse.deleteInstructorResponse(
+      responseId,
+      instructorId,
+    );
   }
 
   /**
    * Toggle instructor response visibility
    */
   @Post('instructor-responses/:responseId/toggle-visibility')
-  async toggleResponseVisibility(@Request() req, @Param('responseId') responseId: string) {
+  async toggleResponseVisibility(
+    @Request() req,
+    @Param('responseId') responseId: string,
+  ) {
     const instructorId = req.user.id;
-    return this.instructorResponse.toggleResponseVisibility(responseId, instructorId);
+    return this.instructorResponse.toggleResponseVisibility(
+      responseId,
+      instructorId,
+    );
   }
 
   /**
@@ -487,7 +595,10 @@ export class ReviewsController {
     @Query('course_id') courseId?: string,
   ) {
     const instructorId = req.user.id;
-    return this.instructorResponse.getInstructorResponses(instructorId, courseId);
+    return this.instructorResponse.getInstructorResponses(
+      instructorId,
+      courseId,
+    );
   }
 
   // ─────────────────────────────────────────────────────────────────
@@ -498,15 +609,26 @@ export class ReviewsController {
    * Moderate a review (admin only)
    */
   @Post(':reviewId/moderate')
+  @Audited('admin.review.moderated', {
+    targetType: 'review',
+    targetParam: 'reviewId',
+    bodyFields: ['action', 'status'],
+  })
+  @Roles('admin')
   async moderateReview(
     @Request() req,
     @Param('reviewId') reviewId: string,
-    @Body() moderationData: {
+    @Body()
+    moderationData: {
       action: 'hide' | 'show' | 'feature';
     },
   ) {
     const moderatorId = req.user.id;
-    await this.reviewManagement.moderateReview(reviewId, moderationData.action, moderatorId);
+    await this.reviewManagement.moderateReview(
+      reviewId,
+      moderationData.action,
+      moderatorId,
+    );
     return { success: true };
   }
 
@@ -514,15 +636,26 @@ export class ReviewsController {
    * Moderate a comment (admin only)
    */
   @Post('comments/:commentId/moderate')
+  @Audited('admin.review_comment.moderated', {
+    targetType: 'review_comment',
+    targetParam: 'commentId',
+    bodyFields: ['action', 'status'],
+  })
+  @Roles('admin')
   async moderateComment(
     @Request() req,
     @Param('commentId') commentId: string,
-    @Body() moderationData: {
+    @Body()
+    moderationData: {
       action: 'hide' | 'show';
     },
   ) {
     const moderatorId = req.user.id;
-    await this.reviewComment.moderateComment(commentId, moderationData.action, moderatorId);
+    await this.reviewComment.moderateComment(
+      commentId,
+      moderationData.action,
+      moderatorId,
+    );
     return { success: true };
   }
 
@@ -530,6 +663,7 @@ export class ReviewsController {
    * Get pending review reports (admin only)
    */
   @Get('admin/reports/pending')
+  @Roles('admin')
   async getPendingReports() {
     return this.prisma.reviewReport.findMany({
       where: {
@@ -573,10 +707,17 @@ export class ReviewsController {
    * Review a report (admin only)
    */
   @Post('admin/reports/:reportId/review')
+  @Audited('admin.review_report.reviewed', {
+    targetType: 'review_report',
+    targetParam: 'reportId',
+    bodyFields: ['action', 'status'],
+  })
+  @Roles('admin')
   async reviewReport(
     @Request() req,
     @Param('reportId') reportId: string,
-    @Body() reviewData: {
+    @Body()
+    reviewData: {
       status: 'approved' | 'rejected' | 'resolved';
       resolution?: string;
     },
@@ -600,6 +741,8 @@ export class ReviewsController {
    * Auto-verify reviews (admin only)
    */
   @Post('admin/auto-verify')
+  @Audited('admin.reviews.auto_verified')
+  @Roles('admin')
   async autoVerifyReviews() {
     const count = await this.reviewValidation.autoVerifyReviews();
     return { success: true, verified_count: count };

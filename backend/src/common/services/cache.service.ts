@@ -1,6 +1,12 @@
-import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleInit,
+  OnModuleDestroy,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
+import { buildRedisConnection } from '../../config/redis.config';
 
 /**
  * CacheService — thin, typed Redis wrapper for application-level caching.
@@ -23,8 +29,7 @@ export class CacheService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     this.client = new Redis({
-      host: this.config.get<string>('REDIS_HOST', 'localhost'),
-      port: this.config.get<number>('REDIS_PORT', 6379),
+      ...buildRedisConnection(this.config),
       lazyConnect: true,
       enableOfflineQueue: false,
     });
@@ -72,7 +77,9 @@ export class CacheService implements OnModuleInit, OnModuleDestroy {
   async del(...keys: string[]): Promise<void> {
     try {
       await this.client.del(keys.map((k) => this.NS + k));
-    } catch {}
+    } catch {
+      // Cache is best effort; a failed delete only means a stale entry until its TTL.
+    }
   }
 
   /**
@@ -95,6 +102,8 @@ export class CacheService implements OnModuleInit, OnModuleDestroy {
         stream.on('end', resolve);
         stream.on('error', reject);
       });
-    } catch {}
+    } catch {
+      // Cache is best effort; entries expire by TTL.
+    }
   }
 }

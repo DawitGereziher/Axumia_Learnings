@@ -2,6 +2,7 @@ import * as dotenv from 'dotenv';
 dotenv.config();
 
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import helmet from 'helmet';
@@ -9,6 +10,10 @@ import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { ConfigService } from '@nestjs/config';
+import IORedis from 'ioredis';
+import { buildRedisConnection } from './config/redis.config';
+import { parseTrustProxy } from './config/env.validation';
 
 // D-auth module
 import {
@@ -16,53 +21,48 @@ import {
   PgAdapter,
   GooglePlugin,
   FacebookPlugin,
+  RedisOAuthCodeStore,
 } from '../../D-auth';
+import { createRateLimitBypass } from '../../D-auth/utils/rateLimitBypass';
 import { Pool } from 'pg';
 
 async function bootstrap() {
-  // ── Production safety checks ─────────────────────────────────────────────────
-  if (process.env.NODE_ENV === 'production') {
-    if (!process.env.CHAPA_SECRET_KEY) {
-      console.warn('⚠️ WARNING: CHAPA_SECRET_KEY is missing. Using development fallback key.');
-      process.env.CHAPA_SECRET_KEY = 'CHASECK_TEST-placeholder-key-for-development';
-    }
-    if (!process.env.CHAPA_WEBHOOK_SECRET) {
-      console.warn('⚠️ WARNING: CHAPA_WEBHOOK_SECRET is missing. Using development fallback secret.');
-      process.env.CHAPA_WEBHOOK_SECRET = 'chapa-webhook-secret-for-development';
-    }
+  // Environment is validated by ConfigModule (see config/env.validation.ts) during
+  // NestFactory.create: in production the process refuses to start with missing or
+  // placeholder secrets instead of patching in development values.
 
-    const required = [
-      'DATABASE_URL',
-      'JWT_SECRET',
-      'CHAPA_SECRET_KEY',
-      'CHAPA_WEBHOOK_SECRET',
-      'REDIS_HOST',
-    ];
-    const missing = required.filter((key) => !process.env[key]);
-    if (missing.length > 0) {
-      console.error(
-        `\n❌ FATAL: Missing required environment variables in production:\n  ${missing.join('\n  ')}\n`,
-      );
-      process.exit(1);
-    }
-  }
-
-  const app = await NestFactory.create(AppModule, { rawBody: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    rawBody: true,
+  });
   app.enableShutdownHooks();
+  const config = app.get(ConfigService);
+
+  // Behind a load balancer the visitor's address is in X-Forwarded-For. TRUST_PROXY says how many
+  // proxies to trust, so rate limits and audit records use the real client address.
+  app.set('trust proxy', parseTrustProxy(config.get<string>('TRUST_PROXY')));
 
   // ── Security ────────────────────────────────────────────────────────────────
   app.use(helmet());
   app.use(compression());
+  const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:3002')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
   app.enableCors({
-    origin: process.env.FRONTEND_URL || 'http://localhost:3002',
+    origin: allowedOrigins,
     credentials: true,
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'X-CSRF-Token',
+      'X-Auth-Delivery',
+      'X-Request-Id',
+    ],
   });
 
   // ── Rate limiting ────────────────────────────────────────────────────────────
-  const testBypassKey = process.env.INTERNAL_TEST_KEY || 'axumia-internal-regression-key-2026';
-  const shouldSkipRateLimit = (req: any) => {
-    return Boolean(req.headers['x-internal-test-key'] && req.headers['x-internal-test-key'] === testBypassKey);
-  };
+  // Off unless INTERNAL_TEST_KEY is configured for a test run; never active in production.
+  const shouldSkipRateLimit = createRateLimitBypass(process.env);
 
   // POST /auth/login: 5 requests per minute per IP
   app.use(
@@ -119,7 +119,8 @@ async function bootstrap() {
     rateLimit({
       windowMs: 60 * 1000,
       max: 10,
-      skip: (req) => req.originalUrl.includes('/webhook/chapa') || shouldSkipRateLimit(req),
+      skip: (req) =>
+        req.originalUrl.includes('/webhook/chapa') || shouldSkipRateLimit(req),
       standardHeaders: true,
       legacyHeaders: false,
       message: {
@@ -131,9 +132,17 @@ async function bootstrap() {
   );
 
   // ── Validation & Global Prefix ──────────────────────────────────────────────
-  app.setGlobalPrefix('api', { exclude: ['auth', 'auth/(.*)', 'health'] });
+  app.setGlobalPrefix('api', {
+    exclude: ['auth', 'auth/{*path}', 'health', 'health/live', 'health/ready'],
+  });
   app.useGlobalFilters(new AllExceptionsFilter());
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
 
   // ── D-auth: Mount auth routes at /auth ──────────────────────────────────────
   const pgPool = new Pool({
@@ -149,8 +158,8 @@ async function bootstrap() {
       // ignore on exit
     }
   };
-  process.on('SIGINT', closePool);
-  process.on('SIGTERM', closePool);
+  process.on('SIGINT', () => void closePool());
+  process.on('SIGTERM', () => void closePool());
 
   const plugins: any[] = [];
   const googleClientId = process.env.GOOGLE_CLIENT_ID;
@@ -179,14 +188,29 @@ async function bootstrap() {
     );
   }
 
+  // One-time social sign-in codes live in Redis so any replica can redeem them.
+  const oauthRedis = new IORedis({
+    ...buildRedisConnection(config),
+    maxRetriesPerRequest: 2,
+  });
+  process.on('SIGTERM', () => void oauthRedis.quit().catch(() => undefined));
+
   const dAuth = new AuthManager({
     adapter: new PgAdapter(pgPool),
     plugins,
     appName: 'Axumia Learnings',
     jwt: { accessTokenExpiry: '15m' },
+    codeStore: new RedisOAuthCodeStore(oauthRedis),
     cors: {
-      origin: process.env.FRONTEND_URL || 'http://localhost:3002',
+      origin: allowedOrigins,
       credentials: true,
+      allowedHeaders: [
+        'Content-Type',
+        'Authorization',
+        'X-CSRF-Token',
+        'X-Auth-Delivery',
+        'X-Request-Id',
+      ],
     },
   });
 
@@ -200,6 +224,7 @@ async function bootstrap() {
       .setDescription('Online Learning Platform — Axumia')
       .setVersion('1.0')
       .addBearerAuth()
+      .addCookieAuth('axm_at')
       .build();
     const doc = SwaggerModule.createDocument(app, config);
     SwaggerModule.setup('api/docs', app, doc);

@@ -38,16 +38,22 @@ export class BookingsService {
 
   // ── Slot management ──────────────────────────────────────────────────────────
 
-  async createSlot(instructorUserId: string, dto: { starts_at: string; ends_at: string }) {
+  async createSlot(
+    instructorUserId: string,
+    dto: { starts_at: string; ends_at: string },
+  ) {
     const profile = await this.prisma.instructorProfile.findUnique({
       where: { user_id: instructorUserId },
     });
-    if (!profile || !profile.is_active) throw new ForbiddenException('Instructor not active');
+    if (!profile || !profile.is_active)
+      throw new ForbiddenException('Instructor not active');
 
     const starts = new Date(dto.starts_at);
     const ends = new Date(dto.ends_at);
     if (isNaN(starts.getTime()) || isNaN(ends.getTime())) {
-      throw new BadRequestException('Invalid date format for starts_at or ends_at');
+      throw new BadRequestException(
+        'Invalid date format for starts_at or ends_at',
+      );
     }
     if (ends <= starts) {
       throw new BadRequestException('ends_at must be after starts_at');
@@ -109,10 +115,18 @@ export class BookingsService {
 
     let multiplier = 1.0;
     let maxParticipants = 1;
-    if (type === '1-on-many') { multiplier = 0.6; maxParticipants = 5; }
-    else if (type === 'group-class') { multiplier = 0.4; maxParticipants = 20; }
+    if (type === '1-on-many') {
+      multiplier = 0.6;
+      maxParticipants = 5;
+    } else if (type === 'group-class') {
+      multiplier = 0.4;
+      maxParticipants = 20;
+    }
 
-    const maxCap = Math.max((slot as any).max_participants || 1, maxParticipants);
+    const maxCap = Math.max(
+      (slot as any).max_participants || 1,
+      maxParticipants,
+    );
     const baseRate = Number(slot.instructor?.hourly_rate || 500);
     const pricePaid = +(baseRate * multiplier).toFixed(2);
 
@@ -131,12 +145,19 @@ export class BookingsService {
       });
 
       if (reserved.count === 0) {
-        throw new BadRequestException('Slot is fully booked or no longer available');
+        throw new BadRequestException(
+          'Slot is fully booked or no longer available',
+        );
       }
 
       // Check if slot has reached max capacity now
-      const freshSlot = await tx.availabilitySlot.findUnique({ where: { id: slotId } });
-      if (freshSlot && freshSlot.current_participants >= freshSlot.max_participants) {
+      const freshSlot = await tx.availabilitySlot.findUnique({
+        where: { id: slotId },
+      });
+      if (
+        freshSlot &&
+        freshSlot.current_participants >= freshSlot.max_participants
+      ) {
         await tx.availabilitySlot.update({
           where: { id: slotId },
           data: { is_booked: true },
@@ -157,9 +178,12 @@ export class BookingsService {
     });
 
     // Immediately initiate payment — student must pay to confirm reservation
-    const student = await this.prisma.user.findUnique({ where: { id: studentId } });
+    const student = await this.prisma.user.findUnique({
+      where: { id: studentId },
+    });
     const email = userEmail || student?.email || '';
-    const name = userName ||
+    const name =
+      userName ||
       `${student?.first_name || ''} ${student?.last_name || ''}`.trim() ||
       'Student';
 
@@ -198,7 +222,9 @@ export class BookingsService {
       await this.notificationsQueue.add(JOB_BOOKING_NEW, {
         instructorEmail: booking.instructor.user.email,
         bookingId: booking.id,
-        studentName: `${student.first_name || ''} ${student.last_name || ''}`.trim() || 'Student',
+        studentName:
+          `${student.first_name || ''} ${student.last_name || ''}`.trim() ||
+          'Student',
       });
     } catch {
       await this.notifications.notifyInstructorNewBooking(
@@ -209,7 +235,11 @@ export class BookingsService {
   }
 
   /** Instructor: confirm booking and add meeting link */
-  async confirmBooking(bookingId: string, instructorUserId: string, meetingLink: string) {
+  async confirmBooking(
+    bookingId: string,
+    instructorUserId: string,
+    meetingLink: string,
+  ) {
     if (!ZOOM_MEET_PATTERN.test(meetingLink)) {
       throw new BadRequestException(
         'Meeting link must be a valid Zoom, Google Meet, or Microsoft Teams URL',
@@ -220,9 +250,12 @@ export class BookingsService {
       include: { instructor: true, student: true, slot: true },
     });
     if (!booking) throw new NotFoundException('Booking not found');
-    if (booking.instructor.user_id !== instructorUserId) throw new ForbiddenException();
+    if (booking.instructor.user_id !== instructorUserId)
+      throw new ForbiddenException();
     if (booking.status !== 'pending') {
-      throw new BadRequestException(`Cannot confirm a booking in status '${booking.status}'`);
+      throw new BadRequestException(
+        `Cannot confirm a booking in status '${booking.status}'`,
+      );
     }
 
     const platform = detectPlatform(meetingLink);
@@ -260,7 +293,11 @@ export class BookingsService {
         if (delay24h > 0) {
           await this.notificationsQueue.add(
             JOB_BOOKING_REMINDER_24H,
-            { email: booking.student.email, meetingLink, phone: (booking.student as any).phone },
+            {
+              email: booking.student.email,
+              meetingLink,
+              phone: (booking.student as any).phone,
+            },
             { delay: delay24h },
           );
         }
@@ -268,7 +305,11 @@ export class BookingsService {
         if (delay1h > 0) {
           await this.notificationsQueue.add(
             JOB_BOOKING_REMINDER_1H,
-            { email: booking.student.email, meetingLink, phone: (booking.student as any).phone },
+            {
+              email: booking.student.email,
+              meetingLink,
+              phone: (booking.student as any).phone,
+            },
             { delay: delay1h },
           );
         }
@@ -285,21 +326,31 @@ export class BookingsService {
   }
 
   /** Instructor: reject a booking request (refund triggered) */
-  async rejectBooking(bookingId: string, instructorUserId: string, reason?: string) {
+  async rejectBooking(
+    bookingId: string,
+    instructorUserId: string,
+    reason?: string,
+  ) {
     const booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
       include: { instructor: true, slot: true },
     });
     if (!booking) throw new NotFoundException('Booking not found');
-    if (booking.instructor.user_id !== instructorUserId) throw new ForbiddenException();
+    if (booking.instructor.user_id !== instructorUserId)
+      throw new ForbiddenException();
     if (!['pending'].includes(booking.status)) {
-      throw new BadRequestException(`Cannot reject a booking in status '${booking.status}'`);
+      throw new BadRequestException(
+        `Cannot reject a booking in status '${booking.status}'`,
+      );
     }
 
     await this.prisma.$transaction([
       this.prisma.booking.update({
         where: { id: bookingId },
-        data: { status: 'cancelled', notes: reason ? `Rejected: ${reason}` : booking.notes },
+        data: {
+          status: 'cancelled',
+          notes: reason ? `Rejected: ${reason}` : booking.notes,
+        },
       }),
       // Free up the slot
       this.prisma.availabilitySlot.update({
@@ -321,7 +372,8 @@ export class BookingsService {
       include: { slot: true },
     });
     if (!booking) throw new NotFoundException('Booking not found');
-    if (booking.student_id !== studentId) throw new ForbiddenException('Not your booking');
+    if (booking.student_id !== studentId)
+      throw new ForbiddenException('Not your booking');
     if (!['awaiting_payment', 'pending'].includes(booking.status)) {
       throw new BadRequestException(
         `Cannot cancel a booking in status '${booking.status}'. Contact support for confirmed bookings.`,
@@ -342,15 +394,22 @@ export class BookingsService {
       }),
     ]);
 
-    return { message: 'Booking cancelled. If payment was made, a refund will be processed.' };
+    return {
+      message:
+        'Booking cancelled. If payment was made, a refund will be processed.',
+    };
   }
 
   /** Admin/cron: complete booking after session time passes, gates payout */
-  async completeBooking(bookingId: string, adminOrSystemCall = false) {
-    const booking = await this.prisma.booking.findUnique({ where: { id: bookingId } });
+  async completeBooking(bookingId: string, _adminOrSystemCall = false) {
+    const booking = await this.prisma.booking.findUnique({
+      where: { id: bookingId },
+    });
     if (!booking) throw new NotFoundException('Booking not found');
     if (booking.status !== 'confirmed') {
-      throw new BadRequestException(`Booking must be 'confirmed' to complete. Current: '${booking.status}'`);
+      throw new BadRequestException(
+        `Booking must be 'confirmed' to complete. Current: '${booking.status}'`,
+      );
     }
 
     const { blocked } = await this.monitorService.gatePayoutRelease(bookingId);
@@ -364,7 +423,9 @@ export class BookingsService {
 
   /** Admin: mark booking as no-show */
   async markNoShow(bookingId: string) {
-    const booking = await this.prisma.booking.findUnique({ where: { id: bookingId } });
+    const booking = await this.prisma.booking.findUnique({
+      where: { id: bookingId },
+    });
     if (!booking) throw new NotFoundException('Booking not found');
     return this.prisma.booking.update({
       where: { id: bookingId },

@@ -27,8 +27,14 @@ export class RateLimitService {
     private config: ConfigService,
     private prisma: PrismaService,
   ) {
-    this.maxAttempts = parseInt(this.config.get('RATE_LIMIT_MAX_ATTEMPTS') || '100', 10);
-    this.windowMs = parseInt(this.config.get('RATE_LIMIT_WINDOW_MS') || '3600000', 10); // 1 hour
+    this.maxAttempts = parseInt(
+      this.config.get('RATE_LIMIT_MAX_ATTEMPTS') || '100',
+      10,
+    );
+    this.windowMs = parseInt(
+      this.config.get('RATE_LIMIT_WINDOW_MS') || '3600000',
+      10,
+    ); // 1 hour
     this.useDatabase = this.config.get('USE_DATABASE_RATE_LIMIT') === 'true';
   }
 
@@ -46,13 +52,27 @@ export class RateLimitService {
 
     const identifier = userId || ip;
     if (!identifier) {
-      return { allowed: true, remaining: maxAttempts, resetAt: Date.now() + windowMs };
+      return {
+        allowed: true,
+        remaining: maxAttempts,
+        resetAt: Date.now() + windowMs,
+      };
     }
 
     if (this.useDatabase) {
-      return this.checkDatabaseRateLimit(identifier, resourceType, maxAttempts, windowMs);
+      return this.checkDatabaseRateLimit(
+        identifier,
+        resourceType,
+        maxAttempts,
+        windowMs,
+      );
     } else {
-      return this.checkMemoryRateLimit(identifier, resourceType, maxAttempts, windowMs);
+      return this.checkMemoryRateLimit(
+        identifier,
+        resourceType,
+        maxAttempts,
+        windowMs,
+      );
     }
   }
 
@@ -112,29 +132,29 @@ export class RateLimitService {
     `;
 
     // Count recent attempts
-    const count = await this.prisma.$queryRaw`
+    const count = (await this.prisma.$queryRaw`
       SELECT COUNT(*) as count 
       FROM rate_limit_records 
       WHERE identifier = ${identifier} 
       AND resource_type = ${resourceType}
       AND created_at >= ${new Date(windowStart)}
-    ` as any[];
+    `) as any[];
 
     const currentCount = parseInt(count[0]?.count || '0', 10);
 
     if (currentCount >= maxAttempts) {
       // Get reset time from oldest record
-      const oldest = await this.prisma.$queryRaw`
+      const oldest = (await this.prisma.$queryRaw`
         SELECT created_at 
         FROM rate_limit_records 
         WHERE identifier = ${identifier} 
         AND resource_type = ${resourceType}
         ORDER BY created_at ASC 
         LIMIT 1
-      ` as any[];
+      `) as any[];
 
-      const resetAt = oldest[0]?.created_at 
-        ? new Date(oldest[0].created_at).getTime() + windowMs 
+      const resetAt = oldest[0]?.created_at
+        ? new Date(oldest[0].created_at).getTime() + windowMs
         : now + windowMs;
 
       this.logger.warn(`Rate limit exceeded for ${identifier}:${resourceType}`);
@@ -160,7 +180,10 @@ export class RateLimitService {
   /**
    * Reset rate limit for a specific identifier
    */
-  async resetRateLimit(identifier: string, resourceType?: string): Promise<void> {
+  async resetRateLimit(
+    identifier: string,
+    resourceType?: string,
+  ): Promise<void> {
     if (this.useDatabase) {
       if (resourceType) {
         await this.prisma.$executeRaw`
@@ -191,13 +214,13 @@ export class RateLimitService {
       const now = Date.now();
       const windowStart = now - this.windowMs;
 
-      const count = await this.prisma.$queryRaw`
+      const count = (await this.prisma.$queryRaw`
         SELECT COUNT(*) as count 
         FROM rate_limit_records 
         WHERE identifier = ${identifier} 
         AND resource_type = ${resourceType}
         AND created_at >= ${new Date(windowStart)}
-      ` as any[];
+      `) as any[];
 
       const current = parseInt(count[0]?.count || '0', 10);
       return {

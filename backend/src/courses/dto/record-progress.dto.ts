@@ -13,7 +13,9 @@ export class RecordProgressDto {
   @Min(0)
   watchedSeconds: number;
 
-  @ApiPropertyOptional({ description: 'Total video duration in seconds (client-reported fallback)' })
+  @ApiPropertyOptional({
+    description: 'Total video duration in seconds (client-reported fallback)',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()

@@ -1,7 +1,10 @@
 import { Controller, Get, Post, Body, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { DAuthGuard } from '../common/guards/d-auth.guard';
-import { CurrentUser, AuthUser } from '../common/decorators/current-user.decorator';
+import {
+  CurrentUser,
+  AuthUser,
+} from '../common/decorators/current-user.decorator';
 import { GamificationService } from './gamification.service';
 import { AwardXPDto } from './dto/award-xp.dto';
 
@@ -36,7 +39,9 @@ export class GamificationController {
   @Post('award')
   @UseGuards(DAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Award XP for a learning event (called by frontend)' })
+  @ApiOperation({
+    summary: 'Award XP for a learning event (called by frontend)',
+  })
   awardXP(@Body() dto: AwardXPDto, @CurrentUser() user: AuthUser) {
     return this.gamification.awardXP(user.id, dto);
   }

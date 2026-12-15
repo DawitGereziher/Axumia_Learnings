@@ -3,7 +3,6 @@ import {
   IsNumber,
   IsOptional,
   IsArray,
-  IsBoolean,
   Min,
   MaxLength,
   IsUUID,

@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -10,7 +15,12 @@ export class ReviewCommentService {
   /**
    * Add comment to a review
    */
-  async addComment(userId: string, reviewId: string, comment: string, parentId?: string) {
+  async addComment(
+    userId: string,
+    reviewId: string,
+    comment: string,
+    parentId?: string,
+  ) {
     try {
       const review = await this.prisma.courseReview.findUnique({
         where: { id: reviewId },
@@ -31,7 +41,9 @@ export class ReviewCommentService {
         }
 
         if (parentComment.review_id !== reviewId) {
-          throw new ForbiddenException('Parent comment does not belong to this review');
+          throw new ForbiddenException(
+            'Parent comment does not belong to this review',
+          );
         }
       }
 
@@ -143,12 +155,14 @@ export class ReviewCommentService {
       }
 
       // Check if user already voted
-      const existingVote = await this.prisma.reviewCommentHelpfulVote.findFirst({
-        where: {
-          comment_id: commentId,
-          user_id: userId,
+      const existingVote = await this.prisma.reviewCommentHelpfulVote.findFirst(
+        {
+          where: {
+            comment_id: commentId,
+            user_id: userId,
+          },
         },
-      });
+      );
 
       if (existingVote) {
         // Remove vote (toggle)
@@ -212,19 +226,21 @@ export class ReviewCommentService {
               image: true,
             },
           },
-          replies: includeReplies ? {
-            include: {
-              user: {
-                select: {
-                  id: true,
-                  first_name: true,
-                  last_name: true,
-                  image: true,
+          replies: includeReplies
+            ? {
+                include: {
+                  user: {
+                    select: {
+                      id: true,
+                      first_name: true,
+                      last_name: true,
+                      image: true,
+                    },
+                  },
                 },
-              },
-            },
-            orderBy: { created_at: 'asc' },
-          } : false,
+                orderBy: { created_at: 'asc' },
+              }
+            : false,
         },
         orderBy: { created_at: 'desc' },
       });
@@ -239,11 +255,17 @@ export class ReviewCommentService {
   /**
    * Moderate comment (hide/show)
    */
-  async moderateComment(commentId: string, action: 'hide' | 'show', moderatorId: string): Promise<void> {
+  async moderateComment(
+    commentId: string,
+    action: 'hide' | 'show',
+    // TODO(phase 7): record the moderator in an audit log.
+    _moderatorId: string,
+  ): Promise<void> {
     try {
-      const updateData = action === 'hide' 
-        ? { is_hidden: true, is_flagged: true }
-        : { is_hidden: false, is_flagged: false };
+      const updateData =
+        action === 'hide'
+          ? { is_hidden: true, is_flagged: true }
+          : { is_hidden: false, is_flagged: false };
 
       await this.prisma.reviewComment.update({
         where: { id: commentId },

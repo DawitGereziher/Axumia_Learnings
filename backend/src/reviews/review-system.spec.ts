@@ -1,6 +1,6 @@
 /**
  * Review System Verification Test
- * 
+ *
  * This test verifies that the review system services are correctly implemented
  * and can handle basic operations.
  */
@@ -14,7 +14,7 @@ describe('Review System Verification', () => {
   describe('ReviewValidationService', () => {
     it('should validate rating range correctly', () => {
       const service = new ReviewValidationService(null as any);
-      
+
       expect(service.validateRating(1)).toBe(true);
       expect(service.validateRating(5)).toBe(true);
       expect(service.validateRating(3)).toBe(true);
@@ -25,21 +25,21 @@ describe('Review System Verification', () => {
 
     it('should validate criteria ratings correctly', () => {
       const service = new ReviewValidationService(null as any);
-      
+
       const validCriteria = {
         content_quality: 5,
         instructor_quality: 4,
         course_structure: 3,
         value_for_money: 5,
       };
-      
+
       const invalidCriteria = {
         content_quality: 6,
         instructor_quality: 0,
         course_structure: 3,
         value_for_money: 5,
       };
-      
+
       expect(service.validateCriteriaRatings(validCriteria)).toBe(true);
       expect(service.validateCriteriaRatings(invalidCriteria)).toBe(false);
     });
@@ -48,26 +48,26 @@ describe('Review System Verification', () => {
   describe('ReviewManagementService', () => {
     it('should calculate average correctly', () => {
       const service = new ReviewManagementService(null as any);
-      
+
       const values = [5, 4, 3, 5, 4];
       const average = (service as any).calculateAverage(values);
-      
+
       expect(average).toBeCloseTo(4.2, 1);
     });
 
     it('should handle empty arrays for average calculation', () => {
       const service = new ReviewManagementService(null as any);
-      
+
       const average = (service as any).calculateAverage([]);
       expect(average).toBe(0);
     });
 
     it('should ignore zeros in average calculation', () => {
       const service = new ReviewManagementService(null as any);
-      
+
       const values = [5, 0, 4, 0, 3];
       const average = (service as any).calculateAverage(values);
-      
+
       expect(average).toBeCloseTo(4.0, 1);
     });
   });
