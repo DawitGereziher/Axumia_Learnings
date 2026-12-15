@@ -4,7 +4,7 @@
     "contact": {},
     "description": "The Axumia Learnings platform API. Browser clients use the session cookie and send the CSRF token header on changes; apps and partners send a bearer token.",
     "title": "Axumia Learnings API",
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
   "servers": [],
   "tags": [],
@@ -668,6 +668,29 @@
           "Admin"
         ],
         "operationId": "Admin_updateKyc",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profileId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/kyc/{profileId}/application": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_kycApplication",
         "parameters": [
           {
             "in": "path",
@@ -4262,6 +4285,308 @@
         "summary": "[Webhook] Chapa payment confirmation — always returns 200"
       }
     },
+    "/api/privacy/consents": {
+      "get": {
+        "tags": [
+          "Privacy"
+        ],
+        "operationId": "Privacy_consentsOf",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Current consent choices, newest per purpose"
+      },
+      "put": {
+        "tags": [
+          "Privacy"
+        ],
+        "operationId": "Privacy_updateConsents",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentUpdateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Changes the marketing email choice"
+      }
+    },
+    "/api/privacy/deletion": {
+      "delete": {
+        "tags": [
+          "Privacy"
+        ],
+        "operationId": "Privacy_cancelDeletion",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Keeps the account during the waiting period"
+      },
+      "post": {
+        "tags": [
+          "Privacy"
+        ],
+        "operationId": "Privacy_requestDeletion",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Emails a code to confirm deleting the account"
+      }
+    },
+    "/api/privacy/deletion/blockers": {
+      "get": {
+        "tags": [
+          "Privacy"
+        ],
+        "operationId": "Privacy_deletionBlockers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Payments or sessions that must finish before the account can go"
+      }
+    },
+    "/api/privacy/deletion/confirm": {
+      "post": {
+        "tags": [
+          "Privacy"
+        ],
+        "operationId": "Privacy_confirmDeletion",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirms with the emailed code: signs out everywhere and deletes the account after the waiting period"
+      }
+    },
+    "/api/privacy/export": {
+      "get": {
+        "tags": [
+          "Privacy"
+        ],
+        "operationId": "Privacy_export",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Downloads everything held about the account as JSON (3 a day at most)"
+      }
+    },
+    "/api/privacy/guardian": {
+      "post": {
+        "tags": [
+          "Privacy"
+        ],
+        "operationId": "Privacy_requestGuardian",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuardianRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A learner under the consent age asks a parent or guardian to approve the account"
+      }
+    },
+    "/api/privacy/guardian/{token}": {
+      "get": {
+        "tags": [
+          "Privacy"
+        ],
+        "operationId": "Privacy_describeGuardian",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "What a parent or guardian is asked to approve"
+      },
+      "post": {
+        "tags": [
+          "Privacy"
+        ],
+        "operationId": "Privacy_decideGuardian",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuardianDecisionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A parent or guardian approves or refuses"
+      }
+    },
+    "/api/privacy/onboarding": {
+      "post": {
+        "tags": [
+          "Privacy"
+        ],
+        "operationId": "Privacy_onboarding",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Records date of birth, acceptance of the current terms and the marketing choice"
+      }
+    },
+    "/api/privacy/status": {
+      "get": {
+        "tags": [
+          "Privacy"
+        ],
+        "operationId": "Privacy_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "What the account still needs (date of birth, terms, guardian approval) and its privacy choices"
+      }
+    },
     "/api/quizzes": {
       "post": {
         "tags": [
@@ -6205,6 +6530,24 @@
       }
     },
     "/api/users/me/kyc": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "Users_getOwnKyc",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Your own KYC application and its review status (decrypted for you only)"
+      },
       "post": {
         "tags": [
           "Users"
@@ -6595,6 +6938,20 @@
         "properties": {},
         "type": "object"
       },
+      "CodeDto": {
+        "properties": {
+          "code": {
+            "examples": [
+              "123456"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
       "CompleteSessionDto": {
         "properties": {
           "actualHours": {
@@ -6622,6 +6979,17 @@
         },
         "required": [
           "confirmed"
+        ],
+        "type": "object"
+      },
+      "ConsentUpdateDto": {
+        "properties": {
+          "marketing_email": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "marketing_email"
         ],
         "type": "object"
       },
@@ -6879,12 +7247,60 @@
         "properties": {},
         "type": "object"
       },
+      "GuardianDecisionDto": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "approve",
+              "refuse"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "type": "object"
+      },
+      "GuardianRequestDto": {
+        "properties": {
+          "guardian_email": {
+            "examples": [
+              "parent@example.com"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "guardian_email"
+        ],
+        "type": "object"
+      },
       "LegacyPayoutStatusDto": {
         "properties": {},
         "type": "object"
       },
       "LicenceCourseDto": {
         "properties": {},
+        "type": "object"
+      },
+      "OnboardingDto": {
+        "properties": {
+          "accept_terms": {
+            "description": "Accepts the current terms of service and privacy notice",
+            "type": "boolean"
+          },
+          "birth_date": {
+            "description": "YYYY-MM-DD",
+            "examples": [
+              "2004-05-17"
+            ],
+            "type": "string"
+          },
+          "marketing_email": {
+            "type": "boolean"
+          }
+        },
         "type": "object"
       },
       "PayoutDecisionDto": {

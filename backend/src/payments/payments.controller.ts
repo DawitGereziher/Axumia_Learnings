@@ -38,6 +38,7 @@ import {
   PayoutRequestDto,
   RefundRequestDto,
 } from '../finance/dto/finance.dto';
+import { RequireParticipation } from '../privacy/age/participation.guard';
 
 @ApiTags('Payments')
 @Controller('payments')
@@ -47,6 +48,7 @@ export class PaymentsController {
   // ── Initiate checkout ─────────────────────────────────────────────────────────
 
   @Post('courses/:courseId/checkout')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
@@ -70,6 +72,7 @@ export class PaymentsController {
   }
 
   @Post('bookings/:bookingId/checkout')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
@@ -92,6 +95,7 @@ export class PaymentsController {
   }
 
   @Post('help-sessions/:sessionId/checkout')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
@@ -202,6 +206,7 @@ export class PaymentsController {
   }
 
   @Post('instructor/payout-request')
+  @RequireParticipation()
   @Audited('payout.requested', { bodyFields: ['amount'] })
   @RequireMfa()
   @ApiBearerAuth()

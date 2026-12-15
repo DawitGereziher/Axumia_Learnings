@@ -42,6 +42,7 @@ import {
   ToggleCompleteDto,
 } from './dto/record-progress.dto';
 import { Public, RequireVerifiedEmail } from '../identity/identity.decorators';
+import { RequireParticipation } from '../privacy/age/participation.guard';
 
 @ApiTags('Courses')
 @Controller('courses')
@@ -456,6 +457,7 @@ export class CoursesController {
   }
 
   @Post('lessons/:lessonId/questions')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
@@ -474,6 +476,7 @@ export class CoursesController {
   }
 
   @Post('questions/:questionId/answers')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)

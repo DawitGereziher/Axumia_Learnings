@@ -814,7 +814,12 @@ export class PaymentsService {
 
   requestInstructorPayout(
     instructorUserId: string,
-    dto: { amount: number; method: string; account_details: string },
+    dto: {
+      amount: number;
+      method: string;
+      account_details: string;
+      confirmation_code?: string;
+    },
   ) {
     return this.payouts.request(instructorUserId, dto);
   }

@@ -24,6 +24,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Public, RequireVerifiedEmail } from '../identity/identity.decorators';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Audited } from '../identity/audited.decorator';
+import { RequireParticipation } from '../privacy/age/participation.guard';
 
 @Controller('reviews')
 export class ReviewsController {
@@ -44,6 +45,7 @@ export class ReviewsController {
    * Submit review for a completed 1-on-1 booking session
    */
   @Post('sessions/booking/:bookingId')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @UseGuards(DAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -79,6 +81,7 @@ export class ReviewsController {
    * Submit review for a completed help request session
    */
   @Post('sessions/help/:helpSessionId')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @UseGuards(DAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -164,6 +167,7 @@ export class ReviewsController {
    * Create a direct instructor review
    */
   @Post('instructor/:instructorId')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @UseGuards(DAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -269,6 +273,7 @@ export class ReviewsController {
    * Create a course review
    */
   @Post('course/:courseId')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @UseGuards(DAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -445,6 +450,7 @@ export class ReviewsController {
    * Add comment to a review
    */
   @Post(':reviewId/comments')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @HttpCode(HttpStatus.CREATED)
   async addComment(
@@ -515,6 +521,7 @@ export class ReviewsController {
    * Create instructor response to a review
    */
   @Post(':reviewId/instructor-response')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @HttpCode(HttpStatus.CREATED)
   async createInstructorResponse(

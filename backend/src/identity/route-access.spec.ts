@@ -45,6 +45,9 @@ const APPROVED_PUBLIC = [
   'ALL /content/lrs/activities/state',
   'ALL /content/lrs/agents/profile',
   'POST /payments/webhook/chapa',
+  // A parent or guardian answers from the emailed link; the token in the path is the credential (phase 7)
+  'GET /privacy/guardian/:token',
+  'POST /privacy/guardian/:token',
   'GET /resources',
   'GET /reviews/sessions/booking/:bookingId',
   'GET /reviews/sessions/help/:helpSessionId',

@@ -189,6 +189,39 @@ function checkUrl(
 /**
  * Returns the list of problems. Empty list means the environment is acceptable.
  */
+const LEGAL_VERSION = /^[A-Za-z0-9._-]{1,32}$/;
+
+/** Privacy settings (phase 7); defaults in src/privacy/privacy.constants.ts. */
+function checkPrivacy(env: RawEnv, errors: string[]) {
+  checkInt(env, 'PRIVACY_MIN_AGE', 0, 21, errors);
+  checkInt(env, 'PRIVACY_CONSENT_AGE', 0, 21, errors);
+  const min = Number(env.PRIVACY_MIN_AGE ?? 13);
+  const consent = Number(env.PRIVACY_CONSENT_AGE ?? 16);
+  if (Number.isInteger(min) && Number.isInteger(consent) && min > consent) {
+    errors.push('PRIVACY_MIN_AGE cannot be above PRIVACY_CONSENT_AGE');
+  }
+  checkInt(env, 'PRIVACY_DELETION_GRACE_DAYS', 0, 90, errors);
+  checkInt(env, 'PRIVACY_GUARDIAN_LINK_DAYS', 1, 60, errors);
+  checkInt(env, 'PRIVACY_GUARDIAN_WAIT_DAYS', 1, 365, errors);
+  checkInt(env, 'PRIVACY_EXPORTS_PER_DAY', 1, 50, errors);
+  checkInt(env, 'RETENTION_ACCESS_LOG_DAYS', 1, 3650, errors);
+  checkInt(env, 'RETENTION_RATE_LIMIT_DAYS', 1, 365, errors);
+  checkInt(env, 'RETENTION_SESSION_DAYS', 1, 365, errors);
+  checkInt(env, 'RETENTION_KYC_REJECTED_DAYS', 1, 3650, errors);
+  checkInt(env, 'RETENTION_KYC_AFTER_PAYOUT_DAYS', 365, 7300, errors);
+  checkInt(env, 'RETENTION_FINANCE_DAYS', 365, 7300, errors);
+  for (const key of ['LEGAL_TERMS_VERSION', 'LEGAL_PRIVACY_VERSION'] as const) {
+    const value = env[key];
+    if (value !== undefined && value !== '' && !LEGAL_VERSION.test(value)) {
+      errors.push(`${key} must be a short version label such as 2026-12-15`);
+    }
+  }
+  const gate = env.PRIVACY_PARTICIPATION_GATE;
+  if (gate !== undefined && gate !== '' && !['on', 'off'].includes(gate)) {
+    errors.push('PRIVACY_PARTICIPATION_GATE must be on or off');
+  }
+}
+
 export function collectEnvErrors(env: RawEnv): string[] {
   const errors: string[] = [];
   const isProd = env.NODE_ENV === 'production';
@@ -215,6 +248,7 @@ export function collectEnvErrors(env: RawEnv): string[] {
   checkInt(env, 'RECONCILIATION_WINDOW_DAYS', 1, 30, errors);
   // Learning settings (phase 4)
   checkInt(env, 'QUIZ_SUBMIT_GRACE_SECONDS', 0, 600, errors);
+  checkPrivacy(env, errors);
   if (
     env.CREDENTIAL_ISSUER_NAME !== undefined &&
     env.CREDENTIAL_ISSUER_NAME.length > 120
