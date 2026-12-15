@@ -116,7 +116,60 @@ Rollback: the migration only adds columns, a table, indexes and a trigger. Dropp
 
 ## 8. What was implemented
 
-Filled in after implementation.
+All on branch `phase-4/learning-integrity`, one migration (`20261216000000_phase4_learning_integrity`).
+
+**Quiz attempts (L-01, L-03).** `POST /api/quizzes/:id/attempts` starts or resumes an attempt and
+returns its questions in the order drawn, with option orders and a server deadline. Submissions
+carry `attempt_id`; the server grades against the answer key copied at start, so an instructor's
+edit during an attempt does not change its grade. A submission after the deadline plus
+`QUIZ_SUBMIT_GRACE_SECONDS` closes the attempt as `expired` with a score of 0. An advisory lock per
+learner and quiz plus a partial unique index allow one open attempt, and a conditional update stops
+a double submit. Quizzes without a time limit, draw or shuffle still accept the old one-step submit.
+
+**Grading (L-02).** Text answers match an accepted answer exactly after NFKC normalisation, case
+folding, whitespace collapsing and trimming of end punctuation. Instructors can list more accepted
+answers. Scores round down and the pass rule is exact (`earned × 100 ≥ pass × total`).
+
+**Question pool and review (part of L-05).** Draw N questions per attempt, shuffle questions and
+options (CSPRNG), and choose when answers are shown: after each attempt, after passing, after
+passing or the last attempt, or never. Manual grading, rubrics and a gradebook stay in phase 10.
+
+**Gating.** A gating quiz locks later lessons on the server: progress, completion, video URLs and
+material downloads return 403 `LESSON_LOCKED`. The progress response marks `is_locked` lessons.
+
+**Progress plausibility (L-07).** Watch time may grow by at most the real time since the last
+heartbeat (capped at 120 s) at double speed plus 15 s, or 30 s on the first heartbeat. Rejected
+seconds are recorded per lesson. Video lessons can no longer be ticked complete by hand.
+
+**Course versions (L-06).** Publishing, and any curriculum change to a published course, records a
+snapshot in `course_versions`. A database trigger pins each new purchase to the latest version.
+Completion and certificates count the pinned version's lessons that are still published; lessons
+added later are optional until the learner calls `POST /api/courses/:id/version/upgrade`. Existing
+published courses got version 1 and existing purchases were pinned to it.
+
+**Certificates (L-04).** `GET /api/certificates/courses/:id` only reports (issued, eligible, or what
+is missing); `POST` claims. Numbers are 80 random bits in Crockford base32
+(`AXM-XXXX-XXXX-XXXX-XXXX`). Name, course title and version are frozen at issue. Each certificate
+carries an Open Badges 3.0 credential (VC Data Model 2.0) signed as an RS256 VC-JWT; the recipient
+email appears only as a salted SHA-256 hash. Public routes: `/api/certificates/verify/:number`,
+`/api/certificates/:number/credential` (`?format=json`), `/api/credentials/issuer`,
+`/api/credentials/jwks.json` and `/api/credentials/achievements/:courseId`. The owner downloads the
+PDF from `/api/certificates/:number/download`; it is built on request and carries the verification
+address. A full refund revokes the certificate (it comes back if the learner buys and completes the
+course again); admins can revoke with a reason (`POST /api/certificates/admin/:number/revoke`, audited).
+Older certificates get their signed credential the next time the learner claims.
+
+**Clients.** Web: quiz player, quiz builder, learn page (read-only status, reasons, locked and
+optional lessons, version switch, authenticated PDF download), my-courses link, verify page
+(issuer, revoked state, signed credential). Mobile: quiz sheet uses server attempts and option
+indexes (it used to send option text, which never graded as correct), result review follows the
+quiz setting, certificate claim errors are shown.
+
+**Tests.** Unit: grading, attempt plans, review modes, watch-time rules, curriculum hashing,
+certificate numbers, JWT signing and verification, credential shape, environment checks. Database:
+parallel starts open one attempt, grading uses the frozen key, double submit refused, late submit
+expires, locked lessons, clamped watch time, version pinning and upgrade, read-only status,
+concurrent claims, verify and revoke, and certificate revocation on a full refund.
 
 ## 9. Owner actions
 
