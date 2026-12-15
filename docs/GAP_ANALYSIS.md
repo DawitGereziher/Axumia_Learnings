@@ -168,6 +168,7 @@ interoperability, accessibility and privacy work that international buyers and r
 | D-04 | No retention schedule; access logs, session events, KYC documents kept forever. | GDPR Art. 5(1)(e) | Medium | 7 |
 | D-05 | No age gate or parental consent path, while national-exam content targets under-18s. | GDPR Art. 8, COPPA (for US users) | Medium | 7 |
 | D-06 | No privacy policy, terms, or records of processing in the product. | GDPR Art. 13, 30 | Medium | 7 |
+| D-07 | Public instructor and course endpoints return the whole instructor profile (KYC application, Fayda number, TIN, ID document keys) and the instructor's email. Found during phase 7. | GDPR Art. 5(1)(f), 25, 32 | Critical | 7 |
 
 ### 3.9 Quality, testing and delivery
 
