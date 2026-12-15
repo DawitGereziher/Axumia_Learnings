@@ -7,6 +7,7 @@ import '../../providers/course_provider.dart';
 import '../course/course_detail_screen.dart';
 import '../course/wishlist_screen.dart';
 import '../gamification/leaderboard_screen.dart';
+import '../../l10n/app_localizations.dart';
 
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key});
@@ -85,7 +86,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                             children: [
                               IconButton(
                                 icon: const Icon(Icons.emoji_events_outlined, color: AppColors.accentAmber),
-                                tooltip: 'Leaderboard',
+                                tooltip: AppLocalizations.of(context).leaderboard,
                                 onPressed: () {
                                   Navigator.of(context).push(
                                     MaterialPageRoute(builder: (_) => const LeaderboardScreen()),
@@ -94,7 +95,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                               ),
                               IconButton(
                                 icon: const Icon(Icons.favorite_outline_rounded, color: AppColors.accentRose),
-                                tooltip: 'Saved Courses',
+                                tooltip: AppLocalizations.of(context).savedCourses,
                                 onPressed: () {
                                   Navigator.of(context).push(
                                     MaterialPageRoute(builder: (_) => const WishlistScreen()),
@@ -127,6 +128,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           prefixIcon: const Icon(Icons.search_rounded, color: AppColors.textMuted, size: 22),
                           suffixIcon: _searchController.text.isNotEmpty
                               ? IconButton(
+                                tooltip: AppLocalizations.of(context).clearSearch,
                                   icon: const Icon(Icons.clear_rounded, size: 18, color: AppColors.textMuted),
                                   onPressed: () {
                                     _searchController.clear();

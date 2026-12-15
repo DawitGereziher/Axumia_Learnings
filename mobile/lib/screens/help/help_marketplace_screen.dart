@@ -6,6 +6,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/help_request_provider.dart';
 import 'create_help_request_screen.dart';
 import 'help_request_detail_screen.dart';
+import '../../l10n/app_localizations.dart';
 
 class HelpMarketplaceScreen extends StatefulWidget {
   const HelpMarketplaceScreen({super.key});
@@ -56,7 +57,7 @@ class _HelpMarketplaceScreenState extends State<HelpMarketplaceScreen> with Sing
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text('Submit Proposal', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-                  IconButton(icon: const Icon(Icons.close_rounded, size: 20), onPressed: () => Navigator.pop(ctx)),
+                  IconButton(tooltip: AppLocalizations.of(context).close, icon: const Icon(Icons.close_rounded, size: 20), onPressed: () => Navigator.pop(ctx)),
                 ],
               ),
               const SizedBox(height: 6),

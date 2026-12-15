@@ -3,6 +3,7 @@ import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
 import '../../models/gamification_model.dart';
+import '../../l10n/app_localizations.dart';
 
 class LeaderboardScreen extends StatefulWidget {
   const LeaderboardScreen({super.key});
@@ -57,6 +58,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         title: const Text('Learner Leaderboard'),
         actions: [
           IconButton(
+            tooltip: AppLocalizations.of(context).refresh,
             icon: const Icon(Icons.refresh_rounded),
             onPressed: _fetchData,
           ),

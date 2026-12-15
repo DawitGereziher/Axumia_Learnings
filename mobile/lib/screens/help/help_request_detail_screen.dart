@@ -8,6 +8,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/help_request_provider.dart';
 import '../payment/chapa_checkout_screen.dart';
 import '../payment/payment_result_screen.dart';
+import '../../l10n/app_localizations.dart';
 
 class HelpRequestDetailScreen extends StatefulWidget {
   final String requestId;
@@ -321,7 +322,7 @@ class _HelpRequestDetailScreenState extends State<HelpRequestDetailScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text('Submit Proposal', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-                  IconButton(icon: const Icon(Icons.close_rounded, size: 20), onPressed: () => Navigator.pop(ctx)),
+                  IconButton(tooltip: AppLocalizations.of(context).close, icon: const Icon(Icons.close_rounded, size: 20), onPressed: () => Navigator.pop(ctx)),
                 ],
               ),
               const SizedBox(height: 6),
@@ -438,6 +439,7 @@ class _HelpRequestDetailScreenState extends State<HelpRequestDetailScreen> {
         title: const Text('Help Request'),
         actions: [
           IconButton(
+            tooltip: AppLocalizations.of(context).refresh,
             icon: const Icon(Icons.refresh_rounded),
             onPressed: () => helpProv.fetchRequestDetail(widget.requestId),
           ),
@@ -729,6 +731,7 @@ class _HelpRequestDetailScreenState extends State<HelpRequestDetailScreen> {
                       ),
                     ),
                     IconButton(
+                      tooltip: AppLocalizations.of(context).openLink,
                       icon: const Icon(Icons.open_in_new_rounded, size: 20, color: AppColors.primaryLight),
                       onPressed: () async {
                         final uri = Uri.parse(session.meetingLink!);

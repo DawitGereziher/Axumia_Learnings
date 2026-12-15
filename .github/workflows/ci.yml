@@ -231,6 +231,9 @@ jobs:
 
       - run: flutter pub get
 
+      - name: Translations generated from the ARB files are up to date
+        run: python3 tool/gen_l10n.py --check
+
       # Errors fail the build; existing warnings and hints are reported but do not, until they are cleaned up.
       - name: Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings

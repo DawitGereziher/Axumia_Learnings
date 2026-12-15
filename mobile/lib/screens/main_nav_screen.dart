@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
+import '../l10n/app_localizations.dart';
 import 'explore/explore_screen.dart';
 import 'learning/my_courses_screen.dart';
 import 'sessions/sessions_screen.dart';
@@ -26,6 +27,7 @@ class _MainNavScreenState extends State<MainNavScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       body: IndexedStack(
         index: _currentIndex,
@@ -38,31 +40,31 @@ class _MainNavScreenState extends State<MainNavScreen> {
         child: BottomNavigationBar(
           currentIndex: _currentIndex,
           onTap: (index) => setState(() => _currentIndex = index),
-          items: const [
+          items: [
             BottomNavigationBarItem(
-              icon: Icon(Icons.explore_outlined),
-              activeIcon: Icon(Icons.explore_rounded),
-              label: 'Explore',
+              icon: const Icon(Icons.explore_outlined),
+              activeIcon: const Icon(Icons.explore_rounded),
+              label: l10n.navExplore,
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.school_outlined),
-              activeIcon: Icon(Icons.school_rounded),
-              label: 'My Learning',
+              icon: const Icon(Icons.school_outlined),
+              activeIcon: const Icon(Icons.school_rounded),
+              label: l10n.navMyLearning,
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.calendar_today_outlined),
-              activeIcon: Icon(Icons.calendar_today_rounded),
-              label: 'Sessions',
+              icon: const Icon(Icons.calendar_today_outlined),
+              activeIcon: const Icon(Icons.calendar_today_rounded),
+              label: l10n.navSessions,
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.handshake_outlined),
-              activeIcon: Icon(Icons.handshake_rounded),
-              label: 'Help',
+              icon: const Icon(Icons.handshake_outlined),
+              activeIcon: const Icon(Icons.handshake_rounded),
+              label: l10n.navHelp,
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.person_outline_rounded),
-              activeIcon: Icon(Icons.person_rounded),
-              label: 'Profile',
+              icon: const Icon(Icons.person_outline_rounded),
+              activeIcon: const Icon(Icons.person_rounded),
+              label: l10n.navProfile,
             ),
           ],
         ),

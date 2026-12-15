@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../providers/auth_provider.dart';
+import '../../l10n/app_localizations.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -171,6 +172,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   hintText: 'At least 6 characters',
                   prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
                   suffixIcon: IconButton(
+                    tooltip: _obscurePassword ? AppLocalizations.of(context).showPassword : AppLocalizations.of(context).hidePassword,
                     icon: Icon(_obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20),
                     onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                   ),

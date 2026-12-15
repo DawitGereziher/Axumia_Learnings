@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../providers/instructor_provider.dart';
+import '../../l10n/app_localizations.dart';
 
 class InstructorEarningsScreen extends StatefulWidget {
   const InstructorEarningsScreen({super.key});
@@ -52,7 +53,7 @@ class _InstructorEarningsScreenState extends State<InstructorEarningsScreen> wit
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text('Request Payout', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-                  IconButton(icon: const Icon(Icons.close_rounded, size: 20), onPressed: () => Navigator.pop(ctx)),
+                  IconButton(tooltip: AppLocalizations.of(context).close, icon: const Icon(Icons.close_rounded, size: 20), onPressed: () => Navigator.pop(ctx)),
                 ],
               ),
               const SizedBox(height: 4),
@@ -210,6 +211,7 @@ class _InstructorEarningsScreenState extends State<InstructorEarningsScreen> wit
         title: const Text('Earnings & Financial Ledger'),
         actions: [
           IconButton(
+            tooltip: AppLocalizations.of(context).refresh,
             icon: const Icon(Icons.refresh_rounded),
             onPressed: () => prov.fetchEarnings(),
           ),
