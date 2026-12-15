@@ -87,6 +87,8 @@ interoperability, accessibility and privacy work that international buyers and r
 | A-10 | No organisation SSO (SAML 2.0 / OIDC) or SCIM for B2B customers. | — | Enterprise readiness | Low | 10 |
 | A-11 | A single help request returns every bid (amounts and helpers) to any signed-in caller; the requester id is passed but never used. | `help-requests.service.ts` `getRequest` | ASVS V8 (access control) | High | 2 |
 
+> **Status:** A-01 … A-09 and A-11 are addressed on branch `phase-2/identity-access`; see [phases/PHASE_2.md](phases/PHASE_2.md#what-was-implemented).
+
 ### 3.3 Payments, ledger and marketplace integrity
 
 | ID | Finding | Evidence | Standard | Severity | Phase |

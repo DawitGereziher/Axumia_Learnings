@@ -2,8 +2,12 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 class ApiConstants {
-  // Automatically select the correct local development host
+  /// Set for release builds: flutter build apk --dart-define=API_BASE_URL=https://api.example.com
+  static const String _configuredBaseUrl = String.fromEnvironment('API_BASE_URL');
+
+  // Uses API_BASE_URL when given, otherwise the local development host
   static String get baseUrl {
+    if (_configuredBaseUrl.isNotEmpty) return _configuredBaseUrl;
     if (kIsWeb) {
       return 'http://localhost:3000';
     }
@@ -22,6 +26,8 @@ class ApiConstants {
   static const String login = '/auth/login';
   static const String register = '/auth/register';
   static const String refresh = '/auth/refresh';
+  static const String logout = '/auth/logout';
+  static const String mfaVerify = '/auth/mfa/verify';
 
   // ── User & Profile Endpoints ────────────────────────────────────────────────
   static const String me = '/api/users/me';

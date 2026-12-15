@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { QUEUE_NOTIFICATIONS } from '../queue/queue.constants';
+import { Public } from '../identity/identity.decorators';
 
 type DependencyStatus = 'connected' | 'error';
 
@@ -15,6 +16,7 @@ type DependencyStatus = 'connected' | 'error';
  *                                  down so load balancers and Kubernetes stop sending traffic.
  *   GET /health        alias of /health/ready for existing callers.
  */
+@Public()
 @Controller('health')
 export class HealthController {
   constructor(

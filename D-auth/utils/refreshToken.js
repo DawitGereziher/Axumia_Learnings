@@ -1,8 +1,12 @@
-const crypto = require('crypto');
+const { randomToken, sha256Hex } = require('./crypto');
 
-/** Generate a cryptographically secure opaque refresh token */
+/** A 256-bit opaque refresh token. Only its SHA-256 hash is ever stored. */
 function generateRefreshToken() {
-    return crypto.randomBytes(64).toString('hex');
+    return randomToken(32);
 }
 
-module.exports = { generateRefreshToken };
+function hashRefreshToken(token) {
+    return sha256Hex(token);
+}
+
+module.exports = { generateRefreshToken, hashRefreshToken };

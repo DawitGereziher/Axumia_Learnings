@@ -14,6 +14,7 @@ import {
   AuthUser,
 } from '../common/decorators/current-user.decorator';
 import { isInternalTestRequest } from '../common/testing/internal-test-key';
+import { Public } from '../identity/identity.decorators';
 
 @ApiTags('Certificates')
 @Controller('certificates')
@@ -55,6 +56,7 @@ export class CertificatesController {
     });
   }
 
+  @Public()
   @Get('verify/:number')
   @ApiOperation({
     summary: 'Verify certificate authenticity by certificate number',

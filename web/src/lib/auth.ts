@@ -1,37 +1,91 @@
-// lib/auth.ts — D-auth token helpers for Next.js client
+// lib/auth.ts — browser session for the AXumia web app.
+//
+// Sign-in state lives in HttpOnly cookies set by the API (`axm_at` / `axm_rt`, `__Host-` / `__Secure-`
+// prefixed in production), so page scripts never see a token and an XSS bug cannot steal one.
+// What the browser keeps in JavaScript:
+//   - the CSRF token, in memory only. The API returns it with every session response and needs it
+//     back as `X-CSRF-Token` on any request that changes data;
+//   - a "signed in" hint in localStorage, which holds no secret and only saves a round trip.
+// Requests that change data and lose their session get one silent refresh, shared by every caller.
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+export const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
-export function getAccessToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  const token = localStorage.getItem('access_token') || localStorage.getItem('token');
-  if (token && !localStorage.getItem('token')) {
-    localStorage.setItem('token', token);
-  }
-  return token;
-}
-export const getStoredToken = getAccessToken;
-export function getRefreshToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('refresh_token');
-}
-export function setTokens(access: string, refresh: string) {
-  localStorage.setItem('access_token', access);
-  localStorage.setItem('token', access);
-  localStorage.setItem('refresh_token', refresh);
-}
-export function clearTokens() {
-  localStorage.removeItem('access_token');
-  localStorage.removeItem('token');
-  localStorage.removeItem('refresh_token');
-}
+const SESSION_HINT = 'axm_signed_in';
+const LEGACY_KEYS = ['access_token', 'token', 'refresh_token'];
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+let csrfToken: string | null = null;
+
+/** Parsed JSON from D-auth; fields are read defensively. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped server JSON, narrowed at each use
+type Json = Record<string, any>;
+let refreshing: Promise<boolean> | null = null;
 
 export interface AuthUser {
   id: string; email: string; name: string; role: string;
   isEmailVerified: boolean; first_name?: string; last_name?: string; image?: string;
 }
 
-function normalizeAuthUser(raw: Record<string, unknown>): AuthUser {
+export interface SessionInfo {
+  amr: string[];
+  mfaEnabled: boolean;
+  mfaVerified: boolean;
+}
+
+/** Result of a password or 2-step sign-in. When `mfaRequired` is true, finish with `verifyMfa`. */
+export type SignInResult =
+  | { mfaRequired: true; mfaToken: string; methods: string[] }
+  | { mfaRequired: false; user: AuthUser; recoveryCodesRemaining?: number };
+
+export class AuthApiError extends Error {
+  status: number;
+  code?: string;
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = 'AuthApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+// ── Local state ─────────────────────────────────────────────────────────────
+
+function storage(): Storage | null {
+  return typeof window === 'undefined' ? null : window.localStorage;
+}
+
+/** Remove tokens that older versions kept in localStorage. */
+function dropLegacyTokens() {
+  const s = storage();
+  if (!s) return;
+  for (const key of LEGACY_KEYS) s.removeItem(key);
+}
+
+function markSignedIn(token?: string) {
+  if (token) csrfToken = token;
+  storage()?.setItem(SESSION_HINT, '1');
+  dropLegacyTokens();
+}
+
+/** Forget the session locally. The cookies are cleared by the API on logout or a failed refresh. */
+export function clearSession() {
+  csrfToken = null;
+  storage()?.removeItem(SESSION_HINT);
+  dropLegacyTokens();
+}
+
+/** True when this browser probably has a session. Use it to skip calls; the API stays the authority. */
+export function hasSession(): boolean {
+  return storage()?.getItem(SESSION_HINT) === '1';
+}
+
+export function getCsrfToken(): string | null {
+  return csrfToken;
+}
+
+// ── Response helpers ────────────────────────────────────────────────────────
+
+export function normalizeAuthUser(raw: Record<string, unknown>): AuthUser {
   const first = (raw.first_name as string) || '';
   const last = (raw.last_name as string) || '';
   const name =
@@ -39,7 +93,6 @@ function normalizeAuthUser(raw: Record<string, unknown>): AuthUser {
     [first, last].filter(Boolean).join(' ').trim() ||
     (raw.email as string) ||
     'User';
-
   return {
     id: raw.id as string,
     email: raw.email as string,
@@ -52,114 +105,185 @@ function normalizeAuthUser(raw: Record<string, unknown>): AuthUser {
   };
 }
 
-export async function getMe(): Promise<AuthUser | null> {
-  const token = getAccessToken();
-  if (!token) return null;
+async function readJson(res: Response): Promise<Json> {
+  const text = await res.text();
+  if (!text) return {};
   try {
-    const res = await fetch(`${API}/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
-    if (!res.ok) return null;
-    const user = (await res.json()).user;
-    if (!user) return null;
-    return {
-      ...user,
-      isEmailVerified: user.isEmailVerified ?? user.is_email_verified ?? false,
-      name:
-  user.name ??
-  ([user.first_name, user.last_name].filter(Boolean).join(' ').trim() || user.email),
-    };
-  } catch { return null; }
+    return JSON.parse(text);
+  } catch {
+    throw new AuthApiError(`Server error (${res.status}). Please try again shortly.`, res.status);
+  }
 }
 
+function errorFrom(res: Response, body: Json, fallback: string): AuthApiError {
+  const message =
+    (typeof body.error === 'string' && body.error !== body.code ? body.error : null) ||
+    (Array.isArray(body.message) ? body.message[0] : body.message) ||
+    fallback;
+  return new AuthApiError(message, res.status, body.code);
+}
 
-export async function login(email: string, password: string) {
+/** Calls a D-auth endpoint (`/auth/...`) with cookie delivery. */
+async function authCall(path: string, init: RequestInit & { json?: unknown } = {}): Promise<{ res: Response; body: Json }> {
+  const headers = new Headers(init.headers || {});
+  headers.set('X-Auth-Delivery', 'cookie');
+  const method = (init.method || 'GET').toUpperCase();
+  if (init.json !== undefined) headers.set('Content-Type', 'application/json');
+  if (!SAFE_METHODS.has(method) && csrfToken) headers.set('X-CSRF-Token', csrfToken);
   let res: Response;
   try {
-    res = await fetch(`${API}/auth/login`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
+    res = await fetch(`${API}${path}`, {
+      ...init,
+      method,
+      headers,
+      credentials: 'include',
+      body: init.json !== undefined ? JSON.stringify(init.json) : init.body,
     });
-  } catch (err: any) {
-    throw new Error('Unable to connect to server. Please ensure the backend is running.');
-  }
-
-  let data: any = {};
-  const text = await res.text();
-  try {
-    data = JSON.parse(text);
   } catch {
-    if (!res.ok) {
-      throw new Error(`Server error (${res.status}): Please check backend logs or try again shortly.`);
-    }
-    throw new Error('Invalid response from server.');
+    throw new AuthApiError('Unable to reach the server. Please check your connection.', 0);
   }
+  return { res, body: await readJson(res) };
+}
 
-  if (!res.ok) throw new Error(data.error || data.message || 'Login failed');
-  setTokens(data.accessToken, data.refreshToken);
-  return data;
+function sessionResult(body: Json): SignInResult {
+  if (body.mfaRequired) {
+    return { mfaRequired: true, mfaToken: body.mfaToken, methods: body.methods || ['totp'] };
+  }
+  markSignedIn(body.csrfToken);
+  return {
+    mfaRequired: false,
+    user: normalizeAuthUser(body.user || {}),
+    recoveryCodesRemaining: body.recoveryCodesRemaining,
+  };
+}
+
+// ── Session lifecycle ───────────────────────────────────────────────────────
+
+export async function login(email: string, password: string): Promise<SignInResult> {
+  const { res, body } = await authCall('/auth/login', { method: 'POST', json: { email, password } });
+  if (!res.ok) throw errorFrom(res, body, 'Sign-in failed');
+  return sessionResult(body);
+}
+
+/** Second step of sign-in: a 6-digit code from the authenticator app, or a recovery code. */
+export async function verifyMfa(mfaToken: string, input: { code?: string; recoveryCode?: string }): Promise<SignInResult> {
+  const { res, body } = await authCall('/auth/mfa/verify', { method: 'POST', json: { mfaToken, ...input } });
+  if (!res.ok) throw errorFrom(res, body, 'That code did not work');
+  return sessionResult(body);
+}
+
+/** Finishes Google or another provider's sign-in with the one-time code from the redirect. */
+export async function exchangeOAuthCode(code: string): Promise<SignInResult> {
+  const { res, body } = await authCall('/auth/oauth/exchange', { method: 'POST', json: { code } });
+  if (!res.ok) throw errorFrom(res, body, 'Sign-in link is invalid or expired');
+  return sessionResult(body);
 }
 
 export async function register(payload: {
   email: string; password: string; first_name: string; last_name: string; role?: string;
 }) {
-  let res: Response;
-  try {
-    res = await fetch(`${API}/auth/register`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-  } catch (err: any) {
-    throw new Error('Unable to connect to server. Please ensure the backend is running.');
-  }
+  const { res, body } = await authCall('/auth/register', { method: 'POST', json: payload });
+  if (!res.ok) throw errorFrom(res, body, 'Registration failed');
+  markSignedIn(body.csrfToken);
+  return body;
+}
 
-  let data: any = {};
-  const text = await res.text();
-  try {
-    data = JSON.parse(text);
-  } catch {
-    if (!res.ok) {
-      throw new Error(`Server error (${res.status}): Please check backend logs or try again shortly.`);
+/**
+ * Rotates the session cookies. Concurrent callers share one request; the API's short grace period
+ * covers other tabs doing the same.
+ */
+export function refreshSession(): Promise<boolean> {
+  if (refreshing) return refreshing;
+  refreshing = (async () => {
+    try {
+      const { res, body } = await authCall('/auth/refresh', { method: 'POST' });
+      if (res.ok) {
+        markSignedIn(body.csrfToken);
+        return true;
+      }
+      // Another tab rotated the session a moment ago; its cookies are already ours.
+      if (body.code === 'REFRESH_SUPERSEDED') return (await getSession()) !== null;
+      clearSession();
+      return false;
+    } catch {
+      return false;
+    } finally {
+      setTimeout(() => { refreshing = null; }, 0);
     }
-    throw new Error('Invalid response from server.');
-  }
-
-  if (!res.ok) throw new Error(data.error || data.message || 'Registration failed');
-  setTokens(data.accessToken, data.refreshToken);
-  return data;
+  })();
+  return refreshing;
 }
 
-export async function logout() {
-  const refreshToken = getRefreshToken();
-  if (refreshToken) {
-    await fetch(`${API}/auth/logout`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken }),
-    }).catch(() => {});
-  }
-  clearTokens();
-}
-
-export async function refreshAccessToken(): Promise<string | null> {
-  const refreshToken = getRefreshToken();
-  if (!refreshToken) return null;
+/** Current user and session details, refreshing once if the access cookie has expired. */
+export async function getSession(allowRefresh = true): Promise<{ user: AuthUser; session: SessionInfo } | null> {
   try {
-    const res = await fetch(`${API}/auth/refresh`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken }),
-    });
-    if (!res.ok) { clearTokens(); return null; }
-    const data = await res.json();
-    // Store rotated refresh token — server now issues a new one on every refresh
-    setTokens(data.accessToken, data.refreshToken ?? refreshToken);
-    return data.accessToken;
-  } catch { return null; }
+    let { res, body } = await authCall('/auth/me');
+    if (res.status === 401 && allowRefresh && (await refreshSession())) {
+      ({ res, body } = await authCall('/auth/me'));
+    }
+    if (!res.ok || !body.user) {
+      if (res.status === 401) clearSession();
+      return null;
+    }
+    markSignedIn(body.csrfToken);
+    return {
+      user: normalizeAuthUser(body.user),
+      session: {
+        amr: body.session?.amr ?? [],
+        mfaEnabled: Boolean(body.session?.mfaEnabled),
+        mfaVerified: Boolean(body.session?.mfaVerified),
+      },
+    };
+  } catch {
+    return null;
+  }
 }
 
-export async function authFetch(url: string, options: RequestInit = {}): Promise<Response> {
-  const token = getAccessToken();
+export async function getMe(): Promise<AuthUser | null> {
+  return (await getSession())?.user ?? null;
+}
+
+export async function logout(): Promise<void> {
+  await authCall('/auth/logout', { method: 'POST' }).catch(() => undefined);
+  clearSession();
+}
+
+/** Signs out every device, this one included. */
+export async function logoutEverywhere(): Promise<void> {
+  await authFetch('/auth/logout-all', { method: 'POST' }).catch(() => undefined);
+  clearSession();
+}
+
+// ── Authenticated requests ──────────────────────────────────────────────────
+
+/**
+ * fetch() for the API with the session cookies and CSRF header attached. On an expired session it
+ * refreshes once and retries; a stale CSRF token is renewed the same way.
+ */
+export async function authFetch(url: string, options: RequestInit = {}, retry = true): Promise<Response> {
   const headers = new Headers(options.headers || {});
-  if (token) headers.set('Authorization', `Bearer ${token}`);
-  if (!(options.body instanceof FormData) && !headers.has('Content-Type')) {
+  // Older call sites may still pass a bearer header with no token; it would hide the cookie.
+  const authz = headers.get('Authorization');
+  if (authz && /^Bearer\s*(null|undefined)?$/i.test(authz.trim())) headers.delete('Authorization');
+  const method = (options.method || 'GET').toUpperCase();
+  if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
-  return fetch(url.startsWith('http') ? url : `${API}${url}`, { ...options, headers });
+  if (!SAFE_METHODS.has(method) && csrfToken) headers.set('X-CSRF-Token', csrfToken);
+
+  const res = await fetch(url.startsWith('http') ? url : `${API}${url}`, {
+    ...options,
+    method,
+    headers,
+    credentials: 'include',
+  });
+  if (!retry) return res;
+
+  if (res.status === 401 && hasSession()) {
+    if (await refreshSession()) return authFetch(url, options, false);
+  } else if (res.status === 403 && !SAFE_METHODS.has(method)) {
+    const code = await res.clone().json().then((b) => b?.code, () => undefined);
+    if (code === 'CSRF_FAILED' && (await getSession(false))) return authFetch(url, options, false);
+  }
+  return res;
 }

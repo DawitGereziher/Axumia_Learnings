@@ -26,6 +26,12 @@ import {
 } from '../common/decorators/current-user.decorator';
 import { PaymentsService } from './payments.service';
 import { Request } from 'express';
+import {
+  Public,
+  RequireVerifiedEmail,
+  RequireMfa,
+} from '../identity/identity.decorators';
+import { Audited } from '../identity/audited.decorator';
 
 @ApiTags('Payments')
 @Controller('payments')
@@ -35,6 +41,7 @@ export class PaymentsController {
   // ── Initiate checkout ─────────────────────────────────────────────────────────
 
   @Post('courses/:courseId/checkout')
+  @RequireVerifiedEmail()
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
   @ApiOperation({ summary: 'Initiate Chapa checkout for a course purchase' })
@@ -51,6 +58,7 @@ export class PaymentsController {
   }
 
   @Post('bookings/:bookingId/checkout')
+  @RequireVerifiedEmail()
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
   @ApiOperation({ summary: 'Initiate Chapa checkout for a session booking' })
@@ -67,6 +75,7 @@ export class PaymentsController {
   }
 
   @Post('help-sessions/:sessionId/checkout')
+  @RequireVerifiedEmail()
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
   @ApiOperation({
@@ -116,6 +125,7 @@ export class PaymentsController {
    *
    * The `status` field in the response body tells us what happened for observability.
    */
+  @Public()
   @Post('webhook/chapa')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -174,6 +184,8 @@ export class PaymentsController {
   }
 
   @Post('instructor/payout-request')
+  @Audited('payout.requested', { bodyFields: ['amount'] })
+  @RequireMfa()
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
   @ApiOperation({
@@ -194,6 +206,7 @@ export class PaymentsController {
    * Ideally triggered by a BullMQ scheduled cron rather than HTTP.
    */
   @Post('admin/cleanup-abandoned')
+  @Audited('admin.payments.cleanup_abandoned')
   @ApiBearerAuth()
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('admin')
@@ -207,6 +220,10 @@ export class PaymentsController {
   }
 
   @Post('admin/refund/:tx_ref')
+  @Audited('admin.payment.refunded', {
+    targetType: 'transaction',
+    targetParam: 'tx_ref',
+  })
   @ApiBearerAuth()
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('admin')

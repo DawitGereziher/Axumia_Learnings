@@ -1,486 +1,682 @@
-const crypto   = require('crypto');
-const express  = require('express');
+const crypto = require('crypto');
+const express = require('express');
 const passport = require('passport');
-const helmet   = require('helmet');
-const cors     = require('cors');
+const helmet = require('helmet');
+const cors = require('cors');
 const rateLimit = require('express-rate-limit');
+const bcrypt = require('bcrypt');
 
-const { generateToken, verifyToken } = require('../utils/jwt');
-const { generateRefreshToken }       = require('../utils/refreshToken');
-const emailService                   = require('../utils/email');
-const { createRateLimitBypass }      = require('../utils/rateLimitBypass');
+const { generateAccessToken, generateMfaChallenge, verifyMfaChallenge } = require('../utils/jwt');
+const { generateRefreshToken, hashRefreshToken } = require('../utils/refreshToken');
+const { sha256Hex, randomToken, deriveKey, encrypt, decrypt } = require('../utils/crypto');
+const { generateSecret, verifyTotp, otpauthUri, base32Encode } = require('../utils/totp');
+const { validateNewPassword, normalizePassword } = require('../utils/passwordPolicy');
+const { issueCsrfToken } = require('../utils/csrf');
+const cookies = require('../utils/cookies');
+const emailService = require('../utils/email');
+const { createRateLimitBypass } = require('../utils/rateLimitBypass');
+const { AuthError, authenticateRequestToken, resolveSessionUser } = require('./accessToken');
+const { MemoryOAuthCodeStore } = require('./oauthCodeStore');
 
-// ─── One-time OAuth code store (in-memory, 30s TTL) ──────────────────────────
-// Codes are used ONCE and then deleted. This avoids putting tokens in URLs.
-const oauthCodeStore = new Map(); // code → { accessToken, refreshToken, expiresAt }
-
-// ─── Rate limiters ────────────────────────────────────────────────────────────
-// Off by default; only enabled for test runs that configure INTERNAL_TEST_KEY, never in production.
-// Built on first use so it sees the environment after the host app has loaded its .env file.
-let rateLimitBypass = null;
-const shouldSkipRateLimit = (req) => {
-    if (!rateLimitBypass) rateLimitBypass = createRateLimitBypass();
-    return rateLimitBypass(req);
+const DAY = 24 * 60 * 60 * 1000;
+const DEFAULTS = {
+    refreshIdleMs: 30 * DAY, // a refresh token expires after 30 days without use
+    sessionAbsoluteMs: 90 * DAY, // a session ends 90 days after sign-in, whatever happens (ASVS 7.3.2)
+    refreshGraceMs: 10 * 1000, // two tabs refreshing at once are not treated as theft
+    lockThreshold: 10, // consecutive failures before a temporary lock (NIST SP 800-63B 3.2.2)
+    lockMs: 15 * 60 * 1000,
+    oauthCodeTtlMs: 60 * 1000,
+    recoveryCodeCount: 10,
 };
 
-const authLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 min
-    max: 20,
-    skip: shouldSkipRateLimit,
-    message: { error: 'Too many requests. Please try again later.' },
-    standardHeaders: true, legacyHeaders: false,
-});
+// ─── Rate limiters ────────────────────────────────────────────────────────────
+function buildLimiters(env) {
+    const skip = createRateLimitBypass(env);
+    const common = { standardHeaders: true, legacyHeaders: false, skip };
+    return {
+        auth: rateLimit({ ...common, windowMs: 15 * 60 * 1000, max: 20, message: { error: 'Too many requests. Please try again later.', code: 'RATE_LIMITED' } }),
+        strict: rateLimit({ ...common, windowMs: 60 * 60 * 1000, max: 5, message: { error: 'Too many attempts. Please try again in 1 hour.', code: 'RATE_LIMITED' } }),
+    };
+}
 
-const strictLimiter = rateLimit({
-    windowMs: 60 * 60 * 1000, // 1 hr
-    max: 5,
-    skip: shouldSkipRateLimit,
-    message: { error: 'Too many attempts. Please try again in 1 hour.' },
-    standardHeaders: true, legacyHeaders: false,
-});
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-function refreshExpiry() {
-    return new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30 days
+// A hash to compare against when the email is unknown, so response time does not reveal which emails exist.
+let dummyHashPromise = null;
+async function dummyPasswordCheck(password) {
+    if (!dummyHashPromise) dummyHashPromise = bcrypt.hash(randomToken(16), 12);
+    await bcrypt.compare(String(password || '').slice(0, 72), await dummyHashPromise);
+    return false;
 }
 
 function safeUser(u) {
     return {
-        id:               u.id,
-        email:            u.email,
-        first_name:       u.first_name,
-        last_name:        u.last_name,
-        role:             u.role,
-        image:            u.image || null,
+        id: u.id,
+        email: u.email,
+        first_name: u.first_name,
+        last_name: u.last_name,
+        role: u.role,
+        image: u.image || null,
         is_email_verified: u.is_email_verified,
     };
+}
+
+function normalizeRecoveryCode(code) {
+    return String(code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function newRecoveryCode() {
+    const raw = base32Encode(crypto.randomBytes(5)).toLowerCase(); // 40 bits, 8 characters
+    return `${raw.slice(0, 4)}-${raw.slice(4, 8)}`;
+}
+
+function sendError(res, status, code, error) {
+    return res.status(status).json({ error, code });
+}
+
+function weakPassword(res, problems) {
+    return res.status(400).json({ error: problems[0], code: 'WEAK_PASSWORD', problems });
 }
 
 // ─── AuthManager ──────────────────────────────────────────────────────────────
 class AuthManager {
     /**
      * @param {object} options
-     * @param {import('../core/BaseAdapter')} options.adapter
-     * @param {Array}  options.plugins       - OAuth plugins
-     * @param {string} options.appName       - used in email subjects
-     * @param {object} options.cors          - cors() options
-     * @param {object} options.jwt           - { accessTokenExpiry }
-     * @param {function} options.onSuccess   - custom OAuth success hook
-     * @param {function} options.onFailure   - custom OAuth failure hook
+     * @param {import('./BaseAdapter')} options.adapter
+     * @param {Array}  [options.plugins]     OAuth plugins
+     * @param {string} [options.appName]     used in email subjects and the authenticator label
+     * @param {object} [options.cors]        cors() options; string origins are also the allow-list for cookie requests
+     * @param {object} [options.jwt]         { accessTokenExpiry }
+     * @param {object} [options.codeStore]   OAuth hand-off store ({ put, take }); use Redis with more than one replica
+     * @param {object} [options.session]     overrides for DEFAULTS
+     * @param {Function} [options.fetchImpl] fetch used by the breached-password check (tests)
+     * @param {object} [options.env]         environment (defaults to process.env)
      */
     constructor(options = {}) {
-        this.adapter    = options.adapter  || null;
-        this.plugins    = options.plugins  || [];
-        this.appName    = options.appName  || 'App';
-        this.jwtOptions = options.jwt      || {};
-        this.onSuccess  = options.onSuccess || null;
-        this.onFailure  = options.onFailure || null;
+        this.adapter = options.adapter || null;
+        if (!this.adapter) throw new Error('D-auth needs a storage adapter');
+        this.plugins = options.plugins || [];
+        this.appName = options.appName || 'App';
+        this.jwtOptions = options.jwt || {};
+        this.env = options.env || process.env;
+        this.settings = { ...DEFAULTS, ...(options.session || {}) };
+        this.codeStore = options.codeStore || new MemoryOAuthCodeStore();
+        this.fetchImpl = options.fetchImpl;
+        this.onFailure = options.onFailure || null;
+        this.email = options.emailService || emailService;
 
-        this.router   = express.Router();
-        this.passport = passport;
-
-        const corsOpts = options.cors || {
-            origin: process.env.FRONTEND_URL || 'http://localhost:3000',
-            credentials: true,
-        };
-
-        // Apply security middleware to this router
-        this.router.use(helmet({ crossOriginResourcePolicy: false }));
-        this.router.use(cors(corsOpts));
-        this.router.use(express.json());
-        this.router.use(this.passport.initialize());
-
-        // Initialize database tables
-        if (this.adapter) {
-            this.adapter.init().catch(err =>
-                console.error('[D-auth] Adapter init failed:', err)
-            );
+        if (!options.codeStore && this.env.NODE_ENV === 'production') {
+            console.warn('[D-auth] In-memory OAuth code store in production: social sign-in will not work across replicas.');
         }
 
+        this.router = express.Router();
+        this.passport = passport;
+        this.limiters = buildLimiters(this.env);
+
+        const corsOpts = options.cors || { origin: this.env.FRONTEND_URL || 'http://localhost:3000', credentials: true };
+        this.allowedOrigins = [].concat(corsOpts.origin || []).filter((o) => typeof o === 'string');
+
+        this.router.use(helmet({ crossOriginResourcePolicy: false }));
+        this.router.use(cors(corsOpts));
+        this.router.use(express.json({ limit: '20kb' }));
+        this.router.use(this.passport.initialize());
+
+        Promise.resolve(this.adapter.init ? this.adapter.init() : null)
+            .catch((err) => console.error('[D-auth] Adapter init failed:', err.message));
+
+        this.requireAuth = this._requireAuth.bind(this);
         this._registerRoutes();
     }
 
-    // ── Internal JWT middleware ────────────────────────────────────────────────
-    _requireAuth(req, res, next) {
-        const header = req.headers['authorization'] || req.headers['x-auth-token'] || '';
-        const token  = header.startsWith('Bearer ') ? header.slice(7) : header;
-        if (!token) return res.status(401).json({ error: 'No token provided' });
+    // ── Request helpers ───────────────────────────────────────────────────────
 
-        const decoded = verifyToken(token);
-        if (!decoded)  return res.status(401).json({ error: 'Invalid or expired token' });
-
-        req.user = decoded;
-        next();
+    _meta(req) {
+        const ua = req.headers['user-agent'];
+        return {
+            ip: req.ip || null,
+            userAgent: ua ? String(ua).slice(0, 512) : null,
+            requestId: req.headers['x-request-id'] ? String(req.headers['x-request-id']).slice(0, 128) : null,
+        };
     }
 
-    // ── OAuth helper ──────────────────────────────────────────────────────────
-    async _handleOAuthSuccess(rawProfile, plugin, res, req) {
-        let userForToken = rawProfile;
+    _wantsCookies(req) {
+        return String(req.headers['x-auth-delivery'] || '').toLowerCase() === 'cookie';
+    }
 
-        if (this.adapter) {
-            try {
-                const email      = rawProfile.emails?.[0]?.value || null;
-                const provider   = rawProfile.provider || plugin.name;
-                const providerId = rawProfile.id || rawProfile.sub;
+    /** Cookie-authenticated D-auth calls must come from an allowed origin. Browsers send Origin on every POST. */
+    _originAllowed(req) {
+        const origin = req.headers.origin;
+        if (!origin || this.allowedOrigins.length === 0) return true;
+        return this.allowedOrigins.includes(origin);
+    }
 
-                if (!email) throw new Error('OAuth provider did not return an email address');
-
-                let userId = await this.adapter.getUserByProvider(provider, providerId);
-                let user   = null;
-
-                if (!userId) {
-                    user = await this.adapter.getUserByEmail(email);
-                    if (!user) {
-                        user = await this.adapter.createUser({
-                            email,
-                            name:             rawProfile.displayName || '',
-                            image:            rawProfile.photos?.[0]?.value || null,
-                            role:             'student',
-                            is_email_verified: true, // emails from OAuth are pre-verified
-                        });
-                    }
-                    userId = user.id;
-                    await this.adapter.linkAccount(userId, provider, providerId);
-                }
-
-                if (!user) user = await this.adapter.getUserById(userId);
-
-                userForToken = {
-                    id:               userId,
-                    email,
-                    first_name:       user.first_name,
-                    last_name:        user.last_name,
-                    role:             user.role || 'student',
-                    is_email_verified: true,
-                };
-            } catch (err) {
-                console.error('[D-auth] OAuth adapter error:', err.message);
-                return res.status(500).json({ error: 'Authentication failed' });
-            }
+    async _audit(req, event) {
+        try {
+            await this.adapter.recordAuditEvent({ ...this._meta(req), ...event });
+        } catch (err) {
+            console.error('[D-auth] Failed to write audit event', event.action, err.message);
         }
+    }
 
-        if (this.onSuccess) return this.onSuccess(userForToken, res, req);
+    async _requireAuth(req, res, next) {
+        try {
+            const result = authenticateRequestToken(req, { env: this.env });
+            if (!result) return sendError(res, 401, 'NO_TOKEN', 'No token provided');
+            const state = await this.adapter.getSessionState(result.claims.sub, result.claims.sid);
+            req.user = resolveSessionUser(result.claims, state);
+            req.authSource = result.source;
+            return next();
+        } catch (err) {
+            if (err instanceof AuthError) return sendError(res, err.status, err.code, err.message);
+            return next(err);
+        }
+    }
 
-        // Issue tokens
-        const accessToken  = generateToken(userForToken, this.jwtOptions);
+    _mfaKey() {
+        return deriveKey('mfa-totp', this.env);
+    }
+
+    _delivery(req) {
+        return req.authSource === 'cookie' ? 'cookie' : 'body';
+    }
+
+    // ── Session issuance ──────────────────────────────────────────────────────
+
+    /** Start a new session (refresh-token family) and deliver it as cookies or JSON. */
+    async _startSession(req, res, user, amr, delivery) {
+        const familyId = crypto.randomUUID();
         const refreshToken = generateRefreshToken();
-
-        if (this.adapter?.saveRefreshToken) {
-            await this.adapter.saveRefreshToken(userForToken.id, refreshToken, refreshExpiry());
-        }
-
-        // ── Secure redirect: one-time code instead of tokens in URL ──────────
-        // Code is valid for 30 seconds — only long enough for the browser redirect
-        const code = crypto.randomBytes(32).toString('hex');
-        oauthCodeStore.set(code, {
-            accessToken,
-            refreshToken,
-            expiresAt: Date.now() + 30_000, // 30 seconds
+        const now = Date.now();
+        const sessionExpiresAt = new Date(now + this.settings.sessionAbsoluteMs);
+        const expiresAt = new Date(Math.min(now + this.settings.refreshIdleMs, sessionExpiresAt.getTime()));
+        await this.adapter.createRefreshToken({
+            userId: user.id,
+            familyId,
+            parentId: null,
+            tokenHash: hashRefreshToken(refreshToken),
+            expiresAt,
+            sessionExpiresAt,
+            amr,
+            ...this._meta(req),
         });
-
-        const base = process.env.FRONTEND_URL || 'http://localhost:3000';
-        res.redirect(`${base}/oauth-success?code=${code}`);
+        await this.adapter.recordLoginSuccess(user.id);
+        return this._deliver(res, user, { sid: familyId, amr }, refreshToken, expiresAt, delivery);
     }
 
-    // ── Route registration ────────────────────────────────────────────────────
+    _deliver(res, user, session, refreshToken, refreshExpiresAt, delivery) {
+        const accessToken = generateAccessToken(user, session, { ...this.jwtOptions, env: this.env });
+        if (delivery === 'cookie') {
+            cookies.setSessionCookies(res, { accessToken, refreshToken, refreshExpiresAt }, this.env);
+            return { user: safeUser(user), csrfToken: issueCsrfToken(session.sid, this.env), amr: session.amr };
+        }
+        return { accessToken, refreshToken, user: safeUser(user), amr: session.amr };
+    }
+
+    /** New access token for the current session after its amr changed, delivered the way the request came in. */
+    async _reissueAccess(req, res, userId, sid, amr) {
+        const user = await this.adapter.getUserById(userId);
+        const accessToken = generateAccessToken(user, { sid, amr }, { ...this.jwtOptions, env: this.env });
+        if (req.authSource === 'cookie') {
+            cookies.setAccessCookie(res, accessToken, this.env);
+            return {};
+        }
+        return { accessToken };
+    }
+
+    async _mfaChallengeOrSession(req, res, user, amr, delivery) {
+        const factor = await this.adapter.getMfaFactor(user.id);
+        if (factor && factor.confirmed_at) {
+            return { mfaRequired: true, mfaToken: generateMfaChallenge(user, { amr, delivery }, { env: this.env }) };
+        }
+        return this._startSession(req, res, user, amr, delivery);
+    }
+
+    async _verifySecondFactor(userId, { code, recoveryCode }) {
+        const factor = await this.adapter.getMfaFactor(userId);
+        if (!factor || !factor.confirmed_at) return null;
+        if (code) {
+            const step = verifyTotp(decrypt(factor.secret_enc, this._mfaKey()), code);
+            if (step !== null && (await this.adapter.useMfaStep(userId, step))) return 'totp';
+            return null;
+        }
+        if (recoveryCode) {
+            const ok = await this.adapter.consumeRecoveryCode(userId, sha256Hex(normalizeRecoveryCode(recoveryCode)));
+            return ok ? 'recovery_code' : null;
+        }
+        return null;
+    }
+
+    async _newRecoveryCodes(userId) {
+        const codes = Array.from({ length: this.settings.recoveryCodeCount }, newRecoveryCode);
+        await this.adapter.replaceRecoveryCodes(userId, codes.map((c) => sha256Hex(normalizeRecoveryCode(c))));
+        return codes;
+    }
+
+    _isLocked(user) {
+        return Boolean(user.locked_until && new Date(user.locked_until).getTime() > Date.now());
+    }
+
+    async _checkPassword(user, password) {
+        if (!user.password_hash || typeof password !== 'string') return false;
+        const normalized = normalizePassword(password);
+        if (await this.adapter.verifyPassword(user, normalized)) return true;
+        // Accounts created before passwords were normalised may hold a hash of the raw input.
+        return normalized !== password && this.adapter.verifyPassword(user, password);
+    }
+
+    async _countFailure(req, user, action) {
+        const { lockedUntil } = await this.adapter.recordLoginFailure(user.id, {
+            threshold: this.settings.lockThreshold,
+            lockMs: this.settings.lockMs,
+        });
+        await this._audit(req, { actorId: user.id, action, targetType: 'user', targetId: user.id, outcome: 'failure' });
+        if (lockedUntil && new Date(lockedUntil).getTime() > Date.now()) {
+            await this._audit(req, {
+                actorId: user.id, action: 'auth.account_locked', targetType: 'user', targetId: user.id,
+                metadata: { lockedUntil: new Date(lockedUntil).toISOString() },
+            });
+        }
+    }
+
+    // ── OAuth ─────────────────────────────────────────────────────────────────
+
+    async _handleOAuthSuccess(rawProfile, plugin, res, req) {
+        const base = this.env.FRONTEND_URL || 'http://localhost:3000';
+        const fail = (reason) => res.redirect(`${base}/login?error=${encodeURIComponent(reason)}`);
+        try {
+            const email = (rawProfile && rawProfile.emails && rawProfile.emails[0] && rawProfile.emails[0].value) || null;
+            const provider = (rawProfile && rawProfile.provider) || plugin.name;
+            const providerId = rawProfile && (rawProfile.id || rawProfile.sub);
+            if (!email || !providerId) return fail('oauth_no_email');
+
+            let userId = await this.adapter.getUserByProvider(provider, providerId);
+            let user = null;
+            if (!userId) {
+                user = await this.adapter.getUserByEmail(email);
+                if (user) {
+                    // Link to an existing account only when the provider vouches for the address.
+                    const json = rawProfile._json || {};
+                    if (json.email_verified === false || json.verified_email === false) return fail('oauth_email_unverified');
+                } else {
+                    const names = rawProfile.name || {};
+                    user = await this.adapter.createUser({
+                        email,
+                        first_name: names.givenName || (rawProfile.displayName || '').split(' ')[0] || '',
+                        last_name: names.familyName || (rawProfile.displayName || '').split(' ').slice(1).join(' ') || '',
+                        image: (rawProfile.photos && rawProfile.photos[0] && rawProfile.photos[0].value) || null,
+                        role: 'student',
+                        is_email_verified: true,
+                    });
+                    await this._audit(req, { actorId: user.id, actorRole: user.role, action: 'auth.registered', targetType: 'user', targetId: user.id, metadata: { method: provider } });
+                }
+                userId = user.id;
+                await this.adapter.linkAccount(userId, provider, providerId);
+            }
+            if (!user) user = await this.adapter.getUserById(userId);
+            if (!user || user.status !== 'active') return fail('account_disabled');
+
+            const code = randomToken(32);
+            const binding = randomToken(32);
+            await this.codeStore.put(code, { userId, provider, bindingHash: sha256Hex(binding) }, this.settings.oauthCodeTtlMs);
+
+            // The code only works together with this cookie, so only in the browser that finished the provider flow.
+            res.cookie(cookies.cookieNames(this.env).oauthBinding, binding, {
+                httpOnly: true,
+                secure: cookies.cookieSecure(this.env),
+                sameSite: 'lax',
+                path: '/auth/oauth',
+                maxAge: this.settings.oauthCodeTtlMs,
+            });
+            return res.redirect(`${base}/oauth-success?code=${encodeURIComponent(code)}`);
+        } catch (err) {
+            console.error('[D-auth] OAuth sign-in error:', err.message);
+            return fail('oauth_failed');
+        }
+    }
+
+    // ── Routes ────────────────────────────────────────────────────────────────
     _registerRoutes() {
         const r = this.router;
-
-        // Health check
-        r.get('/health', (req, res) =>
-            res.json({ status: 'ok', module: 'd-auth', timestamp: new Date().toISOString() })
-        );
-
-        // ── POST /oauth/exchange ─────────────────────────────────────────────
-        // Exchanges a one-time code (from OAuth redirect) for real tokens.
-        // Code is valid for 30 seconds and deleted immediately after use.
-        r.post('/oauth/exchange', authLimiter, (req, res) => {
-            const { code } = req.body;
-            if (!code) return res.status(400).json({ error: 'code is required' });
-
-            const entry = oauthCodeStore.get(code);
-            oauthCodeStore.delete(code); // always delete — prevents replay
-
-            if (!entry || Date.now() > entry.expiresAt) {
-                return res.status(401).json({ error: 'OAuth code invalid or expired' });
+        const auth = this.requireAuth;
+        const { auth: authLimiter, strict: strictLimiter } = this.limiters;
+        const handle = (name, fn) => async (req, res, next) => {
+            try {
+                await fn(req, res, next);
+            } catch (err) {
+                console.error(`[D-auth] ${name} error:`, err);
+                if (!res.headersSent) sendError(res, 500, 'SERVER_ERROR', 'Server error');
             }
+        };
 
-            return res.json({
-                accessToken:  entry.accessToken,
-                refreshToken: entry.refreshToken,
+        r.get('/health', (req, res) => res.json({ status: 'ok', module: 'd-auth', timestamp: new Date().toISOString() }));
+
+        // ── Registration and sign-in ──────────────────────────────────────────
+
+        r.post('/register', authLimiter, handle('Register', async (req, res) => {
+            const { email, password, first_name, last_name, role } = req.body || {};
+            if (typeof email !== 'string' || typeof password !== 'string') return sendError(res, 400, 'VALIDATION', 'email and password are required');
+            if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return sendError(res, 400, 'VALIDATION', 'A valid email is required');
+
+            const problems = await validateNewPassword(password, { email, first_name, last_name }, { env: this.env, fetchImpl: this.fetchImpl });
+            if (problems.length) return weakPassword(res, problems);
+            if (await this.adapter.getUserByEmail(email)) return sendError(res, 409, 'EMAIL_TAKEN', 'Email already registered');
+
+            const userRole = ['student', 'instructor'].includes(role) ? role : 'student';
+            const user = await this.adapter.createUser({
+                email, password: normalizePassword(password), first_name, last_name, role: userRole,
             });
-        });
-
-        // ── POST /register ───────────────────────────────────────────────────
-        r.post('/register', authLimiter, async (req, res) => {
-            const { email, password, first_name, last_name, role } = req.body;
-            if (!email || !password)
-                return res.status(400).json({ error: 'email and password are required' });
-            if (password.length < 8)
-                return res.status(400).json({ error: 'Password must be at least 8 characters' });
-            if (!this.adapter)
-                return res.status(503).json({ error: 'No database adapter configured' });
 
             try {
-                if (await this.adapter.getUserByEmail(email))
-                    return res.status(409).json({ error: 'Email already registered' });
-
-                const allowed   = ['student', 'instructor'];
-                const userRole  = allowed.includes(role) ? role : 'student';
-                const user      = await this.adapter.createUser({ email, password, first_name, last_name, role: userRole });
-
-                // Send verification email (non-fatal)
-                try {
-                    const code = await this.adapter.createEmailVerification(user.id);
-                    await emailService.sendVerificationEmail(email, {
-                        name: first_name || email, code, appName: this.appName,
-                    });
-                } catch (e) {
-                    console.warn('[D-auth] Verification email failed (non-fatal):', e.message);
-                }
-
-                const accessToken  = generateToken(user, this.jwtOptions);
-                const refreshToken = generateRefreshToken();
-                if (this.adapter?.saveRefreshToken)
-                    await this.adapter.saveRefreshToken(user.id, refreshToken, refreshExpiry());
-
-                res.status(201).json({
-                    message: 'Registration successful. Please verify your email.',
-                    accessToken, refreshToken, user: safeUser(user),
-                });
-            } catch (err) {
-                console.error('[D-auth] Register error:', err);
-                res.status(500).json({ error: 'Server error during registration' });
-            }
-        });
-
-        // ── POST /login ──────────────────────────────────────────────────────
-        r.post('/login', authLimiter, async (req, res) => {
-            const { email, password } = req.body;
-            if (!email || !password)
-                return res.status(400).json({ error: 'email and password are required' });
-            if (!this.adapter)
-                return res.status(503).json({ error: 'No database adapter configured' });
-
-            try {
-                const user  = await this.adapter.getUserByEmail(email);
-                const valid = user && await this.adapter.verifyPassword(user, password);
-                if (!valid) return res.status(401).json({ error: 'Invalid credentials' });
-
-                const accessToken  = generateToken(user, this.jwtOptions);
-                const refreshToken = generateRefreshToken();
-                if (this.adapter?.saveRefreshToken)
-                    await this.adapter.saveRefreshToken(user.id, refreshToken, refreshExpiry());
-
-                res.json({ accessToken, refreshToken, user: safeUser(user) });
-            } catch (err) {
-                console.error('[D-auth] Login error:', err);
-                res.status(500).json({ error: 'Server error' });
-            }
-        });
-
-        // ── POST /refresh ────────────────────────────────────────────────────
-        r.post('/refresh', authLimiter, async (req, res) => {
-            const { refreshToken } = req.body;
-            if (!refreshToken) return res.status(400).json({ error: 'refreshToken is required' });
-            if (!this.adapter?.findRefreshToken)
-                return res.status(503).json({ error: 'No adapter configured' });
-
-            try {
-                const record = await this.adapter.findRefreshToken(refreshToken);
-
-                // Token not found — could mean it was already rotated (theft detection)
-                if (!record) {
-                    return res.status(401).json({ error: 'Refresh token invalid or already used' });
-                }
-
-                // Token found but expired
-                if (new Date(record.expires_at) < new Date()) {
-                    await this.adapter.deleteRefreshToken(refreshToken);
-                    return res.status(401).json({ error: 'Refresh token expired' });
-                }
-
-                const user = await this.adapter.getUserById(record.user_id);
-                if (!user) return res.status(401).json({ error: 'User not found' });
-
-                // ── Rotation: delete old token, issue fresh one ───────────────
-                await this.adapter.deleteRefreshToken(refreshToken);
-                const newRefreshToken = generateRefreshToken();
-                if (this.adapter?.saveRefreshToken) {
-                    await this.adapter.saveRefreshToken(user.id, newRefreshToken, refreshExpiry());
-                }
-
-                res.json({
-                    accessToken: generateToken(user, this.jwtOptions),
-                    refreshToken: newRefreshToken,
-                });
-            } catch (err) {
-                console.error('[D-auth] Refresh error:', err);
-                res.status(500).json({ error: 'Server error' });
-            }
-        });
-
-        // ── POST /logout ─────────────────────────────────────────────────────
-        r.post('/logout', async (req, res) => {
-            const { refreshToken } = req.body;
-            if (!refreshToken) return res.status(400).json({ error: 'refreshToken is required' });
-            try {
-                if (this.adapter?.deleteRefreshToken)
-                    await this.adapter.deleteRefreshToken(refreshToken);
-                res.json({ message: 'Logged out successfully' });
-            } catch (err) {
-                console.error('[D-auth] Logout error:', err);
-                res.status(500).json({ error: 'Server error' });
-            }
-        });
-
-        // ── POST /logout-all ─────────────────────────────────────────────────
-        r.post('/logout-all', this._requireAuth.bind(this), async (req, res) => {
-            try {
-                if (this.adapter?.deleteAllUserRefreshTokens)
-                    await this.adapter.deleteAllUserRefreshTokens(req.user.id);
-                res.json({ message: 'All sessions revoked' });
-            } catch (err) {
-                console.error('[D-auth] Logout-all error:', err);
-                res.status(500).json({ error: 'Server error' });
-            }
-        });
-
-        // ── GET /me ──────────────────────────────────────────────────────────
-        r.get('/me', this._requireAuth.bind(this), async (req, res) => {
-            try {
-                let user = req.user;
-                if (this.adapter?.getUserById) {
-                    const db = await this.adapter.getUserById(req.user.id);
-                    if (db) user = safeUser(db);
-                }
-                res.json({ user });
-            } catch (err) {
-                console.error('[D-auth] /me error:', err);
-                res.status(500).json({ error: 'Server error' });
-            }
-        });
-
-        // ── POST /verify-email ───────────────────────────────────────────────
-        r.post('/verify-email', authLimiter, this._requireAuth.bind(this), async (req, res) => {
-            const { code } = req.body;
-            if (!code) return res.status(400).json({ error: 'code is required' });
-            if (!this.adapter?.consumeEmailVerification)
-                return res.status(503).json({ error: 'Not supported by adapter' });
-            try {
-                const ok = await this.adapter.consumeEmailVerification(req.user.id, code);
-                if (!ok) return res.status(400).json({ error: 'Invalid or expired verification code' });
-                res.json({ message: 'Email verified successfully' });
-            } catch (err) {
-                console.error('[D-auth] Verify-email error:', err);
-                res.status(500).json({ error: 'Server error' });
-            }
-        });
-
-        // ── POST /resend-verification ────────────────────────────────────────
-        r.post('/resend-verification', strictLimiter, this._requireAuth.bind(this), async (req, res) => {
-            try {
-                const user = await this.adapter.getUserById(req.user.id);
-                if (user?.is_email_verified)
-                    return res.status(400).json({ error: 'Email is already verified' });
-
                 const code = await this.adapter.createEmailVerification(user.id);
-                await emailService.sendVerificationEmail(user.email, {
-                    name: user.first_name || user.email, code, appName: this.appName,
-                });
-                res.json({ message: 'Verification email sent' });
-            } catch (err) {
-                console.error('[D-auth] Resend-verification error:', err);
-                res.status(500).json({ error: 'Server error' });
+                await this.email.sendVerificationEmail(user.email, { name: first_name || user.email, code, appName: this.appName });
+            } catch (e) {
+                console.warn('[D-auth] Verification email failed (non-fatal):', e.message);
             }
-        });
 
-        // ── POST /forgot-password ────────────────────────────────────────────
-        r.post('/forgot-password', strictLimiter, async (req, res) => {
-            const { email } = req.body;
-            if (!email) return res.status(400).json({ error: 'email is required' });
-            try {
-                const user = await this.adapter?.getUserByEmail(email);
-                if (user && this.adapter?.createPasswordResetToken) {
-                    const token    = await this.adapter.createPasswordResetToken(user.id);
-                    const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/reset-password?token=${token}`;
-                    try {
-                        await emailService.sendPasswordResetEmail(email, {
-                            name: user.first_name || email, resetUrl, appName: this.appName,
-                        });
-                    } catch (e) {
-                        console.warn('[D-auth] Reset email failed:', e.message);
-                    }
+            await this._audit(req, { actorId: user.id, actorRole: user.role, action: 'auth.registered', targetType: 'user', targetId: user.id, metadata: { method: 'password' } });
+            const body = await this._startSession(req, res, user, ['pwd'], this._wantsCookies(req) ? 'cookie' : 'body');
+            return res.status(201).json({ message: 'Registration successful. Please verify your email.', ...body });
+        }));
+
+        r.post('/login', authLimiter, handle('Login', async (req, res) => {
+            const { email, password } = req.body || {};
+            if (typeof email !== 'string' || typeof password !== 'string') return sendError(res, 400, 'VALIDATION', 'email and password are required');
+
+            const user = await this.adapter.getUserByEmail(email);
+            if (!user) {
+                await dummyPasswordCheck(password);
+                await this._audit(req, { action: 'auth.login_failed', outcome: 'failure', metadata: { reason: 'unknown_email' } });
+                return sendError(res, 401, 'INVALID_CREDENTIALS', 'Invalid credentials');
+            }
+            if (this._isLocked(user)) {
+                await this._audit(req, { actorId: user.id, action: 'auth.login_blocked', targetType: 'user', targetId: user.id, outcome: 'failure', metadata: { reason: 'locked' } });
+                return sendError(res, 429, 'ACCOUNT_LOCKED', 'Too many failed sign-in attempts. Please try again later or reset your password.');
+            }
+            if (!(await this._checkPassword(user, password))) {
+                await this._countFailure(req, user, 'auth.login_failed');
+                return sendError(res, 401, 'INVALID_CREDENTIALS', 'Invalid credentials');
+            }
+            if (user.status !== 'active') {
+                await this._audit(req, { actorId: user.id, action: 'auth.login_blocked', targetType: 'user', targetId: user.id, outcome: 'failure', metadata: { reason: user.status } });
+                return sendError(res, 403, 'ACCOUNT_DISABLED', 'This account is not active. Please contact support.');
+            }
+
+            const body = await this._mfaChallengeOrSession(req, res, user, ['pwd'], this._wantsCookies(req) ? 'cookie' : 'body');
+            if (!body.mfaRequired) {
+                await this._audit(req, { actorId: user.id, actorRole: user.role, action: 'auth.login_succeeded', targetType: 'user', targetId: user.id, metadata: { method: 'password' } });
+            }
+            return res.json(body);
+        }));
+
+        r.post('/mfa/verify', authLimiter, handle('MFA verify', async (req, res) => {
+            const { mfaToken, code, recoveryCode } = req.body || {};
+            const challenge = verifyMfaChallenge(mfaToken, { env: this.env });
+            if (!challenge) return sendError(res, 401, 'MFA_CHALLENGE_INVALID', 'The sign-in attempt expired. Please sign in again.');
+
+            const user = await this.adapter.getUserById(challenge.sub);
+            if (!user || user.status !== 'active') return sendError(res, 403, 'ACCOUNT_DISABLED', 'This account is not active.');
+            if (this._isLocked(user)) return sendError(res, 429, 'ACCOUNT_LOCKED', 'Too many failed attempts. Please try again later.');
+
+            const method = await this._verifySecondFactor(user.id, { code, recoveryCode });
+            if (!method) {
+                await this._countFailure(req, user, 'auth.mfa_failed');
+                return sendError(res, 401, 'MFA_INVALID', 'That code is not valid. Please try again.');
+            }
+            if (method === 'recovery_code') {
+                await this._audit(req, { actorId: user.id, action: 'auth.mfa_recovery_code_used', targetType: 'user', targetId: user.id });
+            }
+            const amr = [...new Set([...(challenge.amr || []), 'otp', 'mfa'])];
+            const body = await this._startSession(req, res, user, amr, challenge.delivery === 'cookie' ? 'cookie' : 'body');
+            await this._audit(req, { actorId: user.id, actorRole: user.role, action: 'auth.login_succeeded', targetType: 'user', targetId: user.id, metadata: { method: (challenge.amr || []).join('+'), mfa: method } });
+            if (method === 'recovery_code') body.recoveryCodesRemaining = await this.adapter.countRecoveryCodes(user.id);
+            return res.json(body);
+        }));
+
+        // ── Session maintenance ───────────────────────────────────────────────
+
+        r.post('/refresh', authLimiter, handle('Refresh', async (req, res) => {
+            const fromBody = req.body && typeof req.body.refreshToken === 'string' ? req.body.refreshToken : null;
+            const fromCookie = cookies.readCookie(req, cookies.cookieNames(this.env).refresh);
+            const token = fromBody || fromCookie;
+            const viaCookie = !fromBody && Boolean(fromCookie);
+            if (!token) return sendError(res, 401, 'NO_REFRESH_TOKEN', 'No refresh token provided');
+            if (viaCookie && !this._originAllowed(req)) return sendError(res, 403, 'ORIGIN_REJECTED', 'Origin not allowed');
+
+            const childToken = generateRefreshToken();
+            const result = await this.adapter.rotateRefreshToken(hashRefreshToken(token), {
+                tokenHash: hashRefreshToken(childToken),
+                expiresAt: new Date(Date.now() + this.settings.refreshIdleMs),
+                ...this._meta(req),
+            }, { graceMs: this.settings.refreshGraceMs });
+
+            if (result.status === 'superseded') {
+                // Another tab refreshed a moment ago; its cookies are already in the browser. Keep them.
+                return sendError(res, 401, 'REFRESH_SUPERSEDED', 'Session was refreshed by another request; retry');
+            }
+            if (result.status === 'reuse') {
+                await this._audit(req, { actorId: result.userId, action: 'auth.refresh_reuse_detected', targetType: 'session', targetId: result.familyId, outcome: 'failure' });
+            }
+            if (result.status !== 'rotated') {
+                if (viaCookie) cookies.clearSessionCookies(res, this.env);
+                return sendError(res, 401, result.status === 'reuse' ? 'REFRESH_REUSED' : 'REFRESH_INVALID', 'Session expired; please sign in again');
+            }
+
+            const user = await this.adapter.getUserById(result.userId);
+            if (!user || user.status !== 'active') {
+                await this.adapter.revokeFamily(result.familyId, 'account_disabled');
+                if (viaCookie) cookies.clearSessionCookies(res, this.env);
+                return sendError(res, 401, 'ACCOUNT_DISABLED', 'This account is not active.');
+            }
+            return res.json(this._deliver(res, user, { sid: result.familyId, amr: result.amr || [] }, childToken, result.expiresAt, viaCookie ? 'cookie' : 'body'));
+        }));
+
+        r.post('/logout', handle('Logout', async (req, res) => {
+            const fromBody = req.body && typeof req.body.refreshToken === 'string' ? req.body.refreshToken : null;
+            const fromCookie = cookies.readCookie(req, cookies.cookieNames(this.env).refresh);
+            if (!fromBody && fromCookie && !this._originAllowed(req)) return sendError(res, 403, 'ORIGIN_REJECTED', 'Origin not allowed');
+            const token = fromBody || fromCookie;
+            if (token) {
+                const found = await this.adapter.findRefreshToken(hashRefreshToken(token));
+                if (found) {
+                    await this.adapter.revokeFamily(found.familyId, 'logout');
+                    await this._audit(req, { actorId: found.userId, action: 'auth.logout', targetType: 'session', targetId: found.familyId });
                 }
-                // Same response whether user exists or not — prevents enumeration
-                res.json({ message: 'If that email exists, a reset link has been sent.' });
-            } catch (err) {
-                console.error('[D-auth] Forgot-password error:', err);
-                res.status(500).json({ error: 'Server error' });
             }
-        });
+            cookies.clearSessionCookies(res, this.env);
+            return res.json({ message: 'Logged out successfully' });
+        }));
 
-        // ── POST /reset-password ─────────────────────────────────────────────
-        r.post('/reset-password', strictLimiter, async (req, res) => {
-            const { token, password } = req.body;
-            if (!token || !password)
-                return res.status(400).json({ error: 'token and password are required' });
-            if (password.length < 8)
-                return res.status(400).json({ error: 'Password must be at least 8 characters' });
-            try {
-                const record = await this.adapter?.consumePasswordResetToken(token);
-                if (!record) return res.status(400).json({ error: 'Invalid or expired reset token' });
+        r.post('/logout-all', auth, handle('Logout-all', async (req, res) => {
+            await this.adapter.revokeAllUserSessions(req.user.id, 'logout_all');
+            await this._audit(req, { actorId: req.user.id, actorRole: req.user.role, action: 'auth.logout_all', targetType: 'user', targetId: req.user.id });
+            cookies.clearSessionCookies(res, this.env);
+            return res.json({ message: 'All sessions revoked' });
+        }));
 
-                await this.adapter.updatePassword(record.user_id, password);
-                if (this.adapter?.deleteAllUserRefreshTokens)
-                    await this.adapter.deleteAllUserRefreshTokens(record.user_id);
+        r.get('/me', auth, handle('Me', async (req, res) => {
+            const db = await this.adapter.getUserById(req.user.id);
+            const factor = await this.adapter.getMfaFactor(req.user.id);
+            return res.json({
+                user: safeUser(db),
+                session: { amr: req.user.amr, mfaEnabled: Boolean(factor && factor.confirmed_at), mfaVerified: req.user.mfa },
+                ...(req.authSource === 'cookie' ? { csrfToken: issueCsrfToken(req.user.sid, this.env) } : {}),
+            });
+        }));
 
-                res.json({ message: 'Password reset successfully. Please log in again.' });
-            } catch (err) {
-                console.error('[D-auth] Reset-password error:', err);
-                res.status(500).json({ error: 'Server error' });
+        // ── Email verification ────────────────────────────────────────────────
+
+        r.post('/verify-email', authLimiter, auth, handle('Verify-email', async (req, res) => {
+            const { code } = req.body || {};
+            if (typeof code !== 'string' || !code) return sendError(res, 400, 'VALIDATION', 'code is required');
+            const ok = await this.adapter.consumeEmailVerification(req.user.id, code.trim());
+            if (!ok) return sendError(res, 400, 'CODE_INVALID', 'Invalid or expired verification code');
+            await this._audit(req, { actorId: req.user.id, action: 'auth.email_verified', targetType: 'user', targetId: req.user.id });
+            return res.json({ message: 'Email verified successfully' });
+        }));
+
+        r.post('/resend-verification', strictLimiter, auth, handle('Resend-verification', async (req, res) => {
+            const user = await this.adapter.getUserById(req.user.id);
+            if (user.is_email_verified) return sendError(res, 400, 'ALREADY_VERIFIED', 'Email is already verified');
+            const code = await this.adapter.createEmailVerification(user.id);
+            await this.email.sendVerificationEmail(user.email, { name: user.first_name || user.email, code, appName: this.appName });
+            return res.json({ message: 'Verification email sent' });
+        }));
+
+        // ── Passwords ─────────────────────────────────────────────────────────
+
+        r.post('/forgot-password', strictLimiter, handle('Forgot-password', async (req, res) => {
+            const { email } = req.body || {};
+            if (typeof email !== 'string' || !email) return sendError(res, 400, 'VALIDATION', 'email is required');
+            const user = await this.adapter.getUserByEmail(email);
+            if (user && user.status === 'active') {
+                const token = await this.adapter.createPasswordResetToken(user.id);
+                const resetUrl = `${this.env.FRONTEND_URL || 'http://localhost:3000'}/reset-password?token=${encodeURIComponent(token)}`;
+                try {
+                    await this.email.sendPasswordResetEmail(user.email, { name: user.first_name || user.email, resetUrl, appName: this.appName });
+                } catch (e) {
+                    console.warn('[D-auth] Reset email failed:', e.message);
+                }
+                await this._audit(req, { actorId: user.id, action: 'auth.password_reset_requested', targetType: 'user', targetId: user.id });
             }
-        });
+            // Same answer whether or not the account exists.
+            return res.json({ message: 'If that email exists, a reset link has been sent.' });
+        }));
 
-        // ── PATCH /change-password (authenticated) ───────────────────────────
-        r.patch('/change-password', this._requireAuth.bind(this), async (req, res) => {
-            const { currentPassword, newPassword } = req.body;
-            if (!currentPassword || !newPassword)
-                return res.status(400).json({ error: 'currentPassword and newPassword are required' });
-            if (newPassword.length < 8)
-                return res.status(400).json({ error: 'Password must be at least 8 characters' });
-            try {
-                const user  = await this.adapter.getUserById(req.user.id);
-                const valid = await this.adapter.verifyPassword(user, currentPassword);
-                if (!valid) return res.status(401).json({ error: 'Current password is incorrect' });
+        r.post('/reset-password', strictLimiter, handle('Reset-password', async (req, res) => {
+            const { token, password } = req.body || {};
+            if (typeof token !== 'string' || typeof password !== 'string') return sendError(res, 400, 'VALIDATION', 'token and password are required');
+            const pending = await this.adapter.findPasswordResetToken(token);
+            if (!pending) return sendError(res, 400, 'TOKEN_INVALID', 'Invalid or expired reset token');
+            const user = await this.adapter.getUserById(pending.user_id);
+            const problems = await validateNewPassword(password, user || {}, { env: this.env, fetchImpl: this.fetchImpl });
+            if (problems.length) return weakPassword(res, problems);
 
-                await this.adapter.updatePassword(user.id, newPassword);
-                if (this.adapter?.deleteAllUserRefreshTokens)
-                    await this.adapter.deleteAllUserRefreshTokens(user.id);
+            const record = await this.adapter.consumePasswordResetToken(token);
+            if (!record) return sendError(res, 400, 'TOKEN_INVALID', 'Invalid or expired reset token');
+            await this.adapter.updatePassword(record.user_id, normalizePassword(password));
+            await this._audit(req, { actorId: record.user_id, action: 'auth.password_reset', targetType: 'user', targetId: record.user_id });
+            cookies.clearSessionCookies(res, this.env);
+            return res.json({ message: 'Password reset successfully. Please log in again.' });
+        }));
 
-                res.json({ message: 'Password changed. Please log in again.' });
-            } catch (err) {
-                console.error('[D-auth] Change-password error:', err);
-                res.status(500).json({ error: 'Server error' });
+        r.patch('/change-password', authLimiter, auth, handle('Change-password', async (req, res) => {
+            const { currentPassword, newPassword } = req.body || {};
+            if (typeof currentPassword !== 'string' || typeof newPassword !== 'string') return sendError(res, 400, 'VALIDATION', 'currentPassword and newPassword are required');
+            const user = await this.adapter.getUserById(req.user.id);
+            if (!(await this._checkPassword(user, currentPassword))) {
+                await this._countFailure(req, user, 'auth.password_change_failed');
+                return sendError(res, 401, 'INVALID_CREDENTIALS', 'Current password is incorrect');
             }
-        });
+            const problems = await validateNewPassword(newPassword, user, { env: this.env, fetchImpl: this.fetchImpl });
+            if (problems.length) return weakPassword(res, problems);
 
-        // ── OAuth failure fallback ────────────────────────────────────────────
-        r.get('/failure', (req, res) =>
-            res.status(401).json({ error: 'OAuth authentication failed' })
-        );
+            await this.adapter.updatePassword(user.id, normalizePassword(newPassword)); // ends every session
+            await this._audit(req, { actorId: user.id, actorRole: user.role, action: 'auth.password_changed', targetType: 'user', targetId: user.id });
+            // Keep this device signed in with a fresh session; every other device must sign in again.
+            const fresh = await this.adapter.getUserById(user.id);
+            const body = await this._startSession(req, res, fresh, req.user.amr, this._delivery(req));
+            return res.json({ message: 'Password changed. Other devices have been signed out.', ...body });
+        }));
 
-        // ── OAuth plugins ─────────────────────────────────────────────────────
+        // ── Two-step verification (TOTP, RFC 6238) ────────────────────────────
+
+        r.get('/mfa/status', auth, handle('MFA status', async (req, res) => {
+            const factor = await this.adapter.getMfaFactor(req.user.id);
+            const enabled = Boolean(factor && factor.confirmed_at);
+            return res.json({
+                enabled,
+                pending: Boolean(factor && !factor.confirmed_at),
+                recoveryCodesRemaining: enabled ? await this.adapter.countRecoveryCodes(req.user.id) : 0,
+                sessionVerified: req.user.mfa,
+            });
+        }));
+
+        r.post('/mfa/totp/setup', authLimiter, auth, handle('MFA setup', async (req, res) => {
+            const existing = await this.adapter.getMfaFactor(req.user.id);
+            if (existing && existing.confirmed_at) return sendError(res, 409, 'MFA_ALREADY_ENABLED', 'Two-step verification is already on');
+            const secret = generateSecret();
+            await this.adapter.savePendingMfaFactor(req.user.id, encrypt(secret, this._mfaKey()));
+            return res.json({ secret, otpauthUrl: otpauthUri({ secret, accountName: req.user.email, issuer: this.appName }) });
+        }));
+
+        r.post('/mfa/totp/confirm', authLimiter, auth, handle('MFA confirm', async (req, res) => {
+            const { code } = req.body || {};
+            const factor = await this.adapter.getMfaFactor(req.user.id);
+            if (!factor) return sendError(res, 400, 'MFA_NOT_STARTED', 'Start the set-up first');
+            if (factor.confirmed_at) return sendError(res, 409, 'MFA_ALREADY_ENABLED', 'Two-step verification is already on');
+            const step = verifyTotp(decrypt(factor.secret_enc, this._mfaKey()), code);
+            if (step === null || !(await this.adapter.useMfaStep(req.user.id, step))) {
+                return sendError(res, 400, 'MFA_INVALID', 'That code is not valid. Check the time on your phone and try again.');
+            }
+            await this.adapter.confirmMfaFactor(req.user.id);
+            const recoveryCodes = await this._newRecoveryCodes(req.user.id);
+            // The person just proved they hold the authenticator, so this session counts as verified.
+            const amr = [...new Set([...(req.user.amr || []), 'otp', 'mfa'])];
+            await this.adapter.setFamilyAmr(req.user.sid, amr);
+            const tokens = await this._reissueAccess(req, res, req.user.id, req.user.sid, amr);
+            await this._audit(req, { actorId: req.user.id, actorRole: req.user.role, action: 'auth.mfa_enabled', targetType: 'user', targetId: req.user.id });
+            return res.json({ message: 'Two-step verification is on', recoveryCodes, amr, ...tokens });
+        }));
+
+        r.post('/mfa/recovery-codes', strictLimiter, auth, handle('Recovery codes', async (req, res) => {
+            const { code } = req.body || {};
+            const method = await this._verifySecondFactor(req.user.id, { code });
+            if (!method) return sendError(res, 400, 'MFA_INVALID', 'That code is not valid');
+            const recoveryCodes = await this._newRecoveryCodes(req.user.id);
+            await this._audit(req, { actorId: req.user.id, action: 'auth.mfa_recovery_codes_regenerated', targetType: 'user', targetId: req.user.id });
+            return res.json({ recoveryCodes });
+        }));
+
+        r.post('/mfa/disable', strictLimiter, auth, handle('MFA disable', async (req, res) => {
+            const { password, code, recoveryCode } = req.body || {};
+            const user = await this.adapter.getUserById(req.user.id);
+            // Accounts that only sign in with Google or Facebook have no password; the second factor alone is checked.
+            const passwordOk = user.password_hash ? await this._checkPassword(user, password) : true;
+            const method = passwordOk ? await this._verifySecondFactor(user.id, { code, recoveryCode }) : null;
+            if (!passwordOk || !method) {
+                await this._countFailure(req, user, 'auth.mfa_disable_failed');
+                return sendError(res, 401, 'INVALID_CREDENTIALS', 'Password or code is incorrect');
+            }
+            await this.adapter.deleteMfaFactor(user.id);
+            await this.adapter.revokeAllUserSessions(user.id, 'mfa_disabled');
+            await this._audit(req, { actorId: user.id, actorRole: user.role, action: 'auth.mfa_disabled', targetType: 'user', targetId: user.id });
+            const fresh = await this.adapter.getUserById(user.id);
+            const amr = (req.user.amr || []).filter((v) => v !== 'otp' && v !== 'mfa');
+            const body = await this._startSession(req, res, fresh, amr, this._delivery(req));
+            return res.json({ message: 'Two-step verification is off. Other devices have been signed out.', ...body });
+        }));
+
+        // ── OAuth hand-off ────────────────────────────────────────────────────
+
+        r.post('/oauth/exchange', authLimiter, handle('OAuth exchange', async (req, res) => {
+            const { code } = req.body || {};
+            const names = cookies.cookieNames(this.env);
+            const binding = cookies.readCookie(req, names.oauthBinding);
+            res.clearCookie(names.oauthBinding, { path: '/auth/oauth', httpOnly: true, secure: cookies.cookieSecure(this.env), sameSite: 'lax' });
+            if (typeof code !== 'string' || !code) return sendError(res, 400, 'VALIDATION', 'code is required');
+            if (!this._originAllowed(req)) return sendError(res, 403, 'ORIGIN_REJECTED', 'Origin not allowed');
+
+            const entry = await this.codeStore.take(code);
+            if (!entry || !binding || sha256Hex(binding) !== entry.bindingHash) {
+                return sendError(res, 401, 'OAUTH_CODE_INVALID', 'Sign-in link is invalid or expired. Please try again.');
+            }
+            const user = await this.adapter.getUserById(entry.userId);
+            if (!user || user.status !== 'active') return sendError(res, 403, 'ACCOUNT_DISABLED', 'This account is not active.');
+            const body = await this._mfaChallengeOrSession(req, res, user, ['fed'], 'cookie');
+            if (!body.mfaRequired) {
+                await this._audit(req, { actorId: user.id, actorRole: user.role, action: 'auth.login_succeeded', targetType: 'user', targetId: user.id, metadata: { method: entry.provider || 'oauth' } });
+            }
+            return res.json(body);
+        }));
+
+        r.get('/failure', (req, res) => sendError(res, 401, 'OAUTH_FAILED', 'OAuth authentication failed'));
+
         for (const plugin of this.plugins) {
             plugin.registerStrategy(this.passport);
             plugin.registerRoutes(this.router, this.passport, {
-                onSuccess: (rawProfile, res, req) =>
-                    this._handleOAuthSuccess(rawProfile, plugin, res, req),
-                onFailure: this.onFailure ||
-                    ((err, res) => res.status(401).json({ error: 'OAuth authentication failed' })),
+                onSuccess: (rawProfile, res, req) => this._handleOAuthSuccess(rawProfile, plugin, res, req),
+                onFailure: this.onFailure || ((err, res) => sendError(res, 401, 'OAUTH_FAILED', 'OAuth authentication failed')),
             });
         }
     }
 }
 
-module.exports = { AuthManager };
+module.exports = { AuthManager, DEFAULTS };

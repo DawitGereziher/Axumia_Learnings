@@ -1,6 +1,8 @@
 // This is your Prisma schema file
-// D-auth manages: users, accounts, refresh_tokens, password_reset_tokens, email_verifications (via PgAdapter)
-// Prisma manages: all business tables below
+// Every table, including the identity tables D-auth reads and writes through PgAdapter
+// (users, accounts, refresh_tokens, password_reset_tokens, email_verifications,
+// user_mfa_factors, mfa_recovery_codes, audit_logs), is created by the migrations in
+// prisma/migrations. D-auth never creates or alters tables.
 
 generator client {
   provider        = "prisma-client-js"
@@ -12,42 +14,52 @@ datasource db {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Reference to D-auth's users table (read-only from Prisma's perspective)
-// D-auth creates and owns this table via PgAdapter.init()
+// Identity tables. D-auth writes these rows; the API reads them and changes
+// status and role through the admin endpoints.
 // ─────────────────────────────────────────────────────────────────────────────
 model User {
-  id                String   @id @db.Uuid
-  email             String   @unique
-  password_hash     String?
-  first_name        String?
-  last_name         String?
-  role              String   @default("student")
-  image             String?
-  is_email_verified Boolean  @default(false)
-  created_at        DateTime @default(now()) @db.Timestamptz
-  updated_at        DateTime @default(now()) @updatedAt @db.Timestamptz
+  id                  String    @id @db.Uuid
+  email               String    @unique
+  password_hash       String?
+  first_name          String?
+  last_name           String?
+  role                String    @default("student")
+  image               String?
+  is_email_verified   Boolean   @default(false)
+  /// active | suspended | deleted (CHECK constraint in the migration)
+  status              String    @default("active") @db.VarChar(20)
+  /// Raised to end every session and access token at once (password change, suspension, role change)
+  token_version       Int       @default(0)
+  failed_login_count  Int       @default(0)
+  locked_until        DateTime? @db.Timestamptz
+  last_login_at       DateTime? @db.Timestamptz
+  password_changed_at DateTime? @db.Timestamptz
+  created_at          DateTime  @default(now()) @db.Timestamptz
+  updated_at          DateTime  @default(now()) @updatedAt @db.Timestamptz
 
   // Business relations
-  instructorProfile    InstructorProfile?
-  coursePurchases      CoursePurchase[]
-  bookingsAsStudent    Booking[]      @relation("StudentBookings")
-  sessionReviews       SessionReview[] @relation("StudentSessionReviews")
-  transactions         Transaction[]
-  helpRequests         HelpRequest[]
-  helpSessionsAsStudent HelpSession[] @relation("StudentHelpSessions")
-  courseReviews        CourseReview[]
-  reviewComments       ReviewComment[]
-  reviewHelpfulVotes   ReviewHelpfulVote[]
-  reviewReports         ReviewReport[]
+  instructorProfile         InstructorProfile?
+  coursePurchases           CoursePurchase[]
+  bookingsAsStudent         Booking[]                  @relation("StudentBookings")
+  sessionReviews            SessionReview[]            @relation("StudentSessionReviews")
+  transactions              Transaction[]
+  helpRequests              HelpRequest[]
+  helpSessionsAsStudent     HelpSession[]              @relation("StudentHelpSessions")
+  courseReviews             CourseReview[]
+  reviewComments            ReviewComment[]
+  reviewHelpfulVotes        ReviewHelpfulVote[]
+  reviewReports             ReviewReport[]
   reviewCommentHelpfulVotes ReviewCommentHelpfulVote[]
-  wishlists            Wishlist[]
-  lessonQuestions      LessonQuestion[]
-  lessonAnswers        LessonAnswer[]
-  instructorFollows    InstructorFollow[]
-  accounts             Account[]
-  refreshTokens        RefreshToken[]
-  passwordResetTokens  PasswordResetToken[]
-  emailVerifications   EmailVerification[]
+  wishlists                 Wishlist[]
+  lessonQuestions           LessonQuestion[]
+  lessonAnswers             LessonAnswer[]
+  instructorFollows         InstructorFollow[]
+  accounts                  Account[]
+  refreshTokens             RefreshToken[]
+  passwordResetTokens       PasswordResetToken[]
+  emailVerifications        EmailVerification[]
+  mfaFactor                 UserMfaFactor?
+  mfaRecoveryCodes          MfaRecoveryCode[]
 
   @@map("users")
 }
@@ -67,21 +79,37 @@ model Account {
   @@map("accounts")
 }
 
+/// One row per refresh token. Tokens of one sign-in share a family_id (the session id, "sid"),
+/// rotate on every use and are stored only as SHA-256 hashes.
 model RefreshToken {
-  id         String   @id @default(uuid()) @db.Uuid
-  user_id    String   @db.Uuid
-  token      String   @unique
-  expires_at DateTime @db.Timestamptz
-  created_at DateTime @default(now()) @db.Timestamptz
-  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  id                 String    @id @default(uuid()) @db.Uuid
+  user_id            String    @db.Uuid
+  token_hash         String    @unique @db.VarChar(64)
+  family_id          String    @db.Uuid
+  parent_id          String?   @db.Uuid
+  expires_at         DateTime  @db.Timestamptz
+  session_expires_at DateTime  @db.Timestamptz
+  used_at            DateTime? @db.Timestamptz
+  revoked_at         DateTime? @db.Timestamptz
+  revoked_reason     String?   @db.VarChar(50)
+  /// RFC 8176 authentication methods of the sign-in: pwd, otp, mfa, fed
+  amr                String[]  @default([])
+  user_agent         String?   @db.VarChar(512)
+  ip                 String?   @db.VarChar(64)
+  created_at         DateTime  @default(now()) @db.Timestamptz
+  last_used_at       DateTime? @db.Timestamptz
+  user               User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
+  @@index([family_id])
+  @@index([user_id])
   @@map("refresh_tokens")
 }
 
 model PasswordResetToken {
   id         String   @id @default(uuid()) @db.Uuid
   user_id    String   @db.Uuid
-  token      String   @unique
+  /// SHA-256 of the emailed token
+  token_hash String   @unique @db.VarChar(64)
   expires_at DateTime @db.Timestamptz
   used       Boolean  @default(false)
   created_at DateTime @default(now()) @db.Timestamptz
@@ -93,65 +121,120 @@ model PasswordResetToken {
 model EmailVerification {
   id         String   @id @default(uuid()) @db.Uuid
   user_id    String   @db.Uuid
-  code       String   @db.VarChar(10)
+  /// SHA-256 of "<user_id>:<code>"
+  code_hash  String   @db.VarChar(64)
+  attempts   Int      @default(0)
   expires_at DateTime @db.Timestamptz
   used       Boolean  @default(false)
   created_at DateTime @default(now()) @db.Timestamptz
   user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
+  @@index([user_id])
   @@map("email_verifications")
+}
+
+/// A confirmed or pending TOTP authenticator. The secret is AES-256-GCM encrypted with a key
+/// derived from ENCRYPTION_KEY.
+model UserMfaFactor {
+  user_id        String    @id @db.Uuid
+  type           String    @default("totp") @db.VarChar(20)
+  secret_enc     String
+  confirmed_at   DateTime? @db.Timestamptz
+  /// Last accepted TOTP time step, so a code cannot be used twice
+  last_used_step BigInt?
+  created_at     DateTime  @default(now()) @db.Timestamptz
+  updated_at     DateTime  @default(now()) @updatedAt @db.Timestamptz
+  user           User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("user_mfa_factors")
+}
+
+model MfaRecoveryCode {
+  id         String    @id @default(uuid()) @db.Uuid
+  user_id    String    @db.Uuid
+  code_hash  String    @db.VarChar(64)
+  used_at    DateTime? @db.Timestamptz
+  created_at DateTime  @default(now()) @db.Timestamptz
+  user       User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@map("mfa_recovery_codes")
+}
+
+/// Append-only record of security and administrative events. A trigger in the migration
+/// rejects UPDATE and DELETE. actor_id has no foreign key so history survives account deletion.
+model AuditLog {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  occurred_at DateTime @default(now()) @db.Timestamptz
+  actor_id    String?  @db.Uuid
+  actor_role  String?  @db.VarChar(20)
+  action      String   @db.VarChar(100)
+  target_type String?  @db.VarChar(50)
+  target_id   String?  @db.VarChar(100)
+  /// success | failure | denied
+  outcome     String   @default("success") @db.VarChar(20)
+  metadata    Json?
+  ip          String?  @db.VarChar(64)
+  user_agent  String?  @db.VarChar(512)
+  request_id  String?  @db.VarChar(100)
+
+  @@index([occurred_at])
+  @@index([actor_id, occurred_at])
+  @@index([target_type, target_id])
+  @@index([action, occurred_at])
+  @@map("audit_logs")
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Instructor Profile
 // ─────────────────────────────────────────────────────────────────────────────
 model InstructorProfile {
-  id               String   @id @default(uuid()) @db.Uuid
-  user_id          String   @unique @db.Uuid
-  user             User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  bio              String?
-  headline         String?
+  id                   String    @id @default(uuid()) @db.Uuid
+  user_id              String    @unique @db.Uuid
+  user                 User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  bio                  String?
+  headline             String?
   kyc_status           String    @default("pending") // pending | submitted | approved | rejected
-  kyc_docs             String[]  // S3/R2 keys for ID documents
-  kyc_data             Json?     // Structured KYC application data
+  kyc_docs             String[] // S3/R2 keys for ID documents
+  kyc_data             Json? // Structured KYC application data
   kyc_submitted_at     DateTime? @db.Timestamptz
   kyc_reviewed_at      DateTime? @db.Timestamptz
   kyc_reviewed_by      String?
   kyc_rejection_reason String?
-  fayda_fan_number     String?   // Ethiopian Fayda Access Number (FAN)
-  tin_number           String?   // Taxpayer Identification Number
+  fayda_fan_number     String? // Ethiopian Fayda Access Number (FAN)
+  tin_number           String? // Taxpayer Identification Number
   hourly_rate          Decimal   @default(0) @db.Decimal(10, 2)
   is_active            Boolean   @default(false)
 
   // ── Rich Profile ──────────────────────────────────────────────────────────
-  cover_image      String?  // S3 key for banner/cover photo
-  profile_image    String?  // S3 key for profile picture (overrides user.image)
+  cover_image      String? // S3 key for banner/cover photo
+  profile_image    String? // S3 key for profile picture (overrides user.image)
   skills           String[] // e.g. ["Python", "Machine Learning"]
   languages        String[] // e.g. ["Amharic", "English"]
   experience_years Int?
-  location         String?  // city / country freetext
+  location         String? // city / country freetext
   website_url      String?
   linkedin_url     String?
   twitter_url      String?
   youtube_url      String?
 
   // ── Denormalized stats (updated on purchase/booking/review events) ─────────
-  total_students   Int      @default(0)
-  total_sessions   Int      @default(0)
-  avg_rating       Decimal  @default(0) @db.Decimal(3, 2)
+  total_students Int     @default(0)
+  total_sessions Int     @default(0)
+  avg_rating     Decimal @default(0) @db.Decimal(3, 2)
 
-  created_at  DateTime @default(now()) @db.Timestamptz
-  updated_at  DateTime @updatedAt @db.Timestamptz
+  created_at DateTime @default(now()) @db.Timestamptz
+  updated_at DateTime @updatedAt @db.Timestamptz
 
   courses              Course[]
   availabilitySlots    AvailabilitySlot[]
-  bookingsAsInstructor Booking[]    @relation("InstructorBookings")
+  bookingsAsInstructor Booking[]                @relation("InstructorBookings")
   videoAccounts        InstructorVideoAccount[]
   helpBids             HelpBid[]
   helpSessions         HelpSession[]
   instructorResponses  InstructorResponse[]
   followers            InstructorFollow[]
-  sessionReviews       SessionReview[] @relation("InstructorSessionReviews")
+  sessionReviews       SessionReview[]          @relation("InstructorSessionReviews")
 
   @@map("instructor_profiles")
 }
@@ -164,10 +247,10 @@ model InstructorVideoAccount {
   id               String            @id @default(uuid()) @db.Uuid
   instructor_id    String            @db.Uuid
   instructor       InstructorProfile @relation(fields: [instructor_id], references: [id], onDelete: Cascade)
-  platform         String            // "zoom" | "google"
-  platform_user_id String            // Zoom userId or Google sub
-  access_token     String            // AES-256 encrypted at rest
-  refresh_token    String?           // AES-256 encrypted at rest
+  platform         String // "zoom" | "google"
+  platform_user_id String // Zoom userId or Google sub
+  access_token     String // AES-256 encrypted at rest
+  refresh_token    String? // AES-256 encrypted at rest
   token_expires_at DateTime?         @db.Timestamptz
   scope            String?
   created_at       DateTime          @default(now()) @db.Timestamptz
@@ -182,18 +265,18 @@ model InstructorVideoAccount {
 // Append-only audit log of all webhook events received per booking or help session
 // ─────────────────────────────────────────────────────────────────────────────
 model SessionEvent {
-  id                String   @id @default(uuid()) @db.Uuid
-  booking_id        String?  @db.Uuid
-  booking           Booking? @relation(fields: [booking_id], references: [id])
-  help_session_id   String?  @db.Uuid
+  id                String       @id @default(uuid()) @db.Uuid
+  booking_id        String?      @db.Uuid
+  booking           Booking?     @relation(fields: [booking_id], references: [id])
+  help_session_id   String?      @db.Uuid
   helpSession       HelpSession? @relation(fields: [help_session_id], references: [id])
-  platform          String   // "zoom" | "google"
-  event_type        String   // "session.started" | "participant.joined" | "participant.left" | "session.ended"
-  platform_event_id String?  // Zoom meeting ID or Google event ID
-  payload           Json     // raw trimmed payload for audit trail
-  participant_count Int?     // captured at time of event
-  occurred_at       DateTime @db.Timestamptz
-  created_at        DateTime @default(now()) @db.Timestamptz
+  platform          String // "zoom" | "google"
+  event_type        String // "session.started" | "participant.joined" | "participant.left" | "session.ended"
+  platform_event_id String? // Zoom meeting ID or Google event ID
+  payload           Json // raw trimmed payload for audit trail
+  participant_count Int? // captured at time of event
+  occurred_at       DateTime     @db.Timestamptz
+  created_at        DateTime     @default(now()) @db.Timestamptz
 
   @@map("session_events")
 }
@@ -202,55 +285,55 @@ model SessionEvent {
 // Courses & Lessons
 // ─────────────────────────────────────────────────────────────────────────────
 model Category {
-  id       String   @id @default(uuid()) @db.Uuid
-  name     String   @unique
-  slug     String   @unique
-  icon     String?
-  courses  Course[]
+  id      String   @id @default(uuid()) @db.Uuid
+  name    String   @unique
+  slug    String   @unique
+  icon    String?
+  courses Course[]
 
   @@map("categories")
 }
 
 model Course {
-  id            String   @id @default(uuid()) @db.Uuid
-  instructor_id String   @db.Uuid
+  id            String            @id @default(uuid()) @db.Uuid
+  instructor_id String            @db.Uuid
   instructor    InstructorProfile @relation(fields: [instructor_id], references: [id], onDelete: Cascade)
-  category_id   String?  @db.Uuid
-  category      Category? @relation(fields: [category_id], references: [id])
+  category_id   String?           @db.Uuid
+  category      Category?         @relation(fields: [category_id], references: [id])
   title         String
-  slug          String   @unique
+  slug          String            @unique
   description   String?
-  price         Decimal  @db.Decimal(10, 2)
-  currency      String   @default("ETB")
-  thumbnail     String?  // S3 key or external URL
-  status        String   @default("draft") // draft | published | archived
-  level         String   @default("beginner") // beginner | intermediate | advanced
-  language      String   @default("am") // am | en
+  price         Decimal           @db.Decimal(10, 2)
+  currency      String            @default("ETB")
+  thumbnail     String? // S3 key or external URL
+  status        String            @default("draft") // draft | published | archived
+  level         String            @default("beginner") // beginner | intermediate | advanced
+  language      String            @default("am") // am | en
   tags          String[]
-  search_vector String?  // Postgres tsvector (managed by trigger)
-  created_at    DateTime @default(now()) @db.Timestamptz
-  updated_at    DateTime @updatedAt @db.Timestamptz
+  search_vector String? // Postgres tsvector (managed by trigger)
+  created_at    DateTime          @default(now()) @db.Timestamptz
+  updated_at    DateTime          @updatedAt @db.Timestamptz
 
   // New organization fields
-  estimated_hours Int?  // Total estimated course duration
-  skill_level     String? // Beginner, Intermediate, Advanced
-  prerequisites   String[] // Required knowledge/skills
+  estimated_hours     Int? // Total estimated course duration
+  skill_level         String? // Beginner, Intermediate, Advanced
+  prerequisites       String[] // Required knowledge/skills
   learning_objectives String[] // What students will learn
-  
+
   // Marketing
   promo_video_id String? // YouTube video ID for course trailer (encrypted)
-  thumbnail_url   String? // Can be YouTube thumbnail or S3
-  
+  thumbnail_url  String? // Can be YouTube thumbnail or S3
+
   // Content management
-  total_lessons   Int      @default(0) // Denormalized count
-  total_materials Int      @default(0) // Denormalized count
-  
+  total_lessons   Int @default(0) // Denormalized count
+  total_materials Int @default(0) // Denormalized count
+
   // Version control
-  version         Int      @default(1)
+  version           Int       @default(1)
   last_published_at DateTime?
 
-  sections   CourseSection[]
-  lessons    CourseLesson[]
+  sections      CourseSection[]
+  lessons       CourseLesson[]
   purchases     CoursePurchase[]
   courseReviews CourseReview[]
   wishlists     Wishlist[]
@@ -259,104 +342,104 @@ model Course {
 }
 
 model CourseLesson {
-  id          String   @id @default(uuid()) @db.Uuid
-  course_id   String   @db.Uuid
-  section_id  String?  @db.Uuid
-  course      Course   @relation(fields: [course_id], references: [id], onDelete: Cascade)
+  id          String         @id @default(uuid()) @db.Uuid
+  course_id   String         @db.Uuid
+  section_id  String?        @db.Uuid
+  course      Course         @relation(fields: [course_id], references: [id], onDelete: Cascade)
   section     CourseSection? @relation("SectionLessons", fields: [section_id], references: [id], onDelete: Cascade)
   title       String
   description String?
-  position    Int      @default(0)
-  
-  // Content type and storage
-  content_type String   @default("youtube") // video | youtube | pdf | audio | text | quiz
-  storage_type String   @default("youtube")     // s3 | youtube | external | embedded
-  
-  // Video specific fields
-  video_key      String?  // S3 key for direct upload
-  hls_key        String?  // S3 key for transcoded HLS
-  youtube_video_id String? // YouTube video ID (encrypted)
-  duration_s     Int?     // seconds
-  
-  // External content fields
-  external_url   String?  // For PDFs, materials, external videos
-  embed_code     String?  // For embedded content (Vimeo, etc.)
-  
-  // Content security
-  is_encrypted   Boolean  @default(false) // For sensitive content
-  access_level   String   @default("paid") // free | paid | premium
-  
-  // Version control
-  version        Int      @default(1)
-  is_published   Boolean  @default(true)
-  published_at   DateTime?
-  
-  // Metadata
-  is_free_preview  Boolean  @default(false)
-  // Progress behaviour — false = lesson completes immediately on open (text/reading)
-  requires_progress Boolean @default(true)
-  created_at       DateTime @default(now()) @db.Timestamptz
-  updated_at       DateTime @default(now()) @updatedAt @db.Timestamptz
+  position    Int            @default(0)
 
-  progress        LessonProgress[]
-  materials       LessonMaterial[]
-  questions       LessonQuestion[]
-  quiz            Quiz?              // one optional quiz per lesson
+  // Content type and storage
+  content_type String @default("youtube") // video | youtube | pdf | audio | text | quiz
+  storage_type String @default("youtube") // s3 | youtube | external | embedded
+
+  // Video specific fields
+  video_key        String? // S3 key for direct upload
+  hls_key          String? // S3 key for transcoded HLS
+  youtube_video_id String? // YouTube video ID (encrypted)
+  duration_s       Int? // seconds
+
+  // External content fields
+  external_url String? // For PDFs, materials, external videos
+  embed_code   String? // For embedded content (Vimeo, etc.)
+
+  // Content security
+  is_encrypted Boolean @default(false) // For sensitive content
+  access_level String  @default("paid") // free | paid | premium
+
+  // Version control
+  version      Int       @default(1)
+  is_published Boolean   @default(true)
+  published_at DateTime?
+
+  // Metadata
+  is_free_preview   Boolean  @default(false)
+  // Progress behaviour — false = lesson completes immediately on open (text/reading)
+  requires_progress Boolean  @default(true)
+  created_at        DateTime @default(now()) @db.Timestamptz
+  updated_at        DateTime @default(now()) @updatedAt @db.Timestamptz
+
+  progress  LessonProgress[]
+  materials LessonMaterial[]
+  questions LessonQuestion[]
+  quiz      Quiz? // one optional quiz per lesson
 
   @@map("course_lessons")
 }
 
 // New: Lesson Materials (PDFs, reading materials, etc.)
 model LessonMaterial {
-  id          String   @id @default(uuid()) @db.Uuid
-  lesson_id   String   @db.Uuid
-  lesson      CourseLesson @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
-  
-  title       String
-  description String?
+  id        String       @id @default(uuid()) @db.Uuid
+  lesson_id String       @db.Uuid
+  lesson    CourseLesson @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
+
+  title         String
+  description   String?
   material_type String // pdf | document | link | zip | image | other
-  file_url    String?  // S3 or external URL
-  file_size   Int?     // bytes
-  file_name   String?  // Original filename
-  
+  file_url      String? // S3 or external URL
+  file_size     Int? // bytes
+  file_name     String? // Original filename
+
   // For downloadable materials
   is_downloadable Boolean @default(true)
-  download_limit Int?     // Optional download limit per user
-  
+  download_limit  Int? // Optional download limit per user
+
   // Access control
   is_free_preview Boolean @default(false)
-  
-  position    Int      @default(0)
-  created_at  DateTime @default(now()) @db.Timestamptz
-  updated_at  DateTime @default(now()) @updatedAt @db.Timestamptz
+
+  position   Int      @default(0)
+  created_at DateTime @default(now()) @db.Timestamptz
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz
 
   @@map("lesson_materials")
 }
 
 // New: Course Sections (for better organization)
 model CourseSection {
-  id          String   @id @default(uuid()) @db.Uuid
-  course_id   String   @db.Uuid
-  course      Course   @relation(fields: [course_id], references: [id], onDelete: Cascade)
-  
+  id        String @id @default(uuid()) @db.Uuid
+  course_id String @db.Uuid
+  course    Course @relation(fields: [course_id], references: [id], onDelete: Cascade)
+
   title       String
   description String?
-  position    Int      @default(0)
-  
-  lessons     CourseLesson[] @relation("SectionLessons")
-  created_at  DateTime @default(now()) @db.Timestamptz
-  updated_at  DateTime @default(now()) @updatedAt @db.Timestamptz
+  position    Int     @default(0)
+
+  lessons    CourseLesson[] @relation("SectionLessons")
+  created_at DateTime       @default(now()) @db.Timestamptz
+  updated_at DateTime       @default(now()) @updatedAt @db.Timestamptz
 
   @@map("course_sections")
 }
 
 // Rate Limiting Records (for distributed rate limiting)
 model RateLimitRecord {
-  id           String   @id @default(uuid()) @db.Uuid
-  identifier   String   // User ID or IP address
-  resource_type String  // 'video' | 'material' | 'content'
-  ip_address   String?
-  created_at   DateTime @default(now()) @db.Timestamptz
+  id            String   @id @default(uuid()) @db.Uuid
+  identifier    String // User ID or IP address
+  resource_type String // 'video' | 'material' | 'content'
+  ip_address    String?
+  created_at    DateTime @default(now()) @db.Timestamptz
 
   @@index([identifier, resource_type, created_at])
   @@map("rate_limit_records")
@@ -364,17 +447,17 @@ model RateLimitRecord {
 
 // Content Access Logs (for security analytics)
 model ContentAccessLog {
-  id           String   @id @default(uuid()) @db.Uuid
-  user_id      String   @db.Uuid
-  lesson_id    String   @db.Uuid
-  course_id    String   @db.Uuid
-  access_type  String   // 'video' | 'material' | 'content'
-  ip_address   String?
-  user_agent   String?
-  referrer     String?
-  success      Boolean  @default(true)
-  duration     Int?     // Time spent in milliseconds
-  created_at   DateTime @default(now()) @db.Timestamptz
+  id          String   @id @default(uuid()) @db.Uuid
+  user_id     String   @db.Uuid
+  lesson_id   String   @db.Uuid
+  course_id   String   @db.Uuid
+  access_type String // 'video' | 'material' | 'content'
+  ip_address  String?
+  user_agent  String?
+  referrer    String?
+  success     Boolean  @default(true)
+  duration    Int? // Time spent in milliseconds
+  created_at  DateTime @default(now()) @db.Timestamptz
 
   @@index([user_id, created_at])
   @@index([course_id, created_at])
@@ -383,16 +466,16 @@ model ContentAccessLog {
 }
 
 model CoursePurchase {
-  id             String   @id @default(uuid()) @db.Uuid
-  user_id        String   @db.Uuid
-  user           User     @relation(fields: [user_id], references: [id])
-  course_id      String   @db.Uuid
-  course         Course   @relation(fields: [course_id], references: [id])
-  amount_paid    Decimal  @db.Decimal(10, 2)
-  currency       String   @default("ETB")
-  completion_pct Int      @default(0)  // 0–100
+  id             String    @id @default(uuid()) @db.Uuid
+  user_id        String    @db.Uuid
+  user           User      @relation(fields: [user_id], references: [id])
+  course_id      String    @db.Uuid
+  course         Course    @relation(fields: [course_id], references: [id])
+  amount_paid    Decimal   @db.Decimal(10, 2)
+  currency       String    @default("ETB")
+  completion_pct Int       @default(0) // 0–100
   completed_at   DateTime? @db.Timestamptz
-  created_at     DateTime @default(now()) @db.Timestamptz
+  created_at     DateTime  @default(now()) @db.Timestamptz
 
   transaction    Transaction?
   lessonProgress LessonProgress[]
@@ -402,17 +485,17 @@ model CoursePurchase {
 }
 
 model LessonProgress {
-  id                String    @id @default(uuid()) @db.Uuid
-  purchase_id       String    @db.Uuid
+  id                String         @id @default(uuid()) @db.Uuid
+  purchase_id       String         @db.Uuid
   purchase          CoursePurchase @relation(fields: [purchase_id], references: [id], onDelete: Cascade)
-  lesson_id         String    @db.Uuid
+  lesson_id         String         @db.Uuid
   lesson            CourseLesson   @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
-  completed         Boolean   @default(false)
-  watched_s         Int       @default(0)
-  min_watch_pct     Int       @default(0)   // 0–100 percentage watched
-  last_heartbeat_at DateTime? @db.Timestamptz
-  completed_at      DateTime? @db.Timestamptz
-  updated_at        DateTime  @updatedAt @db.Timestamptz
+  completed         Boolean        @default(false)
+  watched_s         Int            @default(0)
+  min_watch_pct     Int            @default(0) // 0–100 percentage watched
+  last_heartbeat_at DateTime?      @db.Timestamptz
+  completed_at      DateTime?      @db.Timestamptz
+  updated_at        DateTime       @updatedAt @db.Timestamptz
 
   @@unique([purchase_id, lesson_id])
   @@map("lesson_progress")
@@ -422,42 +505,42 @@ model LessonProgress {
 // Bookings (live tutoring)
 // ─────────────────────────────────────────────────────────────────────────────
 model AvailabilitySlot {
-  id                   String   @id @default(uuid()) @db.Uuid
-  instructor_id        String   @db.Uuid
+  id                   String            @id @default(uuid()) @db.Uuid
+  instructor_id        String            @db.Uuid
   instructor           InstructorProfile @relation(fields: [instructor_id], references: [id], onDelete: Cascade)
-  starts_at            DateTime @db.Timestamptz
-  ends_at              DateTime @db.Timestamptz
-  is_booked            Boolean  @default(false)
-  max_participants     Int      @default(1)
-  current_participants Int      @default(0)
+  starts_at            DateTime          @db.Timestamptz
+  ends_at              DateTime          @db.Timestamptz
+  is_booked            Boolean           @default(false)
+  max_participants     Int               @default(1)
+  current_participants Int               @default(0)
 
-  bookings             Booking[]
+  bookings Booking[]
 
   @@map("availability_slots")
 }
 
 model Booking {
-  id                   String   @id @default(uuid()) @db.Uuid
-  student_id           String   @db.Uuid
-  student              User     @relation("StudentBookings", fields: [student_id], references: [id])
-  instructor_id        String   @db.Uuid
-  instructor           InstructorProfile @relation("InstructorBookings", fields: [instructor_id], references: [id])
-  slot_id              String   @db.Uuid
-  slot                 AvailabilitySlot @relation(fields: [slot_id], references: [id])
-  session_type         String   @default("1-on-1") // 1-on-1 | 1-on-many | group-class
-  price_paid           Decimal? @db.Decimal(10, 2)
-  meeting_link         String?  // Zoom/Meet URL — entered by instructor after confirmation
-  status               String   @default("pending") // pending | confirmed | completed | cancelled | no_show
-  notes                String?
+  id                  String            @id @default(uuid()) @db.Uuid
+  student_id          String            @db.Uuid
+  student             User              @relation("StudentBookings", fields: [student_id], references: [id])
+  instructor_id       String            @db.Uuid
+  instructor          InstructorProfile @relation("InstructorBookings", fields: [instructor_id], references: [id])
+  slot_id             String            @db.Uuid
+  slot                AvailabilitySlot  @relation(fields: [slot_id], references: [id])
+  session_type        String            @default("1-on-1") // 1-on-1 | 1-on-many | group-class
+  price_paid          Decimal?          @db.Decimal(10, 2)
+  meeting_link        String? // Zoom/Meet URL — entered by instructor after confirmation
+  status              String            @default("pending") // pending | confirmed | completed | cancelled | no_show
+  notes               String?
   // ── Session Monitoring fields ──────────────────────────────────────────────
-  platform             String?   // "zoom" | "google" — detected from meeting_link
-  platform_meeting_id  String?   // Zoom meeting ID or Google Meet room code
-  session_started_at   DateTime? @db.Timestamptz
-  session_ended_at     DateTime? @db.Timestamptz
-  session_duration_m   Int?      // actual duration in minutes (computed from events)
-  session_flag         String?   // null | "short_session" | "early_end" | "no_start" | "unmonitored"
-  created_at           DateTime  @default(now()) @db.Timestamptz
-  updated_at           DateTime  @updatedAt @db.Timestamptz
+  platform            String? // "zoom" | "google" — detected from meeting_link
+  platform_meeting_id String? // Zoom meeting ID or Google Meet room code
+  session_started_at  DateTime?         @db.Timestamptz
+  session_ended_at    DateTime?         @db.Timestamptz
+  session_duration_m  Int? // actual duration in minutes (computed from events)
+  session_flag        String? // null | "short_session" | "early_end" | "no_start" | "unmonitored"
+  created_at          DateTime          @default(now()) @db.Timestamptz
+  updated_at          DateTime          @updatedAt @db.Timestamptz
 
   transaction   Transaction?
   sessionReview SessionReview?
@@ -470,25 +553,25 @@ model Booking {
 // Payments — single append-only transaction ledger
 // ─────────────────────────────────────────────────────────────────────────────
 model Transaction {
-  id                String   @id @default(uuid()) @db.Uuid
-  user_id           String   @db.Uuid
-  user              User     @relation(fields: [user_id], references: [id])
+  id              String          @id @default(uuid()) @db.Uuid
+  user_id         String          @db.Uuid
+  user            User            @relation(fields: [user_id], references: [id])
   // One of: booking, course purchase, or help session
-  booking_id        String?  @db.Uuid
-  booking           Booking?     @relation(fields: [booking_id], references: [id])
-  purchase_id       String?  @db.Uuid
-  purchase          CoursePurchase? @relation(fields: [purchase_id], references: [id])
-  help_session_id   String?  @db.Uuid
-  helpSession       HelpSession? @relation(fields: [help_session_id], references: [id])
-  amount            Decimal  @db.Decimal(10, 2)
-  platform_fee      Decimal  @db.Decimal(10, 2) @default(0) // commission
-  currency          String   @default("ETB")
-  provider          String   @default("chapa") // chapa | manual
-  provider_tx_ref   String?  @unique // Chapa reference
-  status            String   @default("pending") // pending | paid | failed | refunded
-  metadata          Json?
-  created_at        DateTime @default(now()) @db.Timestamptz
-  updated_at        DateTime @updatedAt @db.Timestamptz
+  booking_id      String?         @db.Uuid
+  booking         Booking?        @relation(fields: [booking_id], references: [id])
+  purchase_id     String?         @db.Uuid
+  purchase        CoursePurchase? @relation(fields: [purchase_id], references: [id])
+  help_session_id String?         @db.Uuid
+  helpSession     HelpSession?    @relation(fields: [help_session_id], references: [id])
+  amount          Decimal         @db.Decimal(10, 2)
+  platform_fee    Decimal         @default(0) @db.Decimal(10, 2) // commission
+  currency        String          @default("ETB")
+  provider        String          @default("chapa") // chapa | manual
+  provider_tx_ref String?         @unique // Chapa reference
+  status          String          @default("pending") // pending | paid | failed | refunded
+  metadata        Json?
+  created_at      DateTime        @default(now()) @db.Timestamptz
+  updated_at      DateTime        @updatedAt @db.Timestamptz
 
   payout Payout?
 
@@ -499,18 +582,18 @@ model Transaction {
 }
 
 model Payout {
-  id             String   @id @default(uuid()) @db.Uuid
-  transaction_id String?  @unique @db.Uuid
-  transaction    Transaction? @relation(fields: [transaction_id], references: [id])
-  instructor_id  String   @db.Uuid
-  amount         Decimal  @db.Decimal(10, 2)
-  currency       String   @default("ETB")
-  status         String   @default("pending") // pending | processing | paid | failed
-  method         String   @default("bank_transfer") // bank_transfer | telebirr | cbe_birr
+  id              String       @id @default(uuid()) @db.Uuid
+  transaction_id  String?      @unique @db.Uuid
+  transaction     Transaction? @relation(fields: [transaction_id], references: [id])
+  instructor_id   String       @db.Uuid
+  amount          Decimal      @db.Decimal(10, 2)
+  currency        String       @default("ETB")
+  status          String       @default("pending") // pending | processing | paid | failed
+  method          String       @default("bank_transfer") // bank_transfer | telebirr | cbe_birr
   account_details String?
-  notes          String?
-  paid_at        DateTime? @db.Timestamptz
-  created_at     DateTime @default(now()) @db.Timestamptz
+  notes           String?
+  paid_at         DateTime?    @db.Timestamptz
+  created_at      DateTime     @default(now()) @db.Timestamptz
 
   @@map("payouts")
 }
@@ -520,24 +603,24 @@ model Payout {
 // Rates the teacher's learning style, communication, and live session quality
 // ─────────────────────────────────────────────────────────────────────────────
 model SessionReview {
-  id                    String            @id @default(uuid()) @db.Uuid
-  student_id            String            @db.Uuid
-  student               User              @relation("StudentSessionReviews", fields: [student_id], references: [id])
-  instructor_id         String            @db.Uuid
-  instructor            InstructorProfile @relation("InstructorSessionReviews", fields: [instructor_id], references: [id])
+  id            String            @id @default(uuid()) @db.Uuid
+  student_id    String            @db.Uuid
+  student       User              @relation("StudentSessionReviews", fields: [student_id], references: [id])
+  instructor_id String            @db.Uuid
+  instructor    InstructorProfile @relation("InstructorSessionReviews", fields: [instructor_id], references: [id])
 
   // Exactly one of: booking (1-on-1 session) or help session
-  booking_id            String?           @unique @db.Uuid
-  booking               Booking?          @relation(fields: [booking_id], references: [id])
-  help_session_id       String?           @unique @db.Uuid
-  helpSession           HelpSession?      @relation(fields: [help_session_id], references: [id])
+  booking_id      String?      @unique @db.Uuid
+  booking         Booking?     @relation(fields: [booking_id], references: [id])
+  help_session_id String?      @unique @db.Uuid
+  helpSession     HelpSession? @relation(fields: [help_session_id], references: [id])
 
-  overall_rating        Int               // 1–5
-  teaching_style_rating Int?              // 1–5 (patience, explanation clarity, engagement)
-  communication_rating  Int?              // 1–5 (responsiveness, clarity)
+  overall_rating        Int // 1–5
+  teaching_style_rating Int? // 1–5 (patience, explanation clarity, engagement)
+  communication_rating  Int? // 1–5 (responsiveness, clarity)
   comment               String?
-  created_at            DateTime          @default(now()) @db.Timestamptz
-  updated_at            DateTime          @updatedAt @db.Timestamptz
+  created_at            DateTime @default(now()) @db.Timestamptz
+  updated_at            DateTime @updatedAt @db.Timestamptz
 
   @@map("session_reviews")
 }
@@ -546,57 +629,57 @@ model SessionReview {
 // Enhanced Course Reviews with detailed criteria
 // ─────────────────────────────────────────────────────────────────────────────
 model CourseReview {
-  id             String   @id @default(uuid()) @db.Uuid
-  user_id        String   @db.Uuid
-  user           User     @relation(fields: [user_id], references: [id])
-  course_id      String   @db.Uuid
-  course         Course   @relation(fields: [course_id], references: [id])
-  
+  id        String @id @default(uuid()) @db.Uuid
+  user_id   String @db.Uuid
+  user      User   @relation(fields: [user_id], references: [id])
+  course_id String @db.Uuid
+  course    Course @relation(fields: [course_id], references: [id])
+
   // Overall rating (1-5)
   overall_rating Int
-  
+
   // Detailed criteria ratings (1-5 each)
-  content_quality     Int  // Quality of course content
-  instructor_quality  Int  // Teaching quality
-  course_structure    Int  // Organization and structure
-  value_for_money     Int  // Worth the price
-  
+  content_quality    Int // Quality of course content
+  instructor_quality Int // Teaching quality
+  course_structure   Int // Organization and structure
+  value_for_money    Int // Worth the price
+
   // Review content
-  title          String?  // Review title/summary
-  comment        String?  // Detailed review text
-  pros           String[] // What they liked
-  cons           String[] // What could be improved
-  
+  title   String? // Review title/summary
+  comment String? // Detailed review text
+  pros    String[] // What they liked
+  cons    String[] // What could be improved
+
   // Course completion context
   completion_percentage Int? // How much of course they completed
-  completed_lessons      Int? // Number of lessons completed
-  total_lessons          Int? // Total lessons in course when reviewed
-  
+  completed_lessons     Int? // Number of lessons completed
+  total_lessons         Int? // Total lessons in course when reviewed
+
   // Review status
-  is_verified    Boolean  @default(false) // Verified purchaser
-  is_featured    Boolean  @default(false) // Featured review
-  is_hidden      Boolean  @default(false) // Hidden by moderation
-  is_flagged     Boolean  @default(false) // Flagged for review
-  
+  is_verified Boolean @default(false) // Verified purchaser
+  is_featured Boolean @default(false) // Featured review
+  is_hidden   Boolean @default(false) // Hidden by moderation
+  is_flagged  Boolean @default(false) // Flagged for review
+
   // Engagement metrics
-  helpful_count  Int      @default(0) // Number of "helpful" votes
-  reply_count    Int      @default(0) // Number of replies
-  
+  helpful_count Int @default(0) // Number of "helpful" votes
+  reply_count   Int @default(0) // Number of replies
+
   // Instructor response (simplified foreign key, no relation)
   instructorResponseId String? @unique @db.Uuid
-  
+
   // Moderation
-  moderated_by   String?  @db.Uuid // Admin who moderated
-  moderated_at   DateTime?
+  moderated_by      String?   @db.Uuid // Admin who moderated
+  moderated_at      DateTime?
   moderation_reason String?
-  
-  created_at     DateTime @default(now()) @db.Timestamptz
-  updated_at     DateTime @updatedAt @db.Timestamptz
+
+  created_at DateTime @default(now()) @db.Timestamptz
+  updated_at DateTime @updatedAt @db.Timestamptz
 
   // Relations
-  comments       ReviewComment[]
-  helpfulVotes   ReviewHelpfulVote[]
-  reports        ReviewReport[]
+  comments     ReviewComment[]
+  helpfulVotes ReviewHelpfulVote[]
+  reports      ReviewReport[]
 
   @@unique([user_id, course_id]) // One review per user per course
   @@index([course_id, overall_rating])
@@ -606,28 +689,28 @@ model CourseReview {
 
 // Review Comments (threaded replies)
 model ReviewComment {
-  id          String   @id @default(uuid()) @db.Uuid
-  review_id   String   @db.Uuid
-  review      CourseReview @relation(fields: [review_id], references: [id], onDelete: Cascade)
-  user_id     String   @db.Uuid
-  user        User     @relation(fields: [user_id], references: [id])
-  parent_id   String?  @db.Uuid // For threaded replies
-  parent      ReviewComment? @relation("CommentReplies", fields: [parent_id], references: [id], onDelete: Cascade)
-  replies     ReviewComment[] @relation("CommentReplies")
-  
-  comment     String
+  id        String          @id @default(uuid()) @db.Uuid
+  review_id String          @db.Uuid
+  review    CourseReview    @relation(fields: [review_id], references: [id], onDelete: Cascade)
+  user_id   String          @db.Uuid
+  user      User            @relation(fields: [user_id], references: [id])
+  parent_id String?         @db.Uuid // For threaded replies
+  parent    ReviewComment?  @relation("CommentReplies", fields: [parent_id], references: [id], onDelete: Cascade)
+  replies   ReviewComment[] @relation("CommentReplies")
+
+  comment                String
   is_instructor_response Boolean @default(false)
-  
+
   // Engagement
-  helpful_count Int      @default(0)
+  helpful_count Int                        @default(0)
   helpfulVotes  ReviewCommentHelpfulVote[]
-  
+
   // Moderation
-  is_hidden    Boolean  @default(false)
-  is_flagged   Boolean  @default(false)
-  
-  created_at   DateTime @default(now()) @db.Timestamptz
-  updated_at   DateTime @updatedAt @db.Timestamptz
+  is_hidden  Boolean @default(false)
+  is_flagged Boolean @default(false)
+
+  created_at DateTime @default(now()) @db.Timestamptz
+  updated_at DateTime @updatedAt @db.Timestamptz
 
   @@index([review_id, created_at])
   @@index([parent_id])
@@ -636,14 +719,14 @@ model ReviewComment {
 
 // Review Helpful Votes
 model ReviewHelpfulVote {
-  id          String   @id @default(uuid()) @db.Uuid
-  review_id   String   @db.Uuid
-  review      CourseReview @relation(fields: [review_id], references: [id], onDelete: Cascade)
-  user_id     String   @db.Uuid
-  user        User     @relation(fields: [user_id], references: [id])
-  is_helpful  Boolean  // true = helpful, false = not helpful
-  
-  created_at   DateTime @default(now()) @db.Timestamptz
+  id         String       @id @default(uuid()) @db.Uuid
+  review_id  String       @db.Uuid
+  review     CourseReview @relation(fields: [review_id], references: [id], onDelete: Cascade)
+  user_id    String       @db.Uuid
+  user       User         @relation(fields: [user_id], references: [id])
+  is_helpful Boolean // true = helpful, false = not helpful
+
+  created_at DateTime @default(now()) @db.Timestamptz
 
   @@unique([review_id, user_id]) // One vote per user per review
   @@map("review_helpful_votes")
@@ -651,13 +734,13 @@ model ReviewHelpfulVote {
 
 // Review Comment Helpful Votes
 model ReviewCommentHelpfulVote {
-  id          String   @id @default(uuid()) @db.Uuid
-  comment_id  String   @db.Uuid
-  comment     ReviewComment @relation(fields: [comment_id], references: [id], onDelete: Cascade)
-  user_id     String   @db.Uuid
-  user        User     @relation(fields: [user_id], references: [id])
-  
-  created_at  DateTime @default(now()) @db.Timestamptz
+  id         String        @id @default(uuid()) @db.Uuid
+  comment_id String        @db.Uuid
+  comment    ReviewComment @relation(fields: [comment_id], references: [id], onDelete: Cascade)
+  user_id    String        @db.Uuid
+  user       User          @relation(fields: [user_id], references: [id])
+
+  created_at DateTime @default(now()) @db.Timestamptz
 
   @@unique([comment_id, user_id], name: "comment_id_user_id") // One vote per user per comment
   @@map("review_comment_helpful_votes")
@@ -665,37 +748,37 @@ model ReviewCommentHelpfulVote {
 
 // Instructor Responses to Reviews
 model InstructorResponse {
-  id          String   @id @default(uuid()) @db.Uuid
-  courseReviewId String? @unique @db.Uuid
-  instructor_id String   @db.Uuid
-  instructor  InstructorProfile @relation(fields: [instructor_id], references: [id], onDelete: Cascade)
-  
-  response    String
-  is_public   Boolean  @default(true)
-  
-  created_at  DateTime @default(now()) @db.Timestamptz
-  updated_at  DateTime @updatedAt @db.Timestamptz
+  id             String            @id @default(uuid()) @db.Uuid
+  courseReviewId String?           @unique @db.Uuid
+  instructor_id  String            @db.Uuid
+  instructor     InstructorProfile @relation(fields: [instructor_id], references: [id], onDelete: Cascade)
+
+  response  String
+  is_public Boolean @default(true)
+
+  created_at DateTime @default(now()) @db.Timestamptz
+  updated_at DateTime @updatedAt @db.Timestamptz
 
   @@map("instructor_responses")
 }
 
 // Review Reports (for moderation)
 model ReviewReport {
-  id          String   @id @default(uuid()) @db.Uuid
-  review_id   String   @db.Uuid
+  id          String       @id @default(uuid()) @db.Uuid
+  review_id   String       @db.Uuid
   review      CourseReview @relation(fields: [review_id], references: [id], onDelete: Cascade)
-  reporter_id String   @db.Uuid
-  reporter    User     @relation(fields: [reporter_id], references: [id])
-  
-  reason      String   // spam, inappropriate, fake, etc.
+  reporter_id String       @db.Uuid
+  reporter    User         @relation(fields: [reporter_id], references: [id])
+
+  reason      String // spam, inappropriate, fake, etc.
   description String?
-  status      String   @default("pending") // pending, reviewed, resolved, dismissed
-  
-  reviewed_by String?  @db.Uuid // Admin who reviewed
+  status      String  @default("pending") // pending, reviewed, resolved, dismissed
+
+  reviewed_by String?   @db.Uuid // Admin who reviewed
   reviewed_at DateTime?
   resolution  String?
 
-  created_at  DateTime @default(now()) @db.Timestamptz
+  created_at DateTime @default(now()) @db.Timestamptz
 
   @@index([review_id, status])
   @@map("review_reports")
@@ -708,10 +791,10 @@ model Resource {
   id          String   @id @default(uuid()) @db.Uuid
   title       String
   description String?
-  category    String   // amharic | english | oromiffa | tigrinya | grade12 | sat | it | business | other
+  category    String // amharic | english | oromiffa | tigrinya | grade12 | sat | it | business | other
   file_url    String
-  file_size   Int?     // bytes
-  file_type   String?  // pdf | docx | mp3 | zip
+  file_size   Int? // bytes
+  file_type   String? // pdf | docx | mp3 | zip
   language    String   @default("en")
   downloads   Int      @default(0)
   is_active   Boolean  @default(true)
@@ -726,18 +809,18 @@ model Resource {
 // Students post one-time help jobs; approved instructors bid and deliver help
 // ─────────────────────────────────────────────────────────────────────────────
 model HelpRequest {
-  id                   String   @id @default(uuid()) @db.Uuid
-  student_id           String   @db.Uuid
-  student              User     @relation(fields: [student_id], references: [id])
-  title                String
-  description          String
-  subject_area         String   // math | physics | cs | english | chemistry | other
-  budget_max_per_hour  Decimal  @db.Decimal(10, 2)
-  estimated_hours      Decimal  @default(1) @db.Decimal(6, 2)
-  deadline             DateTime @db.Timestamptz
-  status               String   @default("open") // open | in_progress | completed | cancelled
-  created_at           DateTime @default(now()) @db.Timestamptz
-  updated_at           DateTime @updatedAt @db.Timestamptz
+  id                  String   @id @default(uuid()) @db.Uuid
+  student_id          String   @db.Uuid
+  student             User     @relation(fields: [student_id], references: [id])
+  title               String
+  description         String
+  subject_area        String // math | physics | cs | english | chemistry | other
+  budget_max_per_hour Decimal  @db.Decimal(10, 2)
+  estimated_hours     Decimal  @default(1) @db.Decimal(6, 2)
+  deadline            DateTime @db.Timestamptz
+  status              String   @default("open") // open | in_progress | completed | cancelled
+  created_at          DateTime @default(now()) @db.Timestamptz
+  updated_at          DateTime @updatedAt @db.Timestamptz
 
   bids    HelpBid[]
   session HelpSession?
@@ -746,16 +829,16 @@ model HelpRequest {
 }
 
 model HelpBid {
-  id               String   @id @default(uuid()) @db.Uuid
-  request_id       String   @db.Uuid
-  request          HelpRequest       @relation(fields: [request_id], references: [id], onDelete: Cascade)
-  helper_id        String   @db.Uuid
-  helper           InstructorProfile @relation(fields: [helper_id], references: [id])
-  quoted_rate      Decimal  @db.Decimal(10, 2)  // ETB per hour
-  estimated_hours  Decimal  @db.Decimal(6, 2)
-  message          String
-  status           String   @default("pending")  // pending | accepted | rejected
-  created_at       DateTime @default(now()) @db.Timestamptz
+  id              String            @id @default(uuid()) @db.Uuid
+  request_id      String            @db.Uuid
+  request         HelpRequest       @relation(fields: [request_id], references: [id], onDelete: Cascade)
+  helper_id       String            @db.Uuid
+  helper          InstructorProfile @relation(fields: [helper_id], references: [id])
+  quoted_rate     Decimal           @db.Decimal(10, 2) // ETB per hour
+  estimated_hours Decimal           @db.Decimal(6, 2)
+  message         String
+  status          String            @default("pending") // pending | accepted | rejected
+  created_at      DateTime          @default(now()) @db.Timestamptz
 
   session HelpSession?
 
@@ -764,29 +847,29 @@ model HelpBid {
 }
 
 model HelpSession {
-  id            String   @id @default(uuid()) @db.Uuid
-  request_id    String   @unique @db.Uuid
-  request       HelpRequest       @relation(fields: [request_id], references: [id])
-  bid_id        String   @unique @db.Uuid
-  bid           HelpBid           @relation(fields: [bid_id], references: [id])
-  helper_id     String   @db.Uuid
-  helper        InstructorProfile @relation(fields: [helper_id], references: [id])
-  student_id    String   @db.Uuid
-  student       User     @relation("StudentHelpSessions", fields: [student_id], references: [id])
-  meeting_link  String?
-  actual_hours  Decimal? @db.Decimal(6, 2)
-  status        String   @default("scheduled") // scheduled | in_progress | completed | disputed
-  started_at    DateTime? @db.Timestamptz
-  completed_at  DateTime? @db.Timestamptz
+  id                  String            @id @default(uuid()) @db.Uuid
+  request_id          String            @unique @db.Uuid
+  request             HelpRequest       @relation(fields: [request_id], references: [id])
+  bid_id              String            @unique @db.Uuid
+  bid                 HelpBid           @relation(fields: [bid_id], references: [id])
+  helper_id           String            @db.Uuid
+  helper              InstructorProfile @relation(fields: [helper_id], references: [id])
+  student_id          String            @db.Uuid
+  student             User              @relation("StudentHelpSessions", fields: [student_id], references: [id])
+  meeting_link        String?
+  actual_hours        Decimal?          @db.Decimal(6, 2)
+  status              String            @default("scheduled") // scheduled | in_progress | completed | disputed
+  started_at          DateTime?         @db.Timestamptz
+  completed_at        DateTime?         @db.Timestamptz
   // ── Session Monitoring fields ──────────────────────────────────────────────
-  platform             String?   // "zoom" | "google" — detected from meeting_link
-  platform_meeting_id  String?   // Zoom meeting ID or Google Meet room code
-  session_started_at   DateTime? @db.Timestamptz
-  session_ended_at     DateTime? @db.Timestamptz
-  session_duration_m   Int?      // actual duration in minutes (computed from events)
-  session_flag         String?   // null | "short_session" | "early_end" | "no_start" | "unmonitored"
-  created_at    DateTime @default(now()) @db.Timestamptz
-  updated_at    DateTime @updatedAt @db.Timestamptz
+  platform            String? // "zoom" | "google" — detected from meeting_link
+  platform_meeting_id String? // Zoom meeting ID or Google Meet room code
+  session_started_at  DateTime?         @db.Timestamptz
+  session_ended_at    DateTime?         @db.Timestamptz
+  session_duration_m  Int? // actual duration in minutes (computed from events)
+  session_flag        String? // null | "short_session" | "early_end" | "no_start" | "unmonitored"
+  created_at          DateTime          @default(now()) @db.Timestamptz
+  updated_at          DateTime          @updatedAt @db.Timestamptz
 
   transaction   Transaction?
   sessionEvents SessionEvent[]
@@ -803,7 +886,7 @@ model Certificate {
   certificate_number String   @unique
   user_id            String   @db.Uuid
   course_id          String   @db.Uuid
-  pdf_key            String?  // R2 private key for generated certificate PDF
+  pdf_key            String? // R2 private key for generated certificate PDF
   issued_at          DateTime @default(now()) @db.Timestamptz
 
   @@unique([user_id, course_id])
@@ -846,31 +929,31 @@ model Coupon {
 // Per-Lesson Q&A System
 // ─────────────────────────────────────────────────────────────────────────────
 model LessonQuestion {
-  id          String   @id @default(uuid()) @db.Uuid
-  lesson_id   String   @db.Uuid
-  lesson      CourseLesson @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
-  user_id     String   @db.Uuid
-  user        User     @relation(fields: [user_id], references: [id])
-  title       String
-  details     String
-  upvotes     Int      @default(0)
-  created_at  DateTime @default(now()) @db.Timestamptz
-  updated_at  DateTime @updatedAt @db.Timestamptz
+  id         String       @id @default(uuid()) @db.Uuid
+  lesson_id  String       @db.Uuid
+  lesson     CourseLesson @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
+  user_id    String       @db.Uuid
+  user       User         @relation(fields: [user_id], references: [id])
+  title      String
+  details    String
+  upvotes    Int          @default(0)
+  created_at DateTime     @default(now()) @db.Timestamptz
+  updated_at DateTime     @updatedAt @db.Timestamptz
 
-  answers     LessonAnswer[]
+  answers LessonAnswer[]
 
   @@map("lesson_questions")
 }
 
 model LessonAnswer {
-  id          String   @id @default(uuid()) @db.Uuid
-  question_id String   @db.Uuid
+  id          String         @id @default(uuid()) @db.Uuid
+  question_id String         @db.Uuid
   question    LessonQuestion @relation(fields: [question_id], references: [id], onDelete: Cascade)
-  user_id     String   @db.Uuid
-  user        User     @relation(fields: [user_id], references: [id])
+  user_id     String         @db.Uuid
+  user        User           @relation(fields: [user_id], references: [id])
   answer      String
-  is_accepted Boolean  @default(false)
-  created_at  DateTime @default(now()) @db.Timestamptz
+  is_accepted Boolean        @default(false)
+  created_at  DateTime       @default(now()) @db.Timestamptz
 
   @@map("lesson_answers")
 }
@@ -889,6 +972,7 @@ model InstructorFollow {
   @@unique([user_id, instructor_id])
   @@map("instructor_follows")
 }
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Quiz & Assessment System
 // Each lesson can optionally have one quiz.
@@ -896,30 +980,30 @@ model InstructorFollow {
 // ─────────────────────────────────────────────────────────────────────────────
 
 model Quiz {
-  id           String   @id @default(uuid()) @db.Uuid
-  lesson_id    String   @unique @db.Uuid
-  lesson       CourseLesson @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
+  id        String       @id @default(uuid()) @db.Uuid
+  lesson_id String       @unique @db.Uuid
+  lesson    CourseLesson @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
 
   title        String
   description  String?
-  pass_score   Int      @default(70)   // minimum % score to pass
-  time_limit   Int?                    // minutes; null = no limit
-  max_attempts Int      @default(3)    // 0 = unlimited
-  is_gating    Boolean  @default(true) // if true, student must pass before next lesson unlocks
+  pass_score   Int     @default(70) // minimum % score to pass
+  time_limit   Int? // minutes; null = no limit
+  max_attempts Int     @default(3) // 0 = unlimited
+  is_gating    Boolean @default(true) // if true, student must pass before next lesson unlocks
 
-  created_at   DateTime @default(now()) @db.Timestamptz
-  updated_at   DateTime @updatedAt     @db.Timestamptz
+  created_at DateTime @default(now()) @db.Timestamptz
+  updated_at DateTime @updatedAt @db.Timestamptz
 
-  questions    QuizQuestion[]
-  attempts     QuizAttempt[]
+  questions QuizQuestion[]
+  attempts  QuizAttempt[]
 
   @@map("quizzes")
 }
 
 model QuizQuestion {
-  id          String   @id @default(uuid()) @db.Uuid
-  quiz_id     String   @db.Uuid
-  quiz        Quiz     @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
+  id      String @id @default(uuid()) @db.Uuid
+  quiz_id String @db.Uuid
+  quiz    Quiz   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
 
   question    String
   // Type controls how grading works:
@@ -928,44 +1012,44 @@ model QuizQuestion {
   //   text            – correct = expected text (case-insensitive includes match)
   type        String   @default("multiple_choice")
   options     String[] // option label strings for MC and T/F
-  correct     String   // index string for MC/TF, or keyword/phrase for text
-  explanation String?  // shown to student after answering
+  correct     String // index string for MC/TF, or keyword/phrase for text
+  explanation String? // shown to student after answering
   points      Int      @default(1)
   position    Int      @default(0)
 
-  created_at  DateTime @default(now()) @db.Timestamptz
-  updated_at  DateTime @updatedAt     @db.Timestamptz
+  created_at DateTime @default(now()) @db.Timestamptz
+  updated_at DateTime @updatedAt @db.Timestamptz
 
-  answers     QuizAnswer[]
+  answers QuizAnswer[]
 
   @@map("quiz_questions")
 }
 
 model QuizAttempt {
-  id           String   @id @default(uuid()) @db.Uuid
-  quiz_id      String   @db.Uuid
-  quiz         Quiz     @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
-  user_id      String   @db.Uuid       // student who took the quiz
+  id      String @id @default(uuid()) @db.Uuid
+  quiz_id String @db.Uuid
+  quiz    Quiz   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
+  user_id String @db.Uuid // student who took the quiz
 
-  score        Int                     // 0–100 percentage
+  score        Int // 0–100 percentage
   passed       Boolean
-  time_taken   Int?                    // seconds the student spent
+  time_taken   Int? // seconds the student spent
   completed_at DateTime @default(now()) @db.Timestamptz
 
-  answers      QuizAnswer[]
+  answers QuizAnswer[]
 
   @@map("quiz_attempts")
 }
 
 model QuizAnswer {
-  id          String   @id @default(uuid()) @db.Uuid
-  attempt_id  String   @db.Uuid
+  id          String       @id @default(uuid()) @db.Uuid
+  attempt_id  String       @db.Uuid
   attempt     QuizAttempt  @relation(fields: [attempt_id], references: [id], onDelete: Cascade)
-  question_id String   @db.Uuid
+  question_id String       @db.Uuid
   question    QuizQuestion @relation(fields: [question_id], references: [id], onDelete: Cascade)
 
-  answer      String   // what the student submitted
-  is_correct  Boolean
+  answer     String // what the student submitted
+  is_correct Boolean
 
   @@map("quiz_answers")
 }
@@ -979,12 +1063,12 @@ model QuizAnswer {
 
 model UserStats {
   id             String    @id @default(uuid()) @db.Uuid
-  user_id        String    @unique @db.Uuid   // one stats row per user
+  user_id        String    @unique @db.Uuid // one stats row per user
   total_xp       Int       @default(0)
-  level          Int       @default(1)        // computed from total_xp
-  current_streak Int       @default(0)        // consecutive days with activity
-  longest_streak Int       @default(0)        // all-time best streak
-  last_active    DateTime? @db.Timestamptz    // date of last XP-earning action
+  level          Int       @default(1) // computed from total_xp
+  current_streak Int       @default(0) // consecutive days with activity
+  longest_streak Int       @default(0) // all-time best streak
+  last_active    DateTime? @db.Timestamptz // date of last XP-earning action
   updated_at     DateTime  @updatedAt @db.Timestamptz
 
   @@map("user_stats")
@@ -996,8 +1080,8 @@ model XPLog {
   // reason values: lesson_complete | quiz_passed | quiz_perfect |
   //                course_complete | session_booked | daily_checkin | streak_bonus
   reason     String
-  amount     Int                              // XP awarded (always positive)
-  metadata   Json?                            // optional context (course_id, etc.)
+  amount     Int // XP awarded (always positive)
+  metadata   Json? // optional context (course_id, etc.)
   created_at DateTime @default(now()) @db.Timestamptz
 
   @@index([user_id, created_at])
@@ -1013,8 +1097,6 @@ model UserBadge {
   badge_id  String
   earned_at DateTime @default(now()) @db.Timestamptz
 
-  @@unique([user_id, badge_id])   // earn each badge only once
+  @@unique([user_id, badge_id]) // earn each badge only once
   @@map("user_badges")
 }
-
-

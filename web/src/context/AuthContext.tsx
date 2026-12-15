@@ -2,12 +2,9 @@
 /**
  * AuthContext.tsx — Production-grade auth context for AXumia Learnings
  *
- * Fixes:
- *  - user was always null (now properly calls /auth/me on mount & after login)
- *  - No redirect guard (now redirects to /login on expired session)
- *  - No toast on session expiry (now shows error toast)
- *  - No isAuthenticated helper
- *  - Token refresh loop on multiple concurrent 401s (fixed with a mutex)
+ * - Loads the user from /auth/me on mount and after sign-in (the session itself is in HttpOnly cookies)
+ * - Redirects to /login from protected routes when there is no session
+ * - Re-validates every 10 minutes; concurrent refreshes share one request (lib/auth.ts)
  */
 
 import React, {
@@ -15,16 +12,16 @@ import React, {
   useCallback,
   useContext,
   useEffect,
-  useRef,
   useState,
 } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import {
   AuthUser,
-  clearTokens,
-  getAccessToken,
-  getRefreshToken,
-  setTokens,
+  SessionInfo,
+  clearSession,
+  getSession,
+  hasSession,
+  logout as endSession,
 } from '@/lib/auth';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -32,6 +29,8 @@ import {
 interface AuthContextType {
   /** The currently authenticated user, or null if not signed in */
   user: AuthUser | null;
+  /** How this session signed in, and whether two-step verification is on and was used */
+  session: SessionInfo | null;
   /** True while the initial /auth/me check is in flight */
   isLoading: boolean;
   /** @deprecated use isLoading — kept for backward compat */
@@ -50,6 +49,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
+  session: null,
   isLoading: true,
   loading: true,
   isAuthenticated: false,
@@ -79,94 +79,23 @@ function isPublicRoute(pathname: string) {
   return false;
 }
 
-// ─── API Base ─────────────────────────────────────────────────────────────────
-
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
-
-// ─── fetchMe — isolated so it can be called without circular deps ─────────────
-
-async function fetchMe(): Promise<AuthUser | null> {
-  const token = getAccessToken();
-  if (!token) return null;
-  try {
-    const res = await fetch(`${API}/auth/me`, {
-      headers: { Authorization: `Bearer ${token}` },
-      // Short timeout so a dead backend doesn't hang the whole app
-      signal: AbortSignal.timeout?.(8000),
-    });
-    if (!res.ok) return null;
-    const body = await res.json();
-    // D-auth wraps user in { user: {...} }
-    const raw = body?.user ?? body;
-    if (!raw?.id) return null;
-    const first = (raw.first_name as string) || '';
-    const last  = (raw.last_name as string)  || '';
-    return {
-      id:              raw.id,
-      email:           raw.email,
-      name:            (raw.name ?? [first, last].filter(Boolean).join(' ').trim()) || raw.email,
-      role:            raw.role || 'student',
-      isEmailVerified: Boolean(raw.isEmailVerified ?? raw.is_email_verified),
-      first_name:      first   || undefined,
-      last_name:       last    || undefined,
-      image:           raw.image || undefined,
-    };
-  } catch {
-    return null;
-  }
-}
-
-async function fetchRefresh(): Promise<string | null> {
-  const refreshToken = getRefreshToken();
-  if (!refreshToken) return null;
-  try {
-    const res = await fetch(`${API}/auth/refresh`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken }),
-      signal: AbortSignal.timeout?.(8000),
-    });
-    if (!res.ok) { clearTokens(); return null; }
-    const data = await res.json();
-    const newAccess  = data.accessToken;
-    const newRefresh = data.refreshToken ?? refreshToken;
-    if (newAccess) setTokens(newAccess, newRefresh);
-    return newAccess ?? null;
-  } catch {
-    return null;
-  }
-}
-
 // ─── Provider ────────────────────────────────────────────────────────────────
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser]       = useState<AuthUser | null>(null);
+  const [session, setSession] = useState<SessionInfo | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const router   = useRouter();
   const pathname = usePathname();
 
-  // Mutex: prevents simultaneous refresh races from multiple 401 triggers
-  const refreshInFlight = useRef(false);
-
   // ── Core refresh logic ──────────────────────────────────────────────────────
+  // The session lives in HttpOnly cookies; getSession() reads /auth/me and refreshes once if needed.
+  // It is asked even without the local hint, since a Google sign-in or another tab may have set cookies.
   const refresh = useCallback(async () => {
-    // Try access token first
-    let me = await fetchMe();
-
-    // If that failed, attempt silent refresh
-    if (!me && !refreshInFlight.current) {
-      refreshInFlight.current = true;
-      try {
-        const newToken = await fetchRefresh();
-        if (newToken) me = await fetchMe();
-        else clearTokens();
-      } finally {
-        refreshInFlight.current = false;
-      }
-    }
-
-    setUser(me);
-    return;
+    const current = await getSession(true);
+    if (!current && hasSession()) clearSession();
+    setUser(current?.user ?? null);
+    setSession(current?.session ?? null);
   }, []);
 
   // ── On mount: load user ────────────────────────────────────────────────────
@@ -199,16 +128,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // ── Logout ─────────────────────────────────────────────────────────────────
   const logout = useCallback(async () => {
-    const refreshToken = getRefreshToken();
-    if (refreshToken) {
-      fetch(`${API}/auth/logout`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken }),
-      }).catch(() => {});
-    }
-    clearTokens();
+    await endSession();
     setUser(null);
+    setSession(null);
     router.push('/login');
   }, [router]);
 
@@ -216,6 +138,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
+        session,
         isLoading,
         loading: isLoading,        // backward compat alias
         isAuthenticated: !!user,

@@ -2,7 +2,11 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
+import type { Request } from 'express';
+import { AuditService } from '../identity/audit.service';
+import type { AuthUser } from '../common/decorators/current-user.decorator';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { PrismaService } from '../prisma/prisma.service';
@@ -18,6 +22,7 @@ export class AdminService {
   constructor(
     private prisma: PrismaService,
     private storage: StorageService,
+    private audit: AuditService,
     @InjectQueue(QUEUE_NOTIFICATIONS) private notificationsQueue: Queue,
     @InjectQueue(QUEUE_TRANSCODING) private transcodingQueue: Queue,
     @InjectQueue(QUEUE_PAYOUTS) private payoutsQueue: Queue,
@@ -53,6 +58,8 @@ export class AdminService {
           last_name: true,
           role: true,
           is_email_verified: true,
+          status: true,
+          last_login_at: true,
           created_at: true,
           instructorProfile: { select: { kyc_status: true, is_active: true } },
         },
@@ -63,39 +70,124 @@ export class AdminService {
     return { data, total, page, limit };
   }
 
-  async updateUserRole(userId: string, role: string) {
-    const allowed = ['student', 'instructor', 'admin'];
-    if (!allowed.includes(role)) {
-      throw new BadRequestException(
-        `Role must be one of: ${allowed.join(', ')}`,
-      );
-    }
-    const updatedUser = await this.prisma.user.update({
-      where: { id: userId },
-      data: { role },
-    });
+  /** Fields an admin may see about a user; never the password hash or lockout internals. */
+  private readonly safeUserSelect = {
+    id: true,
+    email: true,
+    first_name: true,
+    last_name: true,
+    role: true,
+    status: true,
+    is_email_verified: true,
+    created_at: true,
+  } as const;
 
-    if (role === 'instructor') {
-      const existingProfile = await this.prisma.instructorProfile.findUnique({
-        where: { user_id: userId },
+  /**
+   * Change a user's role. Ends every session of that user, so the new role applies at once
+   * (the API also reads the role from the database on each request). Admins cannot change their own role.
+   */
+  async updateUserRole(
+    actor: AuthUser,
+    userId: string,
+    role: 'student' | 'instructor' | 'admin',
+    req?: Request,
+  ) {
+    if (actor.id === userId) {
+      throw new ForbiddenException('You cannot change your own role');
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const before = await tx.user.findUnique({
+        where: { id: userId },
+        select: { role: true },
       });
-      if (!existingProfile) {
-        await this.prisma.instructorProfile.create({
-          data: {
-            user_id: userId,
-            kyc_status: 'submitted',
-            is_active: true,
-          },
+      if (!before) throw new NotFoundException('User not found');
+      const updated = await tx.user.update({
+        where: { id: userId },
+        data: { role, token_version: { increment: 1 } },
+        select: this.safeUserSelect,
+      });
+      await tx.refreshToken.updateMany({
+        where: { user_id: userId, revoked_at: null },
+        data: { revoked_at: new Date(), revoked_reason: 'role_changed' },
+      });
+      if (role === 'instructor') {
+        await tx.instructorProfile.upsert({
+          where: { user_id: userId },
+          update: {},
+          create: { user_id: userId, kyc_status: 'submitted', is_active: true },
         });
       }
+      await this.audit.recordIn(tx, {
+        action: 'admin.user.role_changed',
+        actor,
+        targetType: 'user',
+        targetId: userId,
+        metadata: { from: before.role, to: role },
+        req,
+      });
+      return updated;
+    });
+  }
+
+  /**
+   * Suspend or reactivate an account. Suspending ends every session at once; the person cannot sign in
+   * until reactivated. Admins cannot suspend themselves.
+   */
+  async setUserStatus(
+    actor: AuthUser,
+    userId: string,
+    status: 'active' | 'suspended',
+    reason: string | undefined,
+    req?: Request,
+  ) {
+    if (actor.id === userId) {
+      throw new ForbiddenException('You cannot change your own account status');
     }
-    return updatedUser;
+    return this.prisma.$transaction(async (tx) => {
+      const before = await tx.user.findUnique({
+        where: { id: userId },
+        select: { status: true },
+      });
+      if (!before) throw new NotFoundException('User not found');
+      if (before.status === 'deleted') {
+        throw new BadRequestException('This account has been deleted');
+      }
+      const suspending = status === 'suspended';
+      const updated = await tx.user.update({
+        where: { id: userId },
+        data: {
+          status,
+          ...(suspending ? { token_version: { increment: 1 } } : {}),
+        },
+        select: this.safeUserSelect,
+      });
+      if (suspending) {
+        await tx.refreshToken.updateMany({
+          where: { user_id: userId, revoked_at: null },
+          data: { revoked_at: new Date(), revoked_reason: 'suspended' },
+        });
+      }
+      await this.audit.recordIn(tx, {
+        action: suspending ? 'admin.user.suspended' : 'admin.user.reactivated',
+        actor,
+        targetType: 'user',
+        targetId: userId,
+        metadata: {
+          from: before.status,
+          to: status,
+          ...(reason ? { reason } : {}),
+        },
+        req,
+      });
+      return updated;
+    });
   }
 
   async verifyUserEmail(userId: string, isVerified: boolean) {
     return this.prisma.user.update({
       where: { id: userId },
       data: { is_email_verified: isVerified },
+      select: this.safeUserSelect,
     });
   }
 

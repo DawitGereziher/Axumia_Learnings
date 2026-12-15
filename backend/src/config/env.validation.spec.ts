@@ -21,6 +21,7 @@ function validProductionEnv(): RawEnv {
     REDIS_HOST: 'redis',
     FRONTEND_URL: 'https://learn.axumia.com',
     API_PUBLIC_URL: 'https://api.axumia.com',
+    TRUST_PROXY: '1',
   };
 }
 
@@ -151,5 +152,54 @@ describe('environment validation', () => {
   it('detects placeholders case-insensitively', () => {
     expect(isPlaceholder('CHAPUBK_TEST-MockKey123')).toBe(true);
     expect(isPlaceholder('d8f3a1c9e2b7')).toBe(false);
+  });
+
+  describe('identity settings (phase 2)', () => {
+    it('requires TRUST_PROXY in production so client addresses are right', () => {
+      const env = validProductionEnv();
+      delete env.TRUST_PROXY;
+      expect(collectEnvErrors(env)).toContain(
+        'TRUST_PROXY is required in production',
+      );
+    });
+
+    it('accepts hop counts and named ranges, rejects anything else', () => {
+      for (const ok of ['0', '2', 'loopback', 'loopback,uniquelocal']) {
+        expect(
+          collectEnvErrors({ ...validProductionEnv(), TRUST_PROXY: ok }),
+        ).toEqual([]);
+      }
+      for (const bad of ['11', 'yes', '10.0.0.0/8']) {
+        expect(
+          collectEnvErrors({ ...validProductionEnv(), TRUST_PROXY: bad })
+            .length,
+        ).toBe(1);
+      }
+    });
+
+    it('refuses to switch off admin two-step verification or secure cookies in production', () => {
+      const env = {
+        ...validProductionEnv(),
+        ADMIN_MFA_REQUIRED: 'false',
+        COOKIE_SECURE: 'false',
+      };
+      const errors = collectEnvErrors(env).join('\n');
+      expect(errors).toMatch(
+        /ADMIN_MFA_REQUIRED must not be set in production/,
+      );
+      expect(errors).toMatch(/COOKIE_SECURE must not be set in production/);
+    });
+
+    it('checks ENCRYPTION_KEY shape in development too', () => {
+      expect(
+        collectEnvErrors({
+          DATABASE_URL: 'x',
+          JWT_SECRET: 'y',
+          ENCRYPTION_KEY: 'short',
+        }),
+      ).toContain(
+        'ENCRYPTION_KEY must be exactly 64 hex characters (32 bytes)',
+      );
+    });
   });
 });

@@ -1,14 +1,15 @@
-import { Controller, Get, Post, Param, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Param, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { MonitorService } from './monitor.service';
-import { AdminGuard } from '../../common/guards/admin.guard';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { Audited } from '../../identity/audited.decorator';
 
 /**
  * Admin-only endpoints for the Session Health monitoring dashboard.
- * All routes require admin role via AdminGuard.
+ * All routes require admin role via @Roles('admin') (the global guard also requires 2-step verification).
  */
 @ApiTags('Admin — Session Monitoring')
-@UseGuards(AdminGuard)
+@Roles('admin')
 @Controller('admin/session-monitoring')
 export class MonitorController {
   constructor(private readonly monitorService: MonitorService) {}
@@ -76,6 +77,10 @@ export class MonitorController {
    * Admin manually clears a session flag to unblock payout.
    */
   @Post('sessions/:id/clear-flag')
+  @Audited('admin.session.flag_cleared', {
+    targetType: 'monitored_session',
+    targetParam: 'id',
+  })
   @ApiOperation({ summary: 'Clear session flag (unblocks payout)' })
   async clearFlag(@Param('id') id: string) {
     await this.monitorService.clearFlag(id);

@@ -59,7 +59,14 @@ const PRODUCTION_SECRETS: SecretRule[] = [
 ];
 
 /** Plain settings that must be present in production. */
-const PRODUCTION_REQUIRED = ['REDIS_HOST', 'FRONTEND_URL', 'API_PUBLIC_URL'];
+const PRODUCTION_REQUIRED = [
+  'REDIS_HOST',
+  'FRONTEND_URL',
+  'API_PUBLIC_URL',
+  // How many proxies sit in front of the API (0 when none). Without it, rate limits and audit
+  // records see the proxy's address instead of the visitor's.
+  'TRUST_PROXY',
+];
 
 /** Switches that open test-only shortcuts and must never be on in production. */
 const FORBIDDEN_IN_PRODUCTION: Array<{
@@ -82,7 +89,44 @@ const FORBIDDEN_IN_PRODUCTION: Array<{
     when: (v) => v === 'true',
     reason: 'signs users in with a fake OAuth profile',
   },
+  {
+    key: 'ADMIN_MFA_REQUIRED',
+    when: (v) => v === 'false',
+    reason: 'lets admins act without two-step verification',
+  },
+  {
+    key: 'COOKIE_SECURE',
+    when: (v) => v === 'false',
+    reason: 'sends session cookies over plain HTTP',
+  },
 ];
+
+const TRUST_PROXY_NAMES = new Set(['loopback', 'linklocal', 'uniquelocal']);
+
+/** Express "trust proxy": a hop count (0 to 10) or the names loopback, linklocal, uniquelocal. */
+export function parseTrustProxy(
+  raw: string | undefined,
+): number | string | false {
+  if (raw === undefined || raw === '') return false;
+  if (/^\d+$/.test(raw)) return Number(raw);
+  return raw;
+}
+
+function checkTrustProxy(env: RawEnv, errors: string[]) {
+  const raw = env.TRUST_PROXY;
+  if (raw === undefined || raw === '') return;
+  if (/^\d+$/.test(raw)) {
+    if (Number(raw) > 10)
+      errors.push('TRUST_PROXY must be a hop count between 0 and 10');
+    return;
+  }
+  const names = raw.split(',').map((x) => x.trim());
+  if (!names.every((n) => TRUST_PROXY_NAMES.has(n))) {
+    errors.push(
+      'TRUST_PROXY must be a hop count (0 to 10) or loopback, linklocal, uniquelocal',
+    );
+  }
+}
 
 export function isPlaceholder(value: string): boolean {
   const lower = value.toLowerCase();
@@ -140,6 +184,15 @@ export function collectEnvErrors(env: RawEnv): string[] {
   checkInt(env, 'PLATFORM_COMMISSION_PERCENT', 0, 100, errors);
   checkUrl(env, 'FRONTEND_URL', errors, isProd);
   checkUrl(env, 'API_PUBLIC_URL', errors, isProd);
+  checkTrustProxy(env, errors);
+  checkInt(env, 'PASSWORD_MIN_LENGTH', 8, 64, errors);
+  if (
+    env.ENCRYPTION_KEY &&
+    !/^[0-9a-fA-F]{64}$/.test(env.ENCRYPTION_KEY) &&
+    !isProd
+  ) {
+    errors.push('ENCRYPTION_KEY must be exactly 64 hex characters (32 bytes)');
+  }
 
   if (env.INTERNAL_TEST_KEY && env.INTERNAL_TEST_KEY.length < 32 && !isProd) {
     errors.push('INTERNAL_TEST_KEY must be at least 32 characters when set');

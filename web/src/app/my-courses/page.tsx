@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import PageTemplate from '@/components/PageTemplate';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
-import { authFetch, getAccessToken } from '@/lib/auth';
+import { authFetch, hasSession } from '@/lib/auth';
 import {
   BookOpen,
   PlayCircle,
@@ -41,8 +41,8 @@ export default function StudentMyLearningPage() {
 
   useEffect(() => {
     if (authLoading) return;
-    const token = getAccessToken();
-    if (!token) {
+    const signedIn = hasSession();
+    if (!signedIn) {
       setLoading(false);
       return;
     }

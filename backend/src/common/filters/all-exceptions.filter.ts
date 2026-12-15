@@ -17,7 +17,10 @@ import { Request, Response } from 'express';
  *   - Unknown errors (never leaks stack traces in production)
  *
  * Response shape:
- *   { statusCode, message, error, path, timestamp }
+ *   { statusCode, message, error, code?, path, timestamp }
+ *
+ * `code` is a stable machine-readable reason (e.g. MFA_REQUIRED, EMAIL_NOT_VERIFIED) that clients branch on;
+ * it is only present when the thrower set one in UPPER_SNAKE_CASE.
  */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -31,6 +34,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let message: string | string[] = 'Internal server error';
     let error = 'Internal Server Error';
+    let code: string | undefined;
 
     // ── NestJS HttpException ──────────────────────────────────────────────────
     if (exception instanceof HttpException) {
@@ -41,6 +45,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
       } else if (typeof res === 'object' && res !== null) {
         const body = res as Record<string, unknown>;
         message = (body.message as string | string[]) ?? exception.message;
+        if (
+          typeof body.code === 'string' &&
+          /^[A-Z][A-Z0-9_]{1,63}$/.test(body.code)
+        ) {
+          code = body.code;
+        }
       }
       error = HttpStatus[status] ?? 'Error';
 
@@ -89,6 +99,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       statusCode: status,
       error,
       message,
+      ...(code ? { code } : {}),
       path: request.url,
       timestamp: new Date().toISOString(),
     });

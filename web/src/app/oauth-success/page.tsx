@@ -2,10 +2,8 @@
 
 import React, { Suspense, useEffect, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { setTokens } from '@/lib/auth';
+import { exchangeOAuthCode } from '@/lib/auth';
 import { useAuth } from '@/context/AuthContext';
-
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
 function OAuthSuccessInner() {
   const params = useSearchParams();
@@ -24,19 +22,16 @@ function OAuthSuccessInner() {
       return;
     }
 
-    // Exchange the one-time code for real tokens — tokens never touched the URL
-    fetch(`${API}/auth/oauth/exchange`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code }),
-    })
-      .then(async (res) => {
-        if (!res.ok) throw new Error('Exchange failed');
-        return res.json();
-      })
-      .then(async (data) => {
-        if (!data.accessToken || !data.refreshToken) throw new Error('Missing tokens');
-        setTokens(data.accessToken, data.refreshToken);
+    // Exchange the one-time code for session cookies. The code only works in the browser that
+    // started the sign-in (the API checks a binding cookie), and tokens never appear in the URL.
+    exchangeOAuthCode(code)
+      .then(async (result) => {
+        if (result.mfaRequired) {
+          // Accounts with two-step verification finish on the sign-in page.
+          sessionStorage.setItem('axm_mfa_challenge', result.mfaToken);
+          router.replace('/login?mfa=1');
+          return;
+        }
         await refresh();
         router.replace('/dashboard');
       })

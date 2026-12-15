@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { authFetch } from '@/lib/auth';
 import { useLanguage } from '@/context/LanguageContext';
+import TwoStepVerification from './TwoStepVerification';
 import {
   Lock,
   AlertTriangle,
@@ -31,12 +32,6 @@ export default function SecurityPanel() {
   const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [savingPassword, setSavingPassword] = useState(false);
   const [passwordMsg, setPasswordMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-
-  // 2FA state
-  const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
-  const [show2FAModal, setShow2FAModal] = useState(false);
-  const [copiedKey, setCopiedKey] = useState(false);
-  const [twoFactorCode, setTwoFactorCode] = useState('');
 
   // Sessions state
   const [revokingSessions, setRevokingSessions] = useState(false);
@@ -160,7 +155,7 @@ export default function SecurityPanel() {
               Account Security Status: High Protection
             </div>
             <div style={{ color: 'var(--text-secondary)', fontSize: '0.82rem' }}>
-              Encrypted session authorization, argon2/bcrypt password protection, and automated token rotation active.
+              Sessions use secure cookies that rotate on every refresh, passwords are hashed with bcrypt, and two-step verification is available below.
             </div>
           </div>
         </div>
@@ -317,112 +312,7 @@ export default function SecurityPanel() {
 
         {/* ── Section 2: Two-Factor Authentication & Active Sessions ───── */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-          {/* 2FA Card */}
-          <div style={{
-            background: 'var(--bg-secondary)',
-            border: '1px solid var(--card-border)',
-            borderRadius: 20,
-            padding: '1.75rem',
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
-              <div>
-                <h3 style={{
-                  fontWeight: 800, fontSize: '1.05rem', margin: 0,
-                  display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)',
-                }}>
-                  <Smartphone size={18} color="#10b981" /> Two-Factor Authentication (2FA)
-                </h3>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', margin: '0.35rem 0 0' }}>
-                  Protect your teaching profile and earnings balance with multi-factor authentication.
-                </p>
-              </div>
-              <span style={{
-                background: twoFactorEnabled ? 'rgba(16,185,129,0.15)' : 'rgba(148,163,184,0.15)',
-                color: twoFactorEnabled ? '#34d399' : '#94a3b8',
-                border: `1px solid ${twoFactorEnabled ? 'rgba(16,185,129,0.3)' : 'rgba(148,163,184,0.2)'}`,
-                padding: '0.2rem 0.65rem', borderRadius: 999, fontSize: '0.72rem', fontWeight: 700,
-              }}>
-                {twoFactorEnabled ? 'ENABLED' : 'OPTIONAL'}
-              </span>
-            </div>
-
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', lineHeight: 1.5, marginBottom: '1rem' }}>
-              Compatible with Google Authenticator, Microsoft Authenticator, and 1Password. Required for high-value instructor withdrawals above 50,000 ETB.
-            </p>
-
-            <button
-              type="button"
-              onClick={() => {
-                setTwoFactorEnabled(!twoFactorEnabled);
-                setShow2FAModal(!twoFactorEnabled);
-              }}
-              style={{
-                background: twoFactorEnabled ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.12)',
-                border: `1px solid ${twoFactorEnabled ? 'rgba(239,68,68,0.3)' : 'rgba(16,185,129,0.3)'}`,
-                color: twoFactorEnabled ? '#ef4444' : '#10b981',
-                borderRadius: 10, padding: '0.6rem 1.25rem',
-                fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer',
-              }}
-            >
-              {twoFactorEnabled ? 'Disable 2FA' : 'Setup Authenticator App (2FA)'}
-            </button>
-
-            {show2FAModal && (
-              <div style={{
-                marginTop: '1.25rem', padding: '1.25rem',
-                background: 'var(--card-bg)', borderRadius: 14,
-                border: '1px dashed var(--accent)',
-              }}>
-                <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
-                  Authenticator Secret Key
-                </div>
-                <div style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                  background: 'var(--bg-secondary)', padding: '0.6rem 0.85rem',
-                  borderRadius: 8, border: '1px solid var(--card-border)',
-                  fontFamily: 'monospace', fontSize: '0.88rem', color: '#fde047',
-                  marginBottom: '0.75rem',
-                }}>
-                  <span>AXUM-SEC-9921-ET48-KYC7</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText('AXUM-SEC-9921-ET48-KYC7');
-                      setCopiedKey(true);
-                      setTimeout(() => setCopiedKey(false), 2000);
-                    }}
-                    style={{ background: 'none', border: 'none', color: '#fde047', cursor: 'pointer' }}
-                  >
-                    {copiedKey ? <Check size={14} /> : <Copy size={14} />}
-                  </button>
-                </div>
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <input
-                    type="text"
-                    placeholder="Enter 6-digit code"
-                    maxLength={6}
-                    value={twoFactorCode}
-                    onChange={e => setTwoFactorCode(e.target.value)}
-                    style={{ ...inputStyle, width: '160px', letterSpacing: '0.2em', textAlign: 'center' }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShow2FAModal(false);
-                      setTwoFactorEnabled(true);
-                    }}
-                    style={{
-                      background: 'var(--pine-deep)', color: '#fff',
-                      border: 'none', borderRadius: 10, padding: '0 1.2rem',
-                      fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer',
-                    }}
-                  >
-                    Verify &amp; Activate
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
+          <TwoStepVerification />
 
           {/* Active Devices & Sessions Card */}
           <div style={{

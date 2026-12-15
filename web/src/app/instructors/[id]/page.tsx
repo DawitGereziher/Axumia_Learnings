@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { authFetch, hasSession } from '@/lib/auth';
 import { useParams, useRouter } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -58,7 +59,7 @@ export default function InstructorPublicProfilePage() {
   useEffect(() => {
     if (!id) return;
     setLoading(true);
-    fetch(`${API}/api/users/instructors/${id}/public`)
+    authFetch(`${API}/api/users/instructors/${id}/public`)
       .then((res) => {
         if (!res.ok) throw new Error('Instructor not found');
         return res.json();
@@ -66,9 +67,9 @@ export default function InstructorPublicProfilePage() {
       .then((data) => {
         setProfile(data);
         // Fetch follow status
-        const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-        fetch(`${API}/api/users/instructors/${id}/follow-status`, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        const signedIn = hasSession();
+        authFetch(`${API}/api/users/instructors/${id}/follow-status`, {
+          headers: {},
         })
           .then((r) => (r.ok ? r.json() : null))
           .then((fData) => {
@@ -84,18 +85,17 @@ export default function InstructorPublicProfilePage() {
   }, [id]);
 
   const handleToggleFollow = async () => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    if (!token) {
+    const signedIn = hasSession();
+    if (!signedIn) {
       router.push('/login');
       return;
     }
 
     setFollowLoading(true);
     try {
-      const res = await fetch(`${API}/api/users/instructors/${id}/follow`, {
+      const res = await authFetch(`${API}/api/users/instructors/${id}/follow`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      });
+              });
       if (res.ok) {
         const data = await res.json();
         setFollowing(data.following);
@@ -109,8 +109,8 @@ export default function InstructorPublicProfilePage() {
 
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    if (!token) {
+    const signedIn = hasSession();
+    if (!signedIn) {
       router.push('/login');
       return;
     }
@@ -119,11 +119,10 @@ export default function InstructorPublicProfilePage() {
     setSubmittingReview(true);
     setReviewError('');
     try {
-      const res = await fetch(`${API}/api/users/instructors/${profile.id}/reviews`, {
+      const res = await authFetch(`${API}/api/users/instructors/${profile.id}/reviews`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           rating: reviewRating,
@@ -137,7 +136,7 @@ export default function InstructorPublicProfilePage() {
 
       const newReview = data.review || data;
       // Refresh profile to pull recalculated ratings and counts cleanly
-      fetch(`${API}/api/users/instructors/${id}/public`)
+      authFetch(`${API}/api/users/instructors/${id}/public`)
         .then((r) => r.json())
         .then((updated) => {
           if (updated && !updated.error) setProfile(updated);

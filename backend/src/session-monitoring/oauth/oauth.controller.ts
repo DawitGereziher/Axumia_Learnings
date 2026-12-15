@@ -18,6 +18,7 @@ import { ApiTags, ApiOperation } from '@nestjs/swagger';
 // Minimal Auth guard — reads userId from JWT attached by existing middleware
 // Reuses whatever guard pattern the rest of your NestJS app uses
 import { DAuthGuard } from '../../common/guards/d-auth.guard';
+import { Public } from '../../identity/identity.decorators';
 
 @ApiTags('Session Monitoring — OAuth')
 @Controller('session-monitoring')
@@ -38,6 +39,7 @@ export class OAuthController {
   }
 
   /** GET /session-monitoring/zoom/callback — Zoom redirects here after grant */
+  @Public()
   @Get('zoom/callback')
   @ApiOperation({ summary: 'Zoom OAuth callback' })
   async zoomCallback(
@@ -64,6 +66,7 @@ export class OAuthController {
   }
 
   /** GET /session-monitoring/google/callback — Google redirects here after grant */
+  @Public()
   @Get('google/callback')
   @ApiOperation({ summary: 'Google OAuth callback' })
   async googleCallback(

@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState, Suspense } from 'react';
+import React, { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { login, getMe, clearTokens } from '@/lib/auth';
+import { login, logout, verifyMfa, type AuthUser, type SignInResult } from '@/lib/auth';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import SsoButtons from '@/components/SsoButtons';
@@ -20,6 +20,11 @@ function LoginContent() {
   const [showPw, setShowPw]     = useState(false);
   const [error, setError]       = useState('');
   const [loading, setLoading]   = useState(false);
+  // Second step, when the account has two-step verification on
+  const [mfaToken, setMfaToken] = useState<string | null>(null);
+  const [mfaCode, setMfaCode]   = useState('');
+  const [useRecovery, setUseRecovery] = useState(false);
+  const [notice, setNotice]     = useState('');
   const { refresh } = useAuth();
   const { t } = useLanguage();
   const router = useRouter();
@@ -35,54 +40,86 @@ function LoginContent() {
     }
   };
 
+  // A Google sign-in for an account with two-step verification continues here (see /oauth-success).
+  useEffect(() => {
+    if (searchParams.get('mfa') !== '1') return;
+    const pending = sessionStorage.getItem('axm_mfa_challenge');
+    sessionStorage.removeItem('axm_mfa_challenge');
+    if (!pending) return;
+    // Deferred so the state change happens after this effect, not during it.
+    queueMicrotask(() => {
+      setMfaToken(pending);
+      setNotice('Enter the 6-digit code from your authenticator app.');
+    });
+  }, [searchParams]);
+
+  /** Only same-site paths are followed after sign-in, so a crafted link cannot send people elsewhere. */
+  const safeRedirect = () => {
+    const target = searchParams.get('redirect');
+    return target && target.startsWith('/') && !target.startsWith('//') && !target.startsWith('/\\') ? target : null;
+  };
+
+  const finishSignIn = async (user: AuthUser, recoveryCodesRemaining?: number) => {
+    // Strict role gating: the role picked on this page must match the account.
+    if (role === 'student' && user.role === 'instructor') {
+      await logout();
+      setMfaToken(null);
+      setError('This account is registered as an Instructor. Please switch to "I am an Instructor" above to sign in.');
+      return;
+    }
+    if (role === 'instructor' && user.role !== 'instructor' && user.role !== 'admin') {
+      await logout();
+      setMfaToken(null);
+      setError('This account is registered as a Student. Please switch to "I am a Student" above to sign in.');
+      return;
+    }
+    if (typeof recoveryCodesRemaining === 'number' && recoveryCodesRemaining <= 3) {
+      window.alert(`You have ${recoveryCodesRemaining} recovery codes left. Make new ones under Settings → Security.`);
+    }
+    await refresh();
+    const fallback = user.role === 'instructor' ? '/instructor/courses' : user.role === 'admin' ? '/admin' : '/dashboard';
+    router.push(safeRedirect() ?? fallback);
+  };
+
+  const handleResult = async (result: SignInResult) => {
+    if (result.mfaRequired) {
+      setMfaToken(result.mfaToken);
+      setMfaCode('');
+      setNotice('Enter the 6-digit code from your authenticator app.');
+      return;
+    }
+    await finishSignIn(result.user, result.recoveryCodesRemaining);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
-      // 1. Authenticate credentials
-      await login(email, password);
-
-      // 2. Fetch authenticated user profile to verify role consistency
-      const user = await getMe();
-      if (!user) {
-        throw new Error('Unable to retrieve user profile after authentication.');
-      }
-
-      // 3. Strict role gating:
-      // An instructor account MUST NOT log in when 'student' is selected
-      if (role === 'student' && user.role === 'instructor') {
-        clearTokens();
-        setError('This account is registered as an Instructor. Please switch to "I am an Instructor" above to sign in.');
-        setLoading(false);
-        return;
-      }
-
-      // A student account MUST NOT log in when 'instructor' is selected
-      if (role === 'instructor' && user.role !== 'instructor' && user.role !== 'admin') {
-        clearTokens();
-        setError('This account is registered as a Student. Please switch to "I am a Student" above to sign in.');
-        setLoading(false);
-        return;
-      }
-
-      // 4. Role is verified - refresh global auth context
-      await refresh();
-
-      // 5. Navigate to the appropriate dashboard
-      if (user.role === 'instructor') {
-        router.push('/instructor/courses');
-      } else if (user.role === 'admin') {
-        router.push('/admin');
+      if (mfaToken) {
+        const code = mfaCode.trim();
+        await handleResult(await verifyMfa(mfaToken, useRecovery ? { recoveryCode: code } : { code: code.replace(/\s+/g, '') }));
       } else {
-        router.push('/dashboard');
+        await handleResult(await login(email, password));
       }
-    } catch (err: any) {
-      clearTokens();
-      setError(err.message || 'Login failed. Please check your credentials.');
+    } catch (caught) {
+      const err = caught as { code?: string; message?: string };
+      if (err?.code === 'MFA_CHALLENGE_INVALID') {
+        setMfaToken(null);
+        setNotice('');
+      }
+      setError(err?.message || 'Login failed. Please check your credentials.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const cancelMfa = () => {
+    setMfaToken(null);
+    setMfaCode('');
+    setUseRecovery(false);
+    setNotice('');
+    setError('');
   };
 
   const isInstructor = role === 'instructor';
@@ -258,6 +295,40 @@ function LoginContent() {
 
             {/* Login Form */}
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              {mfaToken ? (
+                <div>
+                  <label htmlFor="login-mfa-code" style={{ display: 'block', fontSize: '0.83rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>
+                    {useRecovery ? 'Recovery code' : 'Authentication code'}
+                  </label>
+                  {notice && !useRecovery && (
+                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.83rem', margin: '0 0 8px' }}>{notice}</p>
+                  )}
+                  <input
+                    id="login-mfa-code"
+                    required
+                    autoFocus
+                    autoComplete="one-time-code"
+                    inputMode={useRecovery ? 'text' : 'numeric'}
+                    pattern={useRecovery ? undefined : '[0-9 ]{6,7}'}
+                    maxLength={useRecovery ? 20 : 7}
+                    className="input-field"
+                    placeholder={useRecovery ? 'xxxx-xxxx' : '123456'}
+                    value={mfaCode}
+                    onChange={e => setMfaCode(e.target.value)}
+                  />
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
+                    <button type="button" onClick={() => { setUseRecovery(v => !v); setMfaCode(''); }}
+                      style={{ background: 'none', border: 'none', padding: 0, color: 'var(--accent)', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer' }}>
+                      {useRecovery ? 'Use authenticator app instead' : 'Use a recovery code'}
+                    </button>
+                    <button type="button" onClick={cancelMfa}
+                      style={{ background: 'none', border: 'none', padding: 0, color: 'var(--text-muted)', fontSize: '0.82rem', cursor: 'pointer' }}>
+                      Start over
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
               <div>
                 <label style={{ display: 'block', fontSize: '0.83rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>
                   Email address
@@ -308,6 +379,8 @@ function LoginContent() {
                   </button>
                 </div>
               </div>
+                </>
+              )}
 
               {error && (
                 <div style={{
@@ -354,7 +427,7 @@ function LoginContent() {
                   cursor: loading ? 'not-allowed' : 'pointer',
                 }}
               >
-                {loading ? 'Signing in…' : `Sign In as ${isInstructor ? 'Instructor' : 'Student'}`}
+                {loading ? 'Signing in…' : mfaToken ? 'Verify and sign in' : `Sign In as ${isInstructor ? 'Instructor' : 'Student'}`}
               </button>
             </form>
 

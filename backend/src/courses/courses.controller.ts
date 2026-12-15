@@ -20,7 +20,6 @@ import {
   CurrentUser,
   AuthUser,
 } from '../common/decorators/current-user.decorator';
-import { verifyToken } from '../../../D-auth/utils/jwt';
 
 import { CoursesService } from './courses.service';
 import { LessonsService } from './lessons.service';
@@ -41,6 +40,7 @@ import {
   ValidateCouponDto,
   ToggleCompleteDto,
 } from './dto/record-progress.dto';
+import { Public, RequireVerifiedEmail } from '../identity/identity.decorators';
 
 @ApiTags('Courses')
 @Controller('courses')
@@ -54,6 +54,7 @@ export class CoursesController {
 
   // ── Public browsing ──────────────────────────────────────────────────────────
 
+  @Public()
   @Get()
   @ApiOperation({
     summary: 'Browse published courses (paginated, filterable, cached 5min)',
@@ -62,29 +63,22 @@ export class CoursesController {
     return this.courses.findAll(query);
   }
 
+  @Public()
   @Get('categories')
   @ApiOperation({ summary: 'List course categories' })
   listCategories() {
     return this.courses.listCategories();
   }
 
+  @Public()
   @Get(':slug')
   @ApiOperation({
     summary:
       'Get course details by slug or ID (sensitive media URLs redacted for non-purchasers)',
   })
-  findOne(@Param('slug') slug: string, @Req() req: any) {
-    const authHeader = req.headers?.['authorization'] as string | undefined;
-    let userId: string | undefined;
-    if (authHeader?.startsWith('Bearer ')) {
-      try {
-        const decoded = verifyToken(authHeader.slice(7));
-        userId = decoded?.id;
-      } catch {
-        // visitor is anonymous / guest
-      }
-    }
-    return this.courses.findOne(slug, userId);
+  findOne(@Param('slug') slug: string, @CurrentUser() user?: AuthUser) {
+    // Public route: the global guard sets the user when a valid session is present.
+    return this.courses.findOne(slug, user?.id);
   }
 
   // ── Instructor management ─────────────────────────────────────────────────────
@@ -110,6 +104,7 @@ export class CoursesController {
   }
 
   @Post()
+  @RequireVerifiedEmail()
   @ApiBearerAuth()
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('instructor', 'admin')
@@ -251,6 +246,7 @@ export class CoursesController {
 
   // ── Sections ─────────────────────────────────────────────────────────────────
 
+  @Public()
   @Get(':id/sections')
   @ApiOperation({ summary: 'Get sections for a course (public)' })
   getSections(@Param('id') courseId: string) {
@@ -427,6 +423,7 @@ export class CoursesController {
 
   // ── Coupons ───────────────────────────────────────────────────────────────────
 
+  @Public()
   @Post('coupons/validate')
   @ApiOperation({ summary: 'Validate a promotional coupon code' })
   validateCoupon(@Body() body: ValidateCouponDto) {
@@ -435,6 +432,7 @@ export class CoursesController {
 
   // ── Q&A ───────────────────────────────────────────────────────────────────────
 
+  @Public()
   @Get('lessons/:lessonId/questions')
   @ApiOperation({ summary: 'List Q&A questions for a lesson' })
   getLessonQuestions(@Param('lessonId') lessonId: string) {
@@ -442,6 +440,7 @@ export class CoursesController {
   }
 
   @Post('lessons/:lessonId/questions')
+  @RequireVerifiedEmail()
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
   @ApiOperation({ summary: 'Post a question for a lesson' })
@@ -459,6 +458,7 @@ export class CoursesController {
   }
 
   @Post('questions/:questionId/answers')
+  @RequireVerifiedEmail()
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
   @ApiOperation({ summary: 'Answer a lesson question' })
