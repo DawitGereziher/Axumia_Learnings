@@ -2,7 +2,7 @@
 
 import React, { Suspense, useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 import { authFetch } from '@/lib/auth';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -142,7 +142,7 @@ function StudentDashboardView({ purchases, bookings, helpRequests, t }: any) {
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
           <h2 style={{ fontSize: '1.35rem', fontWeight: 700, fontFamily: 'Outfit, sans-serif' }}>
-            {t.dashboard.myCourses} ({purchases.length})
+            {t('dashboard.myCourses')} ({purchases.length})
           </h2>
           <Link href="/courses" style={{ color: '#fde047', fontSize: '0.88rem', fontWeight: 600, textDecoration: 'none' }}>
             Browse Catalog →
@@ -152,9 +152,9 @@ function StudentDashboardView({ purchases, bookings, helpRequests, t }: any) {
         {purchases.length === 0 ? (
           <div className="glass" style={{ borderRadius: 16, padding: '3rem', textAlign: 'center', color: '#64748b' }}>
             <BookOpen size={36} color="#22c55e" style={{ marginBottom: '0.75rem', opacity: 0.8 }} />
-            <p style={{ marginBottom: '1.25rem', fontSize: '0.95rem' }}>{t.dashboard.noCourses}</p>
+            <p style={{ marginBottom: '1.25rem', fontSize: '0.95rem' }}>{t('dashboard.noCourses')}</p>
             <Link href="/courses" className="btn-primary" style={{ padding: '0.65rem 1.5rem', fontSize: '0.9rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-              {t.hero.exploreCourses} <ArrowRight size={16} />
+              {t('hero.exploreCourses')} <ArrowRight size={16} />
             </Link>
           </div>
         ) : (
@@ -198,13 +198,13 @@ function StudentDashboardView({ purchases, bookings, helpRequests, t }: any) {
       {/* Bookings & Live Tutoring */}
       <div>
         <h2 style={{ fontSize: '1.35rem', fontWeight: 700, fontFamily: 'Outfit, sans-serif', marginBottom: '1.25rem' }}>
-          {t.dashboard.upcomingSessions} ({bookings.length})
+          {t('dashboard.upcomingSessions')} ({bookings.length})
         </h2>
         {bookings.length === 0 ? (
           <div className="glass" style={{ borderRadius: 16, padding: '2.5rem', textAlign: 'center', color: '#64748b' }}>
-            <p style={{ marginBottom: '1rem' }}>{t.dashboard.noSessions}</p>
+            <p style={{ marginBottom: '1rem' }}>{t('dashboard.noSessions')}</p>
             <Link href="/instructors" className="btn-ghost" style={{ padding: '0.65rem 1.5rem', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-              {t.nav.bookSession} <ArrowRight size={15} />
+              {t('nav.bookSession')} <ArrowRight size={15} />
             </Link>
           </div>
         ) : (
@@ -420,7 +420,7 @@ function InstructorDashboardView({ user }: any) {
    ══════════════════════════════════════════════════════════════════════════ */
 function DashboardContent() {
   const { user, loading } = useAuth();
-  const { t } = useLanguage();
+  const t = useTranslations();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -509,7 +509,7 @@ function DashboardContent() {
                   fontSize: 'clamp(1.8rem, 3.5vw, 2.8rem)', lineHeight: 1.2,
                   color: '#ffffff', marginBottom: '0.5rem', letterSpacing: '-0.02em',
                 }}>
-                  {t.dashboard.welcome},{' '}
+                  {t('dashboard.welcome')},{' '}
                   <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
                     {user.first_name || user.name}.
                     <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">

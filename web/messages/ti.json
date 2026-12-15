@@ -1,0 +1,117 @@
+{
+  "nav": {
+    "courses": "ኮርሳት",
+    "categories": "ዓይነታት",
+    "instructors": "መምህራን",
+    "bookSession": "1-ብ-1 ክፍለ ግዜ ሓዝ",
+    "dashboard": "ዳሽቦርድ",
+    "signIn": "እቶ",
+    "getStarted": "ተመዝገብ",
+    "logout": "ውጻእ"
+  },
+  "hero": {
+    "badge": "🌍 ናይ ኢትዮጵያን ዓለም ሓቆፍን መድረኽ ትምህርቲ — AXumia Learnings",
+    "title1": "ዝኾነ ክእለት ብ",
+    "titleGradient": "ትግርኛ፣ አማርኛ፣ ኦሮምኛን ናይ ዓለም ቋንቋታትን ተማሃሩ",
+    "subtitle": "ፅሬት ዘለዎም ኮርሳት ብትግርኛን ብዓለም ሓቆፍ ቋንቋታትን ተማሃሩ። ምስ ብቑዓት መምህራን ብቐጥታ ተራኸቡ።",
+    "exploreCourses": "ኩሎም ኮርሳት ርአዩ →",
+    "bookTutor": "መምህር ሓዙ 💬",
+    "statStudents": "50,000+ ተማሃሮ",
+    "statCourses": "2,500+ ኮርሳት",
+    "statTutors": "1,200+ መምህራን",
+    "statLanguages": "8 ቋንቋታት"
+  },
+  "categories": {
+    "title": "ፍሉጣት ናይ ትምህርቲ ዓውድታት",
+    "subtitle": "ካብ ቋንቋታት ክሳብ ዘመናዊ ቴክኖሎጂን ዲጂታል ኣርት።",
+    "ethiopianLangs": "ቋንቋታት ኢትዮጵያ (ትግርኛ፣ አማርኛ፣ Afaan Oromoo)",
+    "globalLangs": "ቋንቋታት ዓለም (English, Arabic, French, German, Spanish)",
+    "tech": "ኮምፒዩተር ኢንጂነሪንግ & AI",
+    "business": "ቢዝነስን ንግድን",
+    "creative": "UI/UX & ዲጂታል ኣርት",
+    "academics": "12 ክፍሊ ፈተና & SAT ዝግጅት"
+  },
+  "featured": {
+    "title": "ዝተሓረዩ ኮርሳት",
+    "subtitle": "ብብቑዓት መምህራን ዝወሃቡ።",
+    "viewAll": "ኩሎም ኮርሳት ርአዩ →",
+    "enrolled": "ዝተመዝገቡ ተማሃሮ"
+  },
+  "howItWorks": {
+    "title": "AXumia Learnings ብከመይ ይሰርሕ?",
+    "subtitle": "ብ 3 ቀለልቲ ደረጃታት ተማሃሩ።",
+    "step1Title": "1. ኮርስ ሕረዩ",
+    "step1Desc": "ካብ ሚኢቲታት ኮርሳት ሕረዩ።",
+    "step2Title": "2. ብግዜኹም ተማሃሩ",
+    "step2Desc": "ቪዲዮታት ርአዩ ወይ ብቐጥታ ምስ መምህር ተራኸቡ።",
+    "step3Title": "3. ክፍሊት ፈፅሙ ሰርተፊኬት ውሰዱ",
+    "step3Desc": "ብቴሌብር፣ CBE Birr ወይ ካርድ ክፈሉ।"
+  },
+  "tutors": {
+    "title": "መምህራንና",
+    "subtitle": "ምስ ብቑዓት መምህራን ተማሃሩ።",
+    "bookBtn": "ሓዝ",
+    "perHr": "ቅርሺ / ሰዓት"
+  },
+  "testimonials": {
+    "title": "ምስክርነት ተማሃሮ",
+    "subtitle": "ናይ ተማሃሮና ምስክርነት ርአዩ።"
+  },
+  "faq": {
+    "title": "ተደጋጊሞም ዝሕተቱ ሕቶታት",
+    "subtitle": "ብዛዕባ AXumia Learnings ፍለጡ።",
+    "q1": "ናይ ቀጥታ ትምህርቲ ብከመይ ይሰርሕ?",
+    "a1": "ብ Google Meet ወይ Zoom ተራኸቡ።",
+    "q2": "ክፍሊት ብከመይ እዩ?",
+    "a2": "ብ Telebirr, CBE Birrን ካርድን ምኽፋል ይካኣል።",
+    "q3": "ብትግርኛ ምምሃር ይካኣልዶ?",
+    "a3": "እወ፡ ብትግርኛ ዝተዳለዉ ኮርሳት ኣለው።"
+  },
+  "courses": {
+    "title": "ኩሎም ኮርሳት",
+    "available": "ኮርሳት ኣለው",
+    "searchPlaceholder": "ደልዩ (ትግርኛ, Python, SAT)…",
+    "searchBtn": "ደልይ",
+    "noCourses": "ኮርስ ኣይተረኽበን።",
+    "levelAll": "ኩሎም ደረጃታት",
+    "priceFree": "ብነፃ",
+    "enrollNow": "ተመዝገብ",
+    "youOwn": "ተመዝጊብኩም"
+  },
+  "instructors": {
+    "title": "ብቑዓት መምህራን",
+    "subtitle": "መምህርኩም ሕረዩ።",
+    "searchPlaceholder": "ብስም ወይ ብዓይነት ትምህርቲ ደልዩ…",
+    "noInstructors": "መምህር ኣይተረኽበን።",
+    "perHour": "ቅርሺ / ሰዓት",
+    "verified": "ዝተረጋገፀ መምህር",
+    "bookSessionBtn": "ሰዓታት ርአዩ →"
+  },
+  "dashboard": {
+    "welcome": "እንቋዕ ብደሓን መጻእኹም",
+    "subtitle": "ኮርሳትኩም ኣመሓድሩ።",
+    "myCourses": "ናተይ ኮርሳት",
+    "noCourses": "ዝተመዝገብኩምዎ ኮርስ የለን።",
+    "continueLearning": "ቀፅሉ ▶",
+    "upcomingSessions": "ዝመፁ ክፍለ ግዜታት",
+    "noSessions": "ዝመፅእ ክፍለ ግዜ የለን።"
+  },
+  "footer": {
+    "description": "AXumia Learnings ናይ ኢትዮጵያን ዓለምን ናይ ኦንላይን ትምህርቲ መድረኽ እዩ።",
+    "platform": "መድረኽ",
+    "company": "ተቋም",
+    "about": "ብዛዕባና",
+    "careers": "ስራሕ",
+    "privacy": "ፖሊሲ",
+    "terms": "ውዕል",
+    "contact": "ርክብ",
+    "copyright": "መሰሉ ዝተሓለወ እዩ።"
+  },
+  "common": {
+    "loading": "ጽዓን ኣሎ…",
+    "error": "ስሕተት ኣሎ።",
+    "save": "ዓቅብ",
+    "cancel": "ሰርዝ",
+    "confirm": "አረጋግፅ"
+  }
+}

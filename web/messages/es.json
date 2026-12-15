@@ -1,0 +1,117 @@
+{
+  "nav": {
+    "courses": "Cursos",
+    "categories": "Categorías",
+    "instructors": "Instructores",
+    "bookSession": "Sesión 1-a-1",
+    "dashboard": "Panel",
+    "signIn": "Iniciar Sesión",
+    "getStarted": "Empezar",
+    "logout": "Cerrar Sesión"
+  },
+  "hero": {
+    "badge": "🌍 La Plataforma Educativa Líder — AXumia Learnings",
+    "title1": "Domina Cualquier Habilidad En",
+    "titleGradient": "Español, Inglés, Amárico y Idiomas Globales",
+    "subtitle": "Aprende programación, negocios e idiomas con profesores certificados en vivo y cursos bajo demanda.",
+    "exploreCourses": "Explorar Cursos →",
+    "bookTutor": "Reservar Tutor 💬",
+    "statStudents": "+50.000 Estudiantes",
+    "statCourses": "+2.500 Cursos",
+    "statTutors": "+1.200 Profesores",
+    "statLanguages": "8 Idiomas Compatibles"
+  },
+  "categories": {
+    "title": "Rutas De Aprendizaje Destacadas",
+    "subtitle": "Desde idiomas hasta desarrollo de software de vanguardia.",
+    "ethiopianLangs": "Idiomas Etiopes (Amárico, Oromo, Tigriña)",
+    "globalLangs": "Idiomas Globales (Español, Inglés, Árabe, Francés, Alemán)",
+    "tech": "Ingeniería De Software e IA",
+    "business": "Negocios y Emprendimiento",
+    "creative": "Diseño UI/UX y Arte Digital",
+    "academics": "Preparación Exámenes Nacionales y SAT"
+  },
+  "featured": {
+    "title": "Cursos Más Valorados",
+    "subtitle": "Programas de alta calidad impartidos por expertos.",
+    "viewAll": "Ver Todos Los Cursos →",
+    "enrolled": "estudiantes inscritos"
+  },
+  "howItWorks": {
+    "title": "¿Cómo Funciona AXumia Learnings?",
+    "subtitle": "Aprende en 3 sencillos pasos.",
+    "step1Title": "1. Elige Tu Curso",
+    "step1Desc": "Selecciona entre cientos de cursos disponibles.",
+    "step2Title": "2. Aprende A Tu Ritmo",
+    "step2Desc": "Mira videos HD o únete a tutorías privadas en vivo.",
+    "step3Title": "3. Obtén Tu Certificado",
+    "step3Desc": "Paga de forma segura y obtén un certificado verificado."
+  },
+  "tutors": {
+    "title": "Nuestros Profesores",
+    "subtitle": "Aprende directamente con profesionales.",
+    "bookBtn": "Reservar",
+    "perHr": "ETB / hora"
+  },
+  "testimonials": {
+    "title": "Lo Que Dicen Nuestros Estudiantes",
+    "subtitle": "Historias reales de éxito."
+  },
+  "faq": {
+    "title": "Preguntas Frecuentes",
+    "subtitle": "Resuelve tus dudas sobre AXumia Learnings.",
+    "q1": "¿Cómo funcionan las tutorías privadas?",
+    "a1": "Recibirás un enlace automático de Google Meet o Zoom.",
+    "q2": "¿Qué métodos de pago aceptan?",
+    "a2": "Aceptamos Telebirr, CBE Birr y tarjetas bancarias.",
+    "q3": "¿Puedo aprender en español?",
+    "a3": "¡Sí! Disponemos de cursos completos en español."
+  },
+  "courses": {
+    "title": "Todos Los Cursos",
+    "available": "cursos disponibles",
+    "searchPlaceholder": "Buscar curso (ej. Español, Python, SAT)…",
+    "searchBtn": "Buscar",
+    "noCourses": "No se encontraron cursos.",
+    "levelAll": "Todos los niveles",
+    "priceFree": "Gratis",
+    "enrollNow": "Inscribirse",
+    "youOwn": "Ya Inscrito"
+  },
+  "instructors": {
+    "title": "Profesores Expertos",
+    "subtitle": "Encuentra un tutor privado disponible.",
+    "searchPlaceholder": "Buscar por nombre o materia…",
+    "noInstructors": "No se encontraron profesores.",
+    "perHour": "ETB / h",
+    "verified": "Profesor Verificado",
+    "bookSessionBtn": "Ver Horarios →"
+  },
+  "dashboard": {
+    "welcome": "Bienvenido",
+    "subtitle": "Gestiona tus cursos y tutorías.",
+    "myCourses": "Mis Cursos",
+    "noCourses": "No estás inscrito en ningún curso.",
+    "continueLearning": "Continuar ▶",
+    "upcomingSessions": "Próximas Sesiones",
+    "noSessions": "No hay sesiones programadas."
+  },
+  "footer": {
+    "description": "AXumia Learnings es la plataforma educativa multilingüe líder.",
+    "platform": "Plataforma",
+    "company": "Empresa",
+    "about": "Sobre nosotros",
+    "careers": "Empleo",
+    "privacy": "Privacidad",
+    "terms": "Términos de servicio",
+    "contact": "Soporte",
+    "copyright": "Todos los derechos reservados."
+  },
+  "common": {
+    "loading": "Cargando…",
+    "error": "Ocurrió un error.",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "confirm": "Confirmar"
+  }
+}

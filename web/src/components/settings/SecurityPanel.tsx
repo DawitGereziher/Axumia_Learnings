@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { authFetch } from '@/lib/auth';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 import TwoStepVerification from './TwoStepVerification';
 import {
   Lock,
@@ -26,7 +26,7 @@ import {
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
 export default function SecurityPanel() {
-  const { t } = useLanguage();
+  const t = useTranslations();
 
   // Password state
   const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });

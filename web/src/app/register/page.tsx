@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { register } from '@/lib/auth';
 import { useAuth } from '@/context/AuthContext';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 import SsoButtons from '@/components/SsoButtons';
 import Navbar from '@/components/Navbar';
 import { GraduationCap, UserCheck, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
@@ -23,7 +23,7 @@ function RegisterContent() {
   const [error, setError]     = useState('');
   const [loading, setLoading] = useState(false);
   const { refresh } = useAuth();
-  const { t } = useLanguage();
+  const t = useTranslations();
   const router = useRouter();
 
   // Keep role in sync if URL query parameter changes

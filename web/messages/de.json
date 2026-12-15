@@ -1,0 +1,117 @@
+{
+  "nav": {
+    "courses": "Kurse",
+    "categories": "Kategorien",
+    "instructors": "Dozenten",
+    "bookSession": "1-zu-1 Einzelstunde",
+    "dashboard": "Dashboard",
+    "signIn": "Anmelden",
+    "getStarted": "Registrieren",
+    "logout": "Abmelden"
+  },
+  "hero": {
+    "badge": "🌍 Die Führende E-Learning Plattform — AXumia Learnings",
+    "title1": "Meistern Sie Jede Fähigkeit Auf",
+    "titleGradient": "Deutsch, Englisch, Amharisch & Globalen Sprachen",
+    "subtitle": "Lernen Sie Programmierung, Business und Sprachen von zertifizierten Dozenten in Live-Einzelstunden und Online-Kursen.",
+    "exploreCourses": "Alle Kurse Entdecken →",
+    "bookTutor": "Tutor Buchen 💬",
+    "statStudents": "50.000+ Schüler",
+    "statCourses": "2.500+ Kurse",
+    "statTutors": "1.200+ Dozenten",
+    "statLanguages": "8 Sprachen"
+  },
+  "categories": {
+    "title": "Beliebte Lernpfade",
+    "subtitle": "Von lokalen Sprachen bis zu moderner Softwareentwicklung.",
+    "ethiopianLangs": "Äthiopische Sprachen (Amharisch, Oromo, Tigrinya)",
+    "globalLangs": "Globale Sprachen (Deutsch, Englisch, Arabisch, Französisch, Spanisch)",
+    "tech": "Software Engineering & KI",
+    "business": "Business & Unternehmerstum",
+    "creative": "UI/UX Design & Digitale Kunst",
+    "academics": "Vorbereitung Auf Nationale Prüfungen & SAT"
+  },
+  "featured": {
+    "title": "Top-Bewertete Kurse",
+    "subtitle": "Erstklassige Kurse von Experten unterrichtet.",
+    "viewAll": "Alle Kurse Ansehen →",
+    "enrolled": "Eingeschriebene Schüler"
+  },
+  "howItWorks": {
+    "title": "Wie Funktioniert AXumia Learnings?",
+    "subtitle": "In 3 einfachen Schritten zum Erfolg.",
+    "step1Title": "1. Kurs Auswählen",
+    "step1Desc": "Wählen Sie aus hunderten Online-Kursen.",
+    "step2Title": "2. Flexibel Lernen",
+    "step2Desc": "Sehen Sie HD-Videos oder nehmen Sie an Live-Sessions teil.",
+    "step3Title": "3. Zertifikat Erhalten",
+    "step3Desc": "Sicher bezahlen und Ihr Zertifikat erhalten."
+  },
+  "tutors": {
+    "title": "Unsere Dozenten",
+    "subtitle": "Lernen Sie direkt von zertifizierten Lehrkräften.",
+    "bookBtn": "Buchen",
+    "perHr": "ETB / Stunde"
+  },
+  "testimonials": {
+    "title": "Erfahrungen Unserer Schüler",
+    "subtitle": "Echte Erfolgsgeschichten."
+  },
+  "faq": {
+    "title": "Häufig Gestellte Fragen",
+    "subtitle": "Alles, was Sie über AXumia Learnings wissen müssen.",
+    "q1": "Wie funktionieren Live-Einzelstunden?",
+    "a1": "Sie erhalten automatisch einen Google Meet- oder Zoom-Link.",
+    "q2": "Welche Zahlungsmethoden gibt es?",
+    "a2": "Wir akzeptieren Telebirr, CBE Birr und Kreditkarten.",
+    "q3": "Kann ich auf Deutsch lernen?",
+    "a3": "Ja! Wir bieten Kurse auf Deutsch an."
+  },
+  "courses": {
+    "title": "Alle Kurse",
+    "available": "Kurse verfügbar",
+    "searchPlaceholder": "Kurs suchen (z. B. Deutsch, Python, SAT)…",
+    "searchBtn": "Suchen",
+    "noCourses": "Keine Kurse gefunden.",
+    "levelAll": "Alle Niveaus",
+    "priceFree": "Kostenlos",
+    "enrollNow": "Jetzt Einschreiben",
+    "youOwn": "Bereits Gebucht"
+  },
+  "instructors": {
+    "title": "Experten-Dozenten",
+    "subtitle": "Finden Sie Ihren privaten Tutor.",
+    "searchPlaceholder": "Nach Name oder Fach suchen…",
+    "noInstructors": "Keine Dozenten gefunden.",
+    "perHour": "ETB / Std.",
+    "verified": "Verifizierter Dozent",
+    "bookSessionBtn": "Zeiten Ansehen →"
+  },
+  "dashboard": {
+    "welcome": "Willkommen zurück",
+    "subtitle": "Verwalten Sie Ihre Kurse und Stunden.",
+    "myCourses": "Meine Kurse",
+    "noCourses": "Sie sind in keinen Kurs eingeschrieben.",
+    "continueLearning": "Weiterlernen ▶",
+    "upcomingSessions": "Anstehende Stunden",
+    "noSessions": "Keine anstehenden Stunden."
+  },
+  "footer": {
+    "description": "AXumia Learnings ist die führende mehrsprachige Bildungsplattform.",
+    "platform": "Plattform",
+    "company": "Unternehmen",
+    "about": "Über uns",
+    "careers": "Karriere",
+    "privacy": "Datenschutz",
+    "terms": "AGB",
+    "contact": "Support",
+    "copyright": "Alle Rechte vorbehalten."
+  },
+  "common": {
+    "loading": "Wird geladen…",
+    "error": "Ein Fehler ist aufgetreten.",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "confirm": "Bestätigen"
+  }
+}

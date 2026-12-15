@@ -1,26 +1,26 @@
 'use client';
 
 import Link from 'next/link';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 
 export default function Footer() {
-  const { t } = useLanguage();
+  const t = useTranslations();
 
   const links = {
-    [t.footer.platform]: [
-      { label: t.nav.courses, href: '/courses' },
-      { label: t.nav.instructors, href: '/instructors' },
-      { label: t.nav.bookSession, href: '/book-session' },
-      { label: t.hero.bookTutor, href: '/instructors' },
+    [t('footer.platform')]: [
+      { label: t('nav.courses'), href: '/courses' },
+      { label: t('nav.instructors'), href: '/instructors' },
+      { label: t('nav.bookSession'), href: '/book-session' },
+      { label: t('hero.bookTutor'), href: '/instructors' },
     ],
-    [t.footer.company]: [
-      { label: t.footer.about, href: '#' },
-      { label: t.footer.careers, href: '#' },
-      { label: t.footer.contact, href: '#' },
+    [t('footer.company')]: [
+      { label: t('footer.about'), href: '#' },
+      { label: t('footer.careers'), href: '#' },
+      { label: t('footer.contact'), href: '#' },
     ],
     Legal: [
-      { label: t.footer.privacy, href: '#' },
-      { label: t.footer.terms, href: '#' },
+      { label: t('footer.privacy'), href: '#' },
+      { label: t('footer.terms'), href: '#' },
     ],
   };
 
@@ -57,7 +57,7 @@ export default function Footer() {
               </span>
             </Link>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', lineHeight: 1.7, maxWidth: 240 }}>
-              {t.footer.description}
+              {t('footer.description')}
             </p>
             {/* Payment badges */}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: '1.2rem' }}>
@@ -101,7 +101,7 @@ export default function Footer() {
           flexWrap: 'wrap', gap: '1rem',
         }}>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
-            © {new Date().getFullYear()} AXumia Learnings. {t.footer.copyright}
+            © {new Date().getFullYear()} AXumia Learnings. {t('footer.copyright')}
           </p>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
             Made with ❤️ in Ethiopia 🇪🇹

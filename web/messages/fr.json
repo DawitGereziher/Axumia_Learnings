@@ -1,0 +1,117 @@
+{
+  "nav": {
+    "courses": "Cours",
+    "categories": "Catégories",
+    "instructors": "Formateurs",
+    "bookSession": "Session 1-sur-1",
+    "dashboard": "Tableau de bord",
+    "signIn": "Connexion",
+    "getStarted": "S'inscrire",
+    "logout": "Déconnexion"
+  },
+  "hero": {
+    "badge": "🌍 La Plateforme E-Learning De Référence — AXumia Learnings",
+    "title1": "Maîtrisez N'importe Quelle Compétence En",
+    "titleGradient": "Français, Anglais, Amharique & Langues Globales",
+    "subtitle": "Accédez à des cours d'exception en langues, technologie, business et préparation aux examens avec des tuteurs certifiés.",
+    "exploreCourses": "Explorer Tous Les Cours →",
+    "bookTutor": "Réserver Un Tuteur 💬",
+    "statStudents": "50 000+ Étudiants",
+    "statCourses": "2 500+ Cours",
+    "statTutors": "1 200+ Formateurs",
+    "statLanguages": "8 Langues Supportées"
+  },
+  "categories": {
+    "title": "Parcours D'Apprentissage Populaire",
+    "subtitle": "Des langues locales au développement logiciel avancé.",
+    "ethiopianLangs": "Langues Éthiopiennes (Amharique, Oromo, Tigrigna)",
+    "globalLangs": "Langues Globales (Français, Anglais, Arabe, Allemand, Espagnol)",
+    "tech": "Génie Logiciel & Intelligence Artificielle",
+    "business": "Business & Entrepreneuriat",
+    "creative": "Design UI/UX & Arts Numériques",
+    "academics": "Préparation Aux Examens Nationaux & SAT"
+  },
+  "featured": {
+    "title": "Cours Les Mieux Notés",
+    "subtitle": "Des programmes conçus par des experts reconnus.",
+    "viewAll": "Voir Tous Les Cours →",
+    "enrolled": "étudiants inscrits"
+  },
+  "howItWorks": {
+    "title": "Comment Fonctionne AXumia Learnings ?",
+    "subtitle": "Réussissez en 3 étapes simples.",
+    "step1Title": "1. Choisissez Votre Cours",
+    "step1Desc": "Sélectionnez parmi des centaines de cours.",
+    "step2Title": "2. Apprenez À Votre Rythme",
+    "step2Desc": "Regardez des vidéos HD ou rejoignez des sessions en direct.",
+    "step3Title": "3. Obtenez Votre Certificat",
+    "step3Desc": "Payez en toute sécurité et valorisez votre CV."
+  },
+  "tutors": {
+    "title": "Nos Formateurs Experts",
+    "subtitle": "Apprenez directement avec des professionnels certifiés.",
+    "bookBtn": "Réserver",
+    "perHr": "ETB / heure"
+  },
+  "testimonials": {
+    "title": "Avis De Nos Étudiants",
+    "subtitle": "Découvrez des témoignages inspirants."
+  },
+  "faq": {
+    "title": "Foire Aux Questions",
+    "subtitle": "Tout ce que vous devez savoir sur AXumia Learnings.",
+    "q1": "Comment fonctionnent les sessions en direct ?",
+    "a1": "Vous recevez un lien Google Meet ou Zoom automatique.",
+    "q2": "Quels sont les modes de paiement ?",
+    "a2": "Nous acceptons Telebirr, CBE Birr et cartes bancaires.",
+    "q3": "Puis-je apprendre en français ?",
+    "a3": "Oui ! Nous proposons des cours complets en français."
+  },
+  "courses": {
+    "title": "Tous Les Cours",
+    "available": "cours disponibles",
+    "searchPlaceholder": "Rechercher un cours (ex: Français, Python, SAT)…",
+    "searchBtn": "Chercher",
+    "noCourses": "Aucun cours trouvé.",
+    "levelAll": "Tous Niveaux",
+    "priceFree": "Gratuit",
+    "enrollNow": "S'inscrire",
+    "youOwn": "Déjà Inscrit"
+  },
+  "instructors": {
+    "title": "Formateurs Experts",
+    "subtitle": "Trouvez un tuteur particulier disponible.",
+    "searchPlaceholder": "Rechercher par nom ou matière…",
+    "noInstructors": "Aucun formateur trouvé.",
+    "perHour": "ETB / h",
+    "verified": "Formateur Vérifié",
+    "bookSessionBtn": "Voir Les Créneaux →"
+  },
+  "dashboard": {
+    "welcome": "Bienvenue",
+    "subtitle": "Gérez vos cours et sessions réservez.",
+    "myCourses": "Mes Cours",
+    "noCourses": "Vous n'êtes inscrit à aucun cours.",
+    "continueLearning": "Continuer ▶",
+    "upcomingSessions": "Prochaines Sessions",
+    "noSessions": "Aucune session à venir."
+  },
+  "footer": {
+    "description": "AXumia Learnings est la première plateforme éducative multilingue.",
+    "platform": "Plateforme",
+    "company": "Entreprise",
+    "about": "À propos",
+    "careers": "Carrières",
+    "privacy": "Confidentialité",
+    "terms": "Conditions d'utilisation",
+    "contact": "Support",
+    "copyright": "Tous droits réservés."
+  },
+  "common": {
+    "loading": "Chargement…",
+    "error": "Une erreur est survenue.",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "confirm": "Confirmer"
+  }
+}

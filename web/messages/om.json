@@ -1,0 +1,117 @@
+{
+  "nav": {
+    "courses": "Koorsoota",
+    "categories": "Garaagarummaa",
+    "instructors": "Barsiisota",
+    "bookSession": "Sagantaa 1-on-1 Qabadhu",
+    "dashboard": "Daashboordii",
+    "signIn": "Seensa",
+    "getStarted": "Galmaai",
+    "logout": "Bai"
+  },
+  "hero": {
+    "badge": "🌍 Wiirtuu Barnoota Internetii AXumia Learnings",
+    "title1": "Dandeettii Kamiyyuu Baradhu",
+    "titleGradient": "Afaan Oromoo, Amaariffa, Tigrifya fi Afaanota Addunyaatiin",
+    "subtitle": "Koorsoota qulqullina olaanaa qaban baradhu. Barsiisota beekamoo waliin sagantaa 1-on-1 qabadhuu baradhu.",
+    "exploreCourses": "Koorsoota Hunda Ilaali →",
+    "bookTutor": "Barsiisaa Qabadhu 💬",
+    "statStudents": "Barattoota 50,000+",
+    "statCourses": "Koorsoota 2,500+",
+    "statTutors": "Barsiisota 1,200+",
+    "statLanguages": "Afaanota 8"
+  },
+  "categories": {
+    "title": "Koorsoota Beektotaa",
+    "subtitle": "Afaanota biyya keessaa fi saayinsii kompiyutaraa addunyaa.",
+    "ethiopianLangs": "Afaanota Itoophiyaa (Afaan Oromoo, አማርኛ, ትግርኛ)",
+    "globalLangs": "Afaanota Addunyaa (English, Arabic, French, German, Spanish)",
+    "tech": "Miseensa Kompiyuutaraa & AI",
+    "business": "Daldala & Ogummaa",
+    "creative": "UI/UX & Aartii Diijitaalaa",
+    "academics": "Qormaata Kutaa 12ffaa & SAT"
+  },
+  "featured": {
+    "title": "Koorsoota Fillatamaan",
+    "subtitle": "Barsiisota gurguddoon kan kennamu.",
+    "viewAll": "Koorsoota Hunda Ilaali →",
+    "enrolled": "Barattoota galmaan"
+  },
+  "howItWorks": {
+    "title": "AXumia Learnings Akkaamitti Hojjeta?",
+    "subtitle": "Tarkaanfii 3 salphaatti baradhu.",
+    "step1Title": "1. Koorsoo Filadhu",
+    "step1Desc": "Koorsoota dhibbaan lakkaaman keessaa filadhu.",
+    "step2Title": "2. Yeroo Kee Bira Baradhu",
+    "step2Desc": "Viidiyoolee HD ilaali ykn barsiisaa waliin viidiyoodhaan walarguun baradhu.",
+    "step3Title": "3. Kaffalti Kaffali, Sertifiketi Fudhadhu",
+    "step3Desc": "Telebirr, CBE Birr ykn kardiin kaffali."
+  },
+  "tutors": {
+    "title": "Barsiisota Keenya",
+    "subtitle": "Barsiisota beekamoo waliin baradhu.",
+    "bookBtn": "Qabadhu",
+    "perHr": "ETB / saaatii"
+  },
+  "testimonials": {
+    "title": "Dhugaa Barattootaa",
+    "subtitle": "Gammachuu barattoota keenyaa ilaali."
+  },
+  "faq": {
+    "title": "Gaaffiiwwan Dhihaatan",
+    "subtitle": "Waaee AXumia Learnings baradhu.",
+    "q1": "Barsiisaa waliin akkaamitti walargu?",
+    "a1": "Google Meet ykn Zoomiin walargita.",
+    "q2": "Kaffaltiin akkamitti?",
+    "a2": "Telebirr, CBE Birr fi kardiin kaffaluun ni dandaama.",
+    "q3": "Afaan Oromoobiin ni dandaamaa?",
+    "a3": "Eeyyee, koorsootni Afaan Oromootiin jiru."
+  },
+  "courses": {
+    "title": "Koorsoota Hunda",
+    "available": "koorsootatu jiru",
+    "searchPlaceholder": "Barbaadi (Afaan Oromoo, Python, SAT)…",
+    "searchBtn": "Barbaadi",
+    "noCourses": "Koorsoon hin argamne.",
+    "levelAll": "Sadarkaa Hunda",
+    "priceFree": "Bileesh",
+    "enrollNow": "Galmaai",
+    "youOwn": "Galmaateetta"
+  },
+  "instructors": {
+    "title": "Barsiisota Beektota",
+    "subtitle": "Barsiisaa kee filadhu.",
+    "searchPlaceholder": "Maqaa ykn barnootaan barbaadi…",
+    "noInstructors": "Barsiisaan hin argamne.",
+    "perHour": "ETB / saaatii",
+    "verified": "Barsiisaa Mirkanaae",
+    "bookSessionBtn": "Saaatii Ilaali →"
+  },
+  "dashboard": {
+    "welcome": "Baga nagaann dhuftan",
+    "subtitle": "Koorsoota kee toadhu.",
+    "myCourses": "Koorsoota Koo",
+    "noCourses": "Koorsoo hin qabdu.",
+    "continueLearning": "Itti Fufi ▶",
+    "upcomingSessions": "Sagantaa Dhufu",
+    "noSessions": "Sagantaan hin jiru."
+  },
+  "footer": {
+    "description": "AXumia Learnings wiirtuu barnoota intarneetii Itoophiyaa fi addunyaati.",
+    "platform": "Wiirtuu",
+    "company": "Dhaabbata",
+    "about": "Waaee Keenya",
+    "careers": "Hojii",
+    "privacy": "Seera Garaagarmmaa",
+    "terms": "Waliigaltee",
+    "contact": "Quunnamtii",
+    "copyright": "Mirgi hundi eegamaadha."
+  },
+  "common": {
+    "loading": "Feaera…",
+    "error": "Dogoggorri jira.",
+    "save": "Olkai",
+    "cancel": "Dhiisi",
+    "confirm": "Mirkaneessi"
+  }
+}

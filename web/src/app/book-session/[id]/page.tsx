@@ -6,7 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import Link from 'next/link';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 import { initiateUnifiedCheckout } from '@/lib/checkout';
 import {
   User,
@@ -36,7 +36,7 @@ const getFullUrl = (url?: string | null) => {
 export default function BookInstructorSessionPage() {
   const { id } = useParams(); // instructor user_id or profile id
   const router = useRouter();
-  const { t } = useLanguage();
+  const t = useTranslations();
 
   const [instructor, setInstructor] = useState<any>(null);
   const [slots, setSlots] = useState<any[]>([]);

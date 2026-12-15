@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import PageTemplate from '@/components/PageTemplate';
 import Link from 'next/link';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 import { Star, Search, SlidersHorizontal, Users, User, GraduationCap, X } from 'lucide-react';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
@@ -31,7 +31,7 @@ const SUBJECT_FILTERS = [
 ];
 
 export default function BookSessionPage() {
-  const { t } = useLanguage();
+  const t = useTranslations();
   const [instructors, setInstructors] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -254,7 +254,7 @@ export default function BookSessionPage() {
           ) : filtered.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '5rem 2rem', background: 'rgba(15,23,42,0.5)', border: '1px dashed rgba(255,255,255,0.08)', borderRadius: 20 }}>
               <Search size={48} color="#334155" style={{ margin: '0 auto 1rem' }} />
-              <h3 style={{ color: '#94a3b8', fontWeight: 700 }}>{t.instructors.noInstructors}</h3>
+              <h3 style={{ color: '#94a3b8', fontWeight: 700 }}>{t('instructors.noInstructors')}</h3>
               <p style={{ color: '#64748b', fontSize: '0.88rem', marginTop: '0.5rem' }}>Try adjusting your search or removing filters.</p>
               {hasFilters && <button onClick={clearFilters} className="btn-primary" style={{ marginTop: '1.5rem', padding: '0.65rem 1.4rem', borderRadius: 12, background: 'var(--pine-deep)' }}>Clear Filters</button>}
             </div>
@@ -293,7 +293,7 @@ export default function BookSessionPage() {
                             {inst.user?.first_name} {inst.user?.last_name}
                           </h3>
                           <div style={{ color: '#fde047', fontSize: '0.82rem', fontWeight: 600, marginTop: '0.1rem' }}>
-                            {inst.headline || t.instructors.verified}
+                            {inst.headline || t('instructors.verified')}
                           </div>
                         </div>
                       </div>
@@ -328,12 +328,12 @@ export default function BookSessionPage() {
                           )}
                         </div>
                         <span style={{ fontWeight: 800, color: '#fde047', fontSize: '1rem' }}>
-                          {rate.toLocaleString()} {t.instructors.perHour}
+                          {rate.toLocaleString()} {t('instructors.perHour')}
                         </span>
                       </div>
 
                       <Link href={`/book-session/${inst.user_id}`} className="btn-primary" style={{ display: 'block', textAlign: 'center', padding: '0.65rem 1rem', fontSize: '0.875rem', borderRadius: 999, fontWeight: 700, textDecoration: 'none', background: 'var(--pine-deep)' }}>
-                        {t.instructors.bookSessionBtn}
+                        {t('instructors.bookSessionBtn')}
                       </Link>
                     </div>
                   </div>

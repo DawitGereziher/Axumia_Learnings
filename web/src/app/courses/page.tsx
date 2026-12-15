@@ -4,7 +4,7 @@ import React, { useEffect, useState, useCallback, Suspense } from 'react';
 import PageTemplate from '@/components/PageTemplate';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 import {
   Search, SlidersHorizontal, BookOpen, Star, Users, X, ArrowUpDown, ChevronDown, Check, Sparkles, Filter,
 } from 'lucide-react';
@@ -50,7 +50,7 @@ const SORT_OPTIONS = [
 function CatalogContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { t } = useLanguage();
+  const t = useTranslations();
 
   // State from URL
   const [search, setSearch] = useState(searchParams.get('search') || '');

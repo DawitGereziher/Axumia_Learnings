@@ -476,6 +476,16 @@ export const usersApi = {
   getMe: () =>
     apiFetch<any>('/auth/me').then((r: any) => r?.user ?? r),
 
+  /** Profile from the API, including language, time zone and calendar (phase 6) */
+  getProfile: () =>
+    apiFetch<{ locale: string | null; time_zone: string | null; calendar: string }>('/api/users/me'),
+
+  updatePreferences: (data: { locale?: string | null; time_zone?: string | null; calendar?: string }) =>
+    apiFetch<{ locale: string | null; time_zone: string | null; calendar: string }>('/api/users/me/preferences', {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+
   getInstructorProfile: (userId: string) =>
     apiFetch<InstructorProfile>(`/api/users/${userId}/instructor-profile`),
 

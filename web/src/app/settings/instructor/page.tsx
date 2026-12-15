@@ -6,7 +6,7 @@ import Footer from '@/components/Footer';
 import { useAuth } from '@/context/AuthContext';
 import { authFetch } from '@/lib/auth';
 import { useRouter } from 'next/navigation';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 import AvatarUploader from '@/components/settings/AvatarUploader';
 import SecurityPanel from '@/components/settings/SecurityPanel';
 import VideoIntegrationPanel from '@/components/settings/VideoIntegrationPanel';
@@ -84,18 +84,18 @@ const TIMEZONES = [
 
 export default function InstructorSettingsPage() {
   const { user, loading } = useAuth();
-  const { t } = useLanguage();
+  const t = useTranslations();
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('profile');
 
   const TABS: { id: Tab; label: string; icon: React.ReactNode; badge?: string }[] = [
-    { id: 'profile',   label: t.settings?.tabProfile || 'Profile & Identity', icon: <User size={16} /> },
-    { id: 'skills',    label: t.settings?.tabSkills  || 'Skills & Expertise',  icon: <Brain size={16} /> },
-    { id: 'rates',     label: t.settings?.tabRates   || 'Rates & Earnings',    icon: <DollarSign size={16} /> },
-    { id: 'social',    label: t.settings?.tabSocial  || 'Social & Web',        icon: <Globe size={16} /> },
-    { id: 'video',     label: t.settings?.tabVideo   || 'Virtual Classroom',   icon: <Link2 size={16} /> },
+    { id: 'profile',   label: t('settings.tabProfile'), icon: <User size={16} /> },
+    { id: 'skills',    label: t('settings.tabSkills'),  icon: <Brain size={16} /> },
+    { id: 'rates',     label: t('settings.tabRates'),    icon: <DollarSign size={16} /> },
+    { id: 'social',    label: t('settings.tabSocial'),        icon: <Globe size={16} /> },
+    { id: 'video',     label: t('settings.tabVideo'),   icon: <Link2 size={16} /> },
     { id: 'kyc',       label: 'KYC & Fayda ID',                                icon: <ShieldCheck size={16} />, badge: 'REQUIRED' },
-    { id: 'security',  label: t.settings?.tabSecurity|| 'Security & 2FA',      icon: <Lock size={16} /> },
+    { id: 'security',  label: t('settings.tabSecurity'),      icon: <Lock size={16} /> },
   ];
 
   const [profile, setProfile] = useState<any>(null);

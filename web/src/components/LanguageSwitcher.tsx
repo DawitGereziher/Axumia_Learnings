@@ -1,29 +1,67 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { Globe, Check } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
-import { Language } from '@/lib/translations';
+import { direction } from '@/i18n/locales';
 
+/**
+ * Language menu (phase 6). A disclosure button with a list of languages, each written
+ * in its own script with its own lang and dir, so screen readers pronounce it right.
+ * Flags are not used: a flag is a country, not a language.
+ */
 export default function LanguageSwitcher() {
+  const t = useTranslations('language');
   const { language, setLanguage, languageOptions, currentLanguageOption } = useLanguage();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const listId = useId();
 
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
+    if (!open) return;
+    const onPointer = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
         setOpen(false);
+        buttonRef.current?.focus();
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+    document.addEventListener('mousedown', onPointer);
+    document.addEventListener('keydown', onKey);
+    // Move focus to the chosen language when the list opens
+    ref.current?.querySelector<HTMLButtonElement>('[aria-current="true"]')?.focus();
+    return () => {
+      document.removeEventListener('mousedown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const onListKey = (e: React.KeyboardEvent<HTMLUListElement>) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') return;
+    e.preventDefault();
+    const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button'));
+    const index = items.indexOf(document.activeElement as HTMLButtonElement);
+    const next =
+      e.key === 'Home' ? 0
+      : e.key === 'End' ? items.length - 1
+      : e.key === 'ArrowDown' ? (index + 1) % items.length
+      : (index - 1 + items.length) % items.length;
+    items[next]?.focus();
+  };
 
   return (
     <div ref={ref} style={{ position: 'relative', display: 'inline-block' }}>
       <button
+        ref={buttonRef}
         onClick={() => setOpen(!open)}
         type="button"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-label={t('current', { name: currentLanguageOption.nativeName })}
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -32,73 +70,79 @@ export default function LanguageSwitcher() {
           background: 'rgba(212,175,55,0.08)',
           border: '1px solid rgba(212,175,55,0.3)',
           borderRadius: '20px',
-          color: '#ffffff',
+          color: 'var(--text-primary)',
           fontSize: '0.8rem',
           fontWeight: 600,
           cursor: 'pointer',
           transition: 'all 0.2s ease',
         }}
       >
-        <span>{currentLanguageOption.flag}</span>
-        <span>{currentLanguageOption.nativeName}</span>
-        <span style={{ fontSize: '0.65rem', color: '#d4af37' }}>▼</span>
+        <Globe size={14} aria-hidden="true" />
+        <span lang={currentLanguageOption.code}>{currentLanguageOption.nativeName}</span>
+        <span aria-hidden="true" style={{ fontSize: '0.65rem', color: '#d4af37' }}>▼</span>
       </button>
 
       {open && (
-        <div style={{
-          position: 'absolute',
-          top: 'calc(100% + 6px)',
-          right: 0,
-          minWidth: '170px',
-          background: 'rgba(10, 10, 14, 0.96)',
-          backdropFilter: 'blur(20px)',
-          WebkitBackdropFilter: 'blur(20px)',
-          border: '1px solid rgba(212,175,55,0.3)',
-          borderRadius: '14px',
-          padding: '6px',
-          boxShadow: '0 10px 30px rgba(0,0,0,0.8)',
-          zIndex: 200,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '2px',
-        }}>
-          {languageOptions.map((opt) => (
-            <button
-              key={opt.code}
-              onClick={() => {
-                setLanguage(opt.code as Language);
-                setOpen(false);
-              }}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '8px 12px',
-                borderRadius: '8px',
-                border: 'none',
-                background: language === opt.code ? 'rgba(212,175,55,0.18)' : 'transparent',
-                color: language === opt.code ? '#d4af37' : '#a1a1aa',
-                fontSize: '0.8rem',
-                fontWeight: language === opt.code ? 700 : 500,
-                cursor: 'pointer',
-                textAlign: 'left',
-                transition: 'all 0.15s ease',
-              }}
-              onMouseEnter={(e) => {
-                if (language !== opt.code) e.currentTarget.style.background = 'rgba(212,175,55,0.08)';
-              }}
-              onMouseLeave={(e) => {
-                if (language !== opt.code) e.currentTarget.style.background = 'transparent';
-              }}
-            >
-              <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span>{opt.flag}</span>
-                <span>{opt.nativeName}</span>
-              </span>
-              {language === opt.code && <span style={{ fontSize: '0.75rem', color: '#d4af37' }}>✓</span>}
-            </button>
-          ))}
-        </div>
+        <ul
+          id={listId}
+          aria-label={t('choose')}
+          onKeyDown={onListKey}
+          style={{
+            position: 'absolute',
+            top: 'calc(100% + 6px)',
+            insetInlineEnd: 0,
+            minWidth: '170px',
+            margin: 0,
+            listStyle: 'none',
+            background: 'var(--dropdown-bg)',
+            border: '1px solid rgba(212,175,55,0.3)',
+            borderRadius: '14px',
+            padding: '6px',
+            boxShadow: '0 10px 30px rgba(0,0,0,0.5)',
+            zIndex: 200,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '2px',
+          }}
+        >
+          {languageOptions.map((opt) => {
+            const selected = language === opt.code;
+            return (
+              <li key={opt.code}>
+                <button
+                  type="button"
+                  lang={opt.code}
+                  dir={direction(opt.code)}
+                  aria-current={selected ? 'true' : undefined}
+                  onClick={() => {
+                    setOpen(false);
+                    buttonRef.current?.focus();
+                    if (!selected) setLanguage(opt.code);
+                  }}
+                  className="menu-item"
+                  style={{
+                    display: 'flex',
+                    width: '100%',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '8px 12px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    background: selected ? 'rgba(212,175,55,0.18)' : 'transparent',
+                    color: selected ? 'var(--gold)' : 'var(--text-primary)',
+                    fontSize: '0.85rem',
+                    fontWeight: selected ? 700 : 500,
+                    cursor: 'pointer',
+                    textAlign: 'start',
+                  }}
+                >
+                  <span>{opt.nativeName}</span>
+                  {selected && <Check size={14} aria-hidden="true" />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </div>
   );

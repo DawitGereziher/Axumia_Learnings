@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import ThemeToggle from '@/components/ThemeToggle';
 import Link from 'next/link';
@@ -21,7 +21,7 @@ const getFullUrl = (url?: string | null) => {
 
 export default function Navbar() {
   const { user, logout } = useAuth();
-  const { t } = useLanguage();
+  const t = useTranslations();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [searchVal, setSearchVal] = useState('');
@@ -29,9 +29,9 @@ export default function Navbar() {
   const pathname = usePathname();
 
   const navLinks = [
-    { href: '/courses',       label: t.nav.courses },
-    { href: '/instructors',   label: t.nav.instructors },
-    { href: '/book-session',  label: t.nav.bookSession },
+    { href: '/courses',       label: t('nav.courses') },
+    { href: '/instructors',   label: t('nav.instructors') },
+    { href: '/book-session',  label: t('nav.bookSession') },
     { href: '/help-requests', label: 'Help Requests' },
     { href: '/leaderboard',   label: 'Leaderboard' },
   ];
@@ -152,7 +152,7 @@ export default function Navbar() {
                   My Learning
                 </Link>
                 <Link href="/dashboard" className="btn-ghost" style={{ padding: '0.45rem 1rem', fontSize: '0.85rem', borderRadius: 999 }}>
-                  {t.nav.dashboard}
+                  {t('nav.dashboard')}
                 </Link>
                 {/* Avatar dropdown */}
                 <div style={{ position: 'relative' }} className="avatar-menu-root">
@@ -241,7 +241,7 @@ export default function Navbar() {
                     e.currentTarget.style.boxShadow = '0 4px 14px rgba(12, 59, 46, 0.2)';
                   }}
                 >
-                  {t.nav.signIn}
+                  {t('nav.signIn')}
                 </Link>
                 <Link
                   href="/register"
@@ -266,7 +266,7 @@ export default function Navbar() {
                     e.currentTarget.style.borderColor = 'var(--card-border)';
                   }}
                 >
-                  {t.nav.getStarted}
+                  {t('nav.getStarted')}
                 </Link>
               </>
             )}
@@ -356,22 +356,22 @@ export default function Navbar() {
                 <Heart size={16} /> My Wishlist
               </Link>
               <Link href="/dashboard" className="btn-ghost" style={{ textAlign: 'center', padding: '0.65rem' }}>
-                {t.nav.dashboard}
+                {t('nav.dashboard')}
               </Link>
               <Link id="mobile-settings-link" href={settingsPath} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', background: 'rgba(255,255,255,0.04)', border: '1px solid var(--card-border)', borderRadius: 10, padding: '0.65rem 1rem', color: 'var(--text-secondary)', textDecoration: 'none', textAlign: 'center', fontSize: '0.88rem' }}>
                 <Settings size={15} /> Settings
               </Link>
               <button onClick={logout} className="btn-ghost" style={{ padding: '0.65rem', cursor: 'pointer', color: '#f87171' }}>
-                {t.nav.logout}
+                {t('nav.logout')}
               </button>
             </>
           ) : (
             <>
               <Link href="/login" className="btn-ghost" style={{ textAlign: 'center', padding: '0.75rem' }}>
-                {t.nav.signIn}
+                {t('nav.signIn')}
               </Link>
               <Link href="/register" className="btn-primary" style={{ textAlign: 'center', padding: '0.75rem' }}>
-                {t.nav.getStarted}
+                {t('nav.getStarted')}
               </Link>
             </>
           )}

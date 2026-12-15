@@ -6,7 +6,7 @@ import Footer from '@/components/Footer';
 import { useAuth } from '@/context/AuthContext';
 import { authFetch } from '@/lib/auth';
 import { useRouter } from 'next/navigation';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 import AvatarUploader from '@/components/settings/AvatarUploader';
 import SecurityPanel from '@/components/settings/SecurityPanel';
 import Link from 'next/link';
@@ -43,7 +43,7 @@ const INTEREST_SUGGESTIONS = [
 
 export default function StudentSettingsPage() {
   const { user, loading } = useAuth();
-  const { t } = useLanguage();
+  const t = useTranslations();
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('account');
   const [saving, setSaving] = useState(false);
@@ -51,10 +51,10 @@ export default function StudentSettingsPage() {
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
-    { id: 'account',  label: t.settings?.tabAccount || 'Account & Identity',  icon: <User size={16} /> },
+    { id: 'account',  label: t('settings.tabAccount'),  icon: <User size={16} /> },
     { id: 'learning', label: 'Learning Preferences',                         icon: <BookOpen size={16} /> },
     { id: 'billing',  label: 'Orders & Enrollments',                         icon: <CreditCard size={16} /> },
-    { id: 'security', label: t.settings?.tabSecurity || 'Security & 2FA',     icon: <Lock size={16} /> },
+    { id: 'security', label: t('settings.tabSecurity'),     icon: <Lock size={16} /> },
   ];
 
   const [form, setForm] = useState({

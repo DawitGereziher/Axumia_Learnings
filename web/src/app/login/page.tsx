@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { login, logout, verifyMfa, type AuthUser, type SignInResult } from '@/lib/auth';
 import { useAuth } from '@/context/AuthContext';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 import SsoButtons from '@/components/SsoButtons';
 import Navbar from '@/components/Navbar';
 import { GraduationCap, UserCheck, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
@@ -26,7 +26,7 @@ function LoginContent() {
   const [useRecovery, setUseRecovery] = useState(false);
   const [notice, setNotice]     = useState('');
   const { refresh } = useAuth();
-  const { t } = useLanguage();
+  const t = useTranslations();
   const router = useRouter();
 
   const handleRoleChange = (newRole: 'student' | 'instructor') => {

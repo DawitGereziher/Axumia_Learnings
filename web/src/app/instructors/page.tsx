@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import PageTemplate from '@/components/PageTemplate';
 import Link from 'next/link';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 import { Star, Users, Search } from 'lucide-react';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
@@ -18,7 +18,7 @@ const getFullUrl = (url?: string | null) => {
 };
 
 export default function InstructorsPage() {
-  const { t } = useLanguage();
+  const t = useTranslations();
   const [instructors, setInstructors] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -173,7 +173,7 @@ export default function InstructorsPage() {
             </div>
           ) : filtered.length === 0 ? (
             <div className="glass" style={{ borderRadius: 20, padding: '4rem 2rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-              {t.instructors.noInstructors}
+              {t('instructors.noInstructors')}
             </div>
           ) : (
             <>
