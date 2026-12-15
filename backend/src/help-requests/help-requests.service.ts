@@ -4,10 +4,14 @@ import {
   BadRequestException,
   ForbiddenException,
   ConflictException,
+  Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PaymentsService } from '../payments/payments.service';
+import { SettlementService } from '../finance/settlement/settlement.service';
+import { FinanceSettings } from '../finance/finance.settings';
+import { HelpRequestStatus, HelpSessionStatus } from '../common/enums';
 import { CreateHelpRequestDto } from './dto/create-help-request.dto';
 import { CreateBidDto } from './dto/create-bid.dto';
 
@@ -16,10 +20,14 @@ const ZOOM_MEET_PATTERN =
 
 @Injectable()
 export class HelpRequestsService {
+  private readonly logger = new Logger(HelpRequestsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
     private readonly payments: PaymentsService,
+    private readonly settlement: SettlementService,
+    private readonly settings: FinanceSettings,
   ) {}
 
   // ── Student: Create a help request ─────────────────────────────────────────
@@ -371,39 +379,6 @@ export class HelpRequestsService {
     });
   }
 
-  // ── Webhook callback: session payment confirmed ──────────────────────────────
-
-  /**
-   * Called by PaymentsService when the Chapa webhook fires for a help session.
-   * Transitions session from 'awaiting_payment' → 'scheduled' and notifies helper.
-   */
-  async onHelpSessionPaymentConfirmed(sessionId: string) {
-    const session = await this.prisma.helpSession.findUnique({
-      where: { id: sessionId },
-      include: {
-        helper: { include: { user: true } },
-        request: true,
-      },
-    });
-    if (!session) return;
-    if (session.status !== 'awaiting_payment') return; // idempotent
-
-    await this.prisma.helpSession.update({
-      where: { id: sessionId },
-      data: { status: 'scheduled' },
-    });
-
-    // Now notify helper — they know payment is confirmed
-    try {
-      await this.notifications.notifyBidAccepted(
-        session.helper.user.email,
-        session.request.title,
-      );
-    } catch {
-      // Best effort: a failed e-mail must not undo the accepted bid.
-    }
-  }
-
   // ── Helper: Mark session done (step 1 of 2) ──────────────────────────────────
 
   /**
@@ -431,13 +406,23 @@ export class HelpRequestsService {
       );
     }
 
-    return this.prisma.helpSession.update({
-      where: { id: sessionId },
+    const moved = await this.prisma.helpSession.updateMany({
+      where: {
+        id: sessionId,
+        status: {
+          in: [HelpSessionStatus.SCHEDULED, HelpSessionStatus.IN_PROGRESS],
+        },
+      },
       data: {
-        status: 'helper_completed',
+        status: HelpSessionStatus.HELPER_COMPLETED,
         actual_hours: actualHours,
+        helper_completed_at: new Date(),
       },
     });
+    if (moved.count === 0) {
+      throw new BadRequestException('This session has already changed');
+    }
+    return this.prisma.helpSession.findUnique({ where: { id: sessionId } });
   }
 
   // ── Student: Confirm completion (step 2 of 2) ─────────────────────────────────
@@ -464,24 +449,19 @@ export class HelpRequestsService {
     }
 
     if (confirmed) {
-      const [updatedSession] = await this.prisma.$transaction([
-        this.prisma.helpSession.update({
-          where: { id: sessionId },
-          data: { status: 'completed', completed_at: new Date() },
-        }),
-        this.prisma.helpRequest.update({
-          where: { id: session.request_id },
-          data: { status: 'completed' },
-        }),
+      return this.completeSession(sessionId, [
+        HelpSessionStatus.HELPER_COMPLETED,
       ]);
-      return updatedSession;
-    } else {
-      // Student disputes — hold for admin review
-      return this.prisma.helpSession.update({
-        where: { id: sessionId },
-        data: { status: 'disputed' },
-      });
     }
+    // Student disputes: the money stays held until an admin decides.
+    const moved = await this.prisma.helpSession.updateMany({
+      where: { id: sessionId, status: HelpSessionStatus.HELPER_COMPLETED },
+      data: { status: HelpSessionStatus.DISPUTED },
+    });
+    if (moved.count === 0) {
+      throw new BadRequestException('This session has already changed');
+    }
+    return this.prisma.helpSession.findUnique({ where: { id: sessionId } });
   }
 
   // ── Admin: Force-complete a session (e.g. after 24h auto-confirm) ────────────
@@ -498,17 +478,61 @@ export class HelpRequestsService {
       );
     }
 
-    const [updatedSession] = await this.prisma.$transaction([
-      this.prisma.helpSession.update({
-        where: { id: sessionId },
-        data: { status: 'completed', completed_at: new Date() },
-      }),
-      this.prisma.helpRequest.update({
-        where: { id: session.request_id },
-        data: { status: 'completed' },
-      }),
+    return this.completeSession(sessionId, [
+      HelpSessionStatus.HELPER_COMPLETED,
+      HelpSessionStatus.DISPUTED,
     ]);
-    return updatedSession;
+  }
+
+  /**
+   * Confirms sessions whose helper reported completion and the student neither
+   * confirmed nor disputed within the window (24 hours by default).
+   */
+  async autoConfirmDue(now = new Date()): Promise<number> {
+    const hours = this.settings.number('HELP_SESSION_AUTO_CONFIRM_HOURS');
+    const due = await this.prisma.helpSession.findMany({
+      where: {
+        status: HelpSessionStatus.HELPER_COMPLETED,
+        helper_completed_at: { lte: new Date(now.getTime() - hours * 3600_000) },
+      },
+      select: { id: true },
+      take: 200,
+    });
+    let confirmed = 0;
+    for (const { id } of due) {
+      try {
+        await this.completeSession(id, [HelpSessionStatus.HELPER_COMPLETED]);
+        confirmed++;
+      } catch (err) {
+        this.logger.warn(
+          `Auto-confirm of help session ${id} skipped: ${(err as Error).message}`,
+        );
+      }
+    }
+    return confirmed;
+  }
+
+  /** Marks the session and its request complete, then makes the helper's earnings withdrawable. */
+  private async completeSession(sessionId: string, from: string[]) {
+    await this.prisma.$transaction(async (tx) => {
+      const session = await tx.helpSession.findUnique({
+        where: { id: sessionId },
+        select: { request_id: true },
+      });
+      const moved = await tx.helpSession.updateMany({
+        where: { id: sessionId, status: { in: from } },
+        data: { status: HelpSessionStatus.COMPLETED, completed_at: new Date() },
+      });
+      if (!session || moved.count === 0) {
+        throw new BadRequestException('This session has already changed');
+      }
+      await tx.helpRequest.update({
+        where: { id: session.request_id },
+        data: { status: HelpRequestStatus.COMPLETED },
+      });
+    });
+    await this.settlement.onHelpSessionCompleted(sessionId);
+    return this.prisma.helpSession.findUnique({ where: { id: sessionId } });
   }
 
   // ── Student: Cancel open request ────────────────────────────────────────────

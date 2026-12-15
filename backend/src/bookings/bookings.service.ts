@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Logger,
   NotFoundException,
   BadRequestException,
   ForbiddenException,
@@ -10,6 +11,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { MonitorService } from '../session-monitoring/monitor/monitor.service';
 import { PaymentsService } from '../payments/payments.service';
+import { SettlementService } from '../finance/settlement/settlement.service';
+import { BookingStatus, TransactionStatus } from '../common/enums';
+import { Prisma } from '@prisma/client';
 import {
   detectPlatform,
   extractZoomMeetingId,
@@ -28,11 +32,14 @@ const ZOOM_MEET_PATTERN =
 
 @Injectable()
 export class BookingsService {
+  private readonly logger = new Logger(BookingsService.name);
+
   constructor(
     private prisma: PrismaService,
     private notifications: NotificationsService,
     private monitorService: MonitorService,
     private payments: PaymentsService,
+    private settlement: SettlementService,
     @InjectQueue(QUEUE_NOTIFICATIONS) private notificationsQueue: Queue,
   ) {}
 
@@ -199,41 +206,6 @@ export class BookingsService {
 
   // ── Booking lifecycle ─────────────────────────────────────────────────────────
 
-  /**
-   * Called internally by the Chapa webhook (via PaymentsService) when
-   * booking payment is confirmed — transitions to 'pending' and notifies instructor.
-   */
-  async onBookingPaymentConfirmed(bookingId: string) {
-    const booking = await this.prisma.booking.findUnique({
-      where: { id: bookingId },
-      include: { instructor: { include: { user: true } }, student: true },
-    });
-    if (!booking) return;
-    if (booking.status !== 'awaiting_payment') return; // idempotent
-
-    await this.prisma.booking.update({
-      where: { id: bookingId },
-      data: { status: 'pending' },
-    });
-
-    // Now notify instructor — they know student has paid
-    try {
-      const student = booking.student;
-      await this.notificationsQueue.add(JOB_BOOKING_NEW, {
-        instructorEmail: booking.instructor.user.email,
-        bookingId: booking.id,
-        studentName:
-          `${student.first_name || ''} ${student.last_name || ''}`.trim() ||
-          'Student',
-      });
-    } catch {
-      await this.notifications.notifyInstructorNewBooking(
-        booking.instructor.user.email,
-        booking.id,
-      );
-    }
-  }
-
   /** Instructor: confirm booking and add meeting link */
   async confirmBooking(
     bookingId: string,
@@ -344,25 +316,30 @@ export class BookingsService {
       );
     }
 
-    await this.prisma.$transaction([
-      this.prisma.booking.update({
-        where: { id: bookingId },
+    await this.prisma.$transaction(async (tx) => {
+      const moved = await tx.booking.updateMany({
+        where: { id: bookingId, status: BookingStatus.PENDING },
         data: {
-          status: 'cancelled',
+          status: BookingStatus.CANCELLED,
           notes: reason ? `Rejected: ${reason}` : booking.notes,
         },
-      }),
-      // Free up the slot
-      this.prisma.availabilitySlot.update({
-        where: { id: booking.slot_id },
-        data: {
-          current_participants: { decrement: 1 },
-          is_booked: false,
-        },
-      }),
-    ]);
-
-    return { message: 'Booking rejected. Refund will be processed.' };
+      });
+      if (moved.count === 0) {
+        throw new BadRequestException('This booking has already changed');
+      }
+      await this.releaseSlot(tx, booking.slot_id);
+    });
+    const refund = await this.refundBookingPayment(
+      bookingId,
+      instructorUserId,
+      `Instructor rejected the booking${reason ? `: ${reason}` : ''}`,
+    );
+    return {
+      message: refund
+        ? 'Booking rejected. The payment is being refunded.'
+        : 'Booking rejected.',
+      refund,
+    };
   }
 
   /** Student: cancel a booking (pre-confirmation only) */
@@ -380,23 +357,33 @@ export class BookingsService {
       );
     }
 
-    await this.prisma.$transaction([
-      this.prisma.booking.update({
-        where: { id: bookingId },
-        data: { status: 'cancelled' },
-      }),
-      this.prisma.availabilitySlot.update({
-        where: { id: booking.slot_id },
-        data: {
-          current_participants: { decrement: 1 },
-          is_booked: false,
+    await this.prisma.$transaction(async (tx) => {
+      const moved = await tx.booking.updateMany({
+        where: {
+          id: bookingId,
+          status: { in: [BookingStatus.AWAITING_PAYMENT, BookingStatus.PENDING] },
         },
-      }),
-    ]);
+        data: { status: BookingStatus.CANCELLED },
+      });
+      if (moved.count === 0) {
+        throw new BadRequestException('This booking has already changed');
+      }
+      await this.releaseSlot(tx, booking.slot_id);
+    });
+    const refund =
+      booking.status === BookingStatus.PENDING
+        ? await this.refundBookingPayment(
+            bookingId,
+            studentId,
+            'Student cancelled before the instructor confirmed',
+          )
+        : null;
 
     return {
-      message:
-        'Booking cancelled. If payment was made, a refund will be processed.',
+      message: refund
+        ? 'Booking cancelled. The payment is being refunded.'
+        : 'Booking cancelled.',
+      refund,
     };
   }
 
@@ -412,10 +399,20 @@ export class BookingsService {
       );
     }
 
-    const { blocked } = await this.monitorService.gatePayoutRelease(bookingId);
+    const { blocked, reason } =
+      await this.monitorService.gatePayoutRelease(bookingId);
     const updated = await this.prisma.booking.update({
       where: { id: bookingId },
-      data: { status: 'completed' },
+      data: { status: BookingStatus.COMPLETED },
+    });
+    const flag = await this.prisma.booking.findUnique({
+      where: { id: bookingId },
+      select: { session_flag: true },
+    });
+    // Earnings become withdrawable after the hold window, or after an admin clears the flag.
+    await this.settlement.onBookingCompleted(bookingId, {
+      blocked,
+      flag: reason ?? flag?.session_flag ?? null,
     });
 
     return { ...updated, payoutBlocked: blocked };
@@ -431,6 +428,45 @@ export class BookingsService {
       where: { id: bookingId },
       data: { status: 'no_show' },
     });
+  }
+
+  private async releaseSlot(tx: Prisma.TransactionClient, slotId: string) {
+    await tx.$executeRaw`
+      UPDATE "availability_slots"
+      SET "current_participants" = GREATEST("current_participants" - 1, 0), "is_booked" = false
+      WHERE "id" = ${slotId}::uuid`;
+  }
+
+  /** Refunds the settled payment for a booking, if there is one. Never throws. */
+  private async refundBookingPayment(
+    bookingId: string,
+    requestedBy: string,
+    reason: string,
+  ) {
+    const payment = await this.prisma.transaction.findFirst({
+      where: {
+        booking_id: bookingId,
+        status: {
+          in: [TransactionStatus.PAID, TransactionStatus.PARTIALLY_REFUNDED],
+        },
+      },
+      select: { id: true },
+    });
+    if (!payment) return null;
+    try {
+      const outcome = await this.settlement.refund({
+        transactionId: payment.id,
+        reason,
+        requestedBy,
+        idempotencyKey: `refund:booking:${bookingId}`,
+      });
+      return { status: outcome.status, amount: outcome.amount };
+    } catch (err) {
+      this.logger.error(
+        `Refund for booking ${bookingId} could not start: ${(err as Error).message}`,
+      );
+      return { status: 'failed', amount: 0 };
+    }
   }
 
   // ── Queries ──────────────────────────────────────────────────────────────────

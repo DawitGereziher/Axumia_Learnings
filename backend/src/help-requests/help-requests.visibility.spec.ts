@@ -23,7 +23,13 @@ function service(found: unknown = request) {
   const prisma = {
     helpRequest: { findUnique: jest.fn().mockResolvedValue(found) },
   };
-  return new HelpRequestsService(prisma as never, {} as never, {} as never);
+  return new HelpRequestsService(
+    prisma as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
+  );
 }
 
 describe('HelpRequestsService.getRequest visibility', () => {
