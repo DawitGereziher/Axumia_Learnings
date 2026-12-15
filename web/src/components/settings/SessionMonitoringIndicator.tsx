@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Video, Clock, AlertTriangle, CheckCircle2, XCircle, Shield, ShieldAlert } from 'lucide-react';
+import { useTranslations, useFormatter } from 'next-intl';
 
 interface SessionMonitoringIndicatorProps {
   platform?: string | null;
@@ -18,6 +19,8 @@ export default function SessionMonitoringIndicator({
   sessionDurationM,
   sessionFlag,
 }: SessionMonitoringIndicatorProps) {
+  const format = useFormatter();
+  const t = useTranslations('ui.settingsSessionMonitoringIndicator');
   if (!platform && !sessionFlag) {
     return null;
   }
@@ -80,7 +83,7 @@ export default function SessionMonitoringIndicator({
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
         <Video size={14} style={{ color: '#10b981' }} />
         <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#94a3b8' }}>
-          Session Monitoring
+          {t('sessionMonitoring')}
         </span>
         {isMonitored ? (
           <CheckCircle2 size={12} style={{ color: '#10b981' }} />
@@ -105,12 +108,12 @@ export default function SessionMonitoringIndicator({
           {sessionDurationM !== null && sessionDurationM !== undefined && (
             <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
               <Clock size={12} />
-              Duration: <strong style={{ color: '#94a3b8' }}>{sessionDurationM}m</strong>
+              {t('duration')}{' '}<strong style={{ color: '#94a3b8' }}>{sessionDurationM}m</strong>
             </span>
           )}
           {sessionStartedAt && (
             <span>
-              Started: <strong style={{ color: '#94a3b8' }}>{new Date(sessionStartedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</strong>
+              {t('started')}{' '}<strong style={{ color: '#94a3b8' }}>{format.dateTime(new Date(sessionStartedAt), { hour: '2-digit', minute: '2-digit' })}</strong>
             </span>
           )}
         </div>
@@ -154,7 +157,7 @@ export default function SessionMonitoringIndicator({
         }}>
           <ShieldAlert size={12} style={{ color: '#64748b' }} />
           <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
-            Waiting for session data...
+            {t('waitingForSessionData')}
           </span>
         </div>
       )}

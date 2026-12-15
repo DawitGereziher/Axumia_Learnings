@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState, useId } from 'react';
+import { useTranslations } from 'next-intl';
 
 declare global {
   interface Window {
@@ -125,6 +126,7 @@ export default function ProtectedYouTubePlayer({
   onPause,
   onTimeUpdate,
 }: ProtectedYouTubePlayerProps) {
+  const t = useTranslations('ui.protectedYouTubePlayer');
   const reactId = useId();
   const iframeId = `yt-player-${reactId.replace(/:/g, '')}`;
 
@@ -322,7 +324,7 @@ export default function ProtectedYouTubePlayer({
         id={iframeId}
         ref={iframeRef}
         src={embedUrl}
-        aria-label={title || 'Course Video'}
+        aria-label={title || t('courseVideo')}
         allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
         allowFullScreen
         sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"

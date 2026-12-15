@@ -6,7 +6,7 @@ import Footer from '@/components/Footer';
 import { useAuth } from '@/context/AuthContext';
 import { authFetch } from '@/lib/auth';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useFormatter } from 'next-intl';
 import AvatarUploader from '@/components/settings/AvatarUploader';
 import SecurityPanel from '@/components/settings/SecurityPanel';
 import VideoIntegrationPanel from '@/components/settings/VideoIntegrationPanel';
@@ -83,6 +83,7 @@ const TIMEZONES = [
 ];
 
 export default function InstructorSettingsPage() {
+  const format = useFormatter();
   const { user, loading } = useAuth();
   const t = useTranslations();
   const router = useRouter();
@@ -1124,7 +1125,7 @@ export default function InstructorSettingsPage() {
                           <div style={{ background: 'var(--card-bg)', padding: '1rem', borderRadius: 12, border: '1px solid var(--card-border)' }}>
                             <div style={{ fontSize: '0.72rem', color: '#64748b', textTransform: 'uppercase' }}>Available Balance</div>
                             <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#34d399', marginTop: 2 }}>
-                              {profile?.instructorProfile?.earnings_balance ? `${profile.instructorProfile.earnings_balance.toLocaleString()} ETB` : '0 ETB'}
+                              {profile?.instructorProfile?.earnings_balance ? `${format.number(Number(profile.instructorProfile.earnings_balance))} ETB` : '0 ETB'}
                             </div>
                           </div>
                           <div style={{ background: 'var(--card-bg)', padding: '1rem', borderRadius: 12, border: '1px solid var(--card-border)' }}>
@@ -1280,7 +1281,7 @@ export default function InstructorSettingsPage() {
                         </p>
                         {kycSubmittedAt && (
                           <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '0.5rem' }}>
-                            Submitted on: {new Date(kycSubmittedAt).toLocaleString()}
+                            Submitted on: {format.dateTime(new Date(kycSubmittedAt), { dateStyle: 'medium', timeStyle: 'short' })}
                           </div>
                         )}
                       </div>

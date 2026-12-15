@@ -5,6 +5,7 @@ import PageTemplate from '@/components/PageTemplate';
 import Link from 'next/link';
 import { Heart, BookOpen, ArrowRight, X, Star, Users, Loader2 } from 'lucide-react';
 import { authFetch } from '@/lib/auth';
+import { useTranslations, useFormatter } from 'next-intl';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -34,6 +35,8 @@ function SkeletonCard() {
 }
 
 export default function WishlistPage() {
+  const format = useFormatter();
+  const t = useTranslations('pages.wishlist');
   const [courses, setCourses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [removingId, setRemovingId] = useState<string | null>(null);
@@ -93,9 +96,9 @@ export default function WishlistPage() {
                 fontSize: 'clamp(2rem, 3.8vw, 3rem)', lineHeight: 1.15,
                 color: '#ffffff', marginBottom: '1rem', letterSpacing: '-0.02em',
               }}>
-                Your personal{' '}
+                {t('yourPersonal')}{' '}
                 <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
-                  learning wishlist.
+                  {t('learningWishlist')}
                   <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3" fill="none" />
                   </svg>
@@ -109,7 +112,7 @@ export default function WishlistPage() {
                 color: 'rgba(255, 255, 255, 0.85)', fontSize: 'clamp(0.95rem, 1.5vw, 1.05rem)',
                 lineHeight: 1.6,
               }}>
-                Bookmarked programs you want to master next. Compare lesson plans, review student feedback, and enroll anytime.
+                {t('bookmarkedProgramsYouWant')}
               </p>
             </div>
 
@@ -123,7 +126,7 @@ export default function WishlistPage() {
                 textDecoration: 'none', border: 'none',
               }}
             >
-              <BookOpen size={16} /> Browse Course Catalog →
+              <BookOpen size={16} />{' '}{t('browseCourseCatalog')}
             </Link>
           </div>
         </div>
@@ -161,7 +164,7 @@ export default function WishlistPage() {
                     <button
                       onClick={() => handleRemove(course.id)}
                       disabled={isRemoving}
-                      title="Remove from wishlist"
+                      title={t('removeFromWishlist')}
                       style={{
                         position: 'absolute', top: '0.65rem', insetInlineEnd: '0.65rem',
                         background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(8px)',
@@ -187,7 +190,7 @@ export default function WishlistPage() {
                       fontSize: '0.78rem', fontWeight: 700, backdropFilter: 'blur(8px)',
                       zIndex: 2,
                     }}>
-                      {price === 0 ? 'Free' : `${price.toLocaleString()} ETB`}
+                      {price === 0 ? t('free') : t('etb', { price: Number(price) })}
                     </div>
                   </div>
 
@@ -198,7 +201,7 @@ export default function WishlistPage() {
                     </h3>
                     {course.instructor?.user && (
                       <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                        by {course.instructor.user.first_name} {course.instructor.user.last_name}
+                        {t('by', { firstName: course.instructor.user.first_name ?? '', lastName: course.instructor.user.last_name ?? '' })}
                       </div>
                     )}
 
@@ -212,7 +215,7 @@ export default function WishlistPage() {
                         )}
                         {students !== null && students > 0 && (
                           <span style={{ color: '#475569', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                            <Users size={11} /> {students.toLocaleString()}
+                            <Users size={11} /> {format.number(Number(students))}
                           </span>
                         )}
                       </div>
@@ -228,7 +231,7 @@ export default function WishlistPage() {
                         boxShadow: '0 4px 12px rgba(12, 59, 46, 0.2)',
                       }}
                     >
-                      View Course
+                      {t('viewCourse')}
                     </Link>
                   </div>
                 </div>
@@ -242,13 +245,13 @@ export default function WishlistPage() {
           }}>
             <Heart size={48} color="#f87171" style={{ margin: '0 auto 1.25rem', opacity: 0.5 }} />
             <h2 style={{ fontSize: '1.3rem', fontWeight: 800, color: '#ffffff', marginBottom: '0.5rem' }}>
-              Your wishlist is empty
+              {t('yourWishlistIsEmpty')}
             </h2>
             <p style={{ color: '#94a3b8', fontSize: '0.9rem', marginBottom: '1.75rem' }}>
-              Explore our catalog of courses and click the heart icon to save items for later.
+              {t('exploreOurCatalogOf')}
             </p>
             <Link href="/courses" className="btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.5rem', borderRadius: 12, fontWeight: 700, textDecoration: 'none' }}>
-              <BookOpen size={16} /> Explore Catalog <ArrowRight className="flip-rtl" size={16} />
+              <BookOpen size={16} />{' '}{t('exploreCatalog')}{' '}<ArrowRight className="flip-rtl" size={16} />
             </Link>
           </div>
         )}

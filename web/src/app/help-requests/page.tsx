@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { authFetch } from '@/lib/auth';
 import { useAuth } from '@/context/AuthContext';
+import { useTranslations } from 'next-intl';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -50,6 +51,7 @@ const STATUS_COLORS: Record<string, { color: string; bg: string; border: string 
 };
 
 export default function HelpRequestMarketplacePage() {
+  const t = useTranslations('pages.helpRequests');
   const { user } = useAuth();
   const router = useRouter();
   const [requests, setRequests] = useState<any[]>([]);
@@ -116,7 +118,7 @@ export default function HelpRequestMarketplacePage() {
     e.preventDefault();
     setPostError('');
     if (!subject.trim() || !description.trim()) {
-      setPostError('Subject and description are required.');
+      setPostError(t('subjectAndDescriptionAre'));
       return;
     }
     setSubmitting(true);
@@ -151,7 +153,7 @@ export default function HelpRequestMarketplacePage() {
       setSubject('');
       setDescription('');
       setBudget('300');
-      setSuccessToast('Your help request was published successfully!');
+      setSuccessToast(t('yourHelpRequestWas'));
       setTimeout(() => setSuccessToast(''), 5000);
 
       if (created?.id) {
@@ -171,12 +173,12 @@ export default function HelpRequestMarketplacePage() {
     if (!selectedReq) return;
     setBidError('');
     const amount = Number(bidAmount);
-    if (!amount || amount <= 0) { setBidError('Enter a valid bid amount.'); return; }
+    if (!amount || amount <= 0) { setBidError(t('enterAValidBid')); return; }
     if (selectedReq.budget_max_per_hour && amount > Number(selectedReq.budget_max_per_hour)) {
-      setBidError(`Your rate cannot exceed the student's maximum budget of ${selectedReq.budget_max_per_hour} ETB/hr.`);
+      setBidError(t('yourRateCannotExceed', { perHour: Number(selectedReq.budget_max_per_hour) }));
       return;
     }
-    if (!bidMessage.trim()) { setBidError('Please add a proposal message explaining how you will assist.'); return; }
+    if (!bidMessage.trim()) { setBidError(t('pleaseAddAProposal')); return; }
     setSubmittingBid(true);
     try {
       const res = await authFetch(`${API}/api/help-requests/${selectedReq.id}/bids`, {
@@ -186,12 +188,12 @@ export default function HelpRequestMarketplacePage() {
       });
       if (res.ok) {
         setSelectedReq(null); setBidAmount(''); setBidMessage('');
-        setSuccessToast('Your proposal has been successfully submitted to the student!');
+        setSuccessToast(t('yourProposalHasBeen'));
         setTimeout(() => setSuccessToast(''), 5000);
         fetchRequests();
       } else {
         const d = await res.json().catch(() => ({}));
-        throw new Error(d.message || 'Failed to submit bid');
+        throw new Error(d.message || t('failedToSubmitBid'));
       }
     } catch (err: any) { setBidError(err.message); }
     finally { setSubmittingBid(false); }
@@ -248,9 +250,9 @@ export default function HelpRequestMarketplacePage() {
                 fontSize: 'clamp(2rem, 3.8vw, 3.2rem)', lineHeight: 1.15,
                 color: '#ffffff', marginBottom: '1rem', letterSpacing: '-0.02em',
               }}>
-                Get personalized help from{' '}
+                {t('getPersonalizedHelpFrom')}{' '}
                 <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
-                  verified Ethiopian tutors.
+                  {t('verifiedEthiopianTutors')}
                   <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3" fill="none" />
                   </svg>
@@ -261,7 +263,7 @@ export default function HelpRequestMarketplacePage() {
                 color: 'rgba(255, 255, 255, 0.85)', fontSize: 'clamp(0.95rem, 1.4vw, 1.05rem)',
                 lineHeight: 1.6, margin: 0, maxWidth: 680,
               }}>
-                Post your specific homework challenge, coding roadblock, or research question. Certified educators submit competitive hourly proposals backed by guaranteed escrow protection.
+                {t('postYourSpecificHomework')}
               </p>
             </div>
 
@@ -277,7 +279,7 @@ export default function HelpRequestMarketplacePage() {
                   border: 'none', textDecoration: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
                 }}
               >
-                <PlusCircle size={18} /> Post a Help Request →
+                <PlusCircle size={18} />{' '}{t('postAHelpRequest')}
               </Link>
 
               {user && (
@@ -290,7 +292,7 @@ export default function HelpRequestMarketplacePage() {
                     fontSize: '0.9rem', fontWeight: 700, cursor: 'pointer',
                   }}
                 >
-                  Quick Post Modal
+                  {t('quickPostModal')}
                 </button>
               )}
             </div>
@@ -316,7 +318,7 @@ export default function HelpRequestMarketplacePage() {
                 fontSize: '0.86rem', fontWeight: 800, cursor: 'pointer', transition: 'all 0.15s',
               }}
             >
-              All Open Requests ({requests.length})
+              {t('allOpenRequests', { requestsCount: requests.length })}
             </button>
             {user && (
               <button
@@ -330,7 +332,7 @@ export default function HelpRequestMarketplacePage() {
                   display: 'inline-flex', alignItems: 'center', gap: 6,
                 }}
               >
-                👑 My Requests ({myRequestsCount})
+                {t('myRequests', { myRequestsCount: myRequestsCount ?? '' })}
               </button>
             )}
           </div>
@@ -340,7 +342,7 @@ export default function HelpRequestMarketplacePage() {
             <Search size={16} style={{ position: 'absolute', insetInlineStart: '1.2rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
             <input
               type="search"
-              placeholder="Search by subject, skill, or problem description…"
+              placeholder={t('searchBySubjectSkill')}
               value={search}
               onChange={e => setSearch(e.target.value)}
               style={{
@@ -378,14 +380,14 @@ export default function HelpRequestMarketplacePage() {
         {!loading && (
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', padding: '0 0.5rem' }}>
             <div style={{ fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-              Showing {visibleRequests.length} {feedTab === 'mine' ? 'of your' : 'active'} learning request{visibleRequests.length !== 1 ? 's' : ''}
+              {t('showing')}{' '}{visibleRequests.length} {feedTab === 'mine' ? t('ofYour') : 'active'}{' '}{t('learningRequest')}{visibleRequests.length !== 1 ? 's' : ''}
             </div>
             {(search || subjectFilter !== 'All' || feedTab !== 'all') && (
               <button
                 onClick={() => { setSearch(''); setSubjectFilter('All'); setFeedTab('all'); }}
                 style={{ background: 'none', border: 'none', color: 'var(--accent-text)', cursor: 'pointer', fontWeight: 700, fontSize: '0.85rem' }}
               >
-                Reset filters
+                {t('resetFilters')}
               </button>
             )}
           </div>
@@ -436,18 +438,18 @@ export default function HelpRequestMarketplacePage() {
                             fontSize: '0.72rem', fontWeight: 900, padding: '0.25rem 0.75rem',
                             borderRadius: 999, textTransform: 'uppercase', letterSpacing: '0.04em',
                           }}>
-                            👑 Your Request
+                            {t('yourRequest')}
                           </span>
                         )}
                       </div>
 
                       <span style={{ fontSize: '1.15rem', fontWeight: 900, color: 'var(--accent-text)', fontFamily: 'Outfit, sans-serif' }}>
-                        {(req.budget_max_per_hour || req.budget) ? `${Number(req.budget_max_per_hour || req.budget).toLocaleString()} ETB/hr` : 'Negotiable'}
+                        {(req.budget_max_per_hour || req.budget) ? t('etbHr', { reqBudget: Number(req.budget_max_per_hour || req.budget) }) : t('negotiable')}
                       </span>
                     </div>
 
                     <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.5rem', lineHeight: 1.3 }}>
-                      {req.title || req.subject || 'Help Request'}
+                      {req.title || req.subject || t('helpRequest')}
                     </h3>
 
                     <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', lineHeight: 1.6, marginBottom: '1.25rem' }}>
@@ -459,11 +461,11 @@ export default function HelpRequestMarketplacePage() {
                   <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: '1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto', flexWrap: 'wrap', gap: '0.75rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                       <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 5, fontWeight: 700 }}>
-                        <User size={13} style={{ color: 'var(--accent-text)' }} /> {req.student?.first_name || 'Student'}
+                        <User size={13} style={{ color: 'var(--accent-text)' }} /> {req.student?.first_name || t('student')}
                       </div>
                       {req._count?.bids > 0 && (
                         <div style={{ fontSize: '0.78rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 4, background: 'var(--bg-secondary)', padding: '0.25rem 0.7rem', borderRadius: 999, fontWeight: 700, border: '1px solid var(--card-border)' }}>
-                          <MessageSquare size={12} /> {req._count.bids} proposal{req._count.bids !== 1 ? 's' : ''}
+                          <MessageSquare size={12} /> {req._count.bids}{' '}{t('proposal')}{req._count.bids !== 1 ? 's' : ''}
                         </div>
                       )}
                     </div>
@@ -480,7 +482,7 @@ export default function HelpRequestMarketplacePage() {
                             boxShadow: '0 4px 12px rgba(12, 59, 46, 0.2)',
                           }}
                         >
-                          View Bids ({req._count?.bids || 0}) →
+                          {t('viewBids', { countBids: req._count?.bids || 0 })}
                         </Link>
                       ) : isInstructor && req.status === 'open' ? (
                         <button
@@ -492,7 +494,7 @@ export default function HelpRequestMarketplacePage() {
                             boxShadow: '0 4px 12px rgba(12, 59, 46, 0.2)',
                           }}
                         >
-                          <MessageSquare size={13} /> Submit Proposal
+                          <MessageSquare size={13} />{' '}{t('submitProposal')}
                         </button>
                       ) : (
                         <Link
@@ -502,7 +504,7 @@ export default function HelpRequestMarketplacePage() {
                             fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: 3,
                           }}
                         >
-                          Details →
+                          {t('details')}
                         </Link>
                       )}
                     </div>
@@ -515,15 +517,15 @@ export default function HelpRequestMarketplacePage() {
           <div style={{ textAlign: 'center', padding: '5rem 2rem', background: 'var(--card-bg)', border: '1px dashed var(--card-border)', borderRadius: 28, maxWidth: 540, margin: '0 auto', boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
             <HelpCircle size={48} style={{ color: 'var(--accent-text)', margin: '0 auto 1rem', opacity: 0.8 }} />
             <h2 style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
-              {feedTab === 'mine' ? 'You have no open requests yet' : 'No open requests found'}
+              {feedTab === 'mine' ? t('youHaveNoOpen') : t('noOpenRequestsFound')}
             </h2>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', marginBottom: '1.75rem', lineHeight: 1.5 }}>
               {feedTab === 'mine'
-                ? 'Create a customized help request for your assignments, exam prep, or coding projects.'
-                : 'Be the first student to post a custom learning need and receive tailored instructor proposals!'}
+                ? t('createACustomizedHelp')
+                : t('beTheFirstStudent')}
             </p>
             <Link href="/help-requests/new" className="btn-primary" style={{ padding: '0.85rem 2rem', borderRadius: 999, fontWeight: 800, textDecoration: 'none', display: 'inline-block' }}>
-              Post a Help Request →
+              {t('postAHelpRequest')}
             </Link>
           </div>
         )}
@@ -534,11 +536,11 @@ export default function HelpRequestMarketplacePage() {
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
           <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 24, padding: '2.25rem', maxWidth: 520, width: '100%', boxShadow: '0 25px 60px rgba(0,0,0,0.3)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-              <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>Post a Help Request</h2>
+              <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>{t('postAHelpRequest2')}</h2>
               <button onClick={() => setShowModal(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1.6rem', lineHeight: 1 }}>×</button>
             </div>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.86rem', marginBottom: '1.5rem', marginTop: 2 }}>
-              Describe what you need and your hourly budget. Verified instructors will pitch proposals.
+              {t('describeWhatYouNeed')}
             </p>
 
             {postError && (
@@ -549,12 +551,12 @@ export default function HelpRequestMarketplacePage() {
 
             <form onSubmit={handleCreateRequest} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div>
-                <label style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', fontWeight: 800, display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>Subject / Topic *</label>
-                <input type="text" required value={subject} onChange={e => setSubject(e.target.value)} placeholder="e.g. Python AsyncIO & Recursion" style={{ width: '100%', background: 'var(--bg-secondary)', border: '1px solid var(--card-border)', borderRadius: 12, padding: '0.75rem 1rem', color: 'var(--text-primary)', fontSize: '0.9rem', outline: 'none' }} />
+                <label style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', fontWeight: 800, display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>{t('subjectTopic')}</label>
+                <input type="text" required value={subject} onChange={e => setSubject(e.target.value)} placeholder={t('eGPythonAsyncio')} style={{ width: '100%', background: 'var(--bg-secondary)', border: '1px solid var(--card-border)', borderRadius: 12, padding: '0.75rem 1rem', color: 'var(--text-primary)', fontSize: '0.9rem', outline: 'none' }} />
               </div>
 
               <div>
-                <label style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', fontWeight: 800, display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>Subject Area / Category</label>
+                <label style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', fontWeight: 800, display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>{t('subjectAreaCategory')}</label>
                 <select
                   value={subjectArea}
                   onChange={e => setSubjectArea(e.target.value)}
@@ -567,25 +569,25 @@ export default function HelpRequestMarketplacePage() {
               </div>
 
               <div>
-                <label style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', fontWeight: 800, display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>Description &amp; Goal *</label>
-                <textarea required rows={4} value={description} onChange={e => setDescription(e.target.value)} placeholder="What exactly do you need help with? Include your goals and any relevant context…" style={{ width: '100%', background: 'var(--bg-secondary)', border: '1px solid var(--card-border)', borderRadius: 12, padding: '0.75rem 1rem', color: 'var(--text-primary)', fontSize: '0.9rem', resize: 'vertical', outline: 'none' }} />
+                <label style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', fontWeight: 800, display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>{t('descriptionGoal')}</label>
+                <textarea required rows={4} value={description} onChange={e => setDescription(e.target.value)} placeholder={t('whatExactlyDoYou')} style={{ width: '100%', background: 'var(--bg-secondary)', border: '1px solid var(--card-border)', borderRadius: 12, padding: '0.75rem 1rem', color: 'var(--text-primary)', fontSize: '0.9rem', resize: 'vertical', outline: 'none' }} />
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
-                  <label style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', fontWeight: 800, display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>Max Rate (ETB/hr)</label>
+                  <label style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', fontWeight: 800, display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>{t('maxRateEtbHr')}</label>
                   <input type="number" min="50" step="10" value={budget} onChange={e => setBudget(e.target.value)} placeholder="e.g. 300" style={{ width: '100%', background: 'var(--bg-secondary)', border: '1px solid var(--card-border)', borderRadius: 12, padding: '0.75rem 1rem', color: 'var(--text-primary)', fontSize: '0.9rem', outline: 'none' }} />
                 </div>
                 <div>
-                  <label style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', fontWeight: 800, display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>Deadline (days)</label>
+                  <label style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', fontWeight: 800, display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>{t('deadlineDays')}</label>
                   <input type="number" min="1" max="60" value={deadlineDays} onChange={e => setDeadlineDays(e.target.value)} placeholder="e.g. 7" style={{ width: '100%', background: 'var(--bg-secondary)', border: '1px solid var(--card-border)', borderRadius: 12, padding: '0.75rem 1rem', color: 'var(--text-primary)', fontSize: '0.9rem', outline: 'none' }} />
                 </div>
               </div>
 
               <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem' }}>
-                <button type="button" onClick={() => setShowModal(false)} style={{ flex: 1, background: 'var(--bg-secondary)', border: '1px solid var(--card-border)', color: 'var(--text-secondary)', borderRadius: 12, padding: '0.75rem', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer' }}>Cancel</button>
+                <button type="button" onClick={() => setShowModal(false)} style={{ flex: 1, background: 'var(--bg-secondary)', border: '1px solid var(--card-border)', color: 'var(--text-secondary)', borderRadius: 12, padding: '0.75rem', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer' }}>{t('cancel')}</button>
                 <button type="submit" disabled={submitting} style={{ flex: 1, borderRadius: 12, border: 'none', background: 'var(--pine-deep)', color: '#ffffff', padding: '0.75rem', fontWeight: 800, fontSize: '0.9rem', opacity: submitting ? 0.7 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', boxShadow: '0 4px 14px rgba(12, 59, 46, 0.22)', cursor: submitting ? 'not-allowed' : 'pointer' }}>
-                  {submitting ? <><Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> Posting…</> : 'Post Request'}
+                  {submitting ? <><Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} />{' '}{t('posting')}</> : t('postRequest')}
                 </button>
               </div>
             </form>
@@ -598,12 +600,12 @@ export default function HelpRequestMarketplacePage() {
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
           <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 24, padding: '2.25rem', maxWidth: 520, width: '100%', boxShadow: '0 25px 60px rgba(0,0,0,0.3)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-              <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>Submit Proposal</h2>
+              <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>{t('submitProposal')}</h2>
               <button onClick={() => setSelectedReq(null)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1.6rem', lineHeight: 1 }}>×</button>
             </div>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.84rem', marginBottom: '1.25rem', marginTop: 2 }}>
-              Bidding for: <strong style={{ color: 'var(--text-primary)' }}>{selectedReq.title || selectedReq.subject}</strong>
-              {(selectedReq.budget_max_per_hour || selectedReq.budget) ? ` · Client budget: ${selectedReq.budget_max_per_hour || selectedReq.budget} ETB/hr` : ''}
+              {t('biddingFor')}{' '}<strong style={{ color: 'var(--text-primary)' }}>{selectedReq.title || selectedReq.subject}</strong>
+              {(selectedReq.budget_max_per_hour || selectedReq.budget) ? t('clientBudgetEtbHr', { selectedReqBudget: Number(selectedReq.budget_max_per_hour || selectedReq.budget) }) : ''}
             </p>
 
             {bidError && (
@@ -614,17 +616,17 @@ export default function HelpRequestMarketplacePage() {
 
             <form onSubmit={handleSubmitBid} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div>
-                <label style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', fontWeight: 800, display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>Your Rate (ETB/hr) *</label>
-                <input type="number" required min="1" value={bidAmount} onChange={e => setBidAmount(e.target.value)} placeholder={`Client budget: ${selectedReq.budget_max_per_hour || selectedReq.budget || 0} ETB`} style={{ width: '100%', background: 'var(--bg-secondary)', border: '1px solid var(--card-border)', borderRadius: 12, padding: '0.75rem 1rem', color: 'var(--text-primary)', fontSize: '0.9rem', outline: 'none' }} />
+                <label style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', fontWeight: 800, display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>{t('yourRateEtbHr')}</label>
+                <input type="number" required min="1" value={bidAmount} onChange={e => setBidAmount(e.target.value)} placeholder={t('clientBudgetEtb', { selectedReqBudget: Number(selectedReq.budget_max_per_hour || selectedReq.budget || 0) })} style={{ width: '100%', background: 'var(--bg-secondary)', border: '1px solid var(--card-border)', borderRadius: 12, padding: '0.75rem 1rem', color: 'var(--text-primary)', fontSize: '0.9rem', outline: 'none' }} />
               </div>
               <div>
-                <label style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', fontWeight: 800, display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>Proposal Message *</label>
-                <textarea required rows={4} value={bidMessage} onChange={e => setBidMessage(e.target.value)} placeholder="Explain why you're the right tutor and how you'd approach this…" style={{ width: '100%', background: 'var(--bg-secondary)', border: '1px solid var(--card-border)', borderRadius: 12, padding: '0.75rem 1rem', color: 'var(--text-primary)', fontSize: '0.9rem', resize: 'vertical', outline: 'none' }} />
+                <label style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', fontWeight: 800, display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>{t('proposalMessage')}</label>
+                <textarea required rows={4} value={bidMessage} onChange={e => setBidMessage(e.target.value)} placeholder={t('explainWhyYouRe')} style={{ width: '100%', background: 'var(--bg-secondary)', border: '1px solid var(--card-border)', borderRadius: 12, padding: '0.75rem 1rem', color: 'var(--text-primary)', fontSize: '0.9rem', resize: 'vertical', outline: 'none' }} />
               </div>
               <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem' }}>
-                <button type="button" onClick={() => setSelectedReq(null)} style={{ flex: 1, background: 'var(--bg-secondary)', border: '1px solid var(--card-border)', color: 'var(--text-secondary)', borderRadius: 12, padding: '0.75rem', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer' }}>Cancel</button>
+                <button type="button" onClick={() => setSelectedReq(null)} style={{ flex: 1, background: 'var(--bg-secondary)', border: '1px solid var(--card-border)', color: 'var(--text-secondary)', borderRadius: 12, padding: '0.75rem', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer' }}>{t('cancel')}</button>
                 <button type="submit" disabled={submittingBid} style={{ flex: 1, borderRadius: 12, border: 'none', background: 'var(--pine-deep)', color: '#ffffff', padding: '0.75rem', fontWeight: 800, fontSize: '0.9rem', opacity: submittingBid ? 0.7 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', boxShadow: '0 4px 14px rgba(12, 59, 46, 0.22)', cursor: submittingBid ? 'not-allowed' : 'pointer' }}>
-                  {submittingBid ? <><Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> Sending…</> : 'Send Proposal'}
+                  {submittingBid ? <><Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} />{' '}{t('sending')}</> : t('sendProposal')}
                 </button>
               </div>
             </form>

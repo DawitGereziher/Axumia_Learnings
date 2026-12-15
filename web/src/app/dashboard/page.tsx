@@ -2,7 +2,7 @@
 
 import React, { Suspense, useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useFormatter } from 'next-intl';
 import { authFetch } from '@/lib/auth';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -75,6 +75,7 @@ const QUICK_ACTIONS = [
 ];
 
 function StudentDashboardView({ purchases, bookings, helpRequests, t }: any) {
+  const format = useFormatter();
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '3rem' }}>
 
@@ -214,7 +215,7 @@ function StudentDashboardView({ purchases, bookings, helpRequests, t }: any) {
                 <div>
                   <div style={{ fontWeight: 700, fontSize: '1rem' }}>Live Session with Instructor</div>
                   <div style={{ color: '#fde047', fontSize: '0.88rem', marginTop: 2 }}>
-                    {b.slot?.starts_at ? new Date(b.slot.starts_at).toLocaleString() : 'Scheduled'}
+                    {b.slot?.starts_at ? format.dateTime(new Date(b.slot.starts_at), { dateStyle: 'medium', timeStyle: 'short' }) : 'Scheduled'}
                   </div>
                   {b.notes && <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: 4 }}>Note: {b.notes}</div>}
                 </div>

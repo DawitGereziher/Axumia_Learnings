@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from 'react';
 import { authFetch } from '@/lib/auth';
+import { useTranslations } from 'next-intl';
 
 const small: React.CSSProperties = {
   padding: '0.4rem 0.8rem',
@@ -27,6 +28,7 @@ export default function PackageButton({
   hasPackage: boolean;
   onChanged: (message: string) => void;
 }) {
+  const t = useTranslations('ui.instructorPackageButton');
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
 
@@ -37,7 +39,7 @@ export default function PackageButton({
       form.append('file', file);
       const res = await authFetch(`/api/lessons/${lessonId}/package`, { method: 'POST', body: form });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.message || 'The package could not be imported');
+      if (!res.ok) throw new Error(data.message || t('thePackageCouldNot'));
       onChanged(`Package imported: ${data.title ?? file.name}`);
     } catch (e) {
       onChanged(e instanceof Error ? e.message : 'The package could not be imported');
@@ -48,12 +50,12 @@ export default function PackageButton({
   }
 
   async function remove() {
-    if (!window.confirm('Remove the package from this lesson? Its files and saved attempts are deleted; lessons learners already completed stay completed.')) return;
+    if (!window.confirm(t('removeThePackageFrom'))) return;
     setBusy(true);
     try {
       const res = await authFetch(`/api/lessons/${lessonId}/package`, { method: 'DELETE' });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.message || 'The package could not be removed');
+      if (!res.ok) throw new Error(data.message || t('thePackageCouldNot2'));
       onChanged('Package removed');
     } catch (e) {
       onChanged(e instanceof Error ? e.message : 'The package could not be removed');
@@ -68,10 +70,10 @@ export default function PackageButton({
         type="button"
         disabled={busy}
         onClick={() => (hasPackage ? remove() : input.current?.click())}
-        title={hasPackage ? 'Remove the SCORM or cmi5 package' : 'Import a SCORM 1.2, SCORM 2004 or cmi5 zip'}
+        title={hasPackage ? t('removeTheScormOr') : t('importAScorm1')}
         style={small}
       >
-        {busy ? 'Working…' : hasPackage ? 'Remove package' : '＋ Package'}
+        {busy ? t('working') : hasPackage ? t('removePackage') : t('package')}
       </button>
       <input
         ref={input}

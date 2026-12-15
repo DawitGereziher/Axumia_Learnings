@@ -3,6 +3,7 @@
 import React, { useState, useRef } from 'react';
 import { Upload, FileText, FileCode, FileArchive, Check, Loader2, X, Paperclip } from 'lucide-react';
 import { authFetch } from '@/lib/auth';
+import { useTranslations } from 'next-intl';
 
 export interface UploadedMaterial {
   title: string;
@@ -25,6 +26,7 @@ export default function MaterialUploader({
   allowedExtensions = ['.pdf', '.doc', '.docx', '.pptx', '.ppt', '.zip', '.txt'],
   label = 'Upload Material (PDF, Word, PPT, ZIP)',
 }: MaterialUploaderProps) {
+  const t = useTranslations('ui.instructorMaterialUploader');
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [dragOver, setDragOver] = useState(false);
@@ -42,12 +44,12 @@ export default function MaterialUploader({
     setError('');
     const ext = `.${file.name.split('.').pop()?.toLowerCase()}`;
     if (!allowedExtensions.includes(ext)) {
-      setError(`Unsupported file type. Please upload: ${allowedExtensions.join(', ')}`);
+      setError(t('unsupportedFileTypePlease', { allowedExtensionsJoin: allowedExtensions.join(', ') ?? '' }));
       return;
     }
 
     if (file.size > 50 * 1024 * 1024) {
-      setError('File size exceeds the 50 MB limit.');
+      setError(t('fileSizeExceedsThe'));
       return;
     }
 
@@ -66,7 +68,7 @@ export default function MaterialUploader({
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.message || 'Failed to upload document');
+        throw new Error(errData.message || t('failedToUploadDocument'));
       }
 
       const { key } = await res.json();
@@ -83,7 +85,7 @@ export default function MaterialUploader({
       });
     } catch (err: any) {
       console.error(err);
-      setError(err.message || 'Upload failed. Please try again.');
+      setError(err.message || t('uploadFailedPleaseTry'));
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -122,7 +124,7 @@ export default function MaterialUploader({
         {uploading ? (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.6rem', color: '#818cf8', fontSize: '0.85rem' }}>
             <Loader2 size={18} className="animate-spin" />
-            <span>Uploading to secure storage...</span>
+            <span>{t('uploadingToSecureStorage')}</span>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.35rem' }}>
@@ -131,7 +133,7 @@ export default function MaterialUploader({
               {label}
             </div>
             <div style={{ fontSize: '0.73rem', color: 'var(--text-muted, #94a3b8)' }}>
-              Drag &amp; drop or click to browse (PDF, Word, PPTX, ZIP up to 50MB)
+              {t('dragDropOrClick')}
             </div>
           </div>
         )}

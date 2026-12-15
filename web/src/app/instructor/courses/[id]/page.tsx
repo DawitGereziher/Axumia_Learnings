@@ -13,8 +13,10 @@ import DocumentUploader from '@/components/DocumentUploader';
 import MaterialUploader, { UploadedMaterial } from '@/components/instructor/MaterialUploader';
 import PackageButton from '@/components/instructor/PackageButton';
 import { Paperclip, FileText, Trash2, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 export default function EditCoursePage({ params }: { params: Promise<{ id: string }> }) {
+  const t = useTranslations('pages.instructorCoursesId');
   const resolvedParams = use(params);
   const courseId = resolvedParams.id;
   const router = useRouter();
@@ -72,7 +74,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
     try {
       const res = await authFetch(`/api/courses/${courseId}`);
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'Could not fetch course');
+      if (!res.ok) throw new Error(data.message || t('couldNotFetchCourse'));
       setCourse(data);
       setTitle(data.title);
       setDescription(data.description);
@@ -114,7 +116,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || 'Could not update course');
+        throw new Error(data.message || t('couldNotUpdateCourse'));
       }
 
       // Handle status transitions
@@ -122,13 +124,13 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
         const pubRes = await authFetch(`/api/courses/${courseId}/publish`, { method: 'POST' });
         if (!pubRes.ok) {
           const pubData = await pubRes.json().catch(() => ({}));
-          throw new Error(pubData.message || 'Course details saved, but publishing failed. Ensure title, description, and at least 1 lesson exist.');
+          throw new Error(pubData.message || t('courseDetailsSavedBut'));
         }
       } else if (status === 'archived' && course?.status !== 'archived') {
         await authFetch(`/api/courses/${courseId}/archive`, { method: 'POST' });
       }
 
-      setMessage('Course updated successfully.');
+      setMessage(t('courseUpdatedSuccessfully'));
       fetchCourse();
     } catch (err: any) {
       setError(err.message);
@@ -142,28 +144,28 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
     try {
       const res = await authFetch(`/api/courses/${courseId}/publish`, { method: 'POST' });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'Could not publish course');
-      setMessage('Course published successfully! It is now live in the student catalog.');
+      if (!res.ok) throw new Error(data.message || t('couldNotPublishCourse'));
+      setMessage(t('coursePublishedSuccessfullyIt'));
       fetchCourse();
     } catch (err: any) {
-      setError(err.message || 'Publishing failed. Please make sure your instructor KYC profile is approved and the course has at least one lesson.');
+      setError(err.message || t('publishingFailedPleaseMake'));
     } finally {
       setPublishing(false);
     }
   };
 
   const handleArchiveCourse = async () => {
-    if (!confirm('Are you sure you want to unpublish/archive this course? It will be hidden from the catalog.')) return;
+    if (!confirm(t('areYouSureYou'))) return;
     setPublishing(true);
     setMessage('');
     setError('');
     try {
       const res = await authFetch(`/api/courses/${courseId}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('Could not archive course');
-      setMessage('Course unpublished and moved to archive.');
+      if (!res.ok) throw new Error(t('couldNotArchiveCourse'));
+      setMessage(t('courseUnpublishedAndMoved'));
       fetchCourse();
     } catch (err: any) {
-      setError(err.message || 'Archiving failed');
+      setError(err.message || t('archivingFailed'));
     } finally {
       setPublishing(false);
     }
@@ -178,8 +180,8 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
         method: 'POST',
         body: JSON.stringify({ title: newSectionTitle, description: newSectionDesc }),
       });
-      if (!res.ok) throw new Error('Could not add section');
-      setMessage('Section added successfully.');
+      if (!res.ok) throw new Error(t('couldNotAddSection'));
+      setMessage(t('sectionAddedSuccessfully'));
       setShowSectionForm(false);
       setNewSectionTitle('');
       setNewSectionDesc('');
@@ -190,11 +192,11 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
   };
 
   const handleDeleteSection = async (sectionId: string) => {
-    if (!confirm('Are you sure you want to delete this section? All lessons in this section will be moved to the course root.')) return;
+    if (!confirm(t('areYouSureYou2'))) return;
     try {
       const res = await authFetch(`/api/courses/sections/${sectionId}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('Could not delete section');
-      setMessage('Section deleted.');
+      if (!res.ok) throw new Error(t('couldNotDeleteSection'));
+      setMessage(t('sectionDeleted'));
       fetchCourse();
     } catch (err: any) {
       setError(err.message);
@@ -241,8 +243,8 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
         method: 'POST',
         body: JSON.stringify(lessonData),
       });
-      if (!res.ok) throw new Error('Could not add lesson');
-      setMessage('Lesson added successfully.');
+      if (!res.ok) throw new Error(t('couldNotAddLesson'));
+      setMessage(t('lessonAddedSuccessfully'));
       setLessonTitle('');
       setLessonDesc('');
       setLessonPreview(false);
@@ -264,11 +266,11 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
   };
 
   const handleDeleteLesson = async (lessonId: string) => {
-    if (!confirm('Are you sure you want to delete this lesson?')) return;
+    if (!confirm(t('areYouSureYou3'))) return;
     try {
       const res = await authFetch(`/api/courses/lessons/${lessonId}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('Could not delete lesson');
-      setMessage('Lesson deleted.');
+      if (!res.ok) throw new Error(t('couldNotDeleteLesson'));
+      setMessage(t('lessonDeleted'));
       fetchCourse();
     } catch (err: any) {
       setError(err.message);
@@ -291,8 +293,8 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
           is_free_preview: materialPreview,
         }),
       });
-      if (!res.ok) throw new Error('Could not add material');
-      setMessage('Material added successfully.');
+      if (!res.ok) throw new Error(t('couldNotAddMaterial'));
+      setMessage(t('materialAddedSuccessfully'));
       setShowMaterialForm(false);
       setSelectedLessonForMaterials(null);
       setMaterialTitle('');
@@ -305,11 +307,11 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
   };
 
   const handleDeleteMaterial = async (materialId: string) => {
-    if (!confirm('Are you sure you want to delete this material?')) return;
+    if (!confirm(t('areYouSureYou4'))) return;
     try {
       const res = await authFetch(`/api/courses/materials/${materialId}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('Could not delete material');
-      setMessage('Material deleted.');
+      if (!res.ok) throw new Error(t('couldNotDeleteMaterial'));
+      setMessage(t('materialDeleted'));
       fetchCourse();
     } catch (err: any) {
       setError(err.message);
@@ -323,8 +325,8 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(mat),
       });
-      if (!res.ok) throw new Error('Could not add material');
-      setMessage('Material attached successfully.');
+      if (!res.ok) throw new Error(t('couldNotAddMaterial'));
+      setMessage(t('materialAttachedSuccessfully'));
       fetchCourse();
     } catch (err: any) {
       setError(err.message);
@@ -364,7 +366,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.4rem' }}>
                 <h1 style={{ fontFamily: 'Outfit,sans-serif', fontWeight: 700, fontSize: '1.8rem', margin: 0 }}>
-                  Manage <span className="gradient-text">{course.title}</span>
+                  {t('manage')}{' '}<span className="gradient-text">{course.title}</span>
                 </h1>
                 <span style={{
                   background: course.status === 'published' ? 'rgba(16,185,129,0.15)' : course.status === 'archived' ? 'rgba(148,163,184,0.15)' : 'rgba(234,179,8,0.15)',
@@ -375,7 +377,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                   ● {course.status}
                 </span>
               </div>
-              <p style={{ color: '#64748b', fontSize: '0.9rem', margin: 0 }}>Edit curriculum, attach resources, and manage live status.</p>
+              <p style={{ color: '#64748b', fontSize: '0.9rem', margin: 0 }}>{t('editCurriculumAttachResources')}</p>
             </div>
             
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -387,7 +389,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                   className="btn-primary"
                   style={{ padding: '0.55rem 1.35rem', fontSize: '0.85rem', fontWeight: 700 }}
                 >
-                  {publishing ? 'Publishing…' : '▶ Publish Course'}
+                  {publishing ? t('publishing') : t('publishCourse')}
                 </button>
               ) : (
                 <button
@@ -400,7 +402,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                     fontWeight: 600, cursor: 'pointer',
                   }}
                 >
-                  {publishing ? '…' : '⏸ Unpublish'}
+                  {publishing ? '…' : t('unpublish')}
                 </button>
               )}
 
@@ -410,7 +412,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                 className="btn-ghost"
                 style={{ fontSize: '0.85rem', padding: '0.55rem 1rem' }}
               >
-                Preview as Student ↗
+                {t('previewAsStudent')}
               </button>
             </div>
           </div>
@@ -442,7 +444,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                 fontWeight: activeTab === 'content' ? 600 : 400,
               }}
             >
-              📚 Course Content
+              {t('courseContent')}
             </button>
             <button
               onClick={() => setActiveTab('reviews')}
@@ -457,7 +459,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                 fontWeight: activeTab === 'reviews' ? 600 : 400,
               }}
             >
-              ⭐ Reviews & Feedback
+              {t('reviewsFeedback')}
             </button>
           </div>
 
@@ -466,13 +468,13 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
               {/* Course Sections */}
               <div style={{ marginBottom: '2rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                  <h2 style={{ fontSize: '1.2rem', fontWeight: 600 }}>Course Sections</h2>
+                  <h2 style={{ fontSize: '1.2rem', fontWeight: 600 }}>{t('courseSections')}</h2>
                   <button 
                     onClick={() => setShowSectionForm(!showSectionForm)}
                     className="btn-primary"
                     style={{ fontSize: '0.85rem', padding: '0.5rem 1rem' }}
                   >
-                    {showSectionForm ? 'Cancel' : '+ Add Section'}
+                    {showSectionForm ? t('cancel') : t('addSection')}
                   </button>
                 </div>
 
@@ -480,7 +482,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                   <form onSubmit={handleAddSection} className="card" style={{ padding: '1.5rem', marginBottom: '1.5rem' }}>
                     <input 
                       className="input-field" 
-                      placeholder="Section title" 
+                      placeholder={t('sectionTitle')} 
                       value={newSectionTitle}
                       onChange={e => setNewSectionTitle(e.target.value)}
                       style={{ marginBottom: '1rem' }}
@@ -488,14 +490,14 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                     />
                     <textarea 
                       className="input-field" 
-                      placeholder="Section description (optional)" 
+                      placeholder={t('sectionDescriptionOptional')} 
                       rows={2}
                       value={newSectionDesc}
                       onChange={e => setNewSectionDesc(e.target.value)}
                       style={{ marginBottom: '1rem' }}
                     />
                     <button type="submit" className="btn-primary" style={{ fontSize: '0.85rem' }}>
-                      Create Section
+                      {t('createSection')}
                     </button>
                   </form>
                 )}
@@ -512,14 +514,14 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                           onClick={() => handleDeleteSection(section.id)}
                           style={{ background: 'none', border: 'none', color: '#fca5a5', cursor: 'pointer', fontSize: '0.8rem' }}
                         >
-                          Delete
+                          {t('delete')}
                         </button>
                       </div>
                     ))}
                   </div>
                 ) : (
                   <div className="glass" style={{ padding: '1.5rem', borderRadius: 10, textAlign: 'center', color: '#64748b', fontSize: '0.85rem' }}>
-                    No sections yet. Add sections to organize your course content.
+                    {t('noSectionsYetAdd')}
                   </div>
                 )}
               </div>
@@ -527,11 +529,11 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
                 {/* Course details form */}
                 <form onSubmit={handleUpdateCourse} className="card" style={{ padding: '2rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                  <h2 style={{ fontSize: '1.2rem', fontWeight: 600, borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '0.75rem' }}>Course Details</h2>
+                  <h2 style={{ fontSize: '1.2rem', fontWeight: 600, borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '0.75rem' }}>{t('courseDetails')}</h2>
 
                   <div>
                     <AvatarUploader
-                      label="Course Thumbnail Image (Stored in Cloudflare Public Storage)"
+                      label={t('courseThumbnailImageStored')}
                       currentUrl={thumbnail}
                       aspectRatio="16:9"
                       shape="rect"
@@ -541,31 +543,31 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>Title</label>
+                    <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>{t('title')}</label>
                     <input className="input-field" value={title} onChange={e => setTitle(e.target.value)} />
                   </div>
 
                   <div>
-                    <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>Description</label>
+                    <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>{t('description')}</label>
                     <textarea className="input-field" rows={5} value={description} onChange={e => setDescription(e.target.value)} />
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                     <div>
-                      <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>Price (ETB)</label>
+                      <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>{t('priceEtb')}</label>
                       <input className="input-field" type="number" min="0" value={price} onChange={e => setPrice(e.target.value)} />
                     </div>
                     <div>
-                      <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>Publish Status</label>
+                      <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>{t('publishStatus')}</label>
                       <select className="input-field" value={status} onChange={e => setStatus(e.target.value)}>
-                        <option value="draft">Draft (Hidden)</option>
-                        <option value="published">Published (Visible)</option>
+                        <option value="draft">{t('draftHidden')}</option>
+                        <option value="published">{t('publishedVisible')}</option>
                       </select>
                     </div>
                   </div>
 
                   <button type="submit" className="btn-primary" style={{ marginTop: '0.5rem' }}>
-                    Save Course Details
+                    {t('saveCourseDetails')}
                   </button>
                 </form>
 
@@ -573,26 +575,26 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
                   {/* Add lesson form */}
                   <form onSubmit={handleAddLesson} className="card" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                    <h2 style={{ fontSize: '1.1rem', fontWeight: 600, borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '0.5rem' }}>Add New Lesson</h2>
+                    <h2 style={{ fontSize: '1.1rem', fontWeight: 600, borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '0.5rem' }}>{t('addNewLesson')}</h2>
                     
-                    <input className="input-field" required placeholder="Lesson title" value={lessonTitle} onChange={e => setLessonTitle(e.target.value)} />
-                    <textarea className="input-field" placeholder="Brief lesson description" rows={2} value={lessonDesc} onChange={e => setLessonDesc(e.target.value)} />
+                    <input className="input-field" required placeholder={t('lessonTitle')} value={lessonTitle} onChange={e => setLessonTitle(e.target.value)} />
+                    <textarea className="input-field" placeholder={t('briefLessonDescription')} rows={2} value={lessonDesc} onChange={e => setLessonDesc(e.target.value)} />
                     
                     {/* Content Type Selection */}
                     <div>
-                      <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>Content Type</label>
+                      <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>{t('contentType')}</label>
                       <select 
                         className="input-field" 
                         value={lessonContentType} 
                         onChange={e => setLessonContentType(e.target.value)}
                         style={{ marginBottom: '1rem' }}
                       >
-                        <option value="youtube">YouTube Video</option>
-                        <option value="video">Direct Uploaded Video</option>
-                        <option value="reading">Reading / Article (Lecture Notes)</option>
-                        <option value="pdf">PDF Document Lesson</option>
-                        <option value="external">External URL</option>
-                        <option value="embedded">Embedded Content</option>
+                        <option value="youtube">{t('youtubeVideo')}</option>
+                        <option value="video">{t('directUploadedVideo')}</option>
+                        <option value="reading">{t('readingArticleLectureNotes')}</option>
+                        <option value="pdf">{t('pdfDocumentLesson')}</option>
+                        <option value="external">{t('externalUrl')}</option>
+                        <option value="embedded">{t('embeddedContent')}</option>
                       </select>
                     </div>
 
@@ -600,12 +602,12 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                     {lessonContentType === 'pdf' && (
                       <div style={{ marginBottom: '1rem' }}>
                         <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>
-                          Primary PDF Document
+                          {t('primaryPdfDocument')}
                         </label>
                         {lessonExternalUrl ? (
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.6rem 0.8rem', background: 'rgba(99,102,241,0.1)', borderRadius: 8 }}>
                             <span style={{ fontSize: '0.82rem', color: '#818cf8', fontWeight: 600 }}>
-                              PDF: {lessonExternalUrl.split('/').pop()}
+                              {t('pdf', { splitPop: lessonExternalUrl.split('/').pop() ?? '' })}
                             </span>
                             <button
                               type="button"
@@ -617,7 +619,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                           </div>
                         ) : (
                           <MaterialUploader
-                            label="Upload Main PDF Document for this Lesson"
+                            label={t('uploadMainPdfDocument')}
                             allowedExtensions={['.pdf']}
                             onUploaded={(mat) => setLessonExternalUrl(mat.file_url)}
                           />
@@ -629,7 +631,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                     {lessonContentType === 'youtube' && (
                       <div>
                         <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>
-                          YouTube URL (unlisted video)
+                          {t('youtubeUrlUnlistedVideo')}
                         </label>
                         <input 
                           className="input-field" 
@@ -645,7 +647,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                     {lessonContentType === 'external' && (
                       <div>
                         <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>
-                          External URL
+                          {t('externalUrl')}
                         </label>
                         <input 
                           className="input-field" 
@@ -661,11 +663,11 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                     {lessonContentType === 'embedded' && (
                       <div>
                         <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>
-                          Embed Code
+                          {t('embedCode')}
                         </label>
                         <textarea 
                           className="input-field" 
-                          placeholder="<iframe>...</iframe>" 
+                          placeholder={t('iframeIframe')} 
                           rows={3}
                           value={lessonEmbedCode}
                           onChange={e => setLessonEmbedCode(e.target.value)}
@@ -678,7 +680,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                     {lessonContentType === 'video' && (
                       <div>
                         <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>
-                          S3 Video Key
+                          {t('s3VideoKey')}
                         </label>
                         <input 
                           className="input-field" 
@@ -694,7 +696,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                     {sections.length > 0 && (
                       <div>
                         <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>
-                          Add to Section (optional)
+                          {t('addToSectionOptional')}
                         </label>
                         <select 
                           className="input-field" 
@@ -702,7 +704,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                           onChange={e => setLessonSectionId(e.target.value)}
                           style={{ marginBottom: '1rem' }}
                         >
-                          <option value="">No section (root level)</option>
+                          <option value="">{t('noSectionRootLevel')}</option>
                           {sections.map((section: any) => (
                             <option key={section.id} value={section.id}>{section.title}</option>
                           ))}
@@ -713,41 +715,41 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                     {/* Duration inputs */}
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                       <div>
-                        <label style={{ fontSize: '0.82rem', color: '#94a3b8', marginBottom: 4, display: 'block' }}>Duration (minutes)</label>
+                        <label style={{ fontSize: '0.82rem', color: '#94a3b8', marginBottom: 4, display: 'block' }}>{t('durationMinutes')}</label>
                         <input className="input-field" type="number" min="0" placeholder="e.g. 12" value={lessonDurationMin} onChange={e => setLessonDurationMin(e.target.value)} />
                       </div>
                       <div>
-                        <label style={{ fontSize: '0.82rem', color: '#94a3b8', marginBottom: 4, display: 'block' }}>Seconds</label>
+                        <label style={{ fontSize: '0.82rem', color: '#94a3b8', marginBottom: 4, display: 'block' }}>{t('seconds')}</label>
                         <input className="input-field" type="number" min="0" max="59" placeholder="e.g. 30" value={lessonDurationSec} onChange={e => setLessonDurationSec(e.target.value)} />
                       </div>
                     </div>
-                    <p style={{ fontSize: '0.75rem', color: '#475569', marginTop: -8 }}>Enter video duration so progress tracking works accurately.</p>
+                    <p style={{ fontSize: '0.75rem', color: '#475569', marginTop: -8 }}>{t('enterVideoDurationSo')}</p>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                       <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: '#94a3b8', cursor: 'pointer' }}>
                         <input type="checkbox" checked={lessonPreview} onChange={e => setLessonPreview(e.target.checked)} />
-                        Available as free preview
+                        {t('availableAsFreePreview')}
                       </label>
                       <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: '#94a3b8', cursor: 'pointer' }}>
                         <input type="checkbox" checked={lessonRequiresProgress} onChange={e => setLessonRequiresProgress(e.target.checked)} />
-                        Requires watch progress (uncheck for text/reading lessons)
+                        {t('requiresWatchProgressUncheck')}
                       </label>
                     </div>
 
                     <button type="submit" className="btn-primary" disabled={addingLesson} style={{ fontSize: '0.85rem' }}>
-                      {addingLesson ? 'Adding...' : '+ Add Lesson'}
+                      {addingLesson ? t('adding') : t('addLesson')}
                     </button>
                   </form>
 
                   {/* Lessons list */}
                   <div className="card" style={{ padding: '1.5rem' }}>
                     <h2 style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: '1rem' }}>
-                      Course Lessons ({course.lessons?.length || 0})
+                      {t('courseLessons', { courseLessonsCount: course.lessons?.length || 0 })}
                     </h2>
                     
                     {!course.lessons?.length ? (
                       <div className="glass" style={{ padding: '1.5rem', borderRadius: 10, textAlign: 'center', color: '#64748b', fontSize: '0.85rem' }}>
-                        No lessons yet. Add your first lesson above.
+                        {t('noLessonsYetAdd')}
                       </div>
                     ) : (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -763,13 +765,13 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                                 <div style={{ fontWeight: 600, fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                                   <span style={{ fontSize: '0.75rem', color: '#475569' }}>{idx + 1}.</span>
                                   {typeIcon} {lesson.title}
-                                  {lesson.is_free_preview && <span style={{ fontSize: '0.65rem', background: 'rgba(16,185,129,0.15)', color: '#10b981', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 999, padding: '1px 6px' }}>FREE</span>}
+                                  {lesson.is_free_preview && <span style={{ fontSize: '0.65rem', background: 'rgba(16,185,129,0.15)', color: '#10b981', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 999, padding: '1px 6px' }}>{t('free')}</span>}
                                 </div>
                                 <div style={{ color: '#475569', fontSize: '0.75rem', marginTop: 3, display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
                                   <span style={{ textTransform: 'capitalize' }}>{lesson.content_type}</span>
                                   {durStr && <span>⏱ {durStr}</span>}
                                   {section && <span>📂 {section.title}</span>}
-                                  {!lesson.requires_progress && <span style={{ color: '#d4af37' }}>📖 Reading</span>}
+                                  {!lesson.requires_progress && <span style={{ color: '#d4af37' }}>{t('reading')}</span>}
                                 </div>
                               </div>
                               <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
@@ -789,7 +791,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                                     gap: 4,
                                   }}
                                 >
-                                  <Paperclip size={13} /> {selectedLessonForMaterials === lesson.id ? 'Close' : '+ Materials'}
+                                  <Paperclip size={13} /> {selectedLessonForMaterials === lesson.id ? t('close') : t('materials')}
                                 </button>
                                 <Link
                                   href={`/instructor/courses/${courseId}/quiz/${lesson.id}`}
@@ -807,9 +809,9 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                                     alignItems: 'center',
                                     gap: 5,
                                   }}
-                                  title={lesson.quiz ? `Quiz: ${lesson.quiz.title} (${lesson.quiz._count?.questions ?? 0} Qs, Pass: ${lesson.quiz.pass_score}%)` : 'Create a quiz for this lesson'}
+                                  title={lesson.quiz ? t('quizQsPass', { quizTitle: lesson.quiz.title ?? '', countQuestions: lesson.quiz._count?.questions ?? 0, passScore: lesson.quiz.pass_score ?? '' }) : t('createAQuizFor')}
                                 >
-                                  {lesson.quiz ? `✓ Quiz (${lesson.quiz._count?.questions ?? 0} Qs)` : '＋ Quiz'}
+                                  {lesson.quiz ? t('quizQs', { countQuestions: lesson.quiz._count?.questions ?? 0 }) : t('quiz')}
                                 </Link>
                                 <PackageButton
                                   lessonId={lesson.id}
@@ -820,7 +822,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                                   onClick={() => handleDeleteLesson(lesson.id)}
                                   style={{ background: 'none', border: 'none', color: '#fca5a5', cursor: 'pointer', fontSize: '0.8rem' }}
                                 >
-                                  Delete
+                                  {t('delete')}
                                 </button>
                               </div>
                             </div>
@@ -842,14 +844,14 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                                     <span>{mat.title}</span>
                                     {mat.file_size ? (
                                       <span style={{ color: '#64748b', fontSize: '0.7rem' }}>
-                                        ({(mat.file_size / (1024 * 1024)).toFixed(1)} MB)
+                                        {t('mb', { fileSize: (mat.file_size / (1024 * 1024)).toFixed(1) })}
                                       </span>
                                     ) : null}
                                     <button
                                       type="button"
                                       onClick={() => handleDeleteMaterial(mat.id)}
                                       style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: 0, marginInlineStart: 2 }}
-                                      title="Delete material"
+                                      title={t('deleteMaterial')}
                                     >
                                       ×
                                     </button>
@@ -862,10 +864,10 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                             {selectedLessonForMaterials === lesson.id && (
                               <div style={{ marginTop: '0.5rem', padding: '0.75rem', background: 'rgba(99,102,241,0.05)', borderRadius: 8, border: '1px dashed rgba(99,102,241,0.3)' }}>
                                 <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#818cf8', marginBottom: '0.4rem' }}>
-                                  Attach file to &quot;{lesson.title}&quot;
+                                  {t('attachFileTo', { lessonTitle: lesson.title ?? '' })}
                                 </div>
                                 <MaterialUploader
-                                  label="Attach PDF, Word doc (.docx), PPTX, or ZIP"
+                                  label={t('attachPdfWordDoc')}
                                   onUploaded={(mat) => handleDirectAddMaterial(lesson.id, mat)}
                                 />
                               </div>
@@ -881,12 +883,12 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                   {selectedLessonForMaterials && (
                     <form onSubmit={handleAddMaterial} className="card" style={{ padding: '1.5rem', border: '1px solid #6366f1' }}>
                       <h2 style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: '1rem' }}>
-                        Add Material to Lesson
+                        {t('addMaterialToLesson')}
                       </h2>
                       
                       <input 
                         className="input-field" 
-                        placeholder="Material title" 
+                        placeholder={t('materialTitle')} 
                         value={materialTitle}
                         onChange={e => setMaterialTitle(e.target.value)}
                         style={{ marginBottom: '1rem' }}
@@ -894,25 +896,25 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                       />
                       
                       <div>
-                        <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>Material Type</label>
+                        <label style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>{t('materialType')}</label>
                         <select 
                           className="input-field" 
                           value={materialType}
                           onChange={e => setMaterialType(e.target.value)}
                           style={{ marginBottom: '1rem' }}
                         >
-                          <option value="pdf">PDF Document</option>
-                          <option value="video">Video File</option>
-                          <option value="image">Image</option>
-                          <option value="link">External Link</option>
-                          <option value="other">Other File</option>
+                          <option value="pdf">{t('pdfDocument')}</option>
+                          <option value="video">{t('videoFile')}</option>
+                          <option value="image">{t('image')}</option>
+                          <option value="link">{t('externalLink')}</option>
+                          <option value="other">{t('otherFile')}</option>
                         </select>
                       </div>
                       
                       {materialType === 'link' ? (
                         <input 
                           className="input-field" 
-                          placeholder="External Link URL (https://...)" 
+                          placeholder={t('externalLinkUrlHttps')} 
                           value={materialUrl}
                           onChange={e => setMaterialUrl(e.target.value)}
                           style={{ marginBottom: '1rem' }}
@@ -921,7 +923,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                       ) : (
                         <div style={{ marginBottom: '1rem' }}>
                           <DocumentUploader
-                            label="Upload File to Private Storage"
+                            label={t('uploadFileToPrivate')}
                             bucket="private"
                             folder="pdf"
                             onUpload={(key, name) => {
@@ -937,7 +939,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                       
                       <input 
                         className="input-field" 
-                        placeholder="File Display Name (e.g., Lesson Notes PDF)" 
+                        placeholder={t('fileDisplayNameE')} 
                         value={materialFileName}
                         onChange={e => setMaterialFileName(e.target.value)}
                         style={{ marginBottom: '1rem' }}
@@ -949,7 +951,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                           checked={materialDownloadable} 
                           onChange={e => setMaterialDownloadable(e.target.checked)} 
                         />
-                        Allow students to download this material
+                        {t('allowStudentsToDownload')}
                       </label>
 
                       <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: '#94a3b8', cursor: 'pointer' }}>
@@ -958,12 +960,12 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                           checked={materialPreview} 
                           onChange={e => setMaterialPreview(e.target.checked)} 
                         />
-                        Available as free preview
+                        {t('availableAsFreePreview')}
                       </label>
 
                       <div style={{ display: 'flex', gap: '0.5rem' }}>
                         <button type="submit" className="btn-primary" style={{ fontSize: '0.85rem' }}>
-                          Add Material
+                          {t('addMaterial')}
                         </button>
                         <button 
                           type="button" 
@@ -974,7 +976,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                           className="btn-ghost"
                           style={{ fontSize: '0.85rem' }}
                         >
-                          Cancel
+                          {t('cancel')}
                         </button>
                       </div>
                     </form>
@@ -984,7 +986,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                   {selectedLessonForMaterials && course.lessons?.find((l: any) => l.id === selectedLessonForMaterials)?.materials?.length > 0 && (
                     <div className="card" style={{ padding: '1.5rem' }}>
                       <h2 style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: '1rem' }}>
-                        Lesson Materials
+                        {t('lessonMaterials')}
                       </h2>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                         {course.lessons.find((l: any) => l.id === selectedLessonForMaterials)?.materials.map((material: any) => (
@@ -992,14 +994,14 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                             <div>
                               <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{material.title}</div>
                               <div style={{ color: '#64748b', fontSize: '0.8rem' }}>
-                                {material.material_type} • {material.is_downloadable ? 'Downloadable' : 'View only'}
+                                {material.material_type} • {material.is_downloadable ? t('downloadable') : t('viewOnly')}
                               </div>
                             </div>
                             <button 
                               onClick={() => handleDeleteMaterial(material.id)}
                               style={{ background: 'none', border: 'none', color: '#fca5a5', cursor: 'pointer', fontSize: '0.8rem' }}
                             >
-                              Delete
+                              {t('delete')}
                             </button>
                           </div>
                         ))}
@@ -1016,10 +1018,10 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
               <div className="card" style={{ padding: '1.5rem', background: '#09090b', borderRadius: 12 }}>
                 <h2 style={{ fontSize: '1.2rem', fontWeight: 600, marginBottom: '1rem', color: '#fff' }}>
-                  Student Reviews & Feedback
+                  {t('studentReviewsFeedback')}
                 </h2>
                 <p style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '1rem' }}>
-                  Respond to student reviews to build engagement and improve your course.
+                  {t('respondToStudentReviews')}
                 </p>
               </div>
 

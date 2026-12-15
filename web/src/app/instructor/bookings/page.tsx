@@ -8,6 +8,7 @@ import {
   Calendar, Clock, CheckCircle2, XCircle, AlertCircle,
   Video, Plus, RefreshCw, Loader2, User, MessageSquare,
 } from 'lucide-react';
+import { useTranslations, useFormatter } from 'next-intl';
 
 type BookingStatus = 'pending' | 'confirmed' | 'cancelled' | 'no_show';
 
@@ -28,6 +29,7 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 export default function InstructorBookingsPage() {
+  const tr = useTranslations('pages.instructorBookings');
   const [items, setItems] = useState<any[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -38,7 +40,7 @@ export default function InstructorBookingsPage() {
     authFetch('/api/bookings/instructor/mine')
       .then(async r => {
         const d = await r.json();
-        if (!r.ok) throw new Error(d.message || 'Unable to load bookings');
+        if (!r.ok) throw new Error(d.message || tr('unableToLoadBookings'));
         return d;
       })
       .then(setItems)
@@ -71,10 +73,10 @@ export default function InstructorBookingsPage() {
           <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
             <div>
               <h1 style={{ fontFamily: 'Outfit,sans-serif', fontWeight: 800, fontSize: 'clamp(1.6rem,3vw,2.2rem)', margin: 0 }}>
-                Session <span style={{ color: '#818cf8' }}>Bookings</span>
+                {tr('session')}{' '}<span style={{ color: '#818cf8' }}>{tr('bookings')}</span>
               </h1>
               <p style={{ color: '#64748b', fontSize: '0.9rem', marginTop: '0.35rem' }}>
-                Review and manage student session requests.
+                {tr('reviewAndManageStudent')}
               </p>
             </div>
             <div style={{ display: 'flex', gap: '0.75rem' }}>
@@ -82,10 +84,10 @@ export default function InstructorBookingsPage() {
                 onClick={fetchBookings}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, padding: '0.65rem 1rem', color: '#94a3b8', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' }}
               >
-                <RefreshCw size={14} /> Refresh
+                <RefreshCw size={14} />{' '}{tr('refresh')}
               </button>
               <Link href="/instructor/availability" className="btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.65rem 1.2rem', borderRadius: 12, fontWeight: 700, textDecoration: 'none' }}>
-                <Plus size={16} /> Add Slots
+                <Plus size={16} />{' '}{tr('addSlots')}
               </Link>
             </div>
           </div>
@@ -137,10 +139,10 @@ export default function InstructorBookingsPage() {
             <div style={{ textAlign: 'center', padding: '4rem 2rem', background: 'rgba(15,23,42,0.5)', border: '1px dashed rgba(255,255,255,0.08)', borderRadius: 20 }}>
               <Calendar size={44} color="#334155" style={{ margin: '0 auto 1rem' }} />
               <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#475569', marginBottom: '0.4rem' }}>
-                {tab === 'all' ? 'No bookings yet' : `No ${tab} bookings`}
+                {tab === 'all' ? tr('noBookingsYet') : tr('noBookings', { tab: tab ?? '' })}
               </h3>
               <p style={{ color: '#334155', fontSize: '0.85rem' }}>
-                {tab === 'all' ? 'Publish availability slots so students can book sessions with you.' : `Switch to "All" to see every booking.`}
+                {tab === 'all' ? tr('publishAvailabilitySlotsSo') : tr('switchToAllTo')}
               </p>
             </div>
           ) : (
@@ -168,6 +170,8 @@ function BookingCard({ booking, onUpdated, onCancelled }: {
   onUpdated: (b: any) => void;
   onCancelled: (id: string) => void;
 }) {
+  const format = useFormatter();
+  const t = useTranslations('pages.instructorBookings');
   const [link, setLink] = useState(booking.meeting_link || '');
   const [saving, setSaving] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -176,7 +180,7 @@ function BookingCard({ booking, onUpdated, onCancelled }: {
   const meta = STATUS_META[booking.status as BookingStatus] ?? STATUS_META.pending;
   const studentName = `${booking.student?.first_name || ''} ${booking.student?.last_name || ''}`.trim() || 'Student';
   const scheduledAt = booking.slot?.starts_at
-    ? new Date(booking.slot.starts_at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+    ? format.dateTime(new Date(booking.slot.starts_at), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
     : 'Unscheduled';
 
   const confirm = async () => {
@@ -188,20 +192,20 @@ function BookingCard({ booking, onUpdated, onCancelled }: {
         body: JSON.stringify({ meetingLink: link }),
       });
       const d = await r.json();
-      if (!r.ok) throw new Error(d.message || 'Failed to confirm');
+      if (!r.ok) throw new Error(d.message || t('failedToConfirm'));
       onUpdated(d);
     } catch (e: any) { setErr(e.message); }
     finally { setSaving(false); }
   };
 
   const cancel = async () => {
-    if (!window.confirm(`Cancel this session with ${studentName}?`)) return;
+    if (!window.confirm(t('cancelThisSessionWith', { studentName: studentName ?? '' }))) return;
     setCancelling(true); setErr('');
     try {
       // Backend may not have a cancel endpoint yet — send PATCH with status
       const r = await authFetch(`/api/bookings/${booking.id}/cancel`, { method: 'PATCH' });
       if (r.ok || r.status === 404) onCancelled(booking.id);
-      else { const d = await r.json(); throw new Error(d.message || 'Could not cancel'); }
+      else { const d = await r.json(); throw new Error(d.message || t('couldNotCancel')); }
     } catch (e: any) { setErr(e.message); }
     finally { setCancelling(false); }
   };
@@ -261,7 +265,7 @@ function BookingCard({ booking, onUpdated, onCancelled }: {
         <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', paddingTop: '0.25rem' }}>
           <input
             className="input-field"
-            placeholder="Paste Google Meet or Zoom link…"
+            placeholder={t('pasteGoogleMeetOr')}
             value={link}
             onChange={e => setLink(e.target.value)}
             style={{ flex: 1, minWidth: 220 }}
@@ -273,7 +277,7 @@ function BookingCard({ booking, onUpdated, onCancelled }: {
             style={{ whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.65rem 1.1rem', borderRadius: 12, fontWeight: 700, opacity: saving || !link.trim() ? 0.6 : 1 }}
           >
             {saving ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <CheckCircle2 size={14} />}
-            {saving ? 'Confirming…' : 'Confirm Session'}
+            {saving ? t('confirming') : t('confirmSession')}
           </button>
           <button
             onClick={cancel}
@@ -287,7 +291,7 @@ function BookingCard({ booking, onUpdated, onCancelled }: {
             }}
           >
             {cancelling ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <XCircle size={14} />}
-            Decline
+            {t('decline')}
           </button>
         </div>
       )}
@@ -296,7 +300,7 @@ function BookingCard({ booking, onUpdated, onCancelled }: {
       {booking.status === 'confirmed' && booking.meeting_link && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(16,185,129,0.07)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 12, padding: '0.75rem 1rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#34d399', fontSize: '0.83rem', fontWeight: 600 }}>
-            <Video size={15} /> Session Confirmed
+            <Video size={15} />{' '}{t('sessionConfirmed')}
           </div>
           <a href={booking.meeting_link} target="_blank" rel="noreferrer" style={{
             display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
@@ -304,7 +308,7 @@ function BookingCard({ booking, onUpdated, onCancelled }: {
             color: '#34d399', borderRadius: 10, padding: '0.4rem 0.9rem',
             fontSize: '0.82rem', fontWeight: 700, textDecoration: 'none',
           }}>
-            Join Meeting ↗
+            {t('joinMeeting')}
           </a>
         </div>
       )}

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import SessionMonitoringIndicator from '@/components/settings/SessionMonitoringIndicator';
 import { initiateUnifiedCheckout } from '@/lib/checkout';
+import { useTranslations, useFormatter } from 'next-intl';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -88,6 +89,8 @@ function SessionBadge({ status }: { status: string }) {
 }
 
 function RequestCard({ req, onRefresh }: { req: MyRequest; onRefresh: () => void }) {
+  const format = useFormatter();
+  const t = useTranslations('pages.helpRequestsMine');
   const daysLeft = Math.ceil((new Date(req.deadline).getTime() - Date.now()) / 86400000);
 
   return (
@@ -120,7 +123,7 @@ function RequestCard({ req, onRefresh }: { req: MyRequest; onRefresh: () => void
           href={`/help-requests/${req.id}`}
           style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: '#475569', fontSize: '0.8rem', textDecoration: 'none' }}
         >
-          View Details <ExternalLink size={12} />
+          {t('viewDetails')}{' '}<ExternalLink size={12} />
         </Link>
       </div>
 
@@ -135,13 +138,13 @@ function RequestCard({ req, onRefresh }: { req: MyRequest; onRefresh: () => void
       <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap', fontSize: '0.8rem', color: '#475569', paddingTop: '0.75rem', borderTop: '1px solid rgba(255,255,255,0.05)', marginBottom: req.session ? '1.25rem' : 0 }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
           <CalendarDays size={13} />
-          {daysLeft > 0 ? `${daysLeft}d remaining` : 'Deadline passed'}
+          {daysLeft > 0 ? t('dRemaining', { daysLeft: daysLeft ?? '' }) : t('deadlinePassed')}
         </span>
         <span style={{ color: '#64748b' }}>
-          ≤ <strong style={{ color: '#d4af37' }}>{req.budget_max_per_hour} ETB/hr</strong>
+          ≤ <strong style={{ color: '#d4af37' }}>{t('etbHr', { perHour: Number(req.budget_max_per_hour) })}</strong>
         </span>
         <span style={{ color: '#64748b' }}>
-          <strong style={{ color: '#94a3b8' }}>{req._count.bids}</strong> bids
+          <strong style={{ color: '#94a3b8' }}>{req._count.bids}</strong>{' '}{t('bids')}
         </span>
       </div>
 
@@ -161,7 +164,7 @@ function RequestCard({ req, onRefresh }: { req: MyRequest; onRefresh: () => void
           borderRadius: 14, padding: '1.25rem',
         }}>
           <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-            <Video size={14} /> Session
+            <Video size={14} />{' '}{t('session')}
           </div>
 
           {req.session.status === 'awaiting_payment' ? (
@@ -175,7 +178,7 @@ function RequestCard({ req, onRefresh }: { req: MyRequest; onRefresh: () => void
               gap: '0.75rem',
             }}>
               <p style={{ fontSize: '0.86rem', color: '#fbbf24', margin: 0, lineHeight: 1.5 }}>
-                ⚠️ <strong>Escrow Deposit Pending:</strong> You accepted an offer, but escrow payment has not been confirmed yet. Your helper is not scheduled until funds are deposited into Axumia Escrow.
+                ⚠️ <strong>{t('escrowDepositPending')}</strong>{' '}{t('youAcceptedAnOffer')}
               </p>
               <div>
                 <button
@@ -186,7 +189,7 @@ function RequestCard({ req, onRefresh }: { req: MyRequest; onRefresh: () => void
                         entityId: req.session!.id,
                       });
                     } catch (err: any) {
-                      alert(err.message || 'Payment initiation failed');
+                      alert(err.message || t('paymentInitiationFailed'));
                     }
                   }}
                   className="btn-primary"
@@ -195,13 +198,13 @@ function RequestCard({ req, onRefresh }: { req: MyRequest; onRefresh: () => void
                     padding: '0.5rem 1.1rem', fontSize: '0.85rem', fontWeight: 700,
                   }}
                 >
-                  <CreditCard size={15} /> Pay Escrow via Chapa →
+                  <CreditCard size={15} />{' '}{t('payEscrowViaChapa')}
                 </button>
               </div>
             </div>
           ) : req.session.meeting_link ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '0.82rem', color: '#64748b' }}>Meeting link:</span>
+              <span style={{ fontSize: '0.82rem', color: '#64748b' }}>{t('meetingLink')}</span>
               <a
                 href={req.session.meeting_link}
                 target="_blank"
@@ -214,23 +217,23 @@ function RequestCard({ req, onRefresh }: { req: MyRequest; onRefresh: () => void
                   padding: '0.3rem 0.75rem',
                 }}
               >
-                <Link2 size={12} /> Join Session
+                <Link2 size={12} />{' '}{t('joinSession')}
               </a>
             </div>
           ) : req.session.status === 'scheduled' ? (
             <p style={{ fontSize: '0.85rem', color: '#64748b', margin: 0 }}>
-              ⏳ Waiting for instructor to share the meeting link. Check back soon.
+              {t('waitingForInstructorTo')}
             </p>
           ) : null}
 
           {req.session.status === 'completed' && (
             <div style={{ marginTop: '0.75rem', display: 'flex', gap: '1.5rem', flexWrap: 'wrap', fontSize: '0.82rem' }}>
               <span style={{ color: '#64748b' }}>
-                Actual hours: <strong style={{ color: '#818cf8' }}>{req.session.actual_hours}h</strong>
+                {t('actualHours')}{' '}<strong style={{ color: '#818cf8' }}>{req.session.actual_hours}h</strong>
               </span>
               {req.session.completed_at && (
                 <span style={{ color: '#64748b' }}>
-                  Completed: <strong style={{ color: '#94a3b8' }}>{new Date(req.session.completed_at).toLocaleDateString()}</strong>
+                  {t('completed')}{' '}<strong style={{ color: '#94a3b8' }}>{format.dateTime(new Date(req.session.completed_at), { dateStyle: 'medium' })}</strong>
                 </span>
               )}
             </div>
@@ -253,6 +256,7 @@ function RequestCard({ req, onRefresh }: { req: MyRequest; onRefresh: () => void
 type Filter = 'all' | RequestStatus;
 
 export default function MyRequestsPage() {
+  const t = useTranslations('pages.helpRequestsMine');
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const [reqs, setReqs] = useState<MyRequest[]>([]);
@@ -269,7 +273,7 @@ export default function MyRequestsPage() {
     setError('');
     try {
       const res = await authFetch(`${API}/api/help-requests/mine`);
-      if (!res.ok) throw new Error((await res.json()).message || 'Failed to load requests');
+      if (!res.ok) throw new Error((await res.json()).message || t('failedToLoadRequests'));
       setReqs(await res.json());
     } catch (e: any) { setError(e.message); }
     finally { setLoading(false); }
@@ -317,16 +321,16 @@ export default function MyRequestsPage() {
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
                   <Link href="/help-requests" style={{ color: '#64748b', textDecoration: 'none', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                    <BookOpen size={14} /> Help Requests
+                    <BookOpen size={14} />{' '}{t('helpRequests')}
                   </Link>
                   <ChevronRight className="flip-rtl" size={14} color="#334155" />
-                  <span style={{ color: '#94a3b8', fontSize: '0.85rem' }}>My Requests</span>
+                  <span style={{ color: '#94a3b8', fontSize: '0.85rem' }}>{t('myRequests')}</span>
                 </div>
                 <h1 style={{ fontFamily: 'Outfit,sans-serif', fontWeight: 800, fontSize: '2.25rem', marginBottom: '0.35rem', letterSpacing: '-0.02em' }}>
-                  My <span className="gradient-text">Requests & Sessions</span>
+                  {t('my')}{' '}<span className="gradient-text">{t('requestsSessions')}</span>
                 </h1>
                 <p style={{ color: '#64748b', fontSize: '0.95rem' }}>
-                  Track all your posted 1-on-1 help requests, review mentor bids, and manage active tutoring sessions.
+                  {t('trackAllYourPosted')}
                 </p>
               </div>
 
@@ -338,14 +342,14 @@ export default function MyRequestsPage() {
                   style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, padding: '0.6rem 1rem', color: '#94a3b8', cursor: loading ? 'not-allowed' : 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
                 >
                   <RefreshCw size={14} style={{ animation: loading ? 'spin 0.8s linear infinite' : 'none' }} />
-                  Refresh
+                  {t('refresh')}
                 </button>
                 <Link
                   href="/help-requests/new"
                   className="btn-primary"
                   style={{ padding: '0.65rem 1.4rem', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
                 >
-                  <PlusCircle size={15} /> New Request
+                  <PlusCircle size={15} />{' '}{t('newRequest')}
                 </Link>
               </div>
             </div>
@@ -414,12 +418,12 @@ export default function MyRequestsPage() {
               <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(99,102,241,0.1)', border: '1px solid rgba(99,102,241,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.25rem' }}>
                 <ClipboardList size={28} color="#818cf8" />
               </div>
-              <h2 style={{ fontWeight: 700, fontSize: '1.25rem', marginBottom: '0.5rem' }}>No requests yet</h2>
+              <h2 style={{ fontWeight: 700, fontSize: '1.25rem', marginBottom: '0.5rem' }}>{t('noRequestsYet')}</h2>
               <p style={{ color: '#475569', fontSize: '0.9rem', maxWidth: 380, margin: '0 auto 2rem' }}>
-                Post a help request and receive bids from verified instructors.
+                {t('postAHelpRequest')}
               </p>
               <Link href="/help-requests/new" className="btn-primary" style={{ padding: '0.75rem 2rem' }}>
-                Post Your First Request →
+                {t('postYourFirstRequest')}
               </Link>
             </div>
           )}
@@ -434,7 +438,7 @@ export default function MyRequestsPage() {
 
           {!loading && reqs.length > 0 && filtered.length === 0 && (
             <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 16, padding: '3rem', textAlign: 'center', color: '#475569' }}>
-              No {filter} requests found.
+              {t('noRequestsFound', { filter: filter ?? '' })}
             </div>
           )}
 

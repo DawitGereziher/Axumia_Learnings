@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import PageTemplate from '@/components/PageTemplate';
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useFormatter } from 'next-intl';
 import { Star, Search, SlidersHorizontal, Users, User, GraduationCap, X } from 'lucide-react';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
@@ -31,6 +31,7 @@ const SUBJECT_FILTERS = [
 ];
 
 export default function BookSessionPage() {
+  const format = useFormatter();
   const t = useTranslations();
   const [instructors, setInstructors] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -328,7 +329,7 @@ export default function BookSessionPage() {
                           )}
                         </div>
                         <span style={{ fontWeight: 800, color: '#fde047', fontSize: '1rem' }}>
-                          {rate.toLocaleString()} {t('instructors.perHour')}
+                          {format.number(Number(rate))} {t('instructors.perHour')}
                         </span>
                       </div>
 

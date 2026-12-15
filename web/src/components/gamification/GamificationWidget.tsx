@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import { authFetch } from '@/lib/auth';
+import { useTranslations, useFormatter } from 'next-intl';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -71,6 +72,7 @@ const REASON_LABELS: Record<string, string> = {
 // ─── Mini Badge Toast ─────────────────────────────────────────────────────────
 
 export function BadgeToast({ badgeIds, onDone }: { badgeIds: string[]; onDone: () => void }) {
+  const tr = useTranslations('ui.gamificationGamificationWidget');
   const BADGE_INFO: Record<string, { label: string; icon: string }> = {
     first_lesson:  { label: 'First Step',    icon: '🎯' },
     first_quiz:    { label: 'Quiz Taker',    icon: '📝' },
@@ -111,7 +113,7 @@ export function BadgeToast({ badgeIds, onDone }: { badgeIds: string[]; onDone: (
             <span style={{ fontSize: '1.8rem' }}>{b.icon}</span>
             <div>
               <div style={{ fontSize: '0.7rem', color: '#fde047', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                New Badge Earned!
+                {tr('newBadgeEarned')}
               </div>
               <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#f8fafc', fontFamily: 'Outfit, sans-serif' }}>
                 {b.label}
@@ -131,6 +133,8 @@ interface GamificationWidgetProps {
 }
 
 export default function GamificationWidget({ compact = false }: GamificationWidgetProps) {
+  const format = useFormatter();
+  const t = useTranslations('ui.gamificationGamificationWidget');
   const [stats, setStats]       = useState<GamificationStats | null>(null);
   const [loading, setLoading]   = useState(true);
   const [showBadges, setShowBadges] = useState(false);
@@ -181,7 +185,7 @@ export default function GamificationWidget({ compact = false }: GamificationWidg
         <div style={{ flex: 1, minWidth: 80 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: '#64748b', marginBottom: '0.2rem' }}>
             <span style={{ color: '#94a3b8', fontWeight: 600 }}>{levelName}</span>
-            <span>{stats.total_xp} XP</span>
+            <span>{t('xp', { totalXp: stats.total_xp ?? '' })}</span>
           </div>
           <div style={{ height: 5, borderRadius: 999, background: 'rgba(255,255,255,0.07)', overflow: 'hidden' }}>
             <div style={{ height: '100%', borderRadius: 999, width: `${pct}%`, background: 'linear-gradient(90deg, #0c3b2e, #fde047)', transition: 'width 0.6s ease' }} />
@@ -226,7 +230,7 @@ export default function GamificationWidget({ compact = false }: GamificationWidg
           </svg>
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
             <span style={{ fontSize: '1.4rem', fontWeight: 900, color: '#fde047', lineHeight: 1 }}>{stats.level}</span>
-            <span style={{ fontSize: '0.6rem', color: '#64748b', marginTop: 1 }}>LEVEL</span>
+            <span style={{ fontSize: '0.6rem', color: '#64748b', marginTop: 1 }}>{t('level')}</span>
           </div>
         </div>
 
@@ -236,7 +240,7 @@ export default function GamificationWidget({ compact = false }: GamificationWidg
             {levelName}
           </div>
           <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#f8fafc', fontFamily: 'Outfit, sans-serif', lineHeight: 1, marginBottom: '0.5rem' }}>
-            {stats.total_xp.toLocaleString()} <span style={{ fontSize: '0.9rem', color: '#64748b', fontWeight: 500 }}>XP</span>
+            {format.number(Number(stats.total_xp))} <span style={{ fontSize: '0.9rem', color: '#64748b', fontWeight: 500 }}>{t('xp2')}</span>
           </div>
           {/* XP progress bar */}
           <div style={{ height: 8, borderRadius: 999, background: 'rgba(255,255,255,0.07)', overflow: 'hidden', marginBottom: '0.35rem' }}>
@@ -249,11 +253,11 @@ export default function GamificationWidget({ compact = false }: GamificationWidg
           </div>
           {needed > 0 && (
             <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-              {current} / {needed} XP to Level {stats.level + 1}
+              {t('xpToLevel', { current: current ?? '', needed: needed ?? '', statsLevel: stats.level + 1 })}
             </div>
           )}
           {needed === 0 && (
-            <div style={{ fontSize: '0.75rem', color: '#fde047', fontWeight: 600 }}>🏆 Max Level!</div>
+            <div style={{ fontSize: '0.75rem', color: '#fde047', fontWeight: 600 }}>{t('maxLevel')}</div>
           )}
         </div>
 
@@ -268,10 +272,10 @@ export default function GamificationWidget({ compact = false }: GamificationWidg
           <span style={{ fontSize: '1.8rem', fontWeight: 900, color: '#fde047', lineHeight: 1, fontFamily: 'Outfit, sans-serif' }}>
             {stats.current_streak}
           </span>
-          <span style={{ fontSize: '0.7rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' }}>day streak</span>
+          <span style={{ fontSize: '0.7rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{t('dayStreak')}</span>
           {stats.longest_streak > 0 && (
             <span style={{ fontSize: '0.68rem', color: '#475569', marginTop: '0.2rem' }}>
-              Best: {stats.longest_streak}
+              {t('best', { longestStreak: stats.longest_streak ?? '' })}
             </span>
           )}
         </div>
@@ -284,13 +288,13 @@ export default function GamificationWidget({ compact = false }: GamificationWidg
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
           <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-            Badges ({earnedCount}/{stats.badges.length})
+            {t('badges', { earnedCount: earnedCount ?? '', statsBadgesCount: stats.badges.length })}
           </div>
           <button
             onClick={() => setShowBadges(!showBadges)}
             style={{ fontSize: '0.78rem', color: '#64748b', background: 'none', border: 'none', cursor: 'pointer' }}
           >
-            {showBadges ? 'Hide' : 'Show all'}
+            {showBadges ? t('hide') : t('showAll')}
           </button>
         </div>
 
@@ -324,7 +328,7 @@ export default function GamificationWidget({ compact = false }: GamificationWidg
             ))}
           {!showBadges && earnedCount === 0 && (
             <p style={{ fontSize: '0.85rem', color: '#64748b', padding: '0.5rem 0' }}>
-              Complete lessons and quizzes to earn your first badge!
+              {t('completeLessonsAndQuizzes')}
             </p>
           )}
         </div>
@@ -337,7 +341,7 @@ export default function GamificationWidget({ compact = false }: GamificationWidg
           borderRadius: 18, padding: '1.25rem',
         }}>
           <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.75rem' }}>
-            Recent Activity
+            {t('recentActivity')}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
             {stats.recent_xp.slice(0, 5).map((log) => (

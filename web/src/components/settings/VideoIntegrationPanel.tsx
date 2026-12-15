@@ -17,6 +17,7 @@ import {
   Radio,
   Tv,
 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -28,6 +29,7 @@ interface VideoAccount {
 }
 
 export default function VideoIntegrationPanel() {
+  const t = useTranslations('ui.settingsVideoIntegrationPanel');
   const [accounts, setAccounts] = useState<VideoAccount[]>([]);
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState<string | null>(null);
@@ -81,10 +83,10 @@ export default function VideoIntegrationPanel() {
         sessionStorage.setItem('oauth-return-url', window.location.href);
         window.location.href = data.authUrl;
       } else {
-        setError(`Failed to initiate ${platform} authorization.`);
+        setError(t('failedToInitiateAuthorization', { platform: platform ?? '' }));
       }
     } catch {
-      setError(`Failed to connect to ${platform}. Please check internet connection.`);
+      setError(t('failedToConnectTo', { platform: platform ?? '' }));
     } finally {
       setConnecting(null);
     }
@@ -97,12 +99,12 @@ export default function VideoIntegrationPanel() {
       });
       if (res.ok) {
         setAccounts(accounts.filter(acc => acc.id !== accountId));
-        setSuccess('Account disconnected.');
+        setSuccess(t('accountDisconnected'));
       } else {
-        setError('Failed to disconnect account');
+        setError(t('failedToDisconnectAccount'));
       }
     } catch {
-      setError('Failed to disconnect account');
+      setError(t('failedToDisconnectAccount'));
     }
   };
 
@@ -114,7 +116,7 @@ export default function VideoIntegrationPanel() {
     localStorage.setItem('inst_pref_platform', preferredPlatform);
     setTimeout(() => {
       setSavingSettings(false);
-      setSuccess('Classroom URLs and preferred platform updated successfully.');
+      setSuccess(t('classroomUrlsAndPreferred'));
       setTimeout(() => setSuccess(null), 3000);
     }, 400);
   };
@@ -166,10 +168,10 @@ export default function VideoIntegrationPanel() {
           </div>
           <div>
             <div style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--text-primary)', marginBottom: 2 }}>
-              Virtual Classroom &amp; 1-on-1 Tutoring Hub
+              {t('virtualClassroom1On')}
             </div>
             <div style={{ color: 'var(--text-secondary)', fontSize: '0.82rem' }}>
-              Connect your conference accounts or provide personal room links. Automated meeting links are dispatched to booked students.
+              {t('connectYourConferenceAccounts')}
             </div>
           </div>
         </div>
@@ -214,8 +216,8 @@ export default function VideoIntegrationPanel() {
                 G
               </div>
               <div>
-                <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-primary)' }}>Google Meet</div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Best for browser-based tutoring</div>
+                <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-primary)' }}>{t('googleMeet')}</div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{t('bestForBrowserBased')}</div>
               </div>
             </div>
             {accounts.some(a => a.platform === 'google') ? (
@@ -224,21 +226,21 @@ export default function VideoIntegrationPanel() {
                 border: '1px solid rgba(16,185,129,0.3)', padding: '2px 8px',
                 borderRadius: 999, fontSize: '0.7rem', fontWeight: 800,
               }}>
-                CONNECTED
+                {t('connected')}
               </span>
             ) : (
               <span style={{
                 background: 'rgba(148,163,184,0.12)', color: '#94a3b8',
                 padding: '2px 8px', borderRadius: 999, fontSize: '0.7rem', fontWeight: 700,
               }}>
-                UNLINKED
+                {t('unlinked')}
               </span>
             )}
           </div>
 
           <div>
             <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>
-              Default Google Meet Link (optional)
+              {t('defaultGoogleMeetLink')}
             </label>
             <input
               type="url"
@@ -262,7 +264,7 @@ export default function VideoIntegrationPanel() {
               }}
             >
               {connecting === 'google' ? <Loader2 size={13} className="animate-spin" /> : <Link2 size={13} />}
-              {accounts.some(a => a.platform === 'google') ? 'Re-authorize Google' : 'Authorize Google OAuth'}
+              {accounts.some(a => a.platform === 'google') ? t('reAuthorizeGoogle') : t('authorizeGoogleOauth')}
             </button>
             {customMeetUrl && (
               <a
@@ -276,7 +278,7 @@ export default function VideoIntegrationPanel() {
                   display: 'inline-flex', alignItems: 'center', gap: 4, textDecoration: 'none',
                 }}
               >
-                Test <ExternalLink size={12} />
+                {t('test')}{' '}<ExternalLink size={12} />
               </a>
             )}
           </div>
@@ -297,8 +299,8 @@ export default function VideoIntegrationPanel() {
                 Z
               </div>
               <div>
-                <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-primary)' }}>Zoom Video</div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Best for large lectures &amp; whiteboard</div>
+                <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-primary)' }}>{t('zoomVideo')}</div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{t('bestForLargeLectures')}</div>
               </div>
             </div>
             {accounts.some(a => a.platform === 'zoom') ? (
@@ -307,21 +309,21 @@ export default function VideoIntegrationPanel() {
                 border: '1px solid rgba(16,185,129,0.3)', padding: '2px 8px',
                 borderRadius: 999, fontSize: '0.7rem', fontWeight: 800,
               }}>
-                CONNECTED
+                {t('connected')}
               </span>
             ) : (
               <span style={{
                 background: 'rgba(148,163,184,0.12)', color: '#94a3b8',
                 padding: '2px 8px', borderRadius: 999, fontSize: '0.7rem', fontWeight: 700,
               }}>
-                UNLINKED
+                {t('unlinked')}
               </span>
             )}
           </div>
 
           <div>
             <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>
-              Personal Zoom Meeting Link (PMI)
+              {t('personalZoomMeetingLink')}
             </label>
             <input
               type="url"
@@ -345,7 +347,7 @@ export default function VideoIntegrationPanel() {
               }}
             >
               {connecting === 'zoom' ? <Loader2 size={13} className="animate-spin" /> : <Link2 size={13} />}
-              {accounts.some(a => a.platform === 'zoom') ? 'Re-authorize Zoom' : 'Authorize Zoom OAuth'}
+              {accounts.some(a => a.platform === 'zoom') ? t('reAuthorizeZoom') : t('authorizeZoomOauth')}
             </button>
             {customZoomUrl && (
               <a
@@ -359,7 +361,7 @@ export default function VideoIntegrationPanel() {
                   display: 'inline-flex', alignItems: 'center', gap: 4, textDecoration: 'none',
                 }}
               >
-                Test <ExternalLink size={12} />
+                {t('test')}{' '}<ExternalLink size={12} />
               </a>
             )}
           </div>
@@ -372,34 +374,34 @@ export default function VideoIntegrationPanel() {
         borderRadius: 20, padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1.25rem',
       }}>
         <h3 style={{ fontWeight: 800, fontSize: '1.05rem', margin: 0, color: 'var(--text-primary)' }}>
-          Session Routing Preferences
+          {t('sessionRoutingPreferences')}
         </h3>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
           <div>
             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.4rem' }}>
-              Default Platform For Student Bookings
+              {t('defaultPlatformForStudent')}
             </label>
             <select
               style={inputStyle}
               value={preferredPlatform}
               onChange={e => setPreferredPlatform(e.target.value as any)}
             >
-              <option value="google">Google Meet (Recommended for Ethiopia &amp; Global)</option>
-              <option value="zoom">Zoom Video</option>
-              <option value="axumia">Axumia In-Browser Classroom</option>
-              <option value="telegram">Telegram Direct Session</option>
+              <option value="google">{t('googleMeetRecommendedFor')}</option>
+              <option value="zoom">{t('zoomVideo')}</option>
+              <option value="axumia">{t('axumiaInBrowserClassroom')}</option>
+              <option value="telegram">{t('telegramDirectSession')}</option>
             </select>
           </div>
 
           <div>
             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.4rem' }}>
-              Telegram Username / Channel (Optional)
+              {t('telegramUsernameChannelOptional')}
             </label>
             <input
               type="text"
               style={inputStyle}
-              placeholder="@your_telegram_handle"
+              placeholder={t('yourTelegramHandle')}
               value={telegramHandle}
               onChange={e => setTelegramHandle(e.target.value)}
             />
@@ -408,7 +410,7 @@ export default function VideoIntegrationPanel() {
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', paddingTop: '0.5rem', borderTop: '1px solid var(--card-border)' }}>
           <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-            Selected default link will be automatically emailed to students upon session payment confirmation.
+            {t('selectedDefaultLinkWill')}
           </div>
           <button
             type="button"
@@ -424,7 +426,7 @@ export default function VideoIntegrationPanel() {
             }}
           >
             {savingSettings ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-            {savingSettings ? 'Saving...' : 'Save Classroom Preferences'}
+            {savingSettings ? t('saving') : t('saveClassroomPreferences')}
           </button>
         </div>
       </div>

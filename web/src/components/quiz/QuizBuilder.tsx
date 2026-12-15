@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { authFetch } from '@/lib/auth';
+import { useTranslations } from 'next-intl';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -76,6 +77,7 @@ function QuestionForm({
   onCancel: () => void;
   saving: boolean;
 }) {
+  const tr = useTranslations('ui.quizQuizBuilder');
   const [form, setForm] = useState<QuestionFormState>(initial);
 
   function setField<K extends keyof QuestionFormState>(key: K, value: QuestionFormState[K]) {
@@ -121,7 +123,7 @@ function QuestionForm({
 
       {/* Question type selector */}
       <div>
-        <label style={labelStyle}>Question Type</label>
+        <label style={labelStyle}>{tr('questionType')}</label>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           {(['multiple_choice', 'true_false', 'text'] as const).map((t) => (
             <button
@@ -140,7 +142,7 @@ function QuestionForm({
                 border: form.type === t ? '1px solid rgba(253,224,71,0.35)' : '1px solid rgba(255,255,255,0.1)',
               }}
             >
-              {t === 'multiple_choice' ? 'Multiple Choice' : t === 'true_false' ? 'True / False' : 'Text Answer'}
+              {t === 'multiple_choice' ? tr('multipleChoice') : t === 'true_false' ? tr('trueFalse') : tr('textAnswer')}
             </button>
           ))}
         </div>
@@ -148,10 +150,10 @@ function QuestionForm({
 
       {/* Question text */}
       <div>
-        <label style={labelStyle}>Question *</label>
+        <label style={labelStyle}>{tr('question')}</label>
         <textarea
           rows={2}
-          placeholder="Enter your question…"
+          placeholder={tr('enterYourQuestion')}
           value={form.question}
           onChange={(e) => setField('question', e.target.value)}
           style={{ ...inputStyle, resize: 'vertical', fontFamily: 'inherit' }}
@@ -161,13 +163,13 @@ function QuestionForm({
       {/* Options for MC */}
       {form.type === 'multiple_choice' && (
         <div>
-          <label style={labelStyle}>Answer Options (select the correct one)</label>
+          <label style={labelStyle}>{tr('answerOptionsSelectThe')}</label>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             {form.options.map((opt, i) => (
               <div key={i} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                 <button
                   onClick={() => setField('correct', String(i))}
-                  title="Mark as correct"
+                  title={tr('markAsCorrect')}
                   style={{
                     width: 28, height: 28, borderRadius: '50%', flexShrink: 0, cursor: 'pointer',
                     background: form.correct === String(i) ? '#22c55e' : 'rgba(255,255,255,0.08)',
@@ -180,7 +182,7 @@ function QuestionForm({
                 </button>
                 <input
                   type="text"
-                  placeholder={`Option ${String.fromCharCode(65 + i)}`}
+                  placeholder={tr('option', { fromCharCodeI: String.fromCharCode(65 + i) })}
                   value={opt}
                   onChange={(e) => setOption(i, e.target.value)}
                   style={{ ...inputStyle, flex: 1 }}
@@ -208,7 +210,7 @@ function QuestionForm({
                   color: '#64748b', fontSize: '0.85rem',
                 }}
               >
-                + Add Option
+                {tr('addOption')}
               </button>
             )}
           </div>
@@ -218,7 +220,7 @@ function QuestionForm({
       {/* Options for True/False */}
       {form.type === 'true_false' && (
         <div>
-          <label style={labelStyle}>Correct Answer</label>
+          <label style={labelStyle}>{tr('correctAnswer')}</label>
           <div style={{ display: 'flex', gap: '0.75rem' }}>
             {['True', 'False'].map((label, i) => (
               <button
@@ -244,36 +246,34 @@ function QuestionForm({
       {/* Correct answer keyword for text type */}
       {form.type === 'text' && (
         <div>
-          <label style={labelStyle}>Correct Answer *</label>
+          <label style={labelStyle}>{tr('correctAnswer2')}</label>
           <input
             type="text"
-            placeholder="e.g. photosynthesis"
+            placeholder={tr('eGPhotosynthesis')}
             value={form.correct}
             onChange={(e) => setField('correct', e.target.value)}
             style={inputStyle}
           />
-          <label style={{ ...labelStyle, marginTop: '0.75rem' }}>Other accepted answers (one per line, optional)</label>
+          <label style={{ ...labelStyle, marginTop: '0.75rem' }}>{tr('otherAcceptedAnswersOne')}</label>
           <textarea
             rows={3}
-            placeholder={'e.g. photo-synthesis'}
+            placeholder={tr('eGPhotoSynthesis')}
             value={form.accepted}
             onChange={(e) => setField('accepted', e.target.value)}
             style={{ ...inputStyle, resize: 'vertical', fontFamily: 'inherit' }}
           />
           <p style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '0.35rem' }}>
-            An answer is correct when it matches one of these exactly. Case, extra spaces and
-            punctuation at the ends are ignored, so &quot;Photosynthesis.&quot; matches, but
-            &quot;not photosynthesis&quot; does not.
+            {tr('anAnswerIsCorrect')}
           </p>
         </div>
       )}
 
       {/* Explanation */}
       <div>
-        <label style={labelStyle}>Explanation (shown after answering — optional)</label>
+        <label style={labelStyle}>{tr('explanationShownAfterAnswering')}</label>
         <input
           type="text"
-          placeholder="Why is this the correct answer?"
+          placeholder={tr('whyIsThisThe')}
           value={form.explanation}
           onChange={(e) => setField('explanation', e.target.value)}
           style={inputStyle}
@@ -282,7 +282,7 @@ function QuestionForm({
 
       {/* Points */}
       <div>
-        <label style={labelStyle}>Points</label>
+        <label style={labelStyle}>{tr('points')}</label>
         <input
           type="number"
           min={1}
@@ -304,7 +304,7 @@ function QuestionForm({
             opacity: saving || !form.question.trim() ? 0.6 : 1,
           }}
         >
-          {saving ? 'Saving…' : 'Save Question'}
+          {saving ? tr('saving') : tr('saveQuestion')}
         </button>
         <button
           onClick={onCancel}
@@ -314,7 +314,7 @@ function QuestionForm({
             border: '1px solid rgba(255,255,255,0.1)',
           }}
         >
-          Cancel
+          {tr('cancel')}
         </button>
       </div>
     </div>
@@ -324,6 +324,7 @@ function QuestionForm({
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps) {
+  const t = useTranslations('ui.quizQuizBuilder');
   const [quiz, setQuiz]           = useState<Quiz | null>(null);
   const [loading, setLoading]     = useState(true);
   const [saving, setSaving]       = useState(false);
@@ -359,7 +360,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
     try {
       const res = await authFetch(`/api/quizzes/lesson/${lessonId}`);
       if (res.status === 404) { setQuiz(null); return; }
-      if (!res.ok) throw new Error('Failed to load quiz');
+      if (!res.ok) throw new Error(t('failedToLoadQuiz'));
       const data: Quiz = await res.json();
       setQuiz(data);
       // Populate settings form
@@ -389,7 +390,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
     setError('');
     try {
       const res = await authFetch(`/api/quizzes/${quiz.id}/qti`);
-      if (!res.ok) throw new Error('The quiz could not be exported');
+      if (!res.ok) throw new Error(t('theQuizCouldNot'));
       const blob = await res.blob();
       const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'quiz-qti3.zip';
       const url = URL.createObjectURL(blob);
@@ -399,7 +400,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
       a.click();
       URL.revokeObjectURL(url);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong');
+      setError(e instanceof Error ? e.message : t('somethingWentWrong'));
     } finally {
       setQtiBusy(false);
     }
@@ -415,12 +416,12 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
       form.append('file', file);
       const res = await authFetch(`/api/quizzes/${quiz.id}/qti`, { method: 'POST', body: form });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.message || 'The file could not be imported');
+      if (!res.ok) throw new Error(data.message || t('theFileCouldNot'));
       setQtiSkipped(data.skipped ?? []);
       flash(`${data.imported} question${data.imported === 1 ? '' : 's'} added`);
       await loadQuiz();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong');
+      setError(e instanceof Error ? e.message : t('somethingWentWrong'));
     } finally {
       setQtiBusy(false);
       if (qtiInput.current) qtiInput.current.value = '';
@@ -444,7 +445,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
 
   // ── Create quiz ───────────────────────────────────────────────────────────
   async function handleCreateQuiz() {
-    if (!title.trim()) return setError('Please enter a quiz title');
+    if (!title.trim()) return setError(t('pleaseEnterAQuiz'));
     setSaving(true);
     setError('');
     try {
@@ -513,7 +514,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
 
   // ── Delete quiz ───────────────────────────────────────────────────────────
   async function handleDeleteQuiz() {
-    if (!quiz || !confirm('Delete this entire quiz and all its questions? This cannot be undone.')) return;
+    if (!quiz || !confirm(t('deleteThisEntireQuiz'))) return;
     setSaving(true);
     try {
       await authFetch(`/api/quizzes/${quiz.id}`, { method: 'DELETE' });
@@ -581,10 +582,10 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
 
   // ── Delete question ───────────────────────────────────────────────────────
   async function handleDeleteQuestion(questionId: string) {
-    if (!quiz || !confirm('Delete this question?')) return;
+    if (!quiz || !confirm(t('deleteThisQuestion'))) return;
     try {
       const res = await authFetch(`/api/quizzes/${quiz.id}/questions/${questionId}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('Failed to delete question');
+      if (!res.ok) throw new Error(t('failedToDeleteQuestion'));
       await loadQuiz();
       flash('Question deleted');
     } catch (e: any) {
@@ -619,7 +620,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
   };
 
   if (loading) {
-    return <div style={{ padding: '3rem', textAlign: 'center', color: '#64748b' }}>Loading…</div>;
+    return <div style={{ padding: '3rem', textAlign: 'center', color: '#64748b' }}>{t('loading')}</div>;
   }
 
   return (
@@ -631,31 +632,31 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
         border: '1px solid rgba(12,59,46,0.5)', borderRadius: 18, padding: '1.5rem',
       }}>
         <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#fde047', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
-          QUIZ BUILDER
+          {t('quizBuilder')}
         </div>
         <h2 style={{ fontSize: '1.3rem', fontWeight: 800, fontFamily: 'Outfit, sans-serif', color: '#f8fafc', marginBottom: '0.25rem' }}>
-          {quiz ? quiz.title : 'No quiz yet'}
+          {quiz ? quiz.title : t('noQuizYet')}
         </h2>
-        <p style={{ color: '#64748b', fontSize: '0.85rem' }}>Lesson: {lessonTitle}</p>
+        <p style={{ color: '#64748b', fontSize: '0.85rem' }}>{t('lesson', { lessonTitle: lessonTitle ?? '' })}</p>
         {quiz && (
           <div style={{ display: 'flex', gap: '0.6rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
             <span style={{ background: 'rgba(255,255,255,0.07)', borderRadius: 7, padding: '0.3rem 0.7rem', fontSize: '0.78rem', color: '#94a3b8' }}>
-              {quiz.questions.length} question{quiz.questions.length !== 1 ? 's' : ''}
+              {quiz.questions.length}{' '}{t('question2')}{quiz.questions.length !== 1 ? 's' : ''}
             </span>
             <span style={{ background: 'rgba(255,255,255,0.07)', borderRadius: 7, padding: '0.3rem 0.7rem', fontSize: '0.78rem', color: '#94a3b8' }}>
-              Pass: {quiz.pass_score}%
+              {t('pass', { passScore: quiz.pass_score ?? '' })}
             </span>
             {quiz.time_limit && (
               <span style={{ background: 'rgba(255,255,255,0.07)', borderRadius: 7, padding: '0.3rem 0.7rem', fontSize: '0.78rem', color: '#94a3b8' }}>
-                ⏱ {quiz.time_limit} min
+                {t('min', { timeLimit: quiz.time_limit ?? '' })}
               </span>
             )}
             <span style={{ background: 'rgba(255,255,255,0.07)', borderRadius: 7, padding: '0.3rem 0.7rem', fontSize: '0.78rem', color: '#94a3b8' }}>
-              {quiz.max_attempts === 0 ? 'Unlimited attempts' : `Max ${quiz.max_attempts} attempts`}
+              {quiz.max_attempts === 0 ? t('unlimitedAttempts') : t('maxAttempts', { maxAttempts: quiz.max_attempts ?? '' })}
             </span>
             {quiz.is_gating && (
               <span style={{ background: 'rgba(253,224,71,0.1)', borderRadius: 7, padding: '0.3rem 0.7rem', fontSize: '0.78rem', color: '#fde047', border: '1px solid rgba(253,224,71,0.2)' }}>
-                🔒 Gating on
+                {t('gatingOn')}
               </span>
             )}
           </div>
@@ -686,7 +687,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
             border: settingsOpen ? '1px solid rgba(253,224,71,0.3)' : '1px solid rgba(255,255,255,0.1)',
           }}
         >
-          ⚙️ {quiz ? 'Quiz Settings' : 'Create Quiz'}
+          ⚙️ {quiz ? t('quizSettings') : t('createQuiz')}
         </button>
         {quiz && (
           <>
@@ -699,12 +700,12 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
                 color: '#fde047', border: '1px solid rgba(253,224,71,0.3)',
               }}
             >
-              + Add Question
+              {t('addQuestion')}
             </button>
             <button
               onClick={() => qtiInput.current?.click()}
               disabled={qtiBusy}
-              title="Add questions from a QTI 3.0 or 2.1 file (zip or XML)"
+              title={t('addQuestionsFromA')}
               style={{
                 padding: '0.55rem 1.15rem', borderRadius: 10, cursor: 'pointer',
                 fontWeight: 600, fontSize: '0.88rem',
@@ -712,7 +713,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
                 border: '1px solid rgba(255,255,255,0.1)',
               }}
             >
-              {qtiBusy ? 'Working…' : 'Import QTI'}
+              {qtiBusy ? t('working') : t('importQti')}
             </button>
             <input
               ref={qtiInput}
@@ -724,7 +725,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
             <button
               onClick={handleExportQti}
               disabled={qtiBusy || quiz.questions.length === 0}
-              title="Download the questions as a QTI 3.0 package for another platform"
+              title={t('downloadTheQuestionsAs')}
               style={{
                 padding: '0.55rem 1.15rem', borderRadius: 10, cursor: 'pointer',
                 fontWeight: 600, fontSize: '0.88rem',
@@ -732,7 +733,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
                 border: '1px solid rgba(255,255,255,0.1)',
               }}
             >
-              Export QTI
+              {t('exportQti')}
             </button>
             <button
               onClick={handleDeleteQuiz}
@@ -745,7 +746,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
                 marginInlineStart: 'auto',
               }}
             >
-              Delete Quiz
+              {t('deleteQuiz')}
             </button>
           </>
         )}
@@ -753,7 +754,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
 
       {qtiSkipped.length > 0 && (
         <div role="status" style={{ padding: '0.75rem 1rem', borderRadius: 10, background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.25)', color: '#f59e0b', fontSize: '0.85rem' }}>
-          <strong>{qtiSkipped.length} question{qtiSkipped.length === 1 ? ' was' : 's were'} not imported:</strong>
+          <strong>{qtiSkipped.length}{' '}{t('question2')}{qtiSkipped.length === 1 ? t('was') : t('sWere')}{' '}{t('notImported')}</strong>
           <ul style={{ margin: '0.4rem 0 0', paddingInlineStart: '1.2rem' }}>
             {qtiSkipped.slice(0, 20).map((s, i) => (
               <li key={i}>{[s.identifier || s.file, s.reason].filter(Boolean).join(': ')}</li>
@@ -769,58 +770,58 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
           borderRadius: 16, padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem',
         }}>
           <div>
-            <label style={labelStyle}>Quiz Title *</label>
-            <input type="text" placeholder="e.g. Module 1 Review Quiz" value={title} onChange={(e) => setTitle(e.target.value)} style={inputStyle} />
+            <label style={labelStyle}>{t('quizTitle')}</label>
+            <input type="text" placeholder={t('eGModule1')} value={title} onChange={(e) => setTitle(e.target.value)} style={inputStyle} />
           </div>
           <div>
-            <label style={labelStyle}>Description (optional)</label>
-            <textarea rows={2} placeholder="Brief instructions for students…" value={description} onChange={(e) => setDescription(e.target.value)} style={{ ...inputStyle, resize: 'vertical', fontFamily: 'inherit' }} />
+            <label style={labelStyle}>{t('descriptionOptional')}</label>
+            <textarea rows={2} placeholder={t('briefInstructionsForStudents')} value={description} onChange={(e) => setDescription(e.target.value)} style={{ ...inputStyle, resize: 'vertical', fontFamily: 'inherit' }} />
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '1rem' }}>
             <div>
-              <label style={labelStyle}>Pass Score (%)</label>
+              <label style={labelStyle}>{t('passScore')}</label>
               <input type="number" min={0} max={100} value={passScore} onChange={(e) => setPassScore(parseInt(e.target.value) || 70)} style={inputStyle} />
             </div>
             <div>
-              <label style={labelStyle}>Time Limit (minutes)</label>
-              <input type="number" min={1} placeholder="No limit" value={timeLimit} onChange={(e) => setTimeLimit(e.target.value)} style={inputStyle} />
+              <label style={labelStyle}>{t('timeLimitMinutes')}</label>
+              <input type="number" min={1} placeholder={t('noLimit')} value={timeLimit} onChange={(e) => setTimeLimit(e.target.value)} style={inputStyle} />
             </div>
             <div>
-              <label style={labelStyle}>Max Attempts (0 = unlimited)</label>
+              <label style={labelStyle}>{t('maxAttempts0Unlimited')}</label>
               <input type="number" min={0} value={maxAttempts} onChange={(e) => setMaxAttempts(parseInt(e.target.value) || 0)} style={inputStyle} />
             </div>
           </div>
           <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
             <input type="checkbox" checked={isGating} onChange={(e) => setIsGating(e.target.checked)} style={{ width: 16, height: 16, accentColor: '#0c3b2e' }} />
             <span style={{ fontSize: '0.88rem', color: '#cbd5e1' }}>
-              <strong>Require passing</strong> to unlock the next lesson
+              <strong>{t('requirePassing')}</strong>{' '}{t('toUnlockTheNext')}
             </span>
           </label>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
             <div>
-              <label style={labelStyle}>Questions per attempt</label>
-              <input type="number" min={1} placeholder="All questions" value={drawCount} onChange={(e) => setDrawCount(e.target.value)} style={inputStyle} />
+              <label style={labelStyle}>{t('questionsPerAttempt')}</label>
+              <input type="number" min={1} placeholder={t('allQuestions')} value={drawCount} onChange={(e) => setDrawCount(e.target.value)} style={inputStyle} />
               <p style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.3rem' }}>
-                Each attempt draws this many at random from the questions below.
+                {t('eachAttemptDrawsThis')}
               </p>
             </div>
             <div>
-              <label style={labelStyle}>Show answers</label>
+              <label style={labelStyle}>{t('showAnswers')}</label>
               <select value={reviewMode} onChange={(e) => setReviewMode(e.target.value as ReviewMode)} style={inputStyle}>
-                <option value="after_each_attempt">After every attempt</option>
-                <option value="after_passing">Only after passing</option>
-                <option value="after_last_attempt">After passing or the last attempt</option>
-                <option value="never">Never</option>
+                <option value="after_each_attempt">{t('afterEveryAttempt')}</option>
+                <option value="after_passing">{t('onlyAfterPassing')}</option>
+                <option value="after_last_attempt">{t('afterPassingOrThe')}</option>
+                <option value="never">{t('never')}</option>
               </select>
             </div>
           </div>
           <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
             <input type="checkbox" checked={shuffleQuestions} onChange={(e) => setShuffleQuestions(e.target.checked)} style={{ width: 16, height: 16, accentColor: '#0c3b2e' }} />
-            <span style={{ fontSize: '0.88rem', color: '#cbd5e1' }}>Shuffle question order for each learner</span>
+            <span style={{ fontSize: '0.88rem', color: '#cbd5e1' }}>{t('shuffleQuestionOrderFor')}</span>
           </label>
           <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
             <input type="checkbox" checked={shuffleOptions} onChange={(e) => setShuffleOptions(e.target.checked)} style={{ width: 16, height: 16, accentColor: '#0c3b2e' }} />
-            <span style={{ fontSize: '0.88rem', color: '#cbd5e1' }}>Shuffle answer options (multiple choice)</span>
+            <span style={{ fontSize: '0.88rem', color: '#cbd5e1' }}>{t('shuffleAnswerOptionsMultiple')}</span>
           </label>
           <div style={{ display: 'flex', gap: '0.75rem' }}>
             <button
@@ -833,10 +834,10 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
                 opacity: saving || !title.trim() ? 0.6 : 1,
               }}
             >
-              {saving ? 'Saving…' : quiz ? 'Save Settings' : 'Create Quiz'}
+              {saving ? t('saving') : quiz ? t('saveSettings') : t('createQuiz')}
             </button>
             <button onClick={() => setSettingsOpen(false)} style={{ padding: '0.65rem 1.2rem', borderRadius: 10, cursor: 'pointer', background: 'rgba(255,255,255,0.06)', color: '#94a3b8', border: '1px solid rgba(255,255,255,0.1)', fontWeight: 600 }}>
-              Cancel
+              {t('cancel')}
             </button>
           </div>
         </div>
@@ -864,7 +865,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
       {quiz && quiz.questions.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           <h3 style={{ fontSize: '0.82rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-            Questions ({quiz.questions.length})
+            {t('questions', { quizQuestionsCount: quiz.questions.length })}
           </h3>
           {quiz.questions.map((q, i) => (
             <div key={q.id} style={{
@@ -886,28 +887,28 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
                 <p style={{ fontWeight: 600, color: '#f1f5f9', marginBottom: '0.3rem', lineHeight: 1.4 }}>{q.question}</p>
                 <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '0.75rem', color: '#64748b', background: 'rgba(255,255,255,0.05)', borderRadius: 6, padding: '0.2rem 0.5rem' }}>
-                    {q.type === 'multiple_choice' ? 'MC' : q.type === 'true_false' ? 'T/F' : 'Text'}
+                    {q.type === 'multiple_choice' ? 'MC' : q.type === 'true_false' ? 'T/F' : t('text')}
                   </span>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>{q.points} pt{q.points !== 1 ? 's' : ''}</span>
-                  {q.explanation && <span style={{ fontSize: '0.75rem', color: '#6366f1' }}>has explanation</span>}
+                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>{q.points}{' '}{t('pt')}{q.points !== 1 ? 's' : ''}</span>
+                  {q.explanation && <span style={{ fontSize: '0.75rem', color: '#6366f1' }}>{t('hasExplanation')}</span>}
                 </div>
               </div>
 
               {/* Reorder + Edit + Delete */}
               <div style={{ display: 'flex', gap: '0.4rem', flexShrink: 0 }}>
-                <button onClick={() => handleReorder(q.id, 'up')} disabled={i === 0} title="Move up"
+                <button onClick={() => handleReorder(q.id, 'up')} disabled={i === 0} title={t('moveUp')}
                   style={{ width: 28, height: 28, borderRadius: 7, border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.05)', cursor: i === 0 ? 'not-allowed' : 'pointer', color: '#64748b', opacity: i === 0 ? 0.3 : 1 }}>
                   ↑
                 </button>
-                <button onClick={() => handleReorder(q.id, 'down')} disabled={i === quiz.questions.length - 1} title="Move down"
+                <button onClick={() => handleReorder(q.id, 'down')} disabled={i === quiz.questions.length - 1} title={t('moveDown')}
                   style={{ width: 28, height: 28, borderRadius: 7, border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.05)', cursor: i === quiz.questions.length - 1 ? 'not-allowed' : 'pointer', color: '#64748b', opacity: i === quiz.questions.length - 1 ? 0.3 : 1 }}>
                   ↓
                 </button>
-                <button onClick={() => { setEditingQuestion(q); setShowQuestionForm(true); }} title="Edit question"
+                <button onClick={() => { setEditingQuestion(q); setShowQuestionForm(true); }} title={t('editQuestion')}
                   style={{ width: 28, height: 28, borderRadius: 7, border: '1px solid rgba(99,102,241,0.3)', background: 'rgba(99,102,241,0.1)', cursor: 'pointer', color: '#818cf8', fontSize: '0.8rem' }}>
                   ✏
                 </button>
-                <button onClick={() => handleDeleteQuestion(q.id)} title="Delete question"
+                <button onClick={() => handleDeleteQuestion(q.id)} title={t('deleteQuestion')}
                   style={{ width: 28, height: 28, borderRadius: 7, border: '1px solid rgba(239,68,68,0.25)', background: 'rgba(239,68,68,0.1)', cursor: 'pointer', color: '#ef4444', fontSize: '0.9rem' }}>
                   ×
                 </button>
@@ -925,8 +926,8 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
           border: '1px dashed rgba(255,255,255,0.08)',
         }}>
           <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>❓</div>
-          <p style={{ fontWeight: 600, color: '#94a3b8' }}>No questions yet</p>
-          <p style={{ fontSize: '0.85rem', marginTop: '0.35rem' }}>Click "Add Question" to build your quiz.</p>
+          <p style={{ fontWeight: 600, color: '#94a3b8' }}>{t('noQuestionsYet')}</p>
+          <p style={{ fontSize: '0.85rem', marginTop: '0.35rem' }}>{t('clickAddQuestionTo')}</p>
         </div>
       )}
     </div>

@@ -19,6 +19,7 @@ import {
   Star,
 } from 'lucide-react';
 import SessionReviewModal from '@/components/reviews/SessionReviewModal';
+import { useTranslations, useFormatter } from 'next-intl';
 
 
 const getFullUrl = (url?: string | null) => {
@@ -31,6 +32,8 @@ const getFullUrl = (url?: string | null) => {
 };
 
 export default function StudentMyLearningPage() {
+  const format = useFormatter();
+  const t = useTranslations('pages.myCourses');
   const { user, isLoading: authLoading } = useAuth();
   const [purchases, setPurchases] = useState<any[]>([]);
   const [bookings, setBookings] = useState<any[]>([]);
@@ -114,9 +117,9 @@ export default function StudentMyLearningPage() {
                 fontSize: 'clamp(2rem, 3.8vw, 3rem)', lineHeight: 1.15,
                 color: '#ffffff', marginBottom: '1rem', letterSpacing: '-0.02em',
               }}>
-                Welcome back. Keep your{' '}
+                {t('welcomeBackKeepYour')}{' '}
                 <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
-                  momentum going.
+                  {t('momentumGoing')}
                   <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3" fill="none" />
                   </svg>
@@ -127,7 +130,7 @@ export default function StudentMyLearningPage() {
                 color: 'rgba(255, 255, 255, 0.85)', fontSize: 'clamp(0.95rem, 1.5vw, 1.05rem)',
                 lineHeight: 1.6,
               }}>
-                Pick up where you left off, access lesson resources, and join scheduled 1-on-1 video mentoring sessions.
+                {t('pickUpWhereYou')}
               </p>
             </div>
 
@@ -139,7 +142,7 @@ export default function StudentMyLearningPage() {
                 backdropFilter: 'blur(10px)',
               }}>
                 <div style={{ fontSize: '2rem', fontWeight: 800, color: '#ffffff', lineHeight: 1 }}>{totalCourses}</div>
-                <div style={{ fontSize: '0.8rem', color: 'rgba(255, 255, 255, 0.8)', fontWeight: 700, marginTop: 6, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Enrolled</div>
+                <div style={{ fontSize: '0.8rem', color: 'rgba(255, 255, 255, 0.8)', fontWeight: 700, marginTop: 6, textTransform: 'uppercase', letterSpacing: '0.08em' }}>{t('enrolled')}</div>
               </div>
               <div style={{
                 background: 'rgba(253, 224, 71, 0.15)', border: '1px solid rgba(253, 224, 71, 0.3)',
@@ -147,7 +150,7 @@ export default function StudentMyLearningPage() {
                 backdropFilter: 'blur(10px)',
               }}>
                 <div style={{ fontSize: '2rem', fontWeight: 800, color: '#fde047', lineHeight: 1 }}>{completedCourses.length}</div>
-                <div style={{ fontSize: '0.8rem', color: '#fde047', fontWeight: 700, marginTop: 6, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Completed</div>
+                <div style={{ fontSize: '0.8rem', color: '#fde047', fontWeight: 700, marginTop: 6, textTransform: 'uppercase', letterSpacing: '0.08em' }}>{t('completed')}</div>
               </div>
             </div>
           </div>
@@ -165,25 +168,25 @@ export default function StudentMyLearningPage() {
             borderRadius: 20, padding: '1.5rem', marginBottom: '2.5rem',
           }}>
             <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Calendar size={18} color="var(--accent)" /> Upcoming Live Sessions ({bookings.length})
+              <Calendar size={18} color="var(--accent)" />{' '}{t('upcomingLiveSessions', { bookingsCount: bookings.length })}
             </h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1rem' }}>
               {bookings.map((b) => (
                 <div key={b.id} style={{ background: 'rgba(15,23,42,0.8)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 14, padding: '1rem' }}>
                   <div style={{ fontWeight: 700, color: '#ffffff', fontSize: '0.92rem', marginBottom: '0.25rem' }}>
-                    {b.instructor?.user ? `${b.instructor.user.first_name} ${b.instructor.user.last_name}` : 'Private Tutoring Session'}
+                    {b.instructor?.user ? `${b.instructor.user.first_name} ${b.instructor.user.last_name}` : t('privateTutoringSession')}
                   </div>
                   <div style={{ fontSize: '0.8rem', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: 4, marginBottom: '0.85rem' }}>
-                    <Clock size={13} /> {new Date(b.scheduled_at).toLocaleString()}
+                    <Clock size={13} /> {format.dateTime(new Date(b.scheduled_at), { dateStyle: 'medium', timeStyle: 'short' })}
                   </div>
                   <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
                     {b.meeting_link ? (
                       <a href={b.meeting_link} target="_blank" rel="noreferrer" className="btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.45rem 1rem', fontSize: '0.8rem', borderRadius: 8, fontWeight: 700 }}>
-                        <ExternalLink size={13} /> Join Live Room
+                        <ExternalLink size={13} />{' '}{t('joinLiveRoom')}
                       </a>
                     ) : (
                       <span style={{ fontSize: '0.75rem', color: '#f59e0b', background: 'rgba(245,158,11,0.1)', padding: '0.25rem 0.6rem', borderRadius: 6 }}>
-                        Meeting link will be sent soon
+                        {t('meetingLinkWillBe')}
                       </span>
                     )}
 
@@ -196,7 +199,7 @@ export default function StudentMyLearningPage() {
                         color: '#fde047', fontWeight: 600, cursor: 'pointer',
                       }}
                     >
-                      <Star size={13} fill="#fde047" /> Rate Teacher Style
+                      <Star size={13} fill="#fde047" />{' '}{t('rateTeacherStyle')}
                     </button>
                   </div>
                 </div>
@@ -245,15 +248,15 @@ export default function StudentMyLearningPage() {
           }}>
             <BookOpen size={48} color="#64748b" style={{ margin: '0 auto 1rem' }} />
             <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#ffffff', marginBottom: '0.5rem' }}>
-              No courses match this filter
+              {t('noCoursesMatchThis')}
             </h3>
             <p style={{ color: '#94a3b8', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
               {filter === 'all'
-                ? "You haven't enrolled in any courses yet. Browse our catalog to start learning!"
-                : 'Try switching to another tab or browse new courses.'}
+                ? t('youHavenTEnrolled')
+                : t('trySwitchingToAnother')}
             </p>
             <Link href="/courses" className="btn-primary" style={{ padding: '0.75rem 1.5rem' }}>
-              Browse Course Catalog
+              {t('browseCourseCatalog')}
             </Link>
           </div>
         ) : (
@@ -292,7 +295,7 @@ export default function StudentMyLearningPage() {
                       }}
                     />
                     <div style={{ position: 'absolute', top: 10, insetInlineEnd: 10, background: 'rgba(15,23,42,0.9)', padding: '0.2rem 0.6rem', borderRadius: 8, fontSize: '0.72rem', fontWeight: 700, color: '#fde047', textTransform: 'uppercase' }}>
-                      {course.level || 'Course'}
+                      {course.level || t('course')}
                     </div>
                   </div>
 
@@ -303,13 +306,13 @@ export default function StudentMyLearningPage() {
                         {course.title}
                       </h3>
                       <p style={{ color: '#94a3b8', fontSize: '0.8rem', marginBottom: '1rem' }}>
-                        Instructor: {course.instructor?.user ? `${course.instructor.user.first_name} ${course.instructor.user.last_name}` : 'Expert Mentor'}
+                        {t('instructor')}{' '}{course.instructor?.user ? `${course.instructor.user.first_name} ${course.instructor.user.last_name}` : t('expertMentor')}
                       </p>
 
                       {/* Progress bar */}
                       <div style={{ marginBottom: '1.25rem' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: '#cbd5e1', marginBottom: '0.35rem', fontWeight: 600 }}>
-                          <span>{isCompleted ? 'Completed 🎉' : 'Course Progress'}</span>
+                          <span>{isCompleted ? t('completed2') : t('courseProgress')}</span>
                           <span>{progressPct}%</span>
                         </div>
                         <div style={{ height: 6, background: 'rgba(255,255,255,0.08)', borderRadius: 999, overflow: 'hidden' }}>
@@ -333,13 +336,13 @@ export default function StudentMyLearningPage() {
                           display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem',
                         }}
                       >
-                        <PlayCircle size={15} /> Continue
+                        <PlayCircle size={15} />{' '}{t('continue')}
                       </Link>
 
                       {isCompleted && (
                         <Link
                           href={`/courses/${course.slug || course.id}/learn`}
-                          title="Claim or download your certificate"
+                          title={t('claimOrDownloadYour')}
                           style={{
                             padding: '0.6rem 0.85rem', background: 'rgba(16,185,129,0.15)',
                             border: '1px solid rgba(16,185,129,0.3)', borderRadius: 10,
@@ -347,7 +350,7 @@ export default function StudentMyLearningPage() {
                             display: 'inline-flex', alignItems: 'center', gap: '0.35rem', textDecoration: 'none',
                           }}
                         >
-                          <Award size={15} /> Certificate
+                          <Award size={15} />{' '}{t('certificate')}
                         </Link>
                       )}
                     </div>

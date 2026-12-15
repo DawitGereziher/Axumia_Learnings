@@ -6,7 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useFormatter } from 'next-intl';
 import { initiateUnifiedCheckout } from '@/lib/checkout';
 import {
   User,
@@ -34,6 +34,7 @@ const getFullUrl = (url?: string | null) => {
 };
 
 export default function BookInstructorSessionPage() {
+  const format = useFormatter();
   const { id } = useParams(); // instructor user_id or profile id
   const router = useRouter();
   const t = useTranslations();
@@ -387,11 +388,11 @@ export default function BookInstructorSessionPage() {
                           }}
                         >
                           <div style={{ fontWeight: 600, fontSize: '0.88rem' }}>
-                            {startDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
+                            {format.dateTime(new Date(startDate), { weekday: 'short', month: 'short', day: 'numeric' })}
                           </div>
                           <div style={{ fontSize: '0.8rem', color: isSelected ? '#fde047' : '#94a3b8', display: 'flex', alignItems: 'center', gap: '0.25rem', marginTop: '0.25rem' }}>
                             <Clock size={12} />
-                            {startDate.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
+                            {format.dateTime(new Date(startDate), { hour: '2-digit', minute: '2-digit' })}
                           </div>
                         </button>
                       );

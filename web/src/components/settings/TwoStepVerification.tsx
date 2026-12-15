@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Check, Copy, Download, Loader2, Smartphone } from 'lucide-react';
 import { authFetch } from '@/lib/auth';
 import { useAuth } from '@/context/AuthContext';
+import { useTranslations } from 'next-intl';
 
 interface Status {
   enabled: boolean;
@@ -55,6 +56,7 @@ const quiet: React.CSSProperties = {
  * set up → confirm with a code → save recovery codes; regenerate codes; turn off with password + code.
  */
 export default function TwoStepVerification() {
+  const t = useTranslations('ui.settingsTwoStepVerification');
   const { refresh } = useAuth();
   const [status, setStatus] = useState<Status | null>(null);
   const [mode, setMode] = useState<Mode>('idle');
@@ -159,7 +161,7 @@ export default function TwoStepVerification() {
   const enabled = Boolean(status?.enabled);
   const codeField = (
     <input
-      aria-label="6-digit code"
+      aria-label={t('n6DigitCode')}
       inputMode="numeric"
       autoComplete="one-time-code"
       placeholder="123456"
@@ -175,11 +177,10 @@ export default function TwoStepVerification() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
         <div>
           <h3 style={{ fontWeight: 800, fontSize: '1.05rem', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)' }}>
-            <Smartphone size={18} color="#10b981" /> Two-step verification
+            <Smartphone size={18} color="#10b981" />{' '}{t('twoStepVerification')}
           </h3>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', margin: '0.35rem 0 0' }}>
-            Sign in with your password and a code from an authenticator app such as Google Authenticator,
-            Microsoft Authenticator or 1Password. Instructors need it to request payouts, and admins to use the admin area.
+            {t('signInWithYour')}
           </p>
         </div>
         <span style={{
@@ -194,8 +195,8 @@ export default function TwoStepVerification() {
 
       {enabled && mode === 'idle' && (
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', margin: '0 0 1rem' }}>
-          {status!.recoveryCodesRemaining} recovery codes left.
-          {!status!.sessionVerified && ' This browser signed in without a code; sign in again with one to reach payouts and admin pages.'}
+          {status!.recoveryCodesRemaining}{' '}{t('recoveryCodesLeft')}
+          {!status!.sessionVerified && t('thisBrowserSignedIn')}
         </p>
       )}
 
@@ -203,13 +204,13 @@ export default function TwoStepVerification() {
         <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
           {!enabled ? (
             <button type="button" style={primary} disabled={busy || status === null} onClick={startSetup}>
-              {busy ? <Loader2 size={14} className="animate-spin" /> : 'Set up authenticator app'}
+              {busy ? <Loader2 size={14} className="animate-spin" /> : t('setUpAuthenticatorApp')}
             </button>
           ) : (
             <>
-              <button type="button" style={quiet} onClick={() => { reset(); setMode('regenerate'); }}>New recovery codes</button>
+              <button type="button" style={quiet} onClick={() => { reset(); setMode('regenerate'); }}>{t('newRecoveryCodes')}</button>
               <button type="button" style={{ ...quiet, color: '#ef4444', borderColor: 'rgba(239,68,68,0.3)' }} onClick={() => { reset(); setMode('disable'); }}>
-                Turn off
+                {t('turnOff')}
               </button>
             </>
           )}
@@ -220,10 +221,10 @@ export default function TwoStepVerification() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
           <ol style={{ color: 'var(--text-secondary)', fontSize: '0.84rem', paddingInlineStart: '1.1rem', margin: 0, lineHeight: 1.6 }}>
             <li>
-              In your authenticator app, add an account and enter this key, or on this phone{' '}
-              <a href={otpauthUrl} style={{ color: 'var(--accent-text)', fontWeight: 600 }}>open it in the app</a>.
+              {t('inYourAuthenticatorApp')}{' '}
+              <a href={otpauthUrl} style={{ color: 'var(--accent-text)', fontWeight: 600 }}>{t('openItInThe')}</a>.
             </li>
-            <li>Type the 6-digit code the app shows.</li>
+            <li>{t('typeThe6Digit')}</li>
           </ol>
           <div style={{
             display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
@@ -231,7 +232,7 @@ export default function TwoStepVerification() {
             border: '1px solid var(--card-border)', fontFamily: 'monospace', fontSize: '0.92rem', color: 'var(--text-primary)',
           }}>
             <span style={{ wordBreak: 'break-all' }}>{groupSecret(secret)}</span>
-            <button type="button" aria-label="Copy key" onClick={() => copy(secret, 'secret')}
+            <button type="button" aria-label={t('copyKey')} onClick={() => copy(secret, 'secret')}
               style={{ background: 'none', border: 'none', color: 'var(--accent-text)', cursor: 'pointer' }}>
               {copied === 'secret' ? <Check size={14} /> : <Copy size={14} />}
             </button>
@@ -239,9 +240,9 @@ export default function TwoStepVerification() {
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             {codeField}
             <button type="button" style={primary} disabled={busy || code.replace(/\s+/g, '').length !== 6} onClick={confirmSetup}>
-              {busy ? 'Checking…' : 'Turn on'}
+              {busy ? t('checking') : t('turnOn')}
             </button>
-            <button type="button" style={quiet} onClick={reset}>Cancel</button>
+            <button type="button" style={quiet} onClick={reset}>{t('cancel')}</button>
           </div>
         </div>
       )}
@@ -249,8 +250,7 @@ export default function TwoStepVerification() {
       {mode === 'codes' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
           <p style={{ color: 'var(--text-primary)', fontSize: '0.85rem', margin: 0, fontWeight: 600 }}>
-            Save these recovery codes somewhere safe. Each one signs you in once if you lose your phone.
-            They will not be shown again.
+            {t('saveTheseRecoveryCodes')}
           </p>
           <div style={{
             display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.4rem',
@@ -261,10 +261,10 @@ export default function TwoStepVerification() {
           </div>
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             <button type="button" style={quiet} onClick={() => copy(recoveryCodes.join('\n'), 'codes')}>
-              {copied === 'codes' ? 'Copied' : 'Copy'}
+              {copied === 'codes' ? t('copied') : t('copy')}
             </button>
-            <button type="button" style={quiet} onClick={downloadCodes}><Download size={13} /> Download</button>
-            <button type="button" style={primary} onClick={() => { setRecoveryCodes([]); reset(); }}>I saved them</button>
+            <button type="button" style={quiet} onClick={downloadCodes}><Download size={13} />{' '}{t('download')}</button>
+            <button type="button" style={primary} onClick={() => { setRecoveryCodes([]); reset(); }}>{t('iSavedThem')}</button>
           </div>
         </div>
       )}
@@ -272,12 +272,12 @@ export default function TwoStepVerification() {
       {mode === 'regenerate' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.84rem', margin: 0 }}>
-            Enter a code from your authenticator app. Your old recovery codes stop working.
+            {t('enterACodeFrom')}
           </p>
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             {codeField}
-            <button type="button" style={primary} disabled={busy || !code.trim()} onClick={regenerate}>Make new codes</button>
-            <button type="button" style={quiet} onClick={reset}>Cancel</button>
+            <button type="button" style={primary} disabled={busy || !code.trim()} onClick={regenerate}>{t('makeNewCodes')}</button>
+            <button type="button" style={quiet} onClick={reset}>{t('cancel')}</button>
           </div>
         </div>
       )}
@@ -285,16 +285,16 @@ export default function TwoStepVerification() {
       {mode === 'disable' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.84rem', margin: 0 }}>
-            Turning it off signs you out on every device. Accounts that sign in only with Google can leave the password empty.
+            {t('turningItOffSigns')}
           </p>
-          <input type="password" autoComplete="current-password" placeholder="Password" value={password}
+          <input type="password" autoComplete="current-password" placeholder={t('password')} value={password}
             onChange={(e) => setPassword(e.target.value)} style={{ ...input, maxWidth: 280 }} />
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             {codeField}
             <button type="button" style={{ ...primary, background: '#ef4444' }} disabled={busy || !code.trim()} onClick={disable}>
-              Turn off
+              {t('turnOff')}
             </button>
-            <button type="button" style={quiet} onClick={reset}>Cancel</button>
+            <button type="button" style={quiet} onClick={reset}>{t('cancel')}</button>
           </div>
         </div>
       )}

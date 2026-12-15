@@ -13,6 +13,7 @@ import {
   Loader2, Eye, Filter, Download, Plus, Trash2, Edit3, Settings, Cpu,
   Copy, Check, ExternalLink, Image as ImageIcon, FileText, Phone, MapPin, Award, Calendar,
 } from 'lucide-react';
+import { useTranslations, useFormatter } from 'next-intl';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -153,6 +154,7 @@ function NoteDialog({
   title: string; actionLabel: string; actionColor: string; placeholder?: string;
   onConfirm: (note: string) => void; onCancel: () => void; busy: boolean;
 }) {
+  const t = useTranslations('pages.admin');
   const [note, setNote] = useState('');
   return (
     <div style={{
@@ -167,7 +169,7 @@ function NoteDialog({
       }}>
         <h3 style={{ fontWeight: 800, fontSize: '1.1rem', marginBottom: '1rem', color: '#f8fafc' }}>{title}</h3>
         <textarea
-          placeholder={placeholder || 'Internal note (optional)…'}
+          placeholder={placeholder || t('internalNoteOptional')}
           value={note}
           onChange={(e) => setNote(e.target.value)}
           rows={3}
@@ -187,7 +189,7 @@ function NoteDialog({
               background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)',
               color: '#94a3b8', cursor: 'pointer', fontWeight: 600, fontSize: '0.88rem',
             }}
-          >Cancel</button>
+          >{t('cancel')}</button>
           <button
             onClick={() => onConfirm(note)}
             disabled={busy}
@@ -209,6 +211,8 @@ function NoteDialog({
 }
 
 export default function AdminPage() {
+  const format = useFormatter();
+  const tr = useTranslations('pages.admin');
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('stats');
@@ -347,7 +351,7 @@ export default function AdminPage() {
     setKycBusy(true);
     try {
       await api.patch(`/kyc/${kycDialog.profile.id}`, { status: kycDialog.action, notes: note || undefined });
-      showToast(`KYC application ${kycDialog.action} successfully.`);
+      showToast(tr('kycApplicationSuccessfully', { kycDialogAction: kycDialog.action ?? '' }));
       setKycDialog(null);
       loadKyc(kycFilter);
       loadOverview();
@@ -360,7 +364,7 @@ export default function AdminPage() {
     setPayoutBusy(true);
     try {
       await api.patch(`/payouts/${payoutDialog.payout.id}`, { status: payoutDialog.action, notes: note || undefined });
-      showToast(`Payout marked as ${payoutDialog.action}.`);
+      showToast(tr('payoutMarkedAs', { payoutDialogAction: payoutDialog.action ?? '' }));
       setPayoutDialog(null);
       loadPayouts();
       loadOverview();
@@ -371,16 +375,16 @@ export default function AdminPage() {
   const handleCourseStatus = async (courseId: string, status: string) => {
     try {
       await api.patch(`/courses/${courseId}/status`, { status });
-      showToast(`Course status changed to ${status}`);
+      showToast(tr('courseStatusChangedTo', { status: status ?? '' }));
       loadCourses();
     } catch (e: any) { showToast(e.message, false); }
   };
 
   const handleDeleteCourse = async (courseId: string) => {
-    if (!confirm('Are you sure you want to delete this course?')) return;
+    if (!confirm(tr('areYouSureYou'))) return;
     try {
       await api.post(`/courses/${courseId}/delete`);
-      showToast('Course deleted');
+      showToast(tr('courseDeleted'));
       loadCourses();
     } catch (e: any) { showToast(e.message, false); }
   };
@@ -391,7 +395,7 @@ export default function AdminPage() {
     setCatSubmitting(true);
     try {
       await api.post('/categories', { name: newCatName.trim(), icon: newCatIcon.trim() || undefined });
-      showToast('Category created');
+      showToast(tr('categoryCreated'));
       setNewCatName('');
       setNewCatIcon('');
       loadCategories();
@@ -400,10 +404,10 @@ export default function AdminPage() {
   };
 
   const handleDeleteCategory = async (id: string) => {
-    if (!confirm('Delete this category?')) return;
+    if (!confirm(tr('deleteThisCategory'))) return;
     try {
       await api.post(`/categories/${id}/delete`);
-      showToast('Category deleted');
+      showToast(tr('categoryDeleted'));
       loadCategories();
     } catch (e: any) { showToast(e.message, false); }
   };
@@ -417,7 +421,7 @@ export default function AdminPage() {
       a.href = url;
       a.download = `ethiolearn_transactions_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
-      showToast('Exported CSV file');
+      showToast(tr('exportedCsvFile'));
     } catch (e: any) { showToast(e.message, false); }
   };
 
@@ -454,12 +458,12 @@ export default function AdminPage() {
 
       {kycDialog && (
         <NoteDialog
-          title={kycDialog.action === 'approved' ? 'Approve Instructor KYC' : 'Reject Instructor KYC Application'}
+          title={kycDialog.action === 'approved' ? tr('approveInstructorKyc') : tr('rejectInstructorKycApplication')}
           actionLabel={kycDialog.action === 'approved' ? 'Approve & Activate' : 'Reject Application'}
           actionColor={kycDialog.action === 'approved' ? '#10b981' : '#ef4444'}
           placeholder={kycDialog.action === 'approved'
-            ? 'Approval note (optional)...'
-            : 'Specific rejection reason (e.g. Fayda FAN mismatch, blurry ID photo) - this will be shown to the applicant...'}
+            ? tr('approvalNoteOptional')
+            : tr('specificRejectionReasonE')}
           onConfirm={handleKycAction}
           onCancel={() => setKycDialog(null)}
           busy={kycBusy}
@@ -503,7 +507,7 @@ export default function AdminPage() {
                     display: 'flex', alignItems: 'center', gap: '0.35rem',
                   }}
                 >
-                  <ExternalLink size={14} /> Full Resolution
+                  <ExternalLink size={14} />{' '}{tr('fullResolution')}
                 </a>
                 <button
                   onClick={() => setDocModal(null)}
@@ -536,7 +540,7 @@ export default function AdminPage() {
 
       {payoutDialog && (
         <NoteDialog
-          title={payoutDialog.action === 'paid' ? 'Mark Payout Paid' : 'Mark Payout Failed'}
+          title={payoutDialog.action === 'paid' ? tr('markPayoutPaid') : tr('markPayoutFailed')}
           actionLabel={payoutDialog.action === 'paid' ? 'Mark Paid' : 'Mark Failed'}
           actionColor={payoutDialog.action === 'paid' ? '#10b981' : '#ef4444'}
           onConfirm={handlePayoutAction}
@@ -550,10 +554,10 @@ export default function AdminPage() {
           <div className="container" style={{ padding: '2rem 1.5rem 0' }}>
             <div style={{ marginBottom: '1.5rem' }}>
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(212,175,55,0.1)', border: '1px solid rgba(212,175,55,0.25)', borderRadius: 999, padding: '0.3rem 0.85rem', fontSize: '0.78rem', color: '#d4af37', fontWeight: 600, marginBottom: '0.75rem' }}>
-                <ShieldCheck size={14} /> Platform Operations
+                <ShieldCheck size={14} />{' '}{tr('platformOperations')}
               </div>
               <h1 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: '2.2rem', marginBottom: '0.3rem' }}>
-                EthioLearn Admin <span style={{ color: '#d4af37' }}>Console</span>
+                {tr('ethiolearnAdmin')}{' '}<span style={{ color: '#d4af37' }}>{tr('console')}</span>
               </h1>
             </div>
 
@@ -592,29 +596,29 @@ export default function AdminPage() {
             <div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem', marginBottom: '2.5rem' }}>
                 <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, padding: '1.5rem' }}>
-                  <div style={{ fontSize: '0.8rem', color: '#94a3b8', fontWeight: 600 }}>Total Users</div>
+                  <div style={{ fontSize: '0.8rem', color: '#94a3b8', fontWeight: 600 }}>{tr('totalUsers')}</div>
                   <div style={{ fontSize: '2rem', fontWeight: 800, color: '#f8fafc', margin: '0.4rem 0' }}>{stats?.users.total ?? 0}</div>
-                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{stats?.users.students ?? 0} Students · {stats?.users.instructors ?? 0} Instructors</div>
+                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{tr('studentsInstructors', { usersStudents: stats?.users.students ?? 0, usersInstructors: stats?.users.instructors ?? 0 })}</div>
                 </div>
 
                 <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, padding: '1.5rem' }}>
-                  <div style={{ fontSize: '0.8rem', color: '#34d399', fontWeight: 600 }}>Total Gross Revenue</div>
+                  <div style={{ fontSize: '0.8rem', color: '#34d399', fontWeight: 600 }}>{tr('totalGrossRevenue')}</div>
                   <div style={{ fontSize: '2rem', fontWeight: 800, color: '#34d399', margin: '0.4rem 0' }}>
-                    {Number(stats?.finance.totalRevenue ?? 0).toLocaleString()} <span style={{ fontSize: '1rem' }}>ETB</span>
+                    {format.number(Number(stats?.finance.totalRevenue ?? 0))} <span style={{ fontSize: '1rem' }}>{tr('etb')}</span>
                   </div>
-                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>15% Commission platform model</div>
+                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{tr('n15CommissionPlatformModel')}</div>
                 </div>
 
                 <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, padding: '1.5rem' }}>
-                  <div style={{ fontSize: '0.8rem', color: '#f59e0b', fontWeight: 600 }}>Pending KYC Applications</div>
+                  <div style={{ fontSize: '0.8rem', color: '#f59e0b', fontWeight: 600 }}>{tr('pendingKycApplications')}</div>
                   <div style={{ fontSize: '2rem', fontWeight: 800, color: '#f59e0b', margin: '0.4rem 0' }}>{stats?.finance.pendingKycApprovals ?? 0}</div>
-                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Awaiting verification & activation</div>
+                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{tr('awaitingVerificationActivation')}</div>
                 </div>
 
                 <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, padding: '1.5rem' }}>
-                  <div style={{ fontSize: '0.8rem', color: '#818cf8', fontWeight: 600 }}>Published Courses</div>
+                  <div style={{ fontSize: '0.8rem', color: '#818cf8', fontWeight: 600 }}>{tr('publishedCourses')}</div>
                   <div style={{ fontSize: '2rem', fontWeight: 800, color: '#818cf8', margin: '0.4rem 0' }}>{stats?.content.publishedCourses ?? 0}</div>
-                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Live on public catalog</div>
+                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{tr('liveOnPublicCatalog')}</div>
                 </div>
               </div>
 
@@ -622,18 +626,18 @@ export default function AdminPage() {
               {queues && (
                 <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, padding: '1.5rem' }}>
                   <h3 style={{ fontWeight: 800, fontSize: '1.1rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <Cpu size={18} color="#818cf8" /> BullMQ Asynchronous Queues Status
+                    <Cpu size={18} color="#818cf8" />{' '}{tr('bullmqAsynchronousQueuesStatus')}
                   </h3>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
                     {Object.entries(queues).map(([name, count]: [string, any]) => (
                       <div key={name} style={{ background: 'rgba(255,255,255,0.03)', borderRadius: 12, padding: '1rem', border: '1px solid rgba(255,255,255,0.06)' }}>
                         <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#f8fafc', marginBottom: '0.5rem', textTransform: 'capitalize' }}>
-                          {name} Queue
+                          {tr('queue', { name: name ?? '' })}
                         </div>
                         <div style={{ fontSize: '0.78rem', color: '#94a3b8', display: 'flex', flexDirection: 'column', gap: 3 }}>
-                          <div>Completed: <strong style={{ color: '#34d399' }}>{count.completed}</strong></div>
-                          <div>Active / Waiting: <strong style={{ color: '#818cf8' }}>{count.active + count.waiting}</strong></div>
-                          <div>Failed: <strong style={{ color: '#ef4444' }}>{count.failed}</strong></div>
+                          <div>{tr('completed')}{' '}<strong style={{ color: '#34d399' }}>{count.completed}</strong></div>
+                          <div>{tr('activeWaiting')}{' '}<strong style={{ color: '#818cf8' }}>{count.active + count.waiting}</strong></div>
+                          <div>{tr('failed')}{' '}<strong style={{ color: '#ef4444' }}>{count.failed}</strong></div>
                         </div>
                       </div>
                     ))}
@@ -655,10 +659,10 @@ export default function AdminPage() {
               }}>
                 <div>
                   <h2 style={{ fontWeight: 800, fontSize: '1.25rem', color: '#f8fafc', margin: 0 }}>
-                    Instructor Identity Verification (KYC)
+                    {tr('instructorIdentityVerificationKyc')}
                   </h2>
                   <p style={{ fontSize: '0.8rem', color: '#94a3b8', margin: '2px 0 0' }}>
-                    Verify Ethiopian Fayda FAN numbers, government IDs, and selfie liveness before activating instructor status.
+                    {tr('verifyEthiopianFaydaFan')}
                   </p>
                 </div>
 
@@ -675,7 +679,7 @@ export default function AdminPage() {
                         textTransform: 'capitalize', transition: 'all 0.15s',
                       }}
                     >
-                      {f === 'pending' ? 'Pending Review' : f}
+                      {f === 'pending' ? tr('pendingReview') : f}
                     </button>
                   ))}
                   <button
@@ -687,7 +691,7 @@ export default function AdminPage() {
                       fontSize: '0.8rem', fontWeight: 600,
                     }}
                   >
-                    <RefreshCw size={13} /> Refresh
+                    <RefreshCw size={13} />{' '}{tr('refresh')}
                   </button>
                 </div>
               </div>
@@ -701,10 +705,10 @@ export default function AdminPage() {
                 }}>
                   <ShieldCheck size={42} color="#334155" style={{ margin: '0 auto 1rem' }} />
                   <div style={{ fontWeight: 700, fontSize: '1rem', color: '#94a3b8', marginBottom: '0.25rem' }}>
-                    No {kycFilter === 'all' ? '' : kycFilter} KYC applications found
+                    {tr('no')}{' '}{kycFilter === 'all' ? '' : kycFilter}{' '}{tr('kycApplicationsFound')}
                   </div>
                   <p style={{ fontSize: '0.85rem', color: '#64748b', maxWidth: 400, margin: '0 auto' }}>
-                    When instructors submit their Fayda Access Number and ID documents, they will appear here for compliance review.
+                    {tr('whenInstructorsSubmitTheir')}
                   </p>
                 </div>
               ) : (
@@ -774,7 +778,7 @@ export default function AdminPage() {
                                       : 'rgba(245,158,11,0.4)'
                                   }`,
                                 }}>
-                                  {p.kyc_status === 'submitted' ? 'Under Review' : p.kyc_status}
+                                  {p.kyc_status === 'submitted' ? tr('underReview') : p.kyc_status}
                                 </span>
                               </div>
 
@@ -806,7 +810,7 @@ export default function AdminPage() {
                                 boxShadow: '0 4px 12px rgba(16,185,129,0.25)',
                               }}
                             >
-                              <CheckCircle2 size={15} /> Approve Instructor
+                              <CheckCircle2 size={15} />{' '}{tr('approveInstructor')}
                             </button>
                             <button
                               onClick={() => setKycDialog({ profile: p, action: 'rejected' })}
@@ -817,7 +821,7 @@ export default function AdminPage() {
                                 fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem',
                               }}
                             >
-                              <XCircle size={15} /> Reject
+                              <XCircle size={15} />{' '}{tr('reject')}
                             </button>
                           </div>
                         </div>
@@ -838,15 +842,15 @@ export default function AdminPage() {
                           }}>
                             <span>🇪🇹</span>
                             <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#d4af37', textTransform: 'uppercase' }}>
-                              Fayda FAN:
+                              {tr('faydaFan')}
                             </span>
                             <span style={{ fontSize: '0.9rem', fontWeight: 800, color: '#ffffff', letterSpacing: '0.04em' }}>
-                              {fan || 'Not Provided'}
+                              {fan || tr('notProvided')}
                             </span>
                             {fan && (
                               <button
                                 onClick={() => copyToClipboard(fan, `fan-${p.id}`)}
-                                title="Copy Fayda Access Number"
+                                title={tr('copyFaydaAccessNumber')}
                                 style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 2, display: 'flex', alignItems: 'center' }}
                               >
                                 {copiedKey === `fan-${p.id}` ? <Check size={14} color="#34d399" /> : <Copy size={14} />}
@@ -862,14 +866,14 @@ export default function AdminPage() {
                               borderRadius: 10, padding: '0.4rem 0.85rem',
                             }}>
                               <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#818cf8', textTransform: 'uppercase' }}>
-                                Taxpayer ID (TIN):
+                                {tr('taxpayerIdTin')}
                               </span>
                               <span style={{ fontSize: '0.88rem', fontWeight: 800, color: '#ffffff' }}>
                                 {tin}
                               </span>
                               <button
                                 onClick={() => copyToClipboard(tin, `tin-${p.id}`)}
-                                title="Copy TIN"
+                                title={tr('copyTin')}
                                 style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 2, display: 'flex', alignItems: 'center' }}
                               >
                                 {copiedKey === `tin-${p.id}` ? <Check size={14} color="#34d399" /> : <Copy size={14} />}
@@ -884,9 +888,9 @@ export default function AdminPage() {
                             fontSize: '0.8rem', color: '#cbd5e1',
                           }}>
                             <FileText size={14} color="#38bdf8" />
-                            <strong style={{ color: '#f8fafc' }}>{kd.id_type || 'National ID'}</strong>
+                            <strong style={{ color: '#f8fafc' }}>{kd.id_type || tr('nationalId')}</strong>
                             {kd.id_number && <span>· #{kd.id_number}</span>}
-                            {kd.id_expiry && <span>· Exp: {kd.id_expiry}</span>}
+                            {kd.id_expiry && <span>{tr('exp', { idExpiry: kd.id_expiry ?? '' })}</span>}
                           </div>
 
                           {/* DOB & Gender */}
@@ -897,7 +901,7 @@ export default function AdminPage() {
                               fontSize: '0.8rem', color: '#cbd5e1',
                             }}>
                               <Calendar size={14} color="#f59e0b" />
-                              <span>DOB: {kd.date_of_birth || 'N/A'} ({kd.gender || 'Not specified'})</span>
+                              <span>{tr('dob', { nA: kd.date_of_birth || 'N/A', notSpecified: kd.gender || 'Not specified' })}</span>
                             </div>
                           )}
 
@@ -909,7 +913,7 @@ export default function AdminPage() {
                               fontSize: '0.8rem', color: '#cbd5e1',
                             }}>
                               <Award size={14} color="#a855f7" />
-                              <span>{kd.education_level || 'Degree'} {kd.institution ? `— ${kd.institution}` : ''}</span>
+                              <span>{kd.education_level || tr('degree')} {kd.institution ? `— ${kd.institution}` : ''}</span>
                             </div>
                           )}
                         </div>
@@ -917,7 +921,7 @@ export default function AdminPage() {
                         {/* Document Inspection Gallery */}
                         <div>
                           <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.6rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <ShieldCheck size={14} color="#d4af37" /> Official Verification Documents & Biometric Selfie:
+                            <ShieldCheck size={14} color="#d4af37" />{' '}{tr('officialVerificationDocumentsBiometric')}
                           </div>
 
                           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
@@ -928,14 +932,14 @@ export default function AdminPage() {
                             }}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                 <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#34d399' }}>
-                                  🪪 ID / Fayda Front
+                                  {tr('idFaydaFront')}
                                 </span>
                                 {docs.id_front?.url && (
                                   <button
                                     onClick={() => setDocModal({ url: docs.id_front!.url!, title: `${legalName} — National ID Front` })}
                                     style={{ background: 'none', border: 'none', color: '#818cf8', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 3 }}
                                   >
-                                    <Eye size={12} /> Inspect
+                                    <Eye size={12} />{' '}{tr('inspect')}
                                   </button>
                                 )}
                               </div>
@@ -944,11 +948,11 @@ export default function AdminPage() {
                                   onClick={() => setDocModal({ url: docs.id_front!.url!, title: `${legalName} — National ID Front` })}
                                   style={{ height: 110, borderRadius: 8, overflow: 'hidden', background: '#020617', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                                 >
-                                  <img src={docs.id_front.url} alt="ID Front" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                  <img src={docs.id_front.url} alt={tr('idFront')} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                 </div>
                               ) : (
                                 <div style={{ height: 110, borderRadius: 8, background: 'rgba(255,255,255,0.02)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '0.75rem' }}>
-                                  Not uploaded
+                                  {tr('notUploaded')}
                                 </div>
                               )}
                             </div>
@@ -960,14 +964,14 @@ export default function AdminPage() {
                             }}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                 <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#818cf8' }}>
-                                  🪪 ID / Fayda Back
+                                  {tr('idFaydaBack')}
                                 </span>
                                 {docs.id_back?.url && (
                                   <button
                                     onClick={() => setDocModal({ url: docs.id_back!.url!, title: `${legalName} — National ID Back` })}
                                     style={{ background: 'none', border: 'none', color: '#818cf8', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 3 }}
                                   >
-                                    <Eye size={12} /> Inspect
+                                    <Eye size={12} />{' '}{tr('inspect')}
                                   </button>
                                 )}
                               </div>
@@ -976,11 +980,11 @@ export default function AdminPage() {
                                   onClick={() => setDocModal({ url: docs.id_back!.url!, title: `${legalName} — National ID Back` })}
                                   style={{ height: 110, borderRadius: 8, overflow: 'hidden', background: '#020617', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                                 >
-                                  <img src={docs.id_back.url} alt="ID Back" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                  <img src={docs.id_back.url} alt={tr('idBack')} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                 </div>
                               ) : (
                                 <div style={{ height: 110, borderRadius: 8, background: 'rgba(255,255,255,0.02)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '0.75rem' }}>
-                                  Not uploaded
+                                  {tr('notUploaded')}
                                 </div>
                               )}
                             </div>
@@ -992,14 +996,14 @@ export default function AdminPage() {
                             }}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                 <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#fbbf24' }}>
-                                  🤳 Verification Selfie
+                                  {tr('verificationSelfie')}
                                 </span>
                                 {docs.selfie?.url && (
                                   <button
                                     onClick={() => setDocModal({ url: docs.selfie!.url!, title: `${legalName} — Verification Selfie` })}
                                     style={{ background: 'none', border: 'none', color: '#818cf8', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 3 }}
                                   >
-                                    <Eye size={12} /> Inspect
+                                    <Eye size={12} />{' '}{tr('inspect')}
                                   </button>
                                 )}
                               </div>
@@ -1008,11 +1012,11 @@ export default function AdminPage() {
                                   onClick={() => setDocModal({ url: docs.selfie!.url!, title: `${legalName} — Verification Selfie` })}
                                   style={{ height: 110, borderRadius: 8, overflow: 'hidden', background: '#020617', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                                 >
-                                  <img src={docs.selfie.url} alt="Verification Selfie" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                  <img src={docs.selfie.url} alt={tr('verificationSelfie2')} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                 </div>
                               ) : (
                                 <div style={{ height: 110, borderRadius: 8, background: 'rgba(255,255,255,0.02)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '0.75rem' }}>
-                                  Not uploaded
+                                  {tr('notUploaded')}
                                 </div>
                               )}
                             </div>
@@ -1024,14 +1028,14 @@ export default function AdminPage() {
                             }}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                 <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#d4af37' }}>
-                                  📜 Degree / Certificate
+                                  {tr('degreeCertificate')}
                                 </span>
                                 {docs.certificate?.url && (
                                   <button
                                     onClick={() => setDocModal({ url: docs.certificate!.url!, title: `${legalName} — Degree / Certificate` })}
                                     style={{ background: 'none', border: 'none', color: '#818cf8', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 3 }}
                                   >
-                                    <Eye size={12} /> Inspect
+                                    <Eye size={12} />{' '}{tr('inspect')}
                                   </button>
                                 )}
                               </div>
@@ -1043,15 +1047,15 @@ export default function AdminPage() {
                                   {docs.certificate.url.match(/\.pdf($|\?)/i) ? (
                                     <div style={{ color: '#d4af37', textAlign: 'center', padding: '0.5rem' }}>
                                       <FileText size={32} style={{ margin: '0 auto 4px' }} />
-                                      <span style={{ fontSize: '0.75rem' }}>View PDF Document</span>
+                                      <span style={{ fontSize: '0.75rem' }}>{tr('viewPdfDocument')}</span>
                                     </div>
                                   ) : (
-                                    <img src={docs.certificate.url} alt="Certificate" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                    <img src={docs.certificate.url} alt={tr('certificate')} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                   )}
                                 </div>
                               ) : (
                                 <div style={{ height: 110, borderRadius: 8, background: 'rgba(255,255,255,0.02)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '0.75rem' }}>
-                                  Not uploaded
+                                  {tr('notUploaded')}
                                 </div>
                               )}
                             </div>
@@ -1061,7 +1065,7 @@ export default function AdminPage() {
                         {/* Extra Documents Link Bar if any */}
                         {p.signedKycDocs && p.signedKycDocs.length > 0 && (
                           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', paddingTop: '0.25rem' }}>
-                            <span style={{ fontSize: '0.75rem', color: '#64748b' }}>All Attached Files:</span>
+                            <span style={{ fontSize: '0.75rem', color: '#64748b' }}>{tr('allAttachedFiles')}</span>
                             {p.signedKycDocs.map((doc, idx) => (
                               <button
                                 key={idx}
@@ -1073,7 +1077,7 @@ export default function AdminPage() {
                                   display: 'flex', alignItems: 'center', gap: '0.3rem',
                                 }}
                               >
-                                📄 File #{idx + 1}
+                                {tr('file', { idx: idx + 1 })}
                               </button>
                             ))}
                           </div>
@@ -1082,7 +1086,7 @@ export default function AdminPage() {
                         {/* Applicant Notes / Qualifications */}
                         {(kd.notes || p.bio) && (
                           <div style={{ background: 'rgba(255,255,255,0.02)', borderRadius: 10, padding: '0.85rem 1rem', fontSize: '0.82rem', color: '#cbd5e1' }}>
-                            <strong style={{ color: '#94a3b8' }}>Applicant Statement: </strong>
+                            <strong style={{ color: '#94a3b8' }}>{tr('applicantStatement')}{' '}</strong>
                             {kd.notes || p.bio}
                           </div>
                         )}
@@ -1093,8 +1097,8 @@ export default function AdminPage() {
                             background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.25)',
                             borderRadius: 10, padding: '0.75rem 1rem', fontSize: '0.82rem', color: '#fca5a5',
                           }}>
-                            <strong>Previous Review Feedback: </strong> {p.kyc_rejection_reason}
-                            {p.kyc_reviewed_by && <span style={{ color: '#94a3b8', marginInlineStart: '0.5rem' }}>— By {p.kyc_reviewed_by}</span>}
+                            <strong>{tr('previousReviewFeedback')}{' '}</strong> {p.kyc_rejection_reason}
+                            {p.kyc_reviewed_by && <span style={{ color: '#94a3b8', marginInlineStart: '0.5rem' }}>{tr('by', { reviewedBy: p.kyc_reviewed_by ?? '' })}</span>}
                           </div>
                         )}
                       </div>
@@ -1108,23 +1112,23 @@ export default function AdminPage() {
           {/* PAYOUTS */}
           {tab === 'payouts' && (
             <div>
-              <h2 style={{ fontWeight: 800, fontSize: '1.25rem', marginBottom: '1rem' }}>Instructor Payout Requests</h2>
+              <h2 style={{ fontWeight: 800, fontSize: '1.25rem', marginBottom: '1rem' }}>{tr('instructorPayoutRequests')}</h2>
               {payouts.length === 0 ? (
                 <div style={{ padding: '3rem', textAlign: 'center', background: 'rgba(15,23,42,0.5)', borderRadius: 16, border: '1px solid rgba(255,255,255,0.07)', color: '#64748b' }}>
-                  No payout requests recorded.
+                  {tr('noPayoutRequestsRecorded')}
                 </div>
               ) : (
                 <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, overflow: 'hidden' }}>
                   <div style={{ display: 'grid', gridTemplateColumns: '120px 140px 1fr 120px 180px', padding: '0.85rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-                    <span>Amount</span>
-                    <span>Method</span>
-                    <span>Account Details</span>
-                    <span>Status</span>
-                    <span>Actions</span>
+                    <span>{tr('amount')}</span>
+                    <span>{tr('method')}</span>
+                    <span>{tr('accountDetails')}</span>
+                    <span>{tr('status')}</span>
+                    <span>{tr('actions')}</span>
                   </div>
                   {payouts.map((p) => (
                     <div key={p.id} style={{ display: 'grid', gridTemplateColumns: '120px 140px 1fr 120px 180px', padding: '1rem 1.25rem', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                      <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#d4af37' }}>{Number(p.amount).toLocaleString()} ETB</div>
+                      <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#d4af37' }}>{tr('etb2', { pAmount: Number(p.amount) })}</div>
                       <div style={{ fontSize: '0.85rem', color: '#94a3b8', textTransform: 'capitalize' }}>{p.method.replace('_', ' ')}</div>
                       <div style={{ fontSize: '0.82rem', color: '#64748b' }}>{p.account_details || '—'}</div>
                       <div style={{ fontSize: '0.75rem', fontWeight: 700, color: p.status === 'paid' ? '#34d399' : p.status === 'pending' ? '#f59e0b' : '#ef4444' }}>
@@ -1134,10 +1138,10 @@ export default function AdminPage() {
                         {p.status === 'pending' && (
                           <>
                             <button onClick={() => setPayoutDialog({ payout: p, action: 'paid' })} style={{ padding: '0.35rem 0.65rem', borderRadius: 6, background: '#10b981', border: 'none', color: '#fff', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}>
-                              Mark Paid
+                              {tr('markPaid')}
                             </button>
                             <button onClick={() => setPayoutDialog({ payout: p, action: 'failed' })} style={{ padding: '0.35rem 0.65rem', borderRadius: 6, background: 'rgba(239,68,68,0.2)', border: '1px solid rgba(239,68,68,0.4)', color: '#ef4444', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}>
-                              Fail
+                              {tr('fail')}
                             </button>
                           </>
                         )}
@@ -1155,7 +1159,7 @@ export default function AdminPage() {
               <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
                 <input
                   type="search"
-                  placeholder="Search by name or email…"
+                  placeholder={tr('searchByNameOr')}
                   value={userSearch}
                   onChange={(e) => setUserSearch(e.target.value)}
                   style={{ flex: 1, minWidth: 240, padding: '0.75rem 1rem', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#f8fafc', outline: 'none' }}
@@ -1165,19 +1169,19 @@ export default function AdminPage() {
                   onChange={(e) => setUserRoleFilter(e.target.value)}
                   style={{ padding: '0.75rem 1rem', background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#f8fafc', outline: 'none' }}
                 >
-                  <option value="">All Roles</option>
-                  <option value="student">Student</option>
-                  <option value="instructor">Instructor</option>
-                  <option value="admin">Admin</option>
+                  <option value="">{tr('allRoles')}</option>
+                  <option value="student">{tr('student')}</option>
+                  <option value="instructor">{tr('instructor')}</option>
+                  <option value="admin">{tr('admin')}</option>
                 </select>
               </div>
 
               <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, overflow: 'hidden' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 120px 140px', padding: '0.85rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-                  <span>User</span>
-                  <span>Email</span>
-                  <span>Role</span>
-                  <span>Joined</span>
+                  <span>{tr('user')}</span>
+                  <span>{tr('email')}</span>
+                  <span>{tr('role')}</span>
+                  <span>{tr('joined')}</span>
                 </div>
                 {users.map((u) => (
                   <div key={u.id} style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 120px 140px', padding: '0.9rem 1.25rem', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
@@ -1186,7 +1190,7 @@ export default function AdminPage() {
                     <div style={{ fontSize: '0.75rem', fontWeight: 700, color: u.role === 'admin' ? '#d4af37' : u.role === 'instructor' ? '#818cf8' : '#34d399', textTransform: 'capitalize' }}>
                       {u.role}
                     </div>
-                    <div style={{ fontSize: '0.78rem', color: '#64748b' }}>{new Date(u.created_at).toLocaleDateString()}</div>
+                    <div style={{ fontSize: '0.78rem', color: '#64748b' }}>{format.dateTime(new Date(u.created_at), { dateStyle: 'medium' })}</div>
                   </div>
                 ))}
               </div>
@@ -1199,7 +1203,7 @@ export default function AdminPage() {
               <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
                 <input
                   type="search"
-                  placeholder="Search course title…"
+                  placeholder={tr('searchCourseTitle')}
                   value={courseSearch}
                   onChange={(e) => setCourseSearch(e.target.value)}
                   style={{ flex: 1, minWidth: 240, padding: '0.75rem 1rem', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#f8fafc', outline: 'none' }}
@@ -1209,40 +1213,40 @@ export default function AdminPage() {
                   onChange={(e) => setCourseStatusFilter(e.target.value)}
                   style={{ padding: '0.75rem 1rem', background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#f8fafc', outline: 'none' }}
                 >
-                  <option value="">All Statuses</option>
-                  <option value="published">Published</option>
-                  <option value="draft">Draft</option>
-                  <option value="archived">Archived</option>
+                  <option value="">{tr('allStatuses')}</option>
+                  <option value="published">{tr('published')}</option>
+                  <option value="draft">{tr('draft')}</option>
+                  <option value="archived">{tr('archived')}</option>
                 </select>
               </div>
 
               <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, overflow: 'hidden' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 100px 100px 200px', padding: '0.85rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-                  <span>Course Title</span>
-                  <span>Instructor</span>
-                  <span>Price</span>
-                  <span>Status</span>
-                  <span>Actions</span>
+                  <span>{tr('courseTitle')}</span>
+                  <span>{tr('instructor')}</span>
+                  <span>{tr('price')}</span>
+                  <span>{tr('status')}</span>
+                  <span>{tr('actions')}</span>
                 </div>
                 {courses.map((c) => (
                   <div key={c.id} style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 100px 100px 200px', padding: '0.9rem 1.25rem', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
                     <div style={{ fontWeight: 700, color: '#f8fafc' }}>{c.title}</div>
                     <div style={{ fontSize: '0.82rem', color: '#94a3b8' }}>{c.instructor?.user?.email}</div>
-                    <div style={{ fontWeight: 700, color: '#d4af37', fontSize: '0.85rem' }}>{Number(c.price) === 0 ? 'Free' : `${c.price} ETB`}</div>
+                    <div style={{ fontWeight: 700, color: '#d4af37', fontSize: '0.85rem' }}>{Number(c.price) === 0 ? tr('free') : tr('etb3', { cPrice: Number(c.price) })}</div>
                     <div style={{ fontSize: '0.75rem', fontWeight: 700, color: c.status === 'published' ? '#34d399' : '#f59e0b', textTransform: 'capitalize' }}>{c.status}</div>
                     <div style={{ display: 'flex', gap: '0.4rem' }}>
                       {c.status !== 'published' && (
                         <button onClick={() => handleCourseStatus(c.id, 'published')} style={{ padding: '0.3rem 0.6rem', borderRadius: 6, background: '#10b981', border: 'none', color: '#fff', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}>
-                          Publish
+                          {tr('publish')}
                         </button>
                       )}
                       {c.status !== 'archived' && (
                         <button onClick={() => handleCourseStatus(c.id, 'archived')} style={{ padding: '0.3rem 0.6rem', borderRadius: 6, background: 'rgba(245,158,11,0.2)', border: '1px solid rgba(245,158,11,0.4)', color: '#f59e0b', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}>
-                          Archive
+                          {tr('archive')}
                         </button>
                       )}
                       <button onClick={() => handleDeleteCourse(c.id)} style={{ padding: '0.3rem 0.6rem', borderRadius: 6, background: 'rgba(239,68,68,0.2)', border: '1px solid rgba(239,68,68,0.4)', color: '#ef4444', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}>
-                        Delete
+                        {tr('delete')}
                       </button>
                     </div>
                   </div>
@@ -1257,7 +1261,7 @@ export default function AdminPage() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
                 <input
                   type="search"
-                  placeholder="Search TxRef or email…"
+                  placeholder={tr('searchTxrefOrEmail')}
                   value={txSearch}
                   onChange={(e) => setTxSearch(e.target.value)}
                   style={{ minWidth: 260, padding: '0.75rem 1rem', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#f8fafc', outline: 'none' }}
@@ -1266,24 +1270,24 @@ export default function AdminPage() {
                   onClick={handleExportCsv}
                   style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.25rem', borderRadius: 10, background: '#818cf8', border: 'none', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
                 >
-                  <Download size={16} /> Export CSV Ledger
+                  <Download size={16} />{' '}{tr('exportCsvLedger')}
                 </button>
               </div>
 
               <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, overflow: 'hidden' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 120px 120px 100px', padding: '0.85rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-                  <span>Tx Reference</span>
-                  <span>Payer</span>
-                  <span>Amount</span>
-                  <span>Commission</span>
-                  <span>Status</span>
+                  <span>{tr('txReference')}</span>
+                  <span>{tr('payer')}</span>
+                  <span>{tr('amount')}</span>
+                  <span>{tr('commission')}</span>
+                  <span>{tr('status')}</span>
                 </div>
                 {transactions.map((t) => (
                   <div key={t.id} style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 120px 120px 100px', padding: '0.9rem 1.25rem', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
                     <div style={{ fontWeight: 700, fontSize: '0.85rem', color: '#f8fafc', fontFamily: 'monospace' }}>{t.provider_tx_ref || t.id.slice(0, 13)}</div>
-                    <div style={{ fontSize: '0.82rem', color: '#94a3b8' }}>{t.user?.email || 'Guest'}</div>
-                    <div style={{ fontWeight: 700, color: '#34d399' }}>{Number(t.amount).toLocaleString()} ETB</div>
-                    <div style={{ fontSize: '0.82rem', color: '#d4af37' }}>{Number(t.platform_fee).toLocaleString()} ETB</div>
+                    <div style={{ fontSize: '0.82rem', color: '#94a3b8' }}>{t.user?.email || tr('guest')}</div>
+                    <div style={{ fontWeight: 700, color: '#34d399' }}>{tr('etb4', { tAmount: Number(t.amount) })}</div>
+                    <div style={{ fontSize: '0.82rem', color: '#d4af37' }}>{tr('etb5', { platformFee: Number(t.platform_fee) })}</div>
                     <div style={{ fontSize: '0.75rem', fontWeight: 700, color: t.status === 'paid' ? '#34d399' : '#f59e0b', textTransform: 'uppercase' }}>{t.status}</div>
                   </div>
                 ))}
@@ -1297,7 +1301,7 @@ export default function AdminPage() {
               <form onSubmit={handleCreateCategory} style={{ display: 'flex', gap: '0.75rem', marginBottom: '2rem', flexWrap: 'wrap' }}>
                 <input
                   type="text"
-                  placeholder="New Category Name (e.g. Software Development)"
+                  placeholder={tr('newCategoryNameE')}
                   value={newCatName}
                   onChange={(e) => setNewCatName(e.target.value)}
                   style={{ flex: 1, minWidth: 260, padding: '0.75rem 1rem', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#f8fafc', outline: 'none' }}
@@ -1307,16 +1311,16 @@ export default function AdminPage() {
                   disabled={catSubmitting}
                   style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.4rem', borderRadius: 10, background: '#10b981', border: 'none', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
                 >
-                  <Plus size={16} /> Add Category
+                  <Plus size={16} />{' '}{tr('addCategory')}
                 </button>
               </form>
 
               <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, overflow: 'hidden' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 100px 100px', padding: '0.85rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-                  <span>Category Name</span>
-                  <span>Slug</span>
-                  <span>Courses</span>
-                  <span>Action</span>
+                  <span>{tr('categoryName')}</span>
+                  <span>{tr('slug')}</span>
+                  <span>{tr('courses')}</span>
+                  <span>{tr('action')}</span>
                 </div>
                 {categories.map((cat) => (
                   <div key={cat.id} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 100px 100px', padding: '0.9rem 1.25rem', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
@@ -1325,7 +1329,7 @@ export default function AdminPage() {
                     <div style={{ fontSize: '0.85rem', color: '#94a3b8' }}>{cat._count?.courses ?? 0}</div>
                     <div>
                       <button onClick={() => handleDeleteCategory(cat.id)} style={{ padding: '0.35rem 0.65rem', borderRadius: 6, background: 'rgba(239,68,68,0.2)', border: '1px solid rgba(239,68,68,0.4)', color: '#ef4444', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}>
-                        Delete
+                        {tr('delete')}
                       </button>
                     </div>
                   </div>
