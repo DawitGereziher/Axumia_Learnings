@@ -297,7 +297,9 @@ export class Cmi5LrsService {
   private sessionId(docs: Prisma.JsonValue): string | null {
     const ld = obj(obj(docs)?.[LAUNCH_DATA]);
     try {
-      const parsed = JSON.parse(String(ld?.body ?? '')) as Json;
+      const parsed = JSON.parse(
+        typeof ld?.body === 'string' ? ld.body : '',
+      ) as Json;
       const s = obj(obj(parsed.contextTemplate)?.extensions)?.[CMI5_SESSION];
       return typeof s === 'string' ? s : null;
     } catch {
@@ -333,7 +335,7 @@ export class Cmi5LrsService {
     }
     let agentValue: unknown;
     try {
-      agentValue = JSON.parse(String(q.agent ?? ''));
+      agentValue = JSON.parse(typeof q.agent === 'string' ? q.agent : '');
     } catch {
       throw new LrsError(400, 'agent must be JSON.');
     }

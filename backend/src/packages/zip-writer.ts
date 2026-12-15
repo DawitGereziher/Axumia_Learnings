@@ -1,4 +1,9 @@
-/** A tiny zip writer for tests: stored (uncompressed) entries, any names, optional unix mode. */
+import { deflateRawSync } from 'zlib';
+
+/**
+ * A small zip writer (APPNOTE 6.3): deflated or stored entries with UTF-8 names. Used for QTI
+ * exports and for test packages; it never reads from the file system.
+ */
 const TABLE = (() => {
   const t = new Uint32Array(256);
   for (let n = 0; n < 256; n++) {
@@ -15,31 +20,37 @@ function crc32(buf: Buffer): number {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-export interface TestEntry {
+export interface ZipEntryInput {
   name: string;
   data?: string | Buffer;
-  /** Unix mode, e.g. 0o120777 for a symlink. */
+  /** Unix mode, e.g. 0o120777 for a symlink (tests only). */
   mode?: number;
 }
 
-export function makeZip(entries: TestEntry[]): Buffer {
+export function makeZip(
+  entries: ZipEntryInput[],
+  opts: { deflate?: boolean } = {},
+): Buffer {
   const locals: Buffer[] = [];
   const centrals: Buffer[] = [];
   let offset = 0;
   for (const e of entries) {
     const name = Buffer.from(e.name, 'utf8');
-    const data = Buffer.isBuffer(e.data)
+    const raw = Buffer.isBuffer(e.data)
       ? e.data
       : Buffer.from(e.data ?? '', 'utf8');
-    const crc = crc32(data);
+    const crc = crc32(raw);
+    const method = opts.deflate && raw.length > 0 ? 8 : 0;
+    const data = method === 8 ? deflateRawSync(raw) : raw;
+
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
     local.writeUInt16LE(20, 4);
     local.writeUInt16LE(0x0800, 6); // UTF-8 names
-    local.writeUInt16LE(0, 8); // stored
+    local.writeUInt16LE(method, 8);
     local.writeUInt32LE(crc, 14);
     local.writeUInt32LE(data.length, 18);
-    local.writeUInt32LE(data.length, 22);
+    local.writeUInt32LE(raw.length, 22);
     local.writeUInt16LE(name.length, 26);
     locals.push(local, name, data);
 
@@ -48,14 +59,13 @@ export function makeZip(entries: TestEntry[]): Buffer {
     central.writeUInt16LE((3 << 8) | 20, 4); // made by unix
     central.writeUInt16LE(20, 6);
     central.writeUInt16LE(0x0800, 8);
+    central.writeUInt16LE(method, 10);
     central.writeUInt32LE(crc, 16);
     central.writeUInt32LE(data.length, 20);
-    central.writeUInt32LE(data.length, 24);
+    central.writeUInt32LE(raw.length, 24);
     central.writeUInt16LE(name.length, 28);
-    central.writeUInt32LE(
-      ((e.mode ?? (e.name.endsWith('/') ? 0o40755 : 0o100644)) << 16) >>> 0,
-      38,
-    );
+    const mode = e.mode ?? (e.name.endsWith('/') ? 0o40755 : 0o100644);
+    central.writeUInt32LE((mode << 16) >>> 0, 38);
     central.writeUInt32LE(offset, 42);
     centrals.push(central, name);
     offset += 30 + name.length + data.length;

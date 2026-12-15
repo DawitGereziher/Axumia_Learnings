@@ -19,7 +19,7 @@ import { learningEventsForTests } from '../integrations/testing';
 import { PackageStoreService } from './package-store.service';
 import { PackagesService } from './packages.service';
 import { Cmi5LrsService, LrsError } from './cmi5-lrs.service';
-import { makeZip } from './testing/zip-writer';
+import { makeZip } from './zip-writer';
 
 const url = process.env.FINANCE_TEST_DATABASE_URL;
 const suite = url ? describe : describe.skip;

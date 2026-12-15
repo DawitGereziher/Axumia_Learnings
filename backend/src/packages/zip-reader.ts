@@ -171,33 +171,45 @@ async function walk(
  */
 export async function listZip(
   zipPath: string,
-  readTexts: string[],
+  readTexts: string[] | ((path: string) => boolean),
+  opts: { maxTotalBytes?: number } = {},
 ): Promise<ZipListing> {
   const files: ZipFileInfo[] = [];
   const seen = new Set<string>();
   const texts = new Map<string, string>();
-  const wanted = new Set(readTexts.map((t) => t.toLowerCase()));
+  const names = Array.isArray(readTexts)
+    ? new Set(readTexts.map((t) => t.toLowerCase()))
+    : null;
+  const wants = (path: string) =>
+    names
+      ? names.has(path.toLowerCase())
+      : (readTexts as (p: string) => boolean)(path);
+  const maxTotal = Math.min(
+    opts.maxTotalBytes ?? ZIP_LIMITS.maxTotalBytes,
+    ZIP_LIMITS.maxTotalBytes,
+  );
   let totalBytes = 0;
   await walk(zipPath, async (zip, entry, path) => {
     const key = path.toLowerCase();
-    if (seen.has(key))
+    if (seen.has(key)) {
       throw new PackageError(
         'DUPLICATE_FILE',
         `The package lists ${path} twice.`,
       );
+    }
     seen.add(key);
     if (entry.uncompressedSize > ZIP_LIMITS.maxEntryBytes) {
       throw new PackageError('FILE_TOO_LARGE', `${path} is larger than 1 GB.`);
     }
     totalBytes += entry.uncompressedSize;
-    if (totalBytes > ZIP_LIMITS.maxTotalBytes) {
+    if (totalBytes > maxTotal) {
       throw new PackageError(
         'PACKAGE_TOO_LARGE',
-        'The package unpacks to more than 2 GB.',
+        `The package unpacks to more than ${Math.round(maxTotal / 1024 / 1024)} MB.`,
       );
     }
     files.push({ path, size: entry.uncompressedSize });
-    if (wanted.has(key)) {
+    if (wants(path)) {
       const buf = await readAll(
         await readStream(zip, entry),
         ZIP_LIMITS.maxManifestBytes,

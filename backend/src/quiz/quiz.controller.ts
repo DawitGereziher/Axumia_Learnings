@@ -11,8 +11,23 @@ import {
   HttpStatus,
   Query,
   ParseUUIDPipe,
+  StreamableFile,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
 } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { diskStorage } from 'multer';
+import { tmpdir } from 'os';
+import { promises as fs } from 'fs';
+import {
+  ApiTags,
+  ApiBearerAuth,
+  ApiOperation,
+  ApiConsumes,
+} from '@nestjs/swagger';
+import { Audited } from '../identity/audited.decorator';
+import { QtiService, MAX_QTI_BYTES } from './qti.service';
 import { DAuthGuard } from '../common/guards/d-auth.guard';
 import {
   CurrentUser,
@@ -32,6 +47,7 @@ export class QuizController {
   constructor(
     private quiz: QuizService,
     private attempts: QuizAttemptsService,
+    private qti: QtiService,
   ) {}
 
   // ─── Student: Read quiz for a lesson ─────────────────────────────────────────
@@ -131,6 +147,58 @@ export class QuizController {
   @ApiOperation({ summary: 'Delete a quiz and all its questions (instructor)' })
   deleteQuiz(@Param('id') quizId: string, @CurrentUser() user: AuthUser) {
     return this.quiz.deleteQuiz(user.id, quizId);
+  }
+
+  // ─── Instructor: QTI 3.0 question exchange (phase 5, I-04) ──────────────────
+
+  @Get(':id/qti')
+  @UseGuards(DAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Download the quiz as a QTI 3.0 package (instructor)',
+  })
+  async exportQti(
+    @Param('id', ParseUUIDPipe) quizId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    const { filename, zip } = await this.qti.exportQuiz(user.id, quizId);
+    return new StreamableFile(zip, {
+      type: 'application/zip',
+      disposition: `attachment; filename="${filename}"`,
+      length: zip.length,
+    });
+  }
+
+  @Post(':id/qti')
+  @UseGuards(DAuthGuard)
+  @ApiBearerAuth()
+  @Audited('quiz.qti_imported', { targetType: 'quiz', targetParam: 'id' })
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: diskStorage({ destination: tmpdir() }),
+      limits: { fileSize: MAX_QTI_BYTES, files: 1 },
+    }),
+  )
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({
+    summary:
+      'Add questions from a QTI 3.0 or 2.1 package or item file to the quiz (instructor)',
+  })
+  async importQti(
+    @Param('id', ParseUUIDPipe) quizId: string,
+    @CurrentUser() user: AuthUser,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ) {
+    if (!file?.path) {
+      throw new BadRequestException(
+        'Attach the QTI zip or XML file as "file".',
+      );
+    }
+    try {
+      return await this.qti.importFile(user.id, quizId, file.path);
+    } finally {
+      await fs.rm(file.path, { force: true });
+    }
   }
 
   // ─── Instructor: Add a question ───────────────────────────────────────────────

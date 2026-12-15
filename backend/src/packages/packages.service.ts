@@ -22,12 +22,7 @@ import {
 import { PackageStoreService } from './package-store.service';
 import { readManifest, MoveOn, PackageKind } from './manifest';
 import { extractZip, listZip, PackageError } from './zip-reader';
-import {
-  contentTypeFor,
-  moveOnSatisfied,
-  sanitizeCmi,
-  scormOutcome,
-} from './runtime';
+import { contentTypeFor, sanitizeCmi, scormOutcome } from './runtime';
 
 export const LAUNCH_TTL_MS = 8 * 60 * 60 * 1000;
 /** Path segment reserved for Axumia's own run-time files inside a package's URL space. */

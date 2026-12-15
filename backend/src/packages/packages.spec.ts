@@ -19,11 +19,11 @@ import {
   contentTypeFor,
 } from './runtime';
 import { parseRange } from './package-store.service';
-import { makeZip, TestEntry } from './testing/zip-writer';
+import { makeZip, ZipEntryInput } from './zip-writer';
 
 const dir = mkdtempSync(join(tmpdir(), 'pkg-spec-'));
 let n = 0;
-function zipFile(entries: TestEntry[]): string {
+function zipFile(entries: ZipEntryInput[]): string {
   const p = join(dir, `t${n++}.zip`);
   writeFileSync(p, makeZip(entries));
   return p;
