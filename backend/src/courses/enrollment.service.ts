@@ -477,6 +477,13 @@ export class EnrollmentService {
     return { wishlisted: true };
   }
 
+  async removeFromWishlist(userId: string, courseId: string) {
+    await this.prisma.wishlist.deleteMany({
+      where: { user_id: userId, course_id: courseId },
+    });
+    return { wishlisted: false };
+  }
+
   async getUserWishlist(userId: string) {
     const items = await this.prisma.wishlist.findMany({
       where: { user_id: userId },

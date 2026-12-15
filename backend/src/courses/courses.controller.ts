@@ -426,8 +426,23 @@ export class CoursesController {
   @UseGuards(DAuthGuard)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Toggle wishlist status for a course' })
-  toggleWishlist(@Param('id') courseId: string, @CurrentUser() user: AuthUser) {
+  toggleWishlist(
+    @Param('id', ParseUUIDPipe) courseId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.enrollment.toggleWishlist(user.id, courseId);
+  }
+
+  @Delete(':id/wishlist')
+  @ApiBearerAuth()
+  @UseGuards(DAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Remove a course from the wishlist' })
+  removeFromWishlist(
+    @Param('id', ParseUUIDPipe) courseId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.enrollment.removeFromWishlist(user.id, courseId);
   }
 
   @Get('wishlist/mine')
