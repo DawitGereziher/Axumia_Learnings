@@ -21,63 +21,6 @@
     "statTutors": "+1,200 مدرب",
     "statLanguages": "8 لغات مدعومة"
   },
-  "categories": {
-    "title": "أبرز مسارات التعلم",
-    "subtitle": "من تعلم اللغات إلى هندسة البرمجيات والشهادات الدولية.",
-    "ethiopianLangs": "اللغات الإثيوبية (الأمهرية، الأورومية، التغرينية)",
-    "globalLangs": "اللغات العالمية (العربية، الإنجليزية، الفرنسية، الألمانية)",
-    "tech": "هندسة البرمجيات والذكاء الاصطناعي",
-    "business": "إدارة الأعمال والريادة",
-    "creative": "التصميم والتصميم الرقمي",
-    "academics": "التحضير للاختبارات الدولية والوطنية"
-  },
-  "featured": {
-    "title": "أبرز الدورات الموصى بها",
-    "subtitle": "برامج تعليمية ممتازة يقدمها خبراء متفوقون.",
-    "viewAll": "عرض جميع الدورات →",
-    "enrolled": "طالب مسجل"
-  },
-  "howItWorks": {
-    "title": "كيف تعمل منصة AXumia Learnings؟",
-    "subtitle": "ابدأ رحلتك التعليمية في 3 خطوات بسيطة.",
-    "step1Title": "1. اختر دورتك",
-    "step1Desc": "اختر من بين مئات الدورات أو تصفح المدربين.",
-    "step2Title": "2. تعلم بحرية",
-    "step2Desc": "شاهد الفيديوهات عالية الجودة أو انضم لجلسات مباشرة.",
-    "step3Title": "3. احصل على الشهادة",
-    "step3Desc": "ادفع بسهولة واحصل على شهادة معتمدة."
-  },
-  "tutors": {
-    "title": "التقِ بمدربينا الخبراء",
-    "subtitle": "تعلم مباشرة من معلمين معتمدين.",
-    "bookBtn": "حجز جلسة",
-    "perHr": "بر / ساعة"
-  },
-  "testimonials": {
-    "title": "آراء طلابنا",
-    "subtitle": "قصص نجاح طلابنا حول العالم."
-  },
-  "faq": {
-    "title": "الأسئلة الشائعة",
-    "subtitle": "كل ما تحتاج معرفته عن المنصة.",
-    "q1": "كيف تعمل الجلسات المباشرة؟",
-    "a1": "تحجز موعدًا وتتلقى رابط Google Meet أو Zoom تلقائيًا.",
-    "q2": "ما هي طرق الدفع المتاحة؟",
-    "a2": "تقبل منصتنا Telebirr و CBE Birr والبطاقات البنكية.",
-    "q3": "هل يمكنني التعلم باللغة العربية؟",
-    "a3": "نعم! لدينا دورات كاملة باللغة العربية والعديد من اللغات الأخرى."
-  },
-  "courses": {
-    "title": "جميع الدورات التدريبية",
-    "available": "دورة متاحة",
-    "searchPlaceholder": "ابحث عن دورة (مثل البرمجة، العربية، SAT)…",
-    "searchBtn": "بحث",
-    "noCourses": "لم يتم العثور على دورات.",
-    "levelAll": "جميع المستويات",
-    "priceFree": "مجاني",
-    "enrollNow": "اشترك الآن",
-    "youOwn": "مشترك بالفعل"
-  },
   "instructors": {
     "title": "المدربون المعلمون",
     "subtitle": "تصفح أفضل المعلمين المتاحين للدروس الخاصة.",
@@ -107,11 +50,101 @@
     "contact": "الدعم الفني",
     "copyright": "جميع الحقوق محفوظة."
   },
-  "common": {
+  "home": {
+    "statCourses": "الدورات",
+    "statInstructors": "المدربون",
+    "search": "بحث",
+    "free": "مجاني"
+  },
+  "course": {
+    "courses": "الدورات",
+    "free": "مجاني"
+  },
+  "pages": {
+    "admin": {
+      "courses": "الدورات",
+      "free": "مجاني",
+      "cancel": "إلغاء"
+    },
+    "instructors": {
+      "search": "بحث"
+    },
+    "instructorsId": {
+      "allLevels": "جميع المستويات",
+      "cancel": "إلغاء"
+    },
+    "instructorCoursesNew": {
+      "allLevels": "جميع المستويات",
+      "free": "مجاني"
+    },
+    "wishlist": {
+      "free": "مجاني"
+    },
+    "dashboard": {
+      "free": "مجاني"
+    },
+    "bookSessionId": {
+      "verifiedInstructor": "مدرب معتمد"
+    },
+    "receiptsId": {
+      "loading": "جاري التحميل…"
+    },
+    "helpRequests": {
+      "cancel": "إلغاء"
+    },
+    "instructorEarnings": {
+      "cancel": "إلغاء"
+    },
+    "instructorPayouts": {
+      "cancel": "إلغاء"
+    },
+    "instructorAvailability": {
+      "cancel": "إلغاء"
+    },
+    "instructorCoursesId": {
+      "cancel": "إلغاء"
+    }
+  },
+  "catalog": {
+    "search": "بحث",
+    "free": "مجاني"
+  },
+  "courseCard": {
+    "free": "مجاني"
+  },
+  "learn": {
+    "free": "مجاني",
+    "cancel": "إلغاء"
+  },
+  "a11y": {
+    "loading": "جاري التحميل…"
+  },
+  "media": {
     "loading": "جاري التحميل…",
-    "error": "حدث خطأ. يرجى المحاولة لاحقاً.",
-    "save": "حفظ",
-    "cancel": "إلغاء",
-    "confirm": "تأكيد"
+    "loadingStream": "جاري التحميل…"
+  },
+  "ui": {
+    "quizQuizBuilder": {
+      "loading": "جاري التحميل…",
+      "cancel": "إلغاء"
+    },
+    "reviewsCommentThread": {
+      "cancel": "إلغاء"
+    },
+    "reviewsSessionReviewModal": {
+      "cancel": "إلغاء"
+    },
+    "reviewsInstructorResponseForm": {
+      "cancel": "إلغاء"
+    },
+    "reviewsReviewForm": {
+      "cancel": "إلغاء"
+    },
+    "settingsTwoStepVerification": {
+      "cancel": "إلغاء"
+    },
+    "settingsSecurityPanel": {
+      "cancel": "إلغاء"
+    }
   }
 }

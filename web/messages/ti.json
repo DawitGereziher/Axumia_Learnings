@@ -21,63 +21,6 @@
     "statTutors": "1,200+ መምህራን",
     "statLanguages": "8 ቋንቋታት"
   },
-  "categories": {
-    "title": "ፍሉጣት ናይ ትምህርቲ ዓውድታት",
-    "subtitle": "ካብ ቋንቋታት ክሳብ ዘመናዊ ቴክኖሎጂን ዲጂታል ኣርት።",
-    "ethiopianLangs": "ቋንቋታት ኢትዮጵያ (ትግርኛ፣ አማርኛ፣ Afaan Oromoo)",
-    "globalLangs": "ቋንቋታት ዓለም (English, Arabic, French, German, Spanish)",
-    "tech": "ኮምፒዩተር ኢንጂነሪንግ & AI",
-    "business": "ቢዝነስን ንግድን",
-    "creative": "UI/UX & ዲጂታል ኣርት",
-    "academics": "12 ክፍሊ ፈተና & SAT ዝግጅት"
-  },
-  "featured": {
-    "title": "ዝተሓረዩ ኮርሳት",
-    "subtitle": "ብብቑዓት መምህራን ዝወሃቡ።",
-    "viewAll": "ኩሎም ኮርሳት ርአዩ →",
-    "enrolled": "ዝተመዝገቡ ተማሃሮ"
-  },
-  "howItWorks": {
-    "title": "AXumia Learnings ብከመይ ይሰርሕ?",
-    "subtitle": "ብ 3 ቀለልቲ ደረጃታት ተማሃሩ።",
-    "step1Title": "1. ኮርስ ሕረዩ",
-    "step1Desc": "ካብ ሚኢቲታት ኮርሳት ሕረዩ።",
-    "step2Title": "2. ብግዜኹም ተማሃሩ",
-    "step2Desc": "ቪዲዮታት ርአዩ ወይ ብቐጥታ ምስ መምህር ተራኸቡ።",
-    "step3Title": "3. ክፍሊት ፈፅሙ ሰርተፊኬት ውሰዱ",
-    "step3Desc": "ብቴሌብር፣ CBE Birr ወይ ካርድ ክፈሉ।"
-  },
-  "tutors": {
-    "title": "መምህራንና",
-    "subtitle": "ምስ ብቑዓት መምህራን ተማሃሩ።",
-    "bookBtn": "ሓዝ",
-    "perHr": "ቅርሺ / ሰዓት"
-  },
-  "testimonials": {
-    "title": "ምስክርነት ተማሃሮ",
-    "subtitle": "ናይ ተማሃሮና ምስክርነት ርአዩ።"
-  },
-  "faq": {
-    "title": "ተደጋጊሞም ዝሕተቱ ሕቶታት",
-    "subtitle": "ብዛዕባ AXumia Learnings ፍለጡ።",
-    "q1": "ናይ ቀጥታ ትምህርቲ ብከመይ ይሰርሕ?",
-    "a1": "ብ Google Meet ወይ Zoom ተራኸቡ።",
-    "q2": "ክፍሊት ብከመይ እዩ?",
-    "a2": "ብ Telebirr, CBE Birrን ካርድን ምኽፋል ይካኣል።",
-    "q3": "ብትግርኛ ምምሃር ይካኣልዶ?",
-    "a3": "እወ፡ ብትግርኛ ዝተዳለዉ ኮርሳት ኣለው።"
-  },
-  "courses": {
-    "title": "ኩሎም ኮርሳት",
-    "available": "ኮርሳት ኣለው",
-    "searchPlaceholder": "ደልዩ (ትግርኛ, Python, SAT)…",
-    "searchBtn": "ደልይ",
-    "noCourses": "ኮርስ ኣይተረኽበን።",
-    "levelAll": "ኩሎም ደረጃታት",
-    "priceFree": "ብነፃ",
-    "enrollNow": "ተመዝገብ",
-    "youOwn": "ተመዝጊብኩም"
-  },
   "instructors": {
     "title": "ብቑዓት መምህራን",
     "subtitle": "መምህርኩም ሕረዩ።",
@@ -107,11 +50,101 @@
     "contact": "ርክብ",
     "copyright": "መሰሉ ዝተሓለወ እዩ።"
   },
-  "common": {
+  "home": {
+    "statCourses": "ኮርሳት",
+    "statInstructors": "መምህራን",
+    "search": "ደልይ",
+    "free": "ብነፃ"
+  },
+  "course": {
+    "courses": "ኮርሳት",
+    "free": "ብነፃ"
+  },
+  "pages": {
+    "admin": {
+      "courses": "ኮርሳት",
+      "free": "ብነፃ",
+      "cancel": "ሰርዝ"
+    },
+    "instructors": {
+      "search": "ደልይ"
+    },
+    "instructorsId": {
+      "allLevels": "ኩሎም ደረጃታት",
+      "cancel": "ሰርዝ"
+    },
+    "instructorCoursesNew": {
+      "allLevels": "ኩሎም ደረጃታት",
+      "free": "ብነፃ"
+    },
+    "wishlist": {
+      "free": "ብነፃ"
+    },
+    "dashboard": {
+      "free": "ብነፃ"
+    },
+    "bookSessionId": {
+      "verifiedInstructor": "ዝተረጋገፀ መምህር"
+    },
+    "receiptsId": {
+      "loading": "ጽዓን ኣሎ…"
+    },
+    "helpRequests": {
+      "cancel": "ሰርዝ"
+    },
+    "instructorEarnings": {
+      "cancel": "ሰርዝ"
+    },
+    "instructorPayouts": {
+      "cancel": "ሰርዝ"
+    },
+    "instructorAvailability": {
+      "cancel": "ሰርዝ"
+    },
+    "instructorCoursesId": {
+      "cancel": "ሰርዝ"
+    }
+  },
+  "catalog": {
+    "search": "ደልይ",
+    "free": "ብነፃ"
+  },
+  "courseCard": {
+    "free": "ብነፃ"
+  },
+  "learn": {
+    "free": "ብነፃ",
+    "cancel": "ሰርዝ"
+  },
+  "a11y": {
+    "loading": "ጽዓን ኣሎ…"
+  },
+  "media": {
     "loading": "ጽዓን ኣሎ…",
-    "error": "ስሕተት ኣሎ።",
-    "save": "ዓቅብ",
-    "cancel": "ሰርዝ",
-    "confirm": "አረጋግፅ"
+    "loadingStream": "ጽዓን ኣሎ…"
+  },
+  "ui": {
+    "quizQuizBuilder": {
+      "loading": "ጽዓን ኣሎ…",
+      "cancel": "ሰርዝ"
+    },
+    "reviewsCommentThread": {
+      "cancel": "ሰርዝ"
+    },
+    "reviewsSessionReviewModal": {
+      "cancel": "ሰርዝ"
+    },
+    "reviewsInstructorResponseForm": {
+      "cancel": "ሰርዝ"
+    },
+    "reviewsReviewForm": {
+      "cancel": "ሰርዝ"
+    },
+    "settingsTwoStepVerification": {
+      "cancel": "ሰርዝ"
+    },
+    "settingsSecurityPanel": {
+      "cancel": "ሰርዝ"
+    }
   }
 }

@@ -21,63 +21,6 @@
     "statTutors": "1 200+ Formateurs",
     "statLanguages": "8 Langues Supportées"
   },
-  "categories": {
-    "title": "Parcours D'Apprentissage Populaire",
-    "subtitle": "Des langues locales au développement logiciel avancé.",
-    "ethiopianLangs": "Langues Éthiopiennes (Amharique, Oromo, Tigrigna)",
-    "globalLangs": "Langues Globales (Français, Anglais, Arabe, Allemand, Espagnol)",
-    "tech": "Génie Logiciel & Intelligence Artificielle",
-    "business": "Business & Entrepreneuriat",
-    "creative": "Design UI/UX & Arts Numériques",
-    "academics": "Préparation Aux Examens Nationaux & SAT"
-  },
-  "featured": {
-    "title": "Cours Les Mieux Notés",
-    "subtitle": "Des programmes conçus par des experts reconnus.",
-    "viewAll": "Voir Tous Les Cours →",
-    "enrolled": "étudiants inscrits"
-  },
-  "howItWorks": {
-    "title": "Comment Fonctionne AXumia Learnings ?",
-    "subtitle": "Réussissez en 3 étapes simples.",
-    "step1Title": "1. Choisissez Votre Cours",
-    "step1Desc": "Sélectionnez parmi des centaines de cours.",
-    "step2Title": "2. Apprenez À Votre Rythme",
-    "step2Desc": "Regardez des vidéos HD ou rejoignez des sessions en direct.",
-    "step3Title": "3. Obtenez Votre Certificat",
-    "step3Desc": "Payez en toute sécurité et valorisez votre CV."
-  },
-  "tutors": {
-    "title": "Nos Formateurs Experts",
-    "subtitle": "Apprenez directement avec des professionnels certifiés.",
-    "bookBtn": "Réserver",
-    "perHr": "ETB / heure"
-  },
-  "testimonials": {
-    "title": "Avis De Nos Étudiants",
-    "subtitle": "Découvrez des témoignages inspirants."
-  },
-  "faq": {
-    "title": "Foire Aux Questions",
-    "subtitle": "Tout ce que vous devez savoir sur AXumia Learnings.",
-    "q1": "Comment fonctionnent les sessions en direct ?",
-    "a1": "Vous recevez un lien Google Meet ou Zoom automatique.",
-    "q2": "Quels sont les modes de paiement ?",
-    "a2": "Nous acceptons Telebirr, CBE Birr et cartes bancaires.",
-    "q3": "Puis-je apprendre en français ?",
-    "a3": "Oui ! Nous proposons des cours complets en français."
-  },
-  "courses": {
-    "title": "Tous Les Cours",
-    "available": "cours disponibles",
-    "searchPlaceholder": "Rechercher un cours (ex: Français, Python, SAT)…",
-    "searchBtn": "Chercher",
-    "noCourses": "Aucun cours trouvé.",
-    "levelAll": "Tous Niveaux",
-    "priceFree": "Gratuit",
-    "enrollNow": "S'inscrire",
-    "youOwn": "Déjà Inscrit"
-  },
   "instructors": {
     "title": "Formateurs Experts",
     "subtitle": "Trouvez un tuteur particulier disponible.",
@@ -107,11 +50,101 @@
     "contact": "Support",
     "copyright": "Tous droits réservés."
   },
-  "common": {
+  "home": {
+    "statCourses": "Cours",
+    "statInstructors": "Formateurs",
+    "search": "Chercher",
+    "free": "Gratuit"
+  },
+  "course": {
+    "courses": "Cours",
+    "free": "Gratuit"
+  },
+  "pages": {
+    "admin": {
+      "courses": "Cours",
+      "free": "Gratuit",
+      "cancel": "Annuler"
+    },
+    "instructors": {
+      "search": "Chercher"
+    },
+    "instructorsId": {
+      "allLevels": "Tous Niveaux",
+      "cancel": "Annuler"
+    },
+    "instructorCoursesNew": {
+      "allLevels": "Tous Niveaux",
+      "free": "Gratuit"
+    },
+    "wishlist": {
+      "free": "Gratuit"
+    },
+    "dashboard": {
+      "free": "Gratuit"
+    },
+    "bookSessionId": {
+      "verifiedInstructor": "Formateur Vérifié"
+    },
+    "receiptsId": {
+      "loading": "Chargement…"
+    },
+    "helpRequests": {
+      "cancel": "Annuler"
+    },
+    "instructorEarnings": {
+      "cancel": "Annuler"
+    },
+    "instructorPayouts": {
+      "cancel": "Annuler"
+    },
+    "instructorAvailability": {
+      "cancel": "Annuler"
+    },
+    "instructorCoursesId": {
+      "cancel": "Annuler"
+    }
+  },
+  "catalog": {
+    "search": "Chercher",
+    "free": "Gratuit"
+  },
+  "courseCard": {
+    "free": "Gratuit"
+  },
+  "learn": {
+    "free": "Gratuit",
+    "cancel": "Annuler"
+  },
+  "a11y": {
+    "loading": "Chargement…"
+  },
+  "media": {
     "loading": "Chargement…",
-    "error": "Une erreur est survenue.",
-    "save": "Enregistrer",
-    "cancel": "Annuler",
-    "confirm": "Confirmer"
+    "loadingStream": "Chargement…"
+  },
+  "ui": {
+    "quizQuizBuilder": {
+      "loading": "Chargement…",
+      "cancel": "Annuler"
+    },
+    "reviewsCommentThread": {
+      "cancel": "Annuler"
+    },
+    "reviewsSessionReviewModal": {
+      "cancel": "Annuler"
+    },
+    "reviewsInstructorResponseForm": {
+      "cancel": "Annuler"
+    },
+    "reviewsReviewForm": {
+      "cancel": "Annuler"
+    },
+    "settingsTwoStepVerification": {
+      "cancel": "Annuler"
+    },
+    "settingsSecurityPanel": {
+      "cancel": "Annuler"
+    }
   }
 }

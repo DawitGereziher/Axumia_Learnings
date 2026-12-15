@@ -21,63 +21,6 @@
     "statTutors": "1.200+ Dozenten",
     "statLanguages": "8 Sprachen"
   },
-  "categories": {
-    "title": "Beliebte Lernpfade",
-    "subtitle": "Von lokalen Sprachen bis zu moderner Softwareentwicklung.",
-    "ethiopianLangs": "Äthiopische Sprachen (Amharisch, Oromo, Tigrinya)",
-    "globalLangs": "Globale Sprachen (Deutsch, Englisch, Arabisch, Französisch, Spanisch)",
-    "tech": "Software Engineering & KI",
-    "business": "Business & Unternehmerstum",
-    "creative": "UI/UX Design & Digitale Kunst",
-    "academics": "Vorbereitung Auf Nationale Prüfungen & SAT"
-  },
-  "featured": {
-    "title": "Top-Bewertete Kurse",
-    "subtitle": "Erstklassige Kurse von Experten unterrichtet.",
-    "viewAll": "Alle Kurse Ansehen →",
-    "enrolled": "Eingeschriebene Schüler"
-  },
-  "howItWorks": {
-    "title": "Wie Funktioniert AXumia Learnings?",
-    "subtitle": "In 3 einfachen Schritten zum Erfolg.",
-    "step1Title": "1. Kurs Auswählen",
-    "step1Desc": "Wählen Sie aus hunderten Online-Kursen.",
-    "step2Title": "2. Flexibel Lernen",
-    "step2Desc": "Sehen Sie HD-Videos oder nehmen Sie an Live-Sessions teil.",
-    "step3Title": "3. Zertifikat Erhalten",
-    "step3Desc": "Sicher bezahlen und Ihr Zertifikat erhalten."
-  },
-  "tutors": {
-    "title": "Unsere Dozenten",
-    "subtitle": "Lernen Sie direkt von zertifizierten Lehrkräften.",
-    "bookBtn": "Buchen",
-    "perHr": "ETB / Stunde"
-  },
-  "testimonials": {
-    "title": "Erfahrungen Unserer Schüler",
-    "subtitle": "Echte Erfolgsgeschichten."
-  },
-  "faq": {
-    "title": "Häufig Gestellte Fragen",
-    "subtitle": "Alles, was Sie über AXumia Learnings wissen müssen.",
-    "q1": "Wie funktionieren Live-Einzelstunden?",
-    "a1": "Sie erhalten automatisch einen Google Meet- oder Zoom-Link.",
-    "q2": "Welche Zahlungsmethoden gibt es?",
-    "a2": "Wir akzeptieren Telebirr, CBE Birr und Kreditkarten.",
-    "q3": "Kann ich auf Deutsch lernen?",
-    "a3": "Ja! Wir bieten Kurse auf Deutsch an."
-  },
-  "courses": {
-    "title": "Alle Kurse",
-    "available": "Kurse verfügbar",
-    "searchPlaceholder": "Kurs suchen (z. B. Deutsch, Python, SAT)…",
-    "searchBtn": "Suchen",
-    "noCourses": "Keine Kurse gefunden.",
-    "levelAll": "Alle Niveaus",
-    "priceFree": "Kostenlos",
-    "enrollNow": "Jetzt Einschreiben",
-    "youOwn": "Bereits Gebucht"
-  },
   "instructors": {
     "title": "Experten-Dozenten",
     "subtitle": "Finden Sie Ihren privaten Tutor.",
@@ -107,11 +50,101 @@
     "contact": "Support",
     "copyright": "Alle Rechte vorbehalten."
   },
-  "common": {
+  "home": {
+    "statCourses": "Kurse",
+    "statInstructors": "Dozenten",
+    "search": "Suchen",
+    "free": "Kostenlos"
+  },
+  "course": {
+    "courses": "Kurse",
+    "free": "Kostenlos"
+  },
+  "pages": {
+    "admin": {
+      "courses": "Kurse",
+      "free": "Kostenlos",
+      "cancel": "Abbrechen"
+    },
+    "instructors": {
+      "search": "Suchen"
+    },
+    "instructorsId": {
+      "allLevels": "Alle Niveaus",
+      "cancel": "Abbrechen"
+    },
+    "instructorCoursesNew": {
+      "allLevels": "Alle Niveaus",
+      "free": "Kostenlos"
+    },
+    "wishlist": {
+      "free": "Kostenlos"
+    },
+    "dashboard": {
+      "free": "Kostenlos"
+    },
+    "bookSessionId": {
+      "verifiedInstructor": "Verifizierter Dozent"
+    },
+    "receiptsId": {
+      "loading": "Wird geladen…"
+    },
+    "helpRequests": {
+      "cancel": "Abbrechen"
+    },
+    "instructorEarnings": {
+      "cancel": "Abbrechen"
+    },
+    "instructorPayouts": {
+      "cancel": "Abbrechen"
+    },
+    "instructorAvailability": {
+      "cancel": "Abbrechen"
+    },
+    "instructorCoursesId": {
+      "cancel": "Abbrechen"
+    }
+  },
+  "catalog": {
+    "search": "Suchen",
+    "free": "Kostenlos"
+  },
+  "courseCard": {
+    "free": "Kostenlos"
+  },
+  "learn": {
+    "free": "Kostenlos",
+    "cancel": "Abbrechen"
+  },
+  "a11y": {
+    "loading": "Wird geladen…"
+  },
+  "media": {
     "loading": "Wird geladen…",
-    "error": "Ein Fehler ist aufgetreten.",
-    "save": "Speichern",
-    "cancel": "Abbrechen",
-    "confirm": "Bestätigen"
+    "loadingStream": "Wird geladen…"
+  },
+  "ui": {
+    "quizQuizBuilder": {
+      "loading": "Wird geladen…",
+      "cancel": "Abbrechen"
+    },
+    "reviewsCommentThread": {
+      "cancel": "Abbrechen"
+    },
+    "reviewsSessionReviewModal": {
+      "cancel": "Abbrechen"
+    },
+    "reviewsInstructorResponseForm": {
+      "cancel": "Abbrechen"
+    },
+    "reviewsReviewForm": {
+      "cancel": "Abbrechen"
+    },
+    "settingsTwoStepVerification": {
+      "cancel": "Abbrechen"
+    },
+    "settingsSecurityPanel": {
+      "cancel": "Abbrechen"
+    }
   }
 }

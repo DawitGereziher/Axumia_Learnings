@@ -21,63 +21,6 @@
     "statTutors": "Barsiisota 1,200+",
     "statLanguages": "Afaanota 8"
   },
-  "categories": {
-    "title": "Koorsoota Beektotaa",
-    "subtitle": "Afaanota biyya keessaa fi saayinsii kompiyutaraa addunyaa.",
-    "ethiopianLangs": "Afaanota Itoophiyaa (Afaan Oromoo, አማርኛ, ትግርኛ)",
-    "globalLangs": "Afaanota Addunyaa (English, Arabic, French, German, Spanish)",
-    "tech": "Miseensa Kompiyuutaraa & AI",
-    "business": "Daldala & Ogummaa",
-    "creative": "UI/UX & Aartii Diijitaalaa",
-    "academics": "Qormaata Kutaa 12ffaa & SAT"
-  },
-  "featured": {
-    "title": "Koorsoota Fillatamaan",
-    "subtitle": "Barsiisota gurguddoon kan kennamu.",
-    "viewAll": "Koorsoota Hunda Ilaali →",
-    "enrolled": "Barattoota galmaan"
-  },
-  "howItWorks": {
-    "title": "AXumia Learnings Akkaamitti Hojjeta?",
-    "subtitle": "Tarkaanfii 3 salphaatti baradhu.",
-    "step1Title": "1. Koorsoo Filadhu",
-    "step1Desc": "Koorsoota dhibbaan lakkaaman keessaa filadhu.",
-    "step2Title": "2. Yeroo Kee Bira Baradhu",
-    "step2Desc": "Viidiyoolee HD ilaali ykn barsiisaa waliin viidiyoodhaan walarguun baradhu.",
-    "step3Title": "3. Kaffalti Kaffali, Sertifiketi Fudhadhu",
-    "step3Desc": "Telebirr, CBE Birr ykn kardiin kaffali."
-  },
-  "tutors": {
-    "title": "Barsiisota Keenya",
-    "subtitle": "Barsiisota beekamoo waliin baradhu.",
-    "bookBtn": "Qabadhu",
-    "perHr": "ETB / saaatii"
-  },
-  "testimonials": {
-    "title": "Dhugaa Barattootaa",
-    "subtitle": "Gammachuu barattoota keenyaa ilaali."
-  },
-  "faq": {
-    "title": "Gaaffiiwwan Dhihaatan",
-    "subtitle": "Waaee AXumia Learnings baradhu.",
-    "q1": "Barsiisaa waliin akkaamitti walargu?",
-    "a1": "Google Meet ykn Zoomiin walargita.",
-    "q2": "Kaffaltiin akkamitti?",
-    "a2": "Telebirr, CBE Birr fi kardiin kaffaluun ni dandaama.",
-    "q3": "Afaan Oromoobiin ni dandaamaa?",
-    "a3": "Eeyyee, koorsootni Afaan Oromootiin jiru."
-  },
-  "courses": {
-    "title": "Koorsoota Hunda",
-    "available": "koorsootatu jiru",
-    "searchPlaceholder": "Barbaadi (Afaan Oromoo, Python, SAT)…",
-    "searchBtn": "Barbaadi",
-    "noCourses": "Koorsoon hin argamne.",
-    "levelAll": "Sadarkaa Hunda",
-    "priceFree": "Bileesh",
-    "enrollNow": "Galmaai",
-    "youOwn": "Galmaateetta"
-  },
   "instructors": {
     "title": "Barsiisota Beektota",
     "subtitle": "Barsiisaa kee filadhu.",
@@ -107,11 +50,101 @@
     "contact": "Quunnamtii",
     "copyright": "Mirgi hundi eegamaadha."
   },
-  "common": {
+  "home": {
+    "statCourses": "Koorsoota",
+    "statInstructors": "Barsiisota",
+    "search": "Barbaadi",
+    "free": "Bileesh"
+  },
+  "course": {
+    "courses": "Koorsoota",
+    "free": "Bileesh"
+  },
+  "pages": {
+    "admin": {
+      "courses": "Koorsoota",
+      "free": "Bileesh",
+      "cancel": "Dhiisi"
+    },
+    "instructors": {
+      "search": "Barbaadi"
+    },
+    "instructorsId": {
+      "allLevels": "Sadarkaa Hunda",
+      "cancel": "Dhiisi"
+    },
+    "instructorCoursesNew": {
+      "allLevels": "Sadarkaa Hunda",
+      "free": "Bileesh"
+    },
+    "wishlist": {
+      "free": "Bileesh"
+    },
+    "dashboard": {
+      "free": "Bileesh"
+    },
+    "bookSessionId": {
+      "verifiedInstructor": "Barsiisaa Mirkanaae"
+    },
+    "receiptsId": {
+      "loading": "Feaera…"
+    },
+    "helpRequests": {
+      "cancel": "Dhiisi"
+    },
+    "instructorEarnings": {
+      "cancel": "Dhiisi"
+    },
+    "instructorPayouts": {
+      "cancel": "Dhiisi"
+    },
+    "instructorAvailability": {
+      "cancel": "Dhiisi"
+    },
+    "instructorCoursesId": {
+      "cancel": "Dhiisi"
+    }
+  },
+  "catalog": {
+    "search": "Barbaadi",
+    "free": "Bileesh"
+  },
+  "courseCard": {
+    "free": "Bileesh"
+  },
+  "learn": {
+    "free": "Bileesh",
+    "cancel": "Dhiisi"
+  },
+  "a11y": {
+    "loading": "Feaera…"
+  },
+  "media": {
     "loading": "Feaera…",
-    "error": "Dogoggorri jira.",
-    "save": "Olkai",
-    "cancel": "Dhiisi",
-    "confirm": "Mirkaneessi"
+    "loadingStream": "Feaera…"
+  },
+  "ui": {
+    "quizQuizBuilder": {
+      "loading": "Feaera…",
+      "cancel": "Dhiisi"
+    },
+    "reviewsCommentThread": {
+      "cancel": "Dhiisi"
+    },
+    "reviewsSessionReviewModal": {
+      "cancel": "Dhiisi"
+    },
+    "reviewsInstructorResponseForm": {
+      "cancel": "Dhiisi"
+    },
+    "reviewsReviewForm": {
+      "cancel": "Dhiisi"
+    },
+    "settingsTwoStepVerification": {
+      "cancel": "Dhiisi"
+    },
+    "settingsSecurityPanel": {
+      "cancel": "Dhiisi"
+    }
   }
 }
