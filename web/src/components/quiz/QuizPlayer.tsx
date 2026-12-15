@@ -25,13 +25,28 @@ interface Quiz {
   max_attempts: number;
   is_gating: boolean;
   questions: QuizQuestion[];
+  // Phase 4: the server starts and times attempts
+  requires_start?: boolean;
+  question_count?: number;
+  questions_per_attempt?: number | null;
+  review_mode?: 'after_each_attempt' | 'after_passing' | 'after_last_attempt' | 'never';
+}
+
+interface StartedAttempt {
+  attempt_id: string;
+  attempt_number: number;
+  deadline_at: string | null;
+  server_time: string;
+  questions: QuizQuestion[];
 }
 
 interface GradedAnswer {
   question_id: string;
   answer: string;
   is_correct: boolean;
-  explanation?: string;
+  explanation?: string | null;
+  /** Option index as shown in this attempt, or the expected text. Only when review is allowed. */
+  correct_answer?: string;
 }
 
 interface AttemptResult {
@@ -42,14 +57,21 @@ interface AttemptResult {
   earned: number;
   total: number;
   time_taken?: number;
+  status?: 'submitted' | 'expired';
+  expired?: boolean;
+  attempts_left?: number | null;
+  review_available?: boolean;
+  message?: string;
   answers: GradedAnswer[];
 }
 
 interface PastAttempt {
   id: string;
-  score: number;
-  passed: boolean;
-  completed_at: string;
+  attempt_number?: number;
+  status?: 'in_progress' | 'submitted' | 'expired';
+  score: number | null;
+  passed: boolean | null;
+  completed_at: string | null;
 }
 
 // ─── Sub-component: Score Ring ────────────────────────────────────────────────
@@ -100,6 +122,8 @@ export default function QuizPlayer({ lessonId }: QuizPlayerProps) {
   const [answers, setAnswers]         = useState<Record<string, string>>({});  // questionId → answer
   const [submitting, setSubmitting]   = useState(false);
   const [result, setResult]           = useState<AttemptResult | null>(null);
+  const [attempt, setAttempt]         = useState<StartedAttempt | null>(null);
+  const [starting, setStarting]       = useState(false);
 
   // Past attempts
   const [pastAttempts, setPastAttempts] = useState<PastAttempt[]>([]);
@@ -108,7 +132,8 @@ export default function QuizPlayer({ lessonId }: QuizPlayerProps) {
   // Timer
   const [timeLeft, setTimeLeft]       = useState<number | null>(null);  // seconds
   const timerRef                      = useRef<NodeJS.Timeout | null>(null);
-  const startTimeRef                  = useRef<number>(0);
+  // Server clock minus this device's clock, so a wrong device clock cannot change the deadline
+  const clockSkewRef                  = useRef<number>(0);
 
   // ── Fetch quiz ────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -135,40 +160,66 @@ export default function QuizPlayer({ lessonId }: QuizPlayerProps) {
   }, [quiz]);
 
   // ── Timer countdown ───────────────────────────────────────────────────────
+  // The deadline comes from the server; this only shows it and submits when it passes.
   useEffect(() => {
-    if (!started || timeLeft === null) return;
-    if (timeLeft <= 0) { handleSubmit(true); return; }
-
-    timerRef.current = setTimeout(() => setTimeLeft((t) => (t ?? 1) - 1), 1000);
+    if (!started || !attempt?.deadline_at) return;
+    const deadline = new Date(attempt.deadline_at).getTime();
+    const tick = () => {
+      const left = Math.max(0, Math.round((deadline - (Date.now() + clockSkewRef.current)) / 1000));
+      setTimeLeft(left);
+      if (left <= 0) { handleSubmit(true); return; }
+      timerRef.current = setTimeout(tick, 1000);
+    };
+    tick();
     return () => { if (timerRef.current) clearTimeout(timerRef.current); };
-  }, [started, timeLeft]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started, attempt?.attempt_id]);
+
+  function refreshAttempts(quizId: string) {
+    authFetch(`/api/quizzes/${quizId}/attempts/mine`)
+      .then((r) => r.ok ? r.json() : [])
+      .then(setPastAttempts);
+  }
 
   // ─── Handlers ──────────────────────────────────────────────────────────────
 
-  function handleStart() {
-    setAnswers({});
-    setResult(null);
-    setStarted(true);
-    startTimeRef.current = Date.now();
-    if (quiz?.time_limit) setTimeLeft(quiz.time_limit * 60);
+  // Starts an attempt on the server, or resumes the one already open
+  async function handleStart() {
+    if (!quiz || starting) return;
+    setStarting(true);
+    setError('');
+    try {
+      const res = await authFetch(`/api/quizzes/${quiz.id}/attempts`, { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Could not start the quiz');
+      clockSkewRef.current = new Date(data.server_time).getTime() - Date.now();
+      setAttempt(data);
+      setAnswers({});
+      setResult(null);
+      setTimeLeft(null);
+      setStarted(true);
+      refreshAttempts(quiz.id);
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setStarting(false);
+    }
   }
 
   function handleAnswer(questionId: string, value: string) {
     setAnswers((prev) => ({ ...prev, [questionId]: value }));
   }
 
-  async function handleSubmit(timedOut = false) {
-    if (!quiz) return;
+  async function handleSubmit(_timedOut = false) {
+    if (!quiz || !attempt || submitting) return;
     if (timerRef.current) clearTimeout(timerRef.current);
 
-    const time_taken = Math.round((Date.now() - startTimeRef.current) / 1000);
-
     const payload = {
-      answers: quiz.questions.map((q) => ({
+      attempt_id: attempt.attempt_id,
+      answers: attempt.questions.map((q) => ({
         question_id: q.id,
         answer: answers[q.id] ?? '',
       })),
-      time_taken,
     };
 
     setSubmitting(true);
@@ -188,10 +239,7 @@ export default function QuizPlayer({ lessonId }: QuizPlayerProps) {
         const reason = data.score === 100 ? 'quiz_perfect' : 'quiz_passed';
         awardXP(reason, { quiz_id: quiz.id, score: data.score });
       }
-      // Refresh attempts list
-      authFetch(`/api/quizzes/${quiz.id}/attempts/mine`)
-        .then((r) => r.ok ? r.json() : [])
-        .then(setPastAttempts);
+      refreshAttempts(quiz.id);
     } catch (e: any) {
       setError(e.message);
     } finally {
@@ -230,12 +278,16 @@ export default function QuizPlayer({ lessonId }: QuizPlayerProps) {
     );
   }
 
-  const answeredCount = Object.keys(answers).length;
-  const totalQuestions = quiz.questions.length;
-  const bestAttempt = pastAttempts.find((a) => a.passed) ?? pastAttempts[0];
+  const attemptQuestions = attempt?.questions ?? [];
+  const answeredCount = Object.values(answers).filter((a) => a !== '').length;
+  const totalQuestions = attemptQuestions.length;
+  const questionCount =
+    quiz.question_count ?? quiz.questions.length;
+  const openAttempt = pastAttempts.find((a) => a.status === 'in_progress');
+  const closedAttempts = pastAttempts.filter((a) => a.status !== 'in_progress');
   const attemptsUsed = pastAttempts.length;
-  const attemptsLeft = quiz.max_attempts > 0 ? quiz.max_attempts - attemptsUsed : null;
-  const canAttempt = attemptsLeft === null || attemptsLeft > 0;
+  const attemptsLeft = quiz.max_attempts > 0 ? Math.max(0, quiz.max_attempts - attemptsUsed) : null;
+  const canAttempt = !!openAttempt || attemptsLeft === null || attemptsLeft > 0;
 
   // ── Result screen ─────────────────────────────────────────────────────────
   if (result) {
@@ -256,15 +308,17 @@ export default function QuizPlayer({ lessonId }: QuizPlayerProps) {
             <div style={{ fontSize: '1.5rem', fontWeight: 800, fontFamily: 'Outfit, sans-serif', color: '#f8fafc' }}>
               {result.passed ? '🎉 You Passed!' : '📚 Keep Studying'}
             </div>
+            {result.expired && (
+              <div style={{ color: '#fca5a5', marginTop: '0.4rem', fontSize: '0.9rem' }}>
+                {result.message || 'Time ran out before this attempt was submitted.'}
+              </div>
+            )}
             <div style={{ color: '#94a3b8', marginTop: '0.4rem', fontSize: '0.9rem' }}>
               You scored <strong style={{ color: '#f8fafc' }}>{result.score}%</strong> — passing score is {result.pass_score}%
             </div>
             <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem', flexWrap: 'wrap' }}>
               <span style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 8, padding: '0.3rem 0.75rem', fontSize: '0.8rem', color: '#94a3b8' }}>
-                ✓ {result.answers.filter((a) => a.is_correct).length} correct
-              </span>
-              <span style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 8, padding: '0.3rem 0.75rem', fontSize: '0.8rem', color: '#94a3b8' }}>
-                ✗ {result.answers.filter((a) => !a.is_correct).length} wrong
+                {result.expired ? 'Not graded' : `${result.earned} of ${result.total} points`}
               </span>
               {result.time_taken && (
                 <span style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 8, padding: '0.3rem 0.75rem', fontSize: '0.8rem', color: '#94a3b8' }}>
@@ -289,12 +343,23 @@ export default function QuizPlayer({ lessonId }: QuizPlayerProps) {
           </div>
         </div>
 
-        {/* Per-question breakdown */}
+        {!result.expired && !result.review_available && (
+          <p style={{ color: '#94a3b8', fontSize: '0.88rem' }}>
+            {quiz.review_mode === 'never'
+              ? 'The instructor does not show the answers for this quiz.'
+              : quiz.review_mode === 'after_passing'
+                ? 'The answers are shown once you pass this quiz.'
+                : 'The answers are shown once you pass or use your last attempt.'}
+          </p>
+        )}
+
+        {/* Per-question breakdown, when the quiz settings allow it */}
+        {result.review_available && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
             Question Review
           </h3>
-          {quiz.questions.map((q, i) => {
+          {attemptQuestions.map((q, i) => {
             const gradedAnswer = result.answers.find((a) => a.question_id === q.id);
             const correct = gradedAnswer?.is_correct ?? false;
             return (
@@ -321,19 +386,19 @@ export default function QuizPlayer({ lessonId }: QuizPlayerProps) {
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', marginBottom: '0.5rem' }}>
                         {q.options.map((opt, oi) => {
                           const isStudentPick = gradedAnswer?.answer === String(oi);
-                          const isCorrectOption = /* we know the correct index only after grading */ false; // intentional — don't reveal to cheat
+                          const isCorrectOption = gradedAnswer?.correct_answer === String(oi);
                           return (
                             <div key={oi} style={{
                               padding: '0.35rem 0.75rem', borderRadius: 8, fontSize: '0.85rem',
                               background: isStudentPick
                                 ? (correct ? 'rgba(34,197,94,0.2)' : 'rgba(239,68,68,0.2)')
-                                : 'rgba(255,255,255,0.04)',
-                              color: isStudentPick ? '#f8fafc' : '#64748b',
+                                : isCorrectOption ? 'rgba(34,197,94,0.1)' : 'rgba(255,255,255,0.04)',
+                              color: isStudentPick || isCorrectOption ? '#f8fafc' : '#64748b',
                               border: isStudentPick
                                 ? `1px solid ${correct ? 'rgba(34,197,94,0.4)' : 'rgba(239,68,68,0.4)'}`
-                                : '1px solid transparent',
+                                : isCorrectOption ? '1px dashed rgba(34,197,94,0.4)' : '1px solid transparent',
                             }}>
-                              {isStudentPick ? (correct ? '✓ ' : '✗ ') : ''}{opt}
+                              {isStudentPick ? (correct ? '✓ ' : '✗ ') : isCorrectOption ? '✓ ' : ''}{opt}
                             </div>
                           );
                         })}
@@ -342,6 +407,9 @@ export default function QuizPlayer({ lessonId }: QuizPlayerProps) {
                     {q.type === 'text' && (
                       <div style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: '0.4rem' }}>
                         Your answer: <strong style={{ color: '#f1f5f9' }}>{gradedAnswer?.answer || '(empty)'}</strong>
+                        {!correct && gradedAnswer?.correct_answer && (
+                          <> · Expected: <strong style={{ color: '#86efac' }}>{gradedAnswer.correct_answer}</strong></>
+                        )}
                       </div>
                     )}
                     {gradedAnswer?.explanation && (
@@ -360,6 +428,7 @@ export default function QuizPlayer({ lessonId }: QuizPlayerProps) {
             );
           })}
         </div>
+        )}
       </div>
     );
   }
@@ -396,7 +465,7 @@ export default function QuizPlayer({ lessonId }: QuizPlayerProps) {
         </div>
 
         {/* Questions */}
-        {quiz.questions.map((q, i) => (
+        {attemptQuestions.map((q, i) => (
           <div key={q.id} style={{
             background: 'rgba(255,255,255,0.03)',
             border: `1px solid ${answers[q.id] !== undefined ? 'rgba(253,224,71,0.25)' : 'rgba(255,255,255,0.08)'}`,
@@ -508,7 +577,7 @@ export default function QuizPlayer({ lessonId }: QuizPlayerProps) {
         )}
         <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
           <span style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 8, padding: '0.35rem 0.85rem', fontSize: '0.82rem', color: '#94a3b8' }}>
-            📋 {quiz.questions.length} questions
+            📋 {questionCount} question{questionCount !== 1 ? 's' : ''}
           </span>
           <span style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 8, padding: '0.35rem 0.85rem', fontSize: '0.82rem', color: '#94a3b8' }}>
             🎯 Pass: {quiz.pass_score}%
@@ -530,22 +599,22 @@ export default function QuizPlayer({ lessonId }: QuizPlayerProps) {
       </div>
 
       {/* Past attempts summary */}
-      {pastAttempts.length > 0 && (
+      {closedAttempts.length > 0 && (
         <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: 14, padding: '1.25rem', border: '1px solid rgba(255,255,255,0.07)' }}>
           <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.75rem' }}>
             Your Attempts
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            {pastAttempts.map((a, i) => (
+            {closedAttempts.map((a, i) => (
               <div key={a.id} style={{
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                 padding: '0.5rem 0.75rem', borderRadius: 8,
                 background: a.passed ? 'rgba(34,197,94,0.08)' : 'rgba(239,68,68,0.06)',
                 border: `1px solid ${a.passed ? 'rgba(34,197,94,0.2)' : 'rgba(239,68,68,0.15)'}`,
               }}>
-                <span style={{ fontSize: '0.85rem', color: '#cbd5e1' }}>Attempt #{pastAttempts.length - i}</span>
+                <span style={{ fontSize: '0.85rem', color: '#cbd5e1' }}>Attempt #{a.attempt_number ?? closedAttempts.length - i}</span>
                 <span style={{ fontSize: '0.85rem', fontWeight: 700, color: a.passed ? '#22c55e' : '#ef4444' }}>
-                  {a.score}% — {a.passed ? 'Passed' : 'Failed'}
+                  {a.status === 'expired' ? 'Time ran out' : `${a.score ?? 0}% — ${a.passed ? 'Passed' : 'Failed'}`}
                 </span>
               </div>
             ))}
@@ -558,6 +627,7 @@ export default function QuizPlayer({ lessonId }: QuizPlayerProps) {
       {canAttempt ? (
         <button
           onClick={handleStart}
+          disabled={starting}
           style={{
             padding: '1rem 2rem', borderRadius: 14, fontWeight: 700, fontSize: '1rem',
             cursor: 'pointer', background: 'linear-gradient(135deg, #0c3b2e, #15805a)',
@@ -573,7 +643,7 @@ export default function QuizPlayer({ lessonId }: QuizPlayerProps) {
             (e.currentTarget as HTMLElement).style.boxShadow = 'none';
           }}
         >
-          {pastAttempts.length > 0 ? `Retry Quiz ${attemptsLeft !== null ? `(${attemptsLeft} attempt${attemptsLeft !== 1 ? 's' : ''} left)` : ''}` : 'Start Quiz'}
+          {starting ? 'Starting…' : openAttempt ? 'Resume Quiz' : closedAttempts.length > 0 ? `Retry Quiz ${attemptsLeft !== null ? `(${attemptsLeft} attempt${attemptsLeft !== 1 ? 's' : ''} left)` : ''}` : 'Start Quiz'}
         </button>
       ) : (
         <div style={{

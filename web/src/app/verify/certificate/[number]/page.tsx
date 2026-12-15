@@ -4,7 +4,8 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import { Award, CheckCircle2, XCircle, Calendar, User, BookOpen, ShieldCheck, Sparkles } from 'lucide-react';
+import { Award, XCircle, Calendar, User, BookOpen, ShieldCheck, ShieldAlert } from 'lucide-react';
+import type { CertificateVerification } from '@/lib/api';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -12,7 +13,7 @@ export default function CertificateVerificationPage() {
   const params = useParams();
   const certNumber = params.number as string;
 
-  const [certData, setCertData] = useState<any>(null);
+  const [certData, setCertData] = useState<CertificateVerification | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -20,7 +21,7 @@ export default function CertificateVerificationPage() {
     if (!certNumber) return;
     setLoading(true);
 
-    fetch(`${API}/api/certificates/verify/${certNumber}`)
+    fetch(`${API}/api/certificates/verify/${encodeURIComponent(certNumber)}`)
       .then((res) => (res.ok ? res.json() : Promise.reject(res)))
       .then((data) => setCertData(data))
       .catch(() => setErrorMsg('Certificate not found or invalid certificate ID.'))
@@ -60,9 +61,10 @@ export default function CertificateVerificationPage() {
                 Certificate ID: <code>{certNumber}</code>
               </div>
             </div>
-          ) : (
+          ) : certData ? (
             <div style={{
-              background: 'rgba(15,23,42,0.85)', border: '1px solid rgba(212,175,55,0.4)',
+              background: 'rgba(15,23,42,0.85)',
+              border: `1px solid ${certData.valid ? 'rgba(212,175,55,0.4)' : 'rgba(239,68,68,0.4)'}`,
               borderRadius: 24, padding: '3rem 2.5rem', position: 'relative', overflow: 'hidden',
               boxShadow: '0 25px 60px rgba(0,0,0,0.6)',
             }}>
@@ -70,19 +72,33 @@ export default function CertificateVerificationPage() {
               {/* Accent Header */}
               <div style={{
                 position: 'absolute', top: 0, left: 0, right: 0, height: 6,
-                background: 'linear-gradient(90deg, #d4af37, #f59e0b, #34d399)',
+                background: certData.valid
+                  ? 'linear-gradient(90deg, #d4af37, #f59e0b, #34d399)'
+                  : 'linear-gradient(90deg, #ef4444, #f97316)',
               }} />
 
               {/* Verified Badge */}
               <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.5rem' }}>
-                <div style={{
-                  display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-                  background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)',
-                  padding: '0.4rem 1.1rem', borderRadius: 999, color: '#34d399',
-                  fontSize: '0.85rem', fontWeight: 700,
-                }}>
-                  <ShieldCheck size={18} /> Official Verified Credential
-                </div>
+                {certData.valid ? (
+                  <div style={{
+                    display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
+                    background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)',
+                    padding: '0.4rem 1.1rem', borderRadius: 999, color: '#34d399',
+                    fontSize: '0.85rem', fontWeight: 700,
+                  }}>
+                    <ShieldCheck size={18} /> Valid certificate
+                  </div>
+                ) : (
+                  <div style={{
+                    display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
+                    background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.35)',
+                    padding: '0.4rem 1.1rem', borderRadius: 999, color: '#f87171',
+                    fontSize: '0.85rem', fontWeight: 700,
+                  }}>
+                    <ShieldAlert size={18} />
+                    {certData.status === 'revoked' ? 'This certificate was revoked' : 'This certificate could not be confirmed'}
+                  </div>
+                )}
               </div>
 
               <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
@@ -90,7 +106,8 @@ export default function CertificateVerificationPage() {
                   Certificate of Completion
                 </h1>
                 <p style={{ color: '#94a3b8', fontSize: '0.92rem' }}>
-                  Issued by <strong>EthioLearn Platform</strong>
+                  Issued by <strong>{certData.issuer_name}</strong>
+                  {certData.course_version ? <> · Course version {certData.course_version}</> : null}
                 </p>
               </div>
 
@@ -137,13 +154,28 @@ export default function CertificateVerificationPage() {
 
               </div>
 
+              {certData.status === 'revoked' && certData.revoked_at && (
+                <p style={{ color: '#fca5a5', fontSize: '0.85rem', textAlign: 'center', marginBottom: '1.5rem' }}>
+                  Revoked on {new Date(certData.revoked_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+                  {certData.revocation_reason === 'refunded' ? ' because the course purchase was refunded.' : '.'}
+                </p>
+              )}
+
               {/* Footer Note */}
-              <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '1.25rem', textAlign: 'center', color: '#64748b', fontSize: '0.8rem' }}>
-                This digital credential confirms that the learner completed all required coursework and assessments on EthioLearn.
+              <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '1.25rem', textAlign: 'center', color: '#64748b', fontSize: '0.8rem', lineHeight: 1.6 }}>
+                {certData.valid
+                  ? `${certData.issuer_name} confirms that this learner completed every required lesson and assessment of this course${certData.instructor_name ? `, taught by ${certData.instructor_name}` : ''}.`
+                  : `${certData.issuer_name} no longer vouches for this certificate.`}
+                {certData.credential_url && (
+                  <div style={{ marginTop: '0.75rem' }}>
+                    {certData.signature_valid ? 'Digitally signed as an Open Badges 3.0 credential. ' : ''}
+                    <a href={certData.credential_url} style={{ color: '#818cf8' }}>Download the signed credential</a>
+                  </div>
+                )}
               </div>
 
             </div>
-          )}
+          ) : null}
 
         </div>
       </div>
