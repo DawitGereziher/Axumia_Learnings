@@ -1,0 +1,7349 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "contact": {},
+    "description": "The Axumia Learnings platform API. Browser clients use the session cookie and send the CSRF token header on changes; apps and partners send a bearer token.",
+    "title": "Axumia Learnings API",
+    "version": "1.0.0"
+  },
+  "servers": [],
+  "tags": [],
+  "paths": {
+    "/api/admin/audit-logs": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_listAuditLogs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/categories": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_listCategories",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_createCategory",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/categories/{id}": {
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_updateCategory",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/categories/{id}/delete": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_deleteCategory",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/courses": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_listCourses",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/courses/{id}/delete": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_deleteCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/courses/{id}/status": {
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_updateCourseStatus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/finance/coupons": {
+      "get": {
+        "tags": [
+          "Admin finance"
+        ],
+        "operationId": "AdminFinance_listCoupons",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Admin finance"
+        ],
+        "operationId": "AdminFinance_createCoupon",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCouponDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/finance/coupons/{id}/deactivate": {
+      "patch": {
+        "tags": [
+          "Admin finance"
+        ],
+        "operationId": "AdminFinance_deactivateCoupon",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/finance/ledger/accounts": {
+      "get": {
+        "tags": [
+          "Admin finance"
+        ],
+        "operationId": "AdminFinance_accounts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Balance of every ledger account (positive = debit)"
+      }
+    },
+    "/api/admin/finance/ledger/transactions/{id}": {
+      "get": {
+        "tags": [
+          "Admin finance"
+        ],
+        "operationId": "AdminFinance_entriesForTransaction",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Journal entries of one payment"
+      }
+    },
+    "/api/admin/finance/ledger/trial-balance": {
+      "get": {
+        "tags": [
+          "Admin finance"
+        ],
+        "operationId": "AdminFinance_trialBalance",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sum of all postings per currency; always zero"
+      }
+    },
+    "/api/admin/finance/overview": {
+      "get": {
+        "tags": [
+          "Admin finance"
+        ],
+        "operationId": "AdminFinance_overview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/finance/payouts": {
+      "get": {
+        "tags": [
+          "Admin finance"
+        ],
+        "operationId": "AdminFinance_listPayouts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/finance/payouts/{id}/decision": {
+      "post": {
+        "tags": [
+          "Admin finance"
+        ],
+        "operationId": "AdminFinance_decide",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutDecisionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/finance/payouts/{id}/destination": {
+      "get": {
+        "tags": [
+          "Admin finance"
+        ],
+        "operationId": "AdminFinance_destination",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Full payout destination, for sending the money (audited)"
+      }
+    },
+    "/api/admin/finance/reconciliation": {
+      "get": {
+        "tags": [
+          "Admin finance"
+        ],
+        "operationId": "AdminFinance_runs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Admin finance"
+        ],
+        "operationId": "AdminFinance_runNow",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/finance/reconciliation/{id}": {
+      "get": {
+        "tags": [
+          "Admin finance"
+        ],
+        "operationId": "AdminFinance_run",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/finance/refunds": {
+      "get": {
+        "tags": [
+          "Admin finance"
+        ],
+        "operationId": "AdminFinance_listRefunds",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/finance/refunds/{id}/retry": {
+      "post": {
+        "tags": [
+          "Admin finance"
+        ],
+        "operationId": "AdminFinance_retryRefund",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/finance/transactions/{id}/refunds": {
+      "post": {
+        "tags": [
+          "Admin finance"
+        ],
+        "operationId": "AdminFinance_refund",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/finance/transactions/{id}/release": {
+      "post": {
+        "tags": [
+          "Admin finance"
+        ],
+        "operationId": "AdminFinance_release",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Make a payment’s held earnings withdrawable now (dispute resolution)"
+      }
+    },
+    "/api/admin/kyc/all": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_allKyc",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/kyc/pending": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_pendingKyc",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/kyc/{profileId}": {
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_updateKyc",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profileId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/lti/contexts/{contextId}/members": {
+      "get": {
+        "tags": [
+          "LTI admin"
+        ],
+        "operationId": "LtiAdmin_members",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contextId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Roster of an LMS course (Names and Role Provisioning Services)"
+      }
+    },
+    "/api/admin/lti/platforms": {
+      "get": {
+        "tags": [
+          "LTI admin"
+        ],
+        "operationId": "LtiAdmin_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "LTI admin"
+        ],
+        "operationId": "LtiAdmin_create",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLtiPlatformDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/lti/platforms/{id}": {
+      "delete": {
+        "tags": [
+          "LTI admin"
+        ],
+        "operationId": "LtiAdmin_remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "LTI admin"
+        ],
+        "operationId": "LtiAdmin_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLtiPlatformDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/lti/platforms/{id}/contexts": {
+      "get": {
+        "tags": [
+          "LTI admin"
+        ],
+        "operationId": "LtiAdmin_contexts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/lti/platforms/{id}/courses": {
+      "post": {
+        "tags": [
+          "LTI admin"
+        ],
+        "operationId": "LtiAdmin_addCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LicenceCourseDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/lti/platforms/{id}/courses/{courseId}": {
+      "delete": {
+        "tags": [
+          "LTI admin"
+        ],
+        "operationId": "LtiAdmin_removeCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/lti/tool": {
+      "get": {
+        "tags": [
+          "LTI admin"
+        ],
+        "operationId": "LtiAdmin_tool",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Values an LMS administrator needs to add Axumia"
+      }
+    },
+    "/api/admin/payouts/all": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_getAllPayouts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/payouts/pending": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_pendingPayouts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/payouts/{id}": {
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_updatePayout",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LegacyPayoutStatusDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/queues/status": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_getQueueStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/queues/{queueName}/retry-failed": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_retryFailedJobs",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "queueName",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/session-monitoring/instructors/{id}": {
+      "get": {
+        "tags": [
+          "Admin — Session Monitoring"
+        ],
+        "operationId": "Monitor_getInstructorStats",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Get instructor session reliability stats"
+      }
+    },
+    "/api/admin/session-monitoring/sessions": {
+      "get": {
+        "tags": [
+          "Admin — Session Monitoring"
+        ],
+        "operationId": "Monitor_getAllSessions",
+        "parameters": [
+          {
+            "description": "Filter by flag: early_end | no_start | short_session",
+            "in": "query",
+            "name": "flag",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Filter by platform: zoom | google",
+            "in": "query",
+            "name": "platform",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fromDate",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "toDate",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List all monitored sessions"
+      }
+    },
+    "/api/admin/session-monitoring/sessions/{id}": {
+      "get": {
+        "tags": [
+          "Admin — Session Monitoring"
+        ],
+        "operationId": "Monitor_getSessionDetail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Get session detail with full event log"
+      }
+    },
+    "/api/admin/session-monitoring/sessions/{id}/clear-flag": {
+      "post": {
+        "tags": [
+          "Admin — Session Monitoring"
+        ],
+        "operationId": "Monitor_clearFlag",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Clear session flag (unblocks payout)"
+      }
+    },
+    "/api/admin/session-monitoring/stats": {
+      "get": {
+        "tags": [
+          "Admin — Session Monitoring"
+        ],
+        "operationId": "Monitor_getPlatformStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Platform-wide session health stats"
+      }
+    },
+    "/api/admin/stats": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_getStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/transactions": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_listTransactions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/transactions/export-csv": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_exportTransactionsCsv",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/users": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_listUsers",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "role",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/users/{id}/role": {
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_updateUserRole",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserRoleDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/users/{id}/status": {
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_setUserStatus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserStatusDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/users/{id}/verify-email": {
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_verifyUserEmail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyUserEmailDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/xapi/statements": {
+      "get": {
+        "tags": [
+          "Learning records (xAPI)"
+        ],
+        "operationId": "XapiAdmin_course",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "xAPI statements for one course"
+      }
+    },
+    "/api/bookings/instructor/mine": {
+      "get": {
+        "tags": [
+          "Bookings"
+        ],
+        "operationId": "Bookings_instructorBookings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] List my bookings"
+      }
+    },
+    "/api/bookings/mine": {
+      "get": {
+        "tags": [
+          "Bookings"
+        ],
+        "operationId": "Bookings_myBookings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Student] List my bookings"
+      }
+    },
+    "/api/bookings/request/{slotId}": {
+      "post": {
+        "tags": [
+          "Bookings"
+        ],
+        "operationId": "Bookings_requestBooking",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slotId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Student] Request a booking — immediately initiates payment (returns checkoutUrl)"
+      }
+    },
+    "/api/bookings/slots": {
+      "post": {
+        "tags": [
+          "Bookings"
+        ],
+        "operationId": "Bookings_createSlot",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Create an availability slot"
+      }
+    },
+    "/api/bookings/slots/instructor/{profileId}": {
+      "get": {
+        "tags": [
+          "Bookings"
+        ],
+        "operationId": "Bookings_getInstructorSlots",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profileId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get available slots for an instructor (auth required)"
+      }
+    },
+    "/api/bookings/{id}/cancel": {
+      "delete": {
+        "tags": [
+          "Bookings"
+        ],
+        "operationId": "Bookings_cancelBooking",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Student] Cancel a booking (only allowed before confirmation)"
+      }
+    },
+    "/api/bookings/{id}/complete": {
+      "patch": {
+        "tags": [
+          "Bookings"
+        ],
+        "operationId": "Bookings_completeBooking",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Admin] Mark booking as completed — gates payout via session monitoring"
+      }
+    },
+    "/api/bookings/{id}/confirm": {
+      "patch": {
+        "tags": [
+          "Bookings"
+        ],
+        "operationId": "Bookings_confirm",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Confirm a paid booking and add meeting link"
+      }
+    },
+    "/api/bookings/{id}/no-show": {
+      "patch": {
+        "tags": [
+          "Bookings"
+        ],
+        "operationId": "Bookings_noShow",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Admin] Mark booking as no-show"
+      }
+    },
+    "/api/bookings/{id}/reject": {
+      "patch": {
+        "tags": [
+          "Bookings"
+        ],
+        "operationId": "Bookings_reject",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Reject a pending booking (triggers student refund)"
+      }
+    },
+    "/api/certificates": {
+      "get": {
+        "tags": [
+          "Certificates"
+        ],
+        "operationId": "Certificates_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My certificates"
+      }
+    },
+    "/api/certificates/admin/{number}/revoke": {
+      "post": {
+        "tags": [
+          "Certificates"
+        ],
+        "operationId": "Certificates_revoke",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeCertificateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Revoke a certificate (admin)"
+      }
+    },
+    "/api/certificates/courses/{courseId}": {
+      "get": {
+        "tags": [
+          "Certificates"
+        ],
+        "operationId": "Certificates_status",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-internal-test-key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My certificate for a course, or what is still needed (never creates one)"
+      },
+      "post": {
+        "tags": [
+          "Certificates"
+        ],
+        "operationId": "Certificates_claim",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-internal-test-key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Claim the certificate of completion for a course"
+      }
+    },
+    "/api/certificates/verify/{number}": {
+      "get": {
+        "tags": [
+          "Certificates"
+        ],
+        "operationId": "Certificates_verify",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Check a certificate by its number"
+      }
+    },
+    "/api/certificates/{number}/credential": {
+      "get": {
+        "tags": [
+          "Certificates"
+        ],
+        "operationId": "Certificates_credential",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "The signed Open Badges 3.0 credential (VC-JWT). Add ?format=json for the decoded credential."
+      }
+    },
+    "/api/certificates/{number}/download": {
+      "get": {
+        "tags": [
+          "Certificates"
+        ],
+        "operationId": "Certificates_download",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Download my certificate as a PDF"
+      }
+    },
+    "/api/courses": {
+      "get": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_findAll",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "examples": [
+                "beginner"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "language",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "priceRange",
+            "required": false,
+            "schema": {
+              "enum": [
+                "free",
+                "under500",
+                "500to2000",
+                "over2000"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "minPrice",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxPrice",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "minRating",
+            "required": false,
+            "schema": {
+              "maximum": 5,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "newest",
+              "enum": [
+                "newest",
+                "price_asc",
+                "price_desc",
+                "popular"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Browse published courses (paginated, filterable, cached 5min)"
+      },
+      "post": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_create",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCourseDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Create a new course (starts as draft)"
+      }
+    },
+    "/api/courses/answers/{answerId}/accept": {
+      "patch": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_acceptAnswer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "answerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accept best answer for a question (question owner only)"
+      }
+    },
+    "/api/courses/categories": {
+      "get": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_listCategories",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List course categories"
+      }
+    },
+    "/api/courses/coupons/validate": {
+      "post": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_validateCoupon",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidateCouponDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Validate a promotional coupon code"
+      }
+    },
+    "/api/courses/instructor/analytics": {
+      "get": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_getAnalytics",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Get revenue, enrollment, and completion analytics"
+      }
+    },
+    "/api/courses/instructor/mine": {
+      "get": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_findMyCourses",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] List my courses (all statuses)"
+      }
+    },
+    "/api/courses/lessons/{lessonId}": {
+      "delete": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_deleteLesson",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Delete lesson"
+      },
+      "patch": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_updateLesson",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLessonDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Update lesson"
+      }
+    },
+    "/api/courses/lessons/{lessonId}/materials": {
+      "post": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_addMaterial",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddMaterialDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Add material to lesson"
+      }
+    },
+    "/api/courses/lessons/{lessonId}/progress": {
+      "post": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_recordProgress",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordProgressDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record lesson watch progress (anti-cheat, 80% threshold, user-ownership verified)"
+      }
+    },
+    "/api/courses/lessons/{lessonId}/questions": {
+      "get": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_getLessonQuestions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List Q&A questions for a lesson"
+      },
+      "post": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_postLessonQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddQuestionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Post a question for a lesson"
+      }
+    },
+    "/api/courses/lessons/{lessonId}/toggle-complete": {
+      "post": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_toggleLessonComplete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToggleCompleteDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Toggle completion for a reading or PDF lesson. Video and audio lessons complete by being watched."
+      }
+    },
+    "/api/courses/lessons/{lessonId}/video-url": {
+      "get": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_getLessonVideoUrl",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get signed video URL for a lesson (rate-limited, logged)"
+      }
+    },
+    "/api/courses/materials/{id}/download-url": {
+      "get": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_getMaterialDownloadUrl",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get signed download URL for lesson material (purchase required for paid)"
+      }
+    },
+    "/api/courses/materials/{materialId}": {
+      "delete": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_deleteMaterial",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "materialId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Delete material"
+      }
+    },
+    "/api/courses/questions/{questionId}/answers": {
+      "post": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_postLessonAnswer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddAnswerDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Answer a lesson question"
+      }
+    },
+    "/api/courses/questions/{questionId}/upvote": {
+      "post": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_upvoteQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upvote a question (auth required to prevent manipulation)"
+      }
+    },
+    "/api/courses/sections/{sectionId}": {
+      "delete": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_deleteSection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Delete section (lessons moved to course root)"
+      }
+    },
+    "/api/courses/wishlist/mine": {
+      "get": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_getMyWishlist",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get current user wishlist"
+      }
+    },
+    "/api/courses/{id}": {
+      "delete": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_archiveCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Archive (soft-delete) a course — hides from browse, preserves data"
+      },
+      "patch": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCourseDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Update course content/metadata (cannot change status here)"
+      }
+    },
+    "/api/courses/{id}/check-purchase": {
+      "get": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_checkPurchase",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Check if current user has purchased this course"
+      }
+    },
+    "/api/courses/{id}/enroll-free": {
+      "post": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_enrollFree",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Enroll in a free (price=0) course without payment"
+      }
+    },
+    "/api/courses/{id}/lessons": {
+      "post": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_addLesson",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddLessonDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Add lesson to course"
+      }
+    },
+    "/api/courses/{id}/progress": {
+      "get": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_getCourseProgress",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get full course progress for authenticated student"
+      }
+    },
+    "/api/courses/{id}/publish": {
+      "post": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_publishCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Publish course (must have title, description, and ≥1 lesson)"
+      }
+    },
+    "/api/courses/{id}/sections": {
+      "get": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_getSections",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Get sections for a course (public)"
+      },
+      "post": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_addSection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddSectionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Add section to course"
+      }
+    },
+    "/api/courses/{id}/thumbnail-upload-url": {
+      "post": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_getThumbnailUploadUrl",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "contentType": {
+                    "examples": [
+                      "image/jpeg"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Get pre-signed R2 PUT URL for course thumbnail upload"
+      }
+    },
+    "/api/courses/{id}/version/upgrade": {
+      "post": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_upgradeCourseVersion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Move the learner's requirements to the course's latest version (new lessons become required)"
+      }
+    },
+    "/api/courses/{id}/wishlist": {
+      "post": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_toggleWishlist",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Toggle wishlist status for a course"
+      }
+    },
+    "/api/courses/{slug}": {
+      "get": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_findOne",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Get course details by slug or ID (sensitive media URLs redacted for non-purchasers)"
+      }
+    },
+    "/api/credentials/achievements/{courseId}": {
+      "get": {
+        "tags": [
+          "Certificates"
+        ],
+        "operationId": "Credentials_achievement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "The achievement a course certificate stands for"
+      }
+    },
+    "/api/credentials/issuer": {
+      "get": {
+        "tags": [
+          "Certificates"
+        ],
+        "operationId": "Credentials_issuer",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Issuer profile for our Open Badges credentials"
+      }
+    },
+    "/api/credentials/jwks.json": {
+      "get": {
+        "tags": [
+          "Certificates"
+        ],
+        "operationId": "Credentials_jwks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Public keys that sign our credentials (RFC 7517)"
+      }
+    },
+    "/api/finance/receipts": {
+      "get": {
+        "tags": [
+          "Finance"
+        ],
+        "operationId": "Finance_myReceipts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My receipts and credit notes"
+      }
+    },
+    "/api/finance/receipts/{id}": {
+      "get": {
+        "tags": [
+          "Finance"
+        ],
+        "operationId": "Finance_myReceipt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One of my receipts or credit notes"
+      }
+    },
+    "/api/gamification/award": {
+      "post": {
+        "tags": [
+          "Gamification"
+        ],
+        "operationId": "Gamification_awardXP",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AwardXPDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Award XP for a learning event (called by frontend)"
+      }
+    },
+    "/api/gamification/leaderboard": {
+      "get": {
+        "tags": [
+          "Gamification"
+        ],
+        "operationId": "Gamification_getLeaderboard",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Top 10 learners by XP"
+      }
+    },
+    "/api/gamification/me": {
+      "get": {
+        "tags": [
+          "Gamification"
+        ],
+        "operationId": "Gamification_getMyStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get current user's XP, level, streak, and badges"
+      }
+    },
+    "/api/help-requests": {
+      "get": {
+        "tags": [
+          "Help Requests"
+        ],
+        "operationId": "HelpRequests_listOpen",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "subject",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Browse open help requests (public)"
+      },
+      "post": {
+        "tags": [
+          "Help Requests"
+        ],
+        "operationId": "HelpRequests_create",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHelpRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Student] Post a new help request"
+      }
+    },
+    "/api/help-requests/admin/all": {
+      "get": {
+        "tags": [
+          "Help Requests"
+        ],
+        "operationId": "HelpRequests_adminListAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Admin] List all help requests"
+      }
+    },
+    "/api/help-requests/bids/mine": {
+      "get": {
+        "tags": [
+          "Help Requests"
+        ],
+        "operationId": "HelpRequests_myBids",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] My submitted bids"
+      }
+    },
+    "/api/help-requests/bids/{bidId}/accept": {
+      "patch": {
+        "tags": [
+          "Help Requests"
+        ],
+        "operationId": "HelpRequests_acceptBid",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bidId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Student] Accept a bid — creates session & triggers payment"
+      }
+    },
+    "/api/help-requests/bids/{bidId}/withdraw": {
+      "delete": {
+        "tags": [
+          "Help Requests"
+        ],
+        "operationId": "HelpRequests_withdrawBid",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bidId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Withdraw a pending bid"
+      }
+    },
+    "/api/help-requests/mine": {
+      "get": {
+        "tags": [
+          "Help Requests"
+        ],
+        "operationId": "HelpRequests_myRequests",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Student] My posted help requests"
+      }
+    },
+    "/api/help-requests/sessions/{id}": {
+      "patch": {
+        "tags": [
+          "Help Requests"
+        ],
+        "operationId": "HelpRequests_updateSession",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSessionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Helper] Update help session details"
+      }
+    },
+    "/api/help-requests/sessions/{id}/complete": {
+      "patch": {
+        "tags": [
+          "Help Requests"
+        ],
+        "operationId": "HelpRequests_markComplete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteSessionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Helper] Step 1 — Report session complete with actual hours (moves to helper_completed)"
+      }
+    },
+    "/api/help-requests/sessions/{id}/confirm": {
+      "patch": {
+        "tags": [
+          "Help Requests"
+        ],
+        "operationId": "HelpRequests_confirmCompletion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmSessionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Student] Step 2 — Confirm or dispute session completion"
+      }
+    },
+    "/api/help-requests/sessions/{id}/link": {
+      "patch": {
+        "tags": [
+          "Help Requests"
+        ],
+        "operationId": "HelpRequests_setLink",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMeetingLinkDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Helper] Set meeting link for a help session"
+      }
+    },
+    "/api/help-requests/{id}": {
+      "delete": {
+        "tags": [
+          "Help Requests"
+        ],
+        "operationId": "HelpRequests_cancel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Student] Cancel an open request"
+      },
+      "get": {
+        "tags": [
+          "Help Requests"
+        ],
+        "operationId": "HelpRequests_getOne",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a single help request with bids"
+      }
+    },
+    "/api/help-requests/{id}/bids": {
+      "post": {
+        "tags": [
+          "Help Requests"
+        ],
+        "operationId": "HelpRequests_submitBid",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBidDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Submit a bid on a help request"
+      }
+    },
+    "/api/lessons/{lessonId}/package": {
+      "delete": {
+        "tags": [
+          "Course packages"
+        ],
+        "operationId": "Packages_remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Remove the package from a lesson"
+      },
+      "post": {
+        "tags": [
+          "Course packages"
+        ],
+        "operationId": "Packages_importPackage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Import a SCORM 1.2, SCORM 2004 or cmi5 zip into a lesson"
+      }
+    },
+    "/api/lessons/{lessonId}/package/launch": {
+      "post": {
+        "tags": [
+          "Course packages"
+        ],
+        "operationId": "Packages_launch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Start the lesson package and get the address to open"
+      }
+    },
+    "/api/lti/deep-linking/{requestId}": {
+      "get": {
+        "tags": [
+          "LTI"
+        ],
+        "operationId": "LtiDeepLinking_options",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "requestId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Courses this institution can add to its LMS course"
+      }
+    },
+    "/api/lti/deep-linking/{requestId}/response": {
+      "post": {
+        "tags": [
+          "LTI"
+        ],
+        "operationId": "LtiDeepLinking_respond",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "requestId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeepLinkResponseDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Signed Deep Linking response to post back to the LMS"
+      }
+    },
+    "/api/payments/admin/cleanup-abandoned": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "Payments_cleanupAbandoned",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Admin] Soft-mark stale pending transactions as abandoned (audit-safe)"
+      }
+    },
+    "/api/payments/admin/refund/{tx_ref}": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "Payments_refundTransaction",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tx_ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Admin] Issue full or partial refund via Chapa — marks transaction as refunded, cancels booking/session"
+      }
+    },
+    "/api/payments/bookings/{bookingId}/checkout": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "Payments_initiateBookingPayment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bookingId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Initiate Chapa checkout for a session booking"
+      }
+    },
+    "/api/payments/courses/{courseId}/checkout": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "Payments_initiateCoursePayment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Initiate Chapa checkout for a course purchase"
+      }
+    },
+    "/api/payments/help-sessions/{sessionId}/checkout": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "Payments_initiateHelpSessionPayment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Initiate Chapa checkout for a help session (upfront escrow)"
+      }
+    },
+    "/api/payments/instructor/earnings": {
+      "get": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "Payments_getInstructorEarnings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Earnings from the ledger: sold, refunded, commission, held, available, payouts"
+      }
+    },
+    "/api/payments/instructor/payout-request": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "Payments_requestInstructorPayout",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Submit payout request for available balance"
+      }
+    },
+    "/api/payments/transactions": {
+      "get": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "Payments_myTransactions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get my transaction history (paginated, metadata redacted)"
+      }
+    },
+    "/api/payments/verify/{tx_ref}": {
+      "get": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "Payments_verifyPaymentStatus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tx_ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Verify payment status by tx_ref (auth required, owned transactions only)"
+      }
+    },
+    "/api/payments/webhook/chapa": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "Payments_chapaWebhook",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-chapa-signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "chapa-signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "[Webhook] Chapa payment confirmation — always returns 200"
+      }
+    },
+    "/api/quizzes": {
+      "post": {
+        "tags": [
+          "Quizzes"
+        ],
+        "operationId": "Quiz_createQuiz",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateQuizDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a quiz for a lesson (instructor)"
+      }
+    },
+    "/api/quizzes/lesson/{lessonId}": {
+      "get": {
+        "tags": [
+          "Quizzes"
+        ],
+        "operationId": "Quiz_getQuizForLesson",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get the quiz for a specific lesson (instructor receives full editing details; students receive sanitized questions)"
+      }
+    },
+    "/api/quizzes/{id}": {
+      "delete": {
+        "tags": [
+          "Quizzes"
+        ],
+        "operationId": "Quiz_deleteQuiz",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a quiz and all its questions (instructor)"
+      },
+      "patch": {
+        "tags": [
+          "Quizzes"
+        ],
+        "operationId": "Quiz_updateQuiz",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateQuizDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update quiz settings (instructor)"
+      }
+    },
+    "/api/quizzes/{id}/attempt": {
+      "post": {
+        "tags": [
+          "Quizzes"
+        ],
+        "operationId": "Quiz_submitAttempt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitAttemptDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Submit a quiz attempt (auto-graded). Pass attempt_id from the start call; untimed quizzes without a draw or shuffle also accept a direct submit."
+      }
+    },
+    "/api/quizzes/{id}/attempts": {
+      "get": {
+        "tags": [
+          "Quizzes"
+        ],
+        "operationId": "Quiz_getAllAttempts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get all student attempts for a quiz (instructor)"
+      },
+      "post": {
+        "tags": [
+          "Quizzes"
+        ],
+        "operationId": "Quiz_startAttempt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start a quiz attempt, or resume the open one. The server records the start and deadline and returns the questions for this attempt."
+      }
+    },
+    "/api/quizzes/{id}/attempts/mine": {
+      "get": {
+        "tags": [
+          "Quizzes"
+        ],
+        "operationId": "Quiz_getMyAttempts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get the current student's attempts for a quiz"
+      }
+    },
+    "/api/quizzes/{id}/qti": {
+      "get": {
+        "tags": [
+          "Quizzes"
+        ],
+        "operationId": "Quiz_exportQti",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Download the quiz as a QTI 3.0 package (instructor)"
+      },
+      "post": {
+        "tags": [
+          "Quizzes"
+        ],
+        "operationId": "Quiz_importQti",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add questions from a QTI 3.0 or 2.1 package or item file to the quiz (instructor)"
+      }
+    },
+    "/api/quizzes/{id}/questions": {
+      "post": {
+        "tags": [
+          "Quizzes"
+        ],
+        "operationId": "Quiz_addQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateQuestionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a question to a quiz (instructor)"
+      }
+    },
+    "/api/quizzes/{id}/questions/{questionId}": {
+      "delete": {
+        "tags": [
+          "Quizzes"
+        ],
+        "operationId": "Quiz_deleteQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a question (instructor)"
+      },
+      "patch": {
+        "tags": [
+          "Quizzes"
+        ],
+        "operationId": "Quiz_updateQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateQuestionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit a question (instructor)"
+      }
+    },
+    "/api/quizzes/{id}/questions/{questionId}/reorder": {
+      "patch": {
+        "tags": [
+          "Quizzes"
+        ],
+        "operationId": "Quiz_reorderQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Move a question up or down (instructor)"
+      }
+    },
+    "/api/resources": {
+      "get": {
+        "tags": [
+          "Resources"
+        ],
+        "operationId": "Resources_list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "language",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Browse resources (public)"
+      },
+      "post": {
+        "tags": [
+          "Resources"
+        ],
+        "operationId": "Resources_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Admin] Create a new resource entry"
+      }
+    },
+    "/api/resources/{id}": {
+      "delete": {
+        "tags": [
+          "Resources"
+        ],
+        "operationId": "Resources_remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Admin] Soft-delete a resource"
+      }
+    },
+    "/api/resources/{id}/download": {
+      "get": {
+        "tags": [
+          "Resources"
+        ],
+        "operationId": "Resources_download",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Download / redirect to resource file (auth required)"
+      }
+    },
+    "/api/reviews/admin/auto-verify": {
+      "post": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_autoVerifyReviews",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/reviews/admin/reports/pending": {
+      "get": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_getPendingReports",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/reviews/admin/reports/{reportId}/review": {
+      "post": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_reviewReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reportId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/reviews/comments/{commentId}": {
+      "delete": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_deleteComment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "commentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_updateComment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "commentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/reviews/comments/{commentId}/helpful": {
+      "post": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_voteCommentHelpful",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "commentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/reviews/comments/{commentId}/moderate": {
+      "post": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_moderateComment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "commentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/reviews/course/{courseId}": {
+      "get": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_getCourseReviews",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "is_verified",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "is_featured",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_rating",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort_by",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_createCourseReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/reviews/course/{courseId}/stats": {
+      "get": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_getCourseRatingStats",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/reviews/instructor-responses/{responseId}": {
+      "delete": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_deleteInstructorResponse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "responseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_updateInstructorResponse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "responseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/reviews/instructor-responses/{responseId}/toggle-visibility": {
+      "post": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_toggleResponseVisibility",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "responseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/reviews/instructor/responses": {
+      "get": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_getInstructorResponses",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/reviews/instructor/{instructorId}": {
+      "post": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_createInstructorReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "instructorId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/reviews/sessions/booking/{bookingId}": {
+      "get": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_getBookingSessionReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bookingId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_reviewBookingSession",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bookingId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/reviews/sessions/help/{helpSessionId}": {
+      "get": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_getHelpSessionReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "helpSessionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_reviewHelpSession",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "helpSessionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/reviews/{reviewId}": {
+      "delete": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_deleteReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reviewId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_updateReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reviewId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/reviews/{reviewId}/comments": {
+      "get": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_getReviewComments",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reviewId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_replies",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_addComment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reviewId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/reviews/{reviewId}/helpful": {
+      "post": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_voteReviewHelpful",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reviewId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/reviews/{reviewId}/instructor-response": {
+      "post": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_createInstructorResponse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reviewId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/reviews/{reviewId}/moderate": {
+      "post": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_moderateReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reviewId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/reviews/{reviewId}/report": {
+      "post": {
+        "tags": [
+          "Reviews"
+        ],
+        "operationId": "Reviews_reportReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reviewId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/session-monitoring/accounts/{platform}/check": {
+      "get": {
+        "tags": [
+          "Session Monitoring — OAuth"
+        ],
+        "operationId": "OAuth_checkAccountConnection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "platform",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Check if instructor has connected account for platform"
+      }
+    },
+    "/api/session-monitoring/google/callback": {
+      "get": {
+        "tags": [
+          "Session Monitoring — OAuth"
+        ],
+        "operationId": "OAuth_googleCallback",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Google OAuth callback"
+      }
+    },
+    "/api/session-monitoring/google/connect": {
+      "get": {
+        "tags": [
+          "Session Monitoring — OAuth"
+        ],
+        "operationId": "OAuth_connectGoogle",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Initiate Google OAuth flow for instructor"
+      }
+    },
+    "/api/session-monitoring/meetings/google": {
+      "post": {
+        "tags": [
+          "Session Monitoring — OAuth"
+        ],
+        "operationId": "OAuth_createGoogleMeetEvent",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Create a Google Meet event using connected account"
+      }
+    },
+    "/api/session-monitoring/meetings/zoom": {
+      "post": {
+        "tags": [
+          "Session Monitoring — OAuth"
+        ],
+        "operationId": "OAuth_createZoomMeeting",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Create a Zoom meeting using connected account"
+      }
+    },
+    "/api/session-monitoring/oauth/{platform}/auth-url": {
+      "get": {
+        "tags": [
+          "Session Monitoring — OAuth"
+        ],
+        "operationId": "OAuth_getAuthUrl",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "platform",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Get OAuth authorization URL for a platform"
+      }
+    },
+    "/api/session-monitoring/status": {
+      "get": {
+        "tags": [
+          "Session Monitoring — OAuth"
+        ],
+        "operationId": "OAuth_getStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Get linked platform status for logged-in instructor"
+      }
+    },
+    "/api/session-monitoring/video-accounts": {
+      "get": {
+        "tags": [
+          "Session Monitoring — OAuth"
+        ],
+        "operationId": "OAuth_getVideoAccounts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Get all video accounts for logged-in instructor"
+      }
+    },
+    "/api/session-monitoring/video-accounts/{id}": {
+      "delete": {
+        "tags": [
+          "Session Monitoring — OAuth"
+        ],
+        "operationId": "OAuth_deleteVideoAccount",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Disconnect a video account"
+      }
+    },
+    "/api/session-monitoring/zoom/callback": {
+      "get": {
+        "tags": [
+          "Session Monitoring — OAuth"
+        ],
+        "operationId": "OAuth_zoomCallback",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Zoom OAuth callback"
+      }
+    },
+    "/api/session-monitoring/zoom/connect": {
+      "get": {
+        "tags": [
+          "Session Monitoring — OAuth"
+        ],
+        "operationId": "OAuth_connectZoom",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Initiate Zoom OAuth flow for instructor"
+      }
+    },
+    "/api/session-monitoring/{platform}/disconnect": {
+      "delete": {
+        "tags": [
+          "Session Monitoring — OAuth"
+        ],
+        "operationId": "OAuth_disconnect",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "platform",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Disconnect a linked Zoom or Google account"
+      }
+    },
+    "/api/storage/upload": {
+      "post": {
+        "tags": [
+          "Storage"
+        ],
+        "operationId": "Storage_uploadFile",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload file directly via server to R2"
+      }
+    },
+    "/api/storage/upload-url": {
+      "post": {
+        "tags": [
+          "Storage"
+        ],
+        "description": "\n      bucket: 'public'  → for profile photos, thumbnails, cover images\n      bucket: 'private' → for KYC docs, lesson PDFs, certificates\n      \n      Returns a pre-signed PUT URL valid for 10 minutes.\n      After upload, use the returned 'key' to update the relevant record.\n    ",
+        "operationId": "Storage_getUploadUrl",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a pre-signed R2 upload URL for direct browser-to-R2 upload"
+      }
+    },
+    "/api/users/admin/{userId}/kyc": {
+      "patch": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "Users_updateKyc",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateKycStatusDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Admin] Approve or reject instructor KYC"
+      }
+    },
+    "/api/users/instructors": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "Users_listInstructors",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": true,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": true,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Browse approved instructors (paginated, optional search)"
+      }
+    },
+    "/api/users/instructors/{id}": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "Users_getInstructor",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get instructor public profile (alias for /public endpoint)"
+      }
+    },
+    "/api/users/instructors/{profileId}/follow": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "Users_toggleFollow",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profileId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Toggle follow/unfollow for an instructor"
+      }
+    },
+    "/api/users/instructors/{profileId}/follow-status": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "Users_getFollowStatus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profileId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get follow status and follower count for an instructor"
+      }
+    },
+    "/api/users/instructors/{profileId}/public": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "Users_getPublicProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profileId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get full public instructor profile — courses, reviews, stats"
+      }
+    },
+    "/api/users/instructors/{profileId}/reviews": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "Users_createInstructorReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profileId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInstructorReviewDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Submit a review for an instructor (must be enrolled in one of their courses)"
+      }
+    },
+    "/api/users/me": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "Users_getMe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get current user profile with instructor profile if applicable"
+      },
+      "patch": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "Users_updateMe",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update current user profile (name, phone, image URL)"
+      }
+    },
+    "/api/users/me/avatar": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "Users_uploadAvatar",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "contentMediaType": "application/octet-stream",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload a new avatar/profile picture directly to R2"
+      }
+    },
+    "/api/users/me/dashboard": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "Users_getDashboard",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get student dashboard: enrolled courses with progress, upcoming bookings, certificates, XP"
+      }
+    },
+    "/api/users/me/instructor-profile": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "Users_submitInstructorProfile",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitInstructorProfileDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Submit / update instructor KYC profile (triggers admin review)"
+      }
+    },
+    "/api/users/me/instructor-profile/rich": {
+      "patch": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "Users_updateRichProfile",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRichInstructorProfileDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Update rich profile — bio, skills, social links, etc."
+      }
+    },
+    "/api/users/me/kyc": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "Users_submitKyc",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitKycApplicationDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Submit comprehensive instructor KYC application (Fayda FAN, ID photos, selfie, liveness)"
+      }
+    },
+    "/api/users/me/purchases": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "Users_getMyPurchases",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get current user course purchases"
+      }
+    },
+    "/api/xapi/statements": {
+      "get": {
+        "tags": [
+          "Learning records (xAPI)"
+        ],
+        "operationId": "Xapi_mine",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My learning record as xAPI 2.0 statements (StatementResult)"
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "operationId": "Health_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/health/live": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "operationId": "Health_live",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "operationId": "Health_ready",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/lti/jwks": {
+      "get": {
+        "tags": [
+          "LTI"
+        ],
+        "operationId": "Lti_jwks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Public key set of the Axumia LTI tool"
+      }
+    },
+    "/lti/session": {
+      "post": {
+        "tags": [
+          "LTI"
+        ],
+        "operationId": "Lti_session",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionCodeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Start a session from an LTI launch code"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AddAnswerDto": {
+        "properties": {
+          "answer": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "type": "object"
+      },
+      "AddLessonDto": {
+        "properties": {
+          "content_type": {
+            "default": "youtube",
+            "enum": [
+              "video",
+              "youtube",
+              "pdf",
+              "document",
+              "audio",
+              "text",
+              "quiz",
+              "link",
+              "embedded"
+            ],
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "duration_s": {
+            "description": "Lesson duration in seconds",
+            "type": "number"
+          },
+          "embed_code": {
+            "type": "string"
+          },
+          "external_url": {
+            "type": "string"
+          },
+          "is_free_preview": {
+            "default": false,
+            "type": "boolean"
+          },
+          "position": {
+            "minimum": 1,
+            "type": "number"
+          },
+          "requires_progress": {
+            "description": "If false, lesson completes immediately on open (for reading/text)",
+            "type": "boolean"
+          },
+          "section_id": {
+            "description": "Section UUID to nest lesson under",
+            "type": "string"
+          },
+          "storage_type": {
+            "examples": [
+              "youtube"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "video_key": {
+            "description": "S3 key for uploaded video",
+            "type": "string"
+          },
+          "youtube_url": {
+            "examples": [
+              "https://youtu.be/abc123"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
+      "AddMaterialDto": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "file_name": {
+            "type": "string"
+          },
+          "file_size": {
+            "description": "File size in bytes",
+            "type": "number"
+          },
+          "file_url": {
+            "description": "S3 key or external URL",
+            "type": "string"
+          },
+          "is_downloadable": {
+            "default": true,
+            "type": "boolean"
+          },
+          "is_free_preview": {
+            "default": false,
+            "type": "boolean"
+          },
+          "material_type": {
+            "enum": [
+              "pdf",
+              "document",
+              "link",
+              "zip",
+              "image",
+              "other"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "material_type"
+        ],
+        "type": "object"
+      },
+      "AddQuestionDto": {
+        "properties": {
+          "details": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "details"
+        ],
+        "type": "object"
+      },
+      "AddSectionDto": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "position": {
+            "minimum": 1,
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
+      "AwardXPDto": {
+        "properties": {
+          "metadata": {
+            "description": "Optional context metadata (lesson_id, quiz_id, etc.)",
+            "type": "object"
+          },
+          "reason": {
+            "description": "What triggered this award",
+            "enum": [
+              "lesson_complete",
+              "quiz_passed",
+              "quiz_perfect",
+              "course_complete",
+              "session_booked",
+              "daily_checkin",
+              "streak_bonus"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
+      "CheckoutDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CompleteSessionDto": {
+        "properties": {
+          "actualHours": {
+            "description": "Actual hours spent on the help session",
+            "examples": [
+              1.5
+            ],
+            "type": "number"
+          }
+        },
+        "required": [
+          "actualHours"
+        ],
+        "type": "object"
+      },
+      "ConfirmSessionDto": {
+        "properties": {
+          "confirmed": {
+            "description": "Whether student confirms completion",
+            "examples": [
+              true
+            ],
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "confirmed"
+        ],
+        "type": "object"
+      },
+      "CreateBidDto": {
+        "properties": {
+          "amount": {
+            "description": "Alias for quoted_rate",
+            "examples": [
+              350
+            ],
+            "type": "number"
+          },
+          "estimated_hours": {
+            "description": "Estimated hours needed for this request",
+            "examples": [
+              2
+            ],
+            "type": "number"
+          },
+          "hours": {
+            "description": "Alias for estimated_hours",
+            "examples": [
+              2
+            ],
+            "type": "number"
+          },
+          "message": {
+            "description": "Proposal message explaining how you will assist the student",
+            "type": "string"
+          },
+          "proposal": {
+            "description": "Alias for message",
+            "type": "string"
+          },
+          "quoted_rate": {
+            "description": "Quoted rate in ETB per hour",
+            "examples": [
+              350
+            ],
+            "type": "number"
+          }
+        },
+        "required": [
+          "quoted_rate",
+          "estimated_hours",
+          "message"
+        ],
+        "type": "object"
+      },
+      "CreateCouponDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CreateCourseDto": {
+        "properties": {
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "category_id": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "estimated_hours": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "language": {
+            "examples": [
+              "Amharic"
+            ],
+            "type": "string"
+          },
+          "learning_objectives": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "level": {
+            "examples": [
+              "beginner"
+            ],
+            "type": "string"
+          },
+          "prerequisites": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "price": {
+            "description": "Price in ETB",
+            "minimum": 0,
+            "type": "number"
+          },
+          "thumbnail": {
+            "description": "S3 key or URL for thumbnail",
+            "type": "string"
+          },
+          "thumbnail_url": {
+            "type": "string"
+          },
+          "title": {
+            "description": "Course title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "price"
+        ],
+        "type": "object"
+      },
+      "CreateHelpRequestDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CreateInstructorReviewDto": {
+        "properties": {
+          "comment": {
+            "type": "string"
+          },
+          "course_id": {
+            "type": "string"
+          },
+          "rating": {
+            "maximum": 5,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "CreateLtiPlatformDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CreateQuestionDto": {
+        "properties": {
+          "accepted_answers": {
+            "description": "More accepted answers for text questions (matched exactly, ignoring case, spacing and end punctuation)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "correct": {
+            "description": "Index string for MC/TF or expected text keyword for text",
+            "type": "string"
+          },
+          "explanation": {
+            "description": "Explanation feedback shown after quiz submission",
+            "type": "string"
+          },
+          "options": {
+            "description": "Options array for multiple_choice and true_false",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "points": {
+            "default": 1,
+            "description": "Point value for this question",
+            "type": "number"
+          },
+          "question": {
+            "description": "The question prompt",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "multiple_choice",
+              "true_false",
+              "text"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "type",
+          "correct"
+        ],
+        "type": "object"
+      },
+      "CreateQuizDto": {
+        "properties": {
+          "description": {
+            "description": "Quiz description or instructions",
+            "type": "string"
+          },
+          "is_gating": {
+            "default": true,
+            "description": "Block course progress until passed",
+            "type": "boolean"
+          },
+          "lesson_id": {
+            "description": "UUID of the lesson this quiz attaches to",
+            "type": "string"
+          },
+          "max_attempts": {
+            "default": 3,
+            "description": "Maximum allowed attempts (0 for unlimited)",
+            "type": "number"
+          },
+          "pass_score": {
+            "default": 70,
+            "description": "Passing score percentage (0-100)",
+            "type": "number"
+          },
+          "questions_per_attempt": {
+            "description": "Draw this many questions at random for each attempt (null for all questions)",
+            "type": "object"
+          },
+          "review_mode": {
+            "description": "When learners may see correct answers and explanations",
+            "enum": [
+              "after_each_attempt",
+              "after_passing",
+              "after_last_attempt",
+              "never"
+            ],
+            "type": "string"
+          },
+          "shuffle_options": {
+            "description": "Show multiple-choice options in a random order",
+            "type": "boolean"
+          },
+          "shuffle_questions": {
+            "description": "Show questions in a random order",
+            "type": "boolean"
+          },
+          "time_limit": {
+            "description": "Time limit in minutes (null or omit for unlimited)",
+            "type": "object"
+          },
+          "title": {
+            "description": "Quiz title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lesson_id",
+          "title"
+        ],
+        "type": "object"
+      },
+      "DeepLinkResponseDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "LegacyPayoutStatusDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "LicenceCourseDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "PayoutDecisionDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "PayoutRequestDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "RecordProgressDto": {
+        "properties": {
+          "purchaseId": {
+            "description": "Purchase ID for the enrolled course",
+            "type": "string"
+          },
+          "totalSeconds": {
+            "description": "Total video duration in seconds (client-reported fallback)",
+            "type": "number"
+          },
+          "watchedSeconds": {
+            "description": "Seconds watched so far",
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "purchaseId",
+          "watchedSeconds"
+        ],
+        "type": "object"
+      },
+      "RefundRequestDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "RevokeCertificateDto": {
+        "properties": {
+          "reason": {
+            "examples": [
+              "Completed with another learner’s account"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
+      "SessionCodeDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "SetMeetingLinkDto": {
+        "properties": {
+          "meetingLink": {
+            "description": "Zoom or Google Meet URL",
+            "type": "string"
+          }
+        },
+        "required": [
+          "meetingLink"
+        ],
+        "type": "object"
+      },
+      "SubmitAttemptDto": {
+        "properties": {
+          "answers": {
+            "description": "List of answers submitted for the quiz",
+            "items": {
+              "$ref": "#/components/schemas/SubmittedAnswerDto"
+            },
+            "type": "array"
+          },
+          "attempt_id": {
+            "description": "The attempt returned by POST /quizzes/:id/attempts. Required for timed, drawn or shuffled quizzes.",
+            "type": "string"
+          },
+          "time_taken": {
+            "description": "Ignored: the server measures time from the attempt start. Kept so older apps can still send it.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "answers"
+        ],
+        "type": "object"
+      },
+      "SubmitInstructorProfileDto": {
+        "properties": {
+          "bio": {
+            "type": "string"
+          },
+          "headline": {
+            "examples": [
+              "Senior Python & Machine Learning Engineer"
+            ],
+            "type": "string"
+          },
+          "hourly_rate": {
+            "examples": [
+              650
+            ],
+            "type": "number"
+          },
+          "kyc_docs": {
+            "examples": [
+              [
+                "https://r2.cdn/kyc/doc.pdf"
+              ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "kyc_status": {
+            "examples": [
+              "submitted"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SubmitKycApplicationDto": {
+        "properties": {
+          "certificate_doc": {
+            "description": "Storage key for degree/certificate",
+            "type": "string"
+          },
+          "country": {
+            "examples": [
+              "Ethiopia"
+            ],
+            "type": "string"
+          },
+          "date_of_birth": {
+            "examples": [
+              "1995-04-12"
+            ],
+            "type": "string"
+          },
+          "education_level": {
+            "examples": [
+              "MSc in Computer Science"
+            ],
+            "type": "string"
+          },
+          "fayda_fan_number": {
+            "description": "Ethiopian Fayda Access Number (FAN)",
+            "examples": [
+              "1234-5678-9012"
+            ],
+            "type": "string"
+          },
+          "gender": {
+            "examples": [
+              "male"
+            ],
+            "type": "string"
+          },
+          "id_back_doc": {
+            "description": "Storage key for back of ID",
+            "type": "string"
+          },
+          "id_expiry": {
+            "examples": [
+              "2028-12-31"
+            ],
+            "type": "string"
+          },
+          "id_front_doc": {
+            "description": "Storage key for front of ID",
+            "type": "string"
+          },
+          "id_number": {
+            "examples": [
+              "ET-FIN-987654321"
+            ],
+            "type": "string"
+          },
+          "id_type": {
+            "examples": [
+              "national_id"
+            ],
+            "type": "string"
+          },
+          "institution": {
+            "examples": [
+              "Addis Ababa University"
+            ],
+            "type": "string"
+          },
+          "kyc_docs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "legal_name": {
+            "examples": [
+              "Abebe Bikila Kebede"
+            ],
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "phone": {
+            "examples": [
+              "+251911234567"
+            ],
+            "type": "string"
+          },
+          "region": {
+            "examples": [
+              "Addis Ababa"
+            ],
+            "type": "string"
+          },
+          "residential_address": {
+            "examples": [
+              "Addis Ababa, Bole Sub-City"
+            ],
+            "type": "string"
+          },
+          "selfie_doc": {
+            "description": "Storage key for selfie photo holding ID",
+            "type": "string"
+          },
+          "tin_number": {
+            "description": "Ethiopian Taxpayer Identification Number",
+            "examples": [
+              "0012345678"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SubmittedAnswerDto": {
+        "properties": {
+          "answer": {
+            "description": "For choice questions, the index of the option as shown in this attempt; for text, the answer",
+            "type": "string"
+          },
+          "question_id": {
+            "description": "ID of the question being answered",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_id",
+          "answer"
+        ],
+        "type": "object"
+      },
+      "ToggleCompleteDto": {
+        "properties": {
+          "purchaseId": {
+            "description": "Optional purchaseId if already known",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateCourseDto": {
+        "properties": {
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "description": {
+            "type": "string"
+          },
+          "estimated_hours": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "is_published": {
+            "type": "boolean"
+          },
+          "language": {
+            "examples": [
+              "Amharic"
+            ],
+            "type": "string"
+          },
+          "learning_objectives": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "level": {
+            "type": "string"
+          },
+          "prerequisites": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "price": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "published",
+              "archived"
+            ],
+            "type": "string"
+          },
+          "thumbnail": {
+            "type": "string"
+          },
+          "thumbnail_url": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateKycStatusDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "UpdateLessonDto": {
+        "properties": {
+          "content_type": {
+            "enum": [
+              "video",
+              "youtube",
+              "pdf",
+              "document",
+              "audio",
+              "text",
+              "quiz",
+              "link",
+              "embedded"
+            ],
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "duration_s": {
+            "type": "number"
+          },
+          "embed_code": {
+            "type": "string"
+          },
+          "external_url": {
+            "type": "string"
+          },
+          "is_free_preview": {
+            "type": "boolean"
+          },
+          "is_published": {
+            "type": "boolean"
+          },
+          "position": {
+            "minimum": 1,
+            "type": "number"
+          },
+          "requires_progress": {
+            "type": "boolean"
+          },
+          "section_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "video_key": {
+            "type": "string"
+          },
+          "youtube_url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateLtiPlatformDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "UpdateProfileDto": {
+        "properties": {
+          "first_name": {
+            "examples": [
+              "Biniyam"
+            ],
+            "type": "string"
+          },
+          "image": {
+            "examples": [
+              "https://cdn.example.com/avatar.jpg"
+            ],
+            "type": "string"
+          },
+          "last_name": {
+            "examples": [
+              "Alemu"
+            ],
+            "type": "string"
+          },
+          "phone": {
+            "examples": [
+              "+251911223344"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateQuestionDto": {
+        "properties": {
+          "accepted_answers": {
+            "description": "More accepted answers for text questions (matched exactly, ignoring case, spacing and end punctuation)",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "correct": {
+            "description": "Index string for MC/TF or expected text",
+            "type": "string"
+          },
+          "explanation": {
+            "description": "Explanation feedback",
+            "type": "string"
+          },
+          "options": {
+            "description": "Options array",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "points": {
+            "description": "Point value",
+            "type": "number"
+          },
+          "question": {
+            "description": "The question prompt",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "multiple_choice",
+              "true_false",
+              "text"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateQuizDto": {
+        "properties": {
+          "description": {
+            "description": "Quiz description or instructions",
+            "type": "string"
+          },
+          "is_gating": {
+            "description": "Block course progress until passed",
+            "type": "boolean"
+          },
+          "max_attempts": {
+            "description": "Maximum allowed attempts (0 for unlimited)",
+            "type": "number"
+          },
+          "pass_score": {
+            "description": "Passing score percentage (0-100)",
+            "type": "number"
+          },
+          "questions_per_attempt": {
+            "description": "Draw this many questions at random for each attempt (null for all questions)",
+            "type": "object"
+          },
+          "review_mode": {
+            "description": "When learners may see correct answers and explanations",
+            "enum": [
+              "after_each_attempt",
+              "after_passing",
+              "after_last_attempt",
+              "never"
+            ],
+            "type": "string"
+          },
+          "shuffle_options": {
+            "description": "Show multiple-choice options in a random order",
+            "type": "boolean"
+          },
+          "shuffle_questions": {
+            "description": "Show questions in a random order",
+            "type": "boolean"
+          },
+          "time_limit": {
+            "description": "Time limit in minutes (null to clear)",
+            "type": "object"
+          },
+          "title": {
+            "description": "Quiz title",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateRichInstructorProfileDto": {
+        "properties": {
+          "bio": {
+            "type": "string"
+          },
+          "cover_image": {
+            "type": "string"
+          },
+          "experience_years": {
+            "examples": [
+              5
+            ],
+            "type": "number"
+          },
+          "headline": {
+            "type": "string"
+          },
+          "hourly_rate": {
+            "type": "number"
+          },
+          "kyc_docs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "kyc_status": {
+            "examples": [
+              "submitted"
+            ],
+            "type": "string"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "linkedin_url": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "profile_image": {
+            "type": "string"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "twitter_url": {
+            "type": "string"
+          },
+          "website_url": {
+            "type": "string"
+          },
+          "youtube_url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateSessionDto": {
+        "properties": {
+          "meeting_link": {
+            "description": "Meeting link",
+            "type": "string"
+          },
+          "platform": {
+            "description": "Meeting platform: zoom, google_meet",
+            "type": "string"
+          },
+          "platform_meeting_id": {
+            "description": "Platform meeting ID",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateUserRoleDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "UpdateUserStatusDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "ValidateCouponDto": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "courseId": {
+            "description": "Course to price the coupon against",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
+      "VerifyUserEmailDto": {
+        "properties": {},
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "bearerFormat": "JWT",
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "cookie": {
+        "in": "cookie",
+        "name": "axm_at",
+        "type": "apiKey"
+      }
+    }
+  }
+}
