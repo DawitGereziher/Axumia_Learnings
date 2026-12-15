@@ -5,10 +5,8 @@ import {
   QUEUE_NOTIFICATIONS,
   QUEUE_TRANSCODING,
   QUEUE_PAYOUTS,
+  QUEUE_HELP_SESSIONS,
 } from './queue.constants';
-import { PayoutsProcessor } from './payouts.processor';
-import { NotificationsModule } from '../notifications/notifications.module';
-import { PrismaModule } from '../prisma/prisma.module';
 import { buildRedisConnection } from '../config/redis.config';
 
 /**
@@ -18,7 +16,8 @@ import { buildRedisConnection } from '../config/redis.config';
  * Queues:
  *   - notifications  → email + SMS jobs (NotificationsProcessor, in NotificationsModule)
  *   - transcoding    → video HLS transcoding jobs (ffmpeg / MediaConvert)
- *   - payouts        → cleanup + payout release jobs (PayoutsProcessor)
+ *   - payouts        → recurring finance jobs (FinanceProcessor, in FinanceModule)
+ *   - help-sessions  → help-session auto-confirm (HelpSessionsProcessor, in HelpRequestsModule)
  */
 @Global()
 @Module({
@@ -40,12 +39,11 @@ import { buildRedisConnection } from '../config/redis.config';
       { name: QUEUE_NOTIFICATIONS },
       { name: QUEUE_TRANSCODING },
       { name: QUEUE_PAYOUTS },
+      { name: QUEUE_HELP_SESSIONS },
     ),
-    NotificationsModule,
-    PrismaModule,
   ],
-  // The notifications worker lives in NotificationsModule; only one consumer per queue.
-  providers: [PayoutsProcessor],
+  // Workers live in their feature modules; only one consumer per queue.
+  providers: [],
   exports: [BullModule],
 })
 export class QueueModule {}

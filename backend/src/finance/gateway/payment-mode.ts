@@ -1,4 +1,4 @@
-import { isPlaceholder } from '../config/env.validation';
+import { isPlaceholder } from '../../config/env.validation';
 
 export type PaymentMode = 'live' | 'mock';
 

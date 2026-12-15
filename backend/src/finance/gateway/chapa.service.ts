@@ -2,6 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHmac, timingSafeEqual } from 'crypto';
 
+const TIMEOUT_MS = 15_000;
+
 export interface ChapaInitResponse {
   status: string;
   message: string;
@@ -49,6 +51,7 @@ export class ChapaService {
     };
 
     const res = await fetch(`${this.baseUrl}/transaction/initialize`, {
+      signal: AbortSignal.timeout(TIMEOUT_MS),
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -70,9 +73,13 @@ export class ChapaService {
   async verifyTransaction(
     txRef: string,
   ): Promise<{ status: string; data: any }> {
-    const res = await fetch(`${this.baseUrl}/transaction/verify/${txRef}`, {
-      headers: { Authorization: `Bearer ${this.secretKey}` },
-    });
+    const res = await fetch(
+      `${this.baseUrl}/transaction/verify/${encodeURIComponent(txRef)}`,
+      {
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+          headers: { Authorization: `Bearer ${this.secretKey}` },
+      },
+    );
     if (!res.ok) throw new Error(`Chapa verify failed: ${res.status}`);
     return res.json();
   }
@@ -86,11 +93,12 @@ export class ChapaService {
     txRef: string,
     amount?: number,
     reason = 'Customer requested refund',
-  ): Promise<{ status: string; message: string }> {
+  ): Promise<{ status: string; message: string; data?: { reference?: string } }> {
     const body: Record<string, any> = { tx_ref: txRef, reason };
     if (amount !== undefined) body.amount = amount.toString();
 
     const res = await fetch(`${this.baseUrl}/refund`, {
+      signal: AbortSignal.timeout(TIMEOUT_MS),
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -107,7 +115,12 @@ export class ChapaService {
     return res.json();
   }
 
-  /** Verify webhook signature using timing-safe HMAC comparison */
+  /**
+   * Webhook authenticity: only `x-chapa-signature` = HMAC-SHA256(raw body, secret) is accepted.
+   * Chapa's other header (`chapa-signature`, an HMAC of the secret itself) is the same value on
+   * every request, so anyone who sees it once could replay it forever; it is not accepted.
+   * The payment is re-verified with Chapa's API before anything is settled in any case.
+   */
   verifyWebhookSignature(payload: string | Buffer, signature: string): boolean {
     const secret =
       this.config.get<string>('CHAPA_WEBHOOK_SECRET') ||
@@ -125,53 +138,24 @@ export class ChapaService {
       return false;
     }
 
-    try {
-      const cleanSig = signature.trim();
-
-      // 1. Standard x-chapa-signature check: HMAC SHA256 of payload signed with secret
-      const payloadHmac = createHmac('sha256', secret);
-      payloadHmac.update(payload);
-      const expectedPayloadHex = payloadHmac.digest('hex');
-
-      const expectedPayloadBuf = Buffer.from(expectedPayloadHex, 'utf8');
-      const signatureBuf = Buffer.from(cleanSig, 'utf8');
-
-      if (
-        expectedPayloadBuf.length === signatureBuf.length &&
-        timingSafeEqual(expectedPayloadBuf, signatureBuf)
-      ) {
-        return true;
-      }
-
-      // 2. Chapa-signature specification: HMAC SHA256 of secret key itself
-      const secretHmac = createHmac('sha256', secret);
-      secretHmac.update(secret);
-      const expectedSecretHex = secretHmac.digest('hex');
-      const expectedSecretBuf = Buffer.from(expectedSecretHex, 'utf8');
-
-      if (
-        expectedSecretBuf.length === signatureBuf.length &&
-        timingSafeEqual(expectedSecretBuf, signatureBuf)
-      ) {
-        return true;
-      }
-
-      // 3. Dev/test mock fallback (NEVER in production)
-      const isProd = this.config.get('NODE_ENV') === 'production';
-      if (
-        !isProd &&
-        (secret.includes('mock') || secret.includes('change-me'))
-      ) {
-        this.logger.debug(
-          '[Dev-Mock] Permitting webhook verification in mock mode',
-        );
-        return true;
-      }
-
-      return false;
-    } catch (err) {
-      this.logger.error('Error during webhook signature verification:', err);
-      return false;
+    const expected = Buffer.from(
+      createHmac('sha256', secret).update(payload).digest('hex'),
+      'utf8',
+    );
+    const given = Buffer.from(signature.trim().toLowerCase(), 'utf8');
+    if (expected.length === given.length && timingSafeEqual(expected, given)) {
+      return true;
     }
+
+    // Local development with a placeholder secret only (never in production or staging).
+    const env = this.config.get<string>('NODE_ENV');
+    if (
+      (env === 'development' || env === 'test') &&
+      (secret.includes('mock') || secret.includes('change-me'))
+    ) {
+      this.logger.debug('[Dev-Mock] Permitting webhook verification in mock mode');
+      return true;
+    }
+    return false;
   }
 }

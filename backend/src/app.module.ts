@@ -5,6 +5,7 @@ import { UsersModule } from './users/users.module';
 import { CoursesModule } from './courses/courses.module';
 import { BookingsModule } from './bookings/bookings.module';
 import { PaymentsModule } from './payments/payments.module';
+import { FinanceModule } from './finance/finance.module';
 import { CourseReviewsModule } from './reviews/reviews.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { StorageModule } from './storage/storage.module';
@@ -54,6 +55,7 @@ import { CustomThrottlerGuard } from './common/guards/custom-throttler.guard';
     UsersModule,
     CoursesModule,
     BookingsModule,
+    FinanceModule,
     PaymentsModule,
     CourseReviewsModule,
     NotificationsModule,
