@@ -20,6 +20,10 @@ import {
 } from '../common/enums';
 
 import { CourseVersionsService } from '../learning/course-versions.service';
+import {
+  accessibilityNeed,
+  meetsMediaAlternative,
+} from '../text-tracks/text-track';
 @Injectable()
 export class CoursesService {
   constructor(
@@ -423,7 +427,13 @@ export class CoursesService {
   async publishCourse(courseId: string, instructorUserId: string) {
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
-      include: { instructor: true, lessons: { where: { is_published: true } } },
+      include: {
+        instructor: true,
+        lessons: {
+          where: { is_published: true },
+          include: { textTracks: { select: { kind: true } } },
+        },
+      },
     });
     if (!course) throw new NotFoundException('Course not found');
 
@@ -460,6 +470,29 @@ export class CoursesService {
       throw new BadRequestException(
         'Course must have at least one published lesson before publishing',
       );
+    }
+
+    // WCAG 1.2.1 and 1.2.2: every video needs captions, every audio lesson a transcript (phase 6, X-02)
+    const missing = course.lessons
+      .filter(
+        (l) =>
+          !meetsMediaAlternative(
+            l.content_type,
+            l.textTracks.map((t) => t.kind),
+          ),
+      )
+      .map((l) => ({
+        lesson_id: l.id,
+        title: l.title,
+        needs: accessibilityNeed(l.content_type),
+      }));
+    if (missing.length > 0) {
+      throw new BadRequestException({
+        code: 'MEDIA_ALTERNATIVES_MISSING',
+        message:
+          'Add captions to every video lesson and a transcript to every audio lesson before publishing',
+        lessons: missing,
+      });
     }
 
     await this.prisma.course.update({
