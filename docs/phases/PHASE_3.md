@@ -170,7 +170,37 @@ Changed: `transactions` (+ `instructor_id`, `list_price`, `discount_amount`, `re
 
 ## 8. What was implemented
 
-Filled in after implementation.
+Branch `phase-3/money-integrity`, stacked on `phase-2/identity-access`.
+
+**Backend**
+
+* `finance/` module: ledger (append-only, balanced, idempotent), settlement, refunds with credit notes, coupons (reserve, redeem, release), payouts with encrypted destinations, receipts with gapless numbers per Addis Ababa year, daily reconciliation with Chapa, and one migration with typed status checks.
+* Checkout takes an `Idempotency-Key` header and a coupon code. A repeated key returns the first checkout; the same key with a different body is refused. A 100% coupon enrols without going to Chapa.
+* The Chapa webhook only accepts a valid HMAC of the body, then confirms the payment with Chapa's verify API and checks the reference, currency and amount before settling. Every webhook call is recorded with its outcome.
+* Instructor money is held (courses 7 days, bookings 24 h after completion, 48 h for a short session) before it can be paid out. Earnings, balances and payouts are now read from the ledger.
+* Booking reject or cancel releases the slot and refunds the learner. A help session counts as done 24 h after the helper marks it done, unless the learner disputes it (a job runs every 15 minutes).
+* Refunded purchases lose access everywhere a lesson, quiz, certificate, review or progress is checked.
+* Admin payout and refund actions go through the finance module, so they post to the ledger and are audited. Admin revenue subtracts refunds.
+* `npm run finance:backfill` posts ledger entries for past sales, refunds and payouts and seals old plain-text payout details. It is a dry run unless `-- --apply` is given.
+* Startup refuses out-of-range money settings.
+
+**Web**
+
+* Coupon field with the real discounted price on the course page. The made-up "before" price (price × 1.3) was removed.
+* Receipt and credit-note page at `/receipts/[id]`, linked from the payment result.
+* Instructor earnings show money still on hold. Payout destinations are shown masked.
+* Checkout keeps one idempotency key per item and coupon for 25 minutes, so a double click or retry cannot charge twice.
+
+**Other fixes found while doing this**
+
+* The Chapa callback URL was missing `/api`, so Chapa's server-to-server confirmations never reached the API.
+* Any enrolled learner could mark lessons complete on another learner's purchase by passing its id.
+* The help-session screen promised "escrow", which the platform did not provide; it now says what really happens.
+
+**Tests**
+
+* 31 unit tests for money arithmetic, Chapa verification, the webhook signature, coupons, receipts and encryption.
+* 10 database tests (run in CI against the migrated database): settle once under concurrent webhooks, idempotency, partial and full refunds, re-buying after a refund, hold release, concurrent payouts, a single-use coupon race, ledger guards, backfill and reconciliation.
 
 ## 9. Owner actions
 
@@ -178,4 +208,6 @@ Filled in after implementation.
 * Provide seller legal name, TIN, address and VAT status; register for VAT invoices with ERCA if required.
 * Decide whether to withhold tax from instructor payouts and at what rate.
 * Ask Chapa to enable the refund API on the merchant account if it is not.
-* After deploying: run `npm run finance:backfill` once and check the first reconciliation report.
+* Set `ENCRYPTION_KEY` (64 hex characters) and `CHAPA_WEBHOOK_SECRET` (the secret set in the Chapa dashboard) before deploying. Keep a safe copy of the encryption key: payout details cannot be read without it.
+* Set `SELLER_LEGAL_NAME`, `SELLER_TIN`, `SELLER_ADDRESS` and `SELLER_VAT_RATE_PERCENT` so receipts carry the right details.
+* After deploying: run `npm run finance:backfill`, read its report, then run `npm run finance:backfill -- --apply` once, and check the first reconciliation report.

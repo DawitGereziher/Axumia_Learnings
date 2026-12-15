@@ -186,6 +186,15 @@ export function collectEnvErrors(env: RawEnv): string[] {
   checkUrl(env, 'API_PUBLIC_URL', errors, isProd);
   checkTrustProxy(env, errors);
   checkInt(env, 'PASSWORD_MIN_LENGTH', 8, 64, errors);
+  // Money settings (phase 3): a typo here would silently fall back to a default
+  checkInt(env, 'SELLER_VAT_RATE_PERCENT', 0, 99, errors);
+  checkInt(env, 'PAYOUT_WITHHOLDING_PERCENT', 0, 100, errors);
+  checkInt(env, 'PAYOUT_MIN_AMOUNT', 0, 10_000_000, errors);
+  checkInt(env, 'FINANCE_COURSE_HOLD_DAYS', 0, 90, errors);
+  checkInt(env, 'FINANCE_BOOKING_HOLD_HOURS', 0, 720, errors);
+  checkInt(env, 'FINANCE_SHORT_SESSION_HOLD_HOURS', 0, 720, errors);
+  checkInt(env, 'HELP_SESSION_AUTO_CONFIRM_HOURS', 1, 720, errors);
+  checkInt(env, 'RECONCILIATION_WINDOW_DAYS', 1, 30, errors);
   if (
     env.ENCRYPTION_KEY &&
     !/^[0-9a-fA-F]{64}$/.test(env.ENCRYPTION_KEY) &&

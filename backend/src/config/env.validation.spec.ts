@@ -201,5 +201,16 @@ describe('environment validation', () => {
         'ENCRYPTION_KEY must be exactly 64 hex characters (32 bytes)',
       );
     });
+
+    it('rejects a money setting that is out of range', () => {
+      const errors = collectEnvErrors({
+        DATABASE_URL: 'x',
+        JWT_SECRET: 'y',
+        SELLER_VAT_RATE_PERCENT: '15%',
+        PAYOUT_WITHHOLDING_PERCENT: '150',
+      }).join('\n');
+      expect(errors).toMatch(/SELLER_VAT_RATE_PERCENT must be an integer/);
+      expect(errors).toMatch(/PAYOUT_WITHHOLDING_PERCENT must be an integer/);
+    });
   });
 });
