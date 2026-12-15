@@ -9,7 +9,10 @@ import {
   GetObjectCommand,
   PutObjectCommand,
   DeleteObjectCommand,
+  DeleteObjectsCommand,
+  ListObjectsV2Command,
 } from '@aws-sdk/client-s3';
+import type { Readable } from 'stream';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 export type StorageBucket = 'public' | 'private';
@@ -225,6 +228,94 @@ export class StorageService {
       '[StorageService] R2_PUBLIC_DOMAIN not set — returning raw key as URL placeholder',
     );
     return key;
+  }
+
+  // ─── Streams (course packages, phase 5) ─────────────────────────────────────
+
+  /** True when the bucket has credentials and an endpoint. */
+  configured(bucket: StorageBucket): boolean {
+    return this.isConfigured(bucket);
+  }
+
+  /** Streams a body of known size to the bucket. */
+  async uploadStream(
+    bucket: StorageBucket,
+    key: string,
+    body: Readable,
+    size: number,
+    contentType: string,
+  ): Promise<void> {
+    await this.getClient(bucket).send(
+      new PutObjectCommand({
+        Bucket: this.getBucketName(bucket),
+        Key: key,
+        Body: body,
+        ContentLength: size,
+        ContentType: contentType,
+      }),
+    );
+  }
+
+  /** Reads an object, or a byte range of it; null when it does not exist. */
+  async getObjectStream(
+    bucket: StorageBucket,
+    key: string,
+    range?: string,
+  ): Promise<{
+    body: Readable;
+    size: number;
+    contentRange?: string;
+    etag?: string;
+  } | null> {
+    try {
+      const out = await this.getClient(bucket).send(
+        new GetObjectCommand({
+          Bucket: this.getBucketName(bucket),
+          Key: key,
+          Range: range,
+        }),
+      );
+      if (!out.Body) return null;
+      return {
+        body: out.Body as Readable,
+        size: Number(out.ContentLength ?? 0),
+        contentRange: out.ContentRange,
+        etag: out.ETag,
+      };
+    } catch (err) {
+      const name = (err as { name?: string }).name;
+      if (name === 'NoSuchKey' || name === 'NotFound') return null;
+      throw err;
+    }
+  }
+
+  /** Deletes every object under a prefix, 1,000 at a time. */
+  async deletePrefix(bucket: StorageBucket, prefix: string): Promise<void> {
+    if (!prefix.endsWith('/')) throw new Error('prefix must end with /');
+    const client = this.getClient(bucket);
+    const Bucket = this.getBucketName(bucket);
+    let token: string | undefined;
+    do {
+      const page = await client.send(
+        new ListObjectsV2Command({
+          Bucket,
+          Prefix: prefix,
+          ContinuationToken: token,
+        }),
+      );
+      const keys = (page.Contents ?? [])
+        .map((o) => o.Key)
+        .filter((k): k is string => !!k);
+      if (keys.length) {
+        await client.send(
+          new DeleteObjectsCommand({
+            Bucket,
+            Delete: { Objects: keys.map((Key) => ({ Key })), Quiet: true },
+          }),
+        );
+      }
+      token = page.IsTruncated ? page.NextContinuationToken : undefined;
+    } while (token);
   }
 
   // ─── Delete ─────────────────────────────────────────────────────────────────

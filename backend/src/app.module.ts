@@ -22,6 +22,7 @@ import { CertificatesModule } from './certificates/certificates.module';
 import { QuizModule } from './quiz/quiz.module';
 import { GamificationModule } from './gamification/gamification.module';
 import { LtiModule } from './lti/lti.module';
+import { PackagesModule } from './packages/packages.module';
 import { IntegrationsModule } from './integrations/integrations.module';
 import { validateEnv } from './config/env.validation';
 import { ThrottlerModule } from '@nestjs/throttler';
@@ -74,6 +75,7 @@ import { CustomThrottlerGuard } from './common/guards/custom-throttler.guard';
     GamificationModule,
     // Interoperability (phase 5)
     LtiModule,
+    PackagesModule,
     IntegrationsModule,
   ],
   providers: [

@@ -301,6 +301,55 @@ export class EnrollmentService {
     return { completed: newCompleted, lessonId };
   }
 
+  /**
+   * Marks a lesson complete because its content reported completion (a SCORM or cmi5 package).
+   * Never un-completes: a later failed attempt keeps the earlier completion.
+   */
+  async completeFromContent(
+    userId: string,
+    lessonId: string,
+  ): Promise<boolean> {
+    const lesson = await this.prisma.courseLesson.findUnique({
+      where: { id: lessonId },
+      select: { course_id: true },
+    });
+    if (!lesson) return false;
+    const own = await this.prisma.coursePurchase.findUnique({
+      where: {
+        user_id_course_id: { user_id: userId, course_id: lesson.course_id },
+      },
+      select: { id: true, access_revoked_at: true },
+    });
+    if (!own || own.access_revoked_at) return false;
+    const existing = await this.prisma.lessonProgress.findUnique({
+      where: {
+        purchase_id_lesson_id: { purchase_id: own.id, lesson_id: lessonId },
+      },
+      select: { completed: true },
+    });
+    if (existing?.completed) return false;
+    await this.prisma.lessonProgress.upsert({
+      where: {
+        purchase_id_lesson_id: { purchase_id: own.id, lesson_id: lessonId },
+      },
+      create: {
+        purchase_id: own.id,
+        lesson_id: lessonId,
+        completed: true,
+        min_watch_pct: 100,
+        completed_at: new Date(),
+      },
+      update: { completed: true, completed_at: new Date(), min_watch_pct: 100 },
+    });
+    await this.events.lessonCompleted({
+      userId,
+      purchaseId: own.id,
+      lessonId,
+    });
+    await this.recalculateCourseCompletion(own.id);
+    return true;
+  }
+
   async getCourseProgress(userId: string, courseId: string) {
     let purchase = await this.prisma.coursePurchase.findUnique({
       where: {

@@ -3,6 +3,7 @@ dotenv.config();
 
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import type { NextFunction, Request, Response } from 'express';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import helmet from 'helmet';
@@ -44,6 +45,19 @@ async function bootstrap() {
 
   // ── Security ────────────────────────────────────────────────────────────────
   app.use(helmet());
+  // The content host serves uploaded course packages, which run their own scripts. It answers
+  // only /content requests, so a package can never reach the API through its own host.
+  const contentOrigin = config.get<string>('CONTENT_ORIGIN');
+  if (contentOrigin) {
+    const contentHost = new URL(contentOrigin).hostname;
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      if (req.hostname === contentHost && !req.path.startsWith('/content/')) {
+        res.status(404).end();
+        return;
+      }
+      next();
+    });
+  }
   app.use(compression());
   const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:3002')
     .split(',')
@@ -144,7 +158,7 @@ async function bootstrap() {
       'lti/launch',
       'lti/jwks',
       'lti/session',
-      'pkg/{*path}',
+      'content/{*path}',
     ],
   });
   app.useGlobalFilters(new AllExceptionsFilter());
