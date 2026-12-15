@@ -205,8 +205,14 @@ export interface Payout {
   instructor_id: string;
   amount: string;
   currency: string;
-  status: 'pending' | 'processing' | 'paid' | 'failed';
+  status: 'pending' | 'processing' | 'paid' | 'failed' | 'rejected';
   method: string;
+  /** Masked destination, e.g. "Telebirr ••••5678"; the full one is never sent to the browser. */
+  destination_masked?: string | null;
+  account_details?: string | null;
+  net_amount?: string | null;
+  withholding_amount?: string;
+  failure_reason?: string | null;
   paid_at: string | null;
   created_at: string;
 }
@@ -500,21 +506,85 @@ export const bookingsApi = {
 
 // ── Payments API ──────────────────────────────────────────────────────────────
 
+export interface CheckoutRequestOptions {
+  couponCode?: string;
+  /** Same key for a retried click returns the same checkout instead of starting a second one. */
+  idempotencyKey?: string;
+}
+
+export interface CheckoutResponse {
+  checkoutUrl: string;
+  txRef: string;
+  amount: number;
+  discount: number;
+  enrolledDirectly?: boolean;
+}
+
+export interface CouponQuote {
+  code: string;
+  discount_type: 'percent' | 'fixed';
+  discount_value: number;
+  list_price?: number;
+  discount?: number;
+  amount?: number;
+  valid: boolean;
+}
+
+export interface ReceiptLine {
+  description: string;
+  quantity: number;
+  unit_price: string;
+  discount: string;
+  amount: string;
+  reason?: string;
+}
+
+export interface Receipt {
+  id: string;
+  /** AXM-R-2026-000001 for a receipt, AXM-CN-2026-000001 for a credit note */
+  number: string;
+  kind: 'receipt' | 'credit_note';
+  currency: string;
+  total: string;
+  tax_total: string;
+  lines: ReceiptLine[];
+  seller: { legal_name: string; tin: string | null; address: string | null; vat_rate_percent: number };
+  buyer: { name: string; email: string };
+  issued_at: string;
+}
+
+export type ReceiptSummary = Receipt;
+
+function checkoutInit(opts: CheckoutRequestOptions): RequestInit {
+  const headers: Record<string, string> = {};
+  if (opts.idempotencyKey) headers['Idempotency-Key'] = opts.idempotencyKey;
+  return {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(opts.couponCode ? { couponCode: opts.couponCode } : {}),
+  };
+}
+
 export const paymentsApi = {
-  initiateBooking: (bookingId: string) =>
-    apiFetch<{ checkoutUrl: string; txRef: string }>(`/api/payments/bookings/${bookingId}/checkout`, {
+  initiateBooking: (bookingId: string, opts: CheckoutRequestOptions = {}) =>
+    apiFetch<CheckoutResponse>(`/api/payments/bookings/${bookingId}/checkout`, checkoutInit(opts)),
+
+  initiateCourse: (courseId: string, opts: CheckoutRequestOptions = {}) =>
+    apiFetch<CheckoutResponse>(`/api/payments/courses/${courseId}/checkout`, checkoutInit(opts)),
+
+  initiateHelpSession: (sessionId: string, opts: CheckoutRequestOptions = {}) =>
+    apiFetch<CheckoutResponse>(`/api/payments/help-sessions/${sessionId}/checkout`, checkoutInit(opts)),
+
+  /** Price a coupon for a course before checkout. */
+  quoteCoupon: (code: string, courseId?: string) =>
+    apiFetch<CouponQuote>('/api/courses/coupons/validate', {
       method: 'POST',
+      body: JSON.stringify(courseId ? { code, courseId } : { code }),
     }),
 
-  initiateCourse: (courseId: string) =>
-    apiFetch<{ checkoutUrl: string; txRef: string }>(`/api/payments/courses/${courseId}/checkout`, {
-      method: 'POST',
-    }),
+  listReceipts: () => apiFetch<ReceiptSummary[]>('/api/finance/receipts'),
 
-  initiateHelpSession: (sessionId: string) =>
-    apiFetch<{ checkoutUrl: string; txRef: string }>(`/api/payments/help-sessions/${sessionId}/checkout`, {
-      method: 'POST',
-    }),
+  getReceipt: (id: string) => apiFetch<Receipt>(`/api/finance/receipts/${id}`),
 
   verify: (txRef: string) => apiFetch<any>(`/api/payments/verify/${txRef}`),
 
@@ -537,10 +607,26 @@ export const paymentsApi = {
       grossEarned: number;
       platformFees: number;
       netEarned: number;
-      totalWithdrawn: number;
+      refunded: number;
+      totalPaidOut: number;
+      /** Earned but still inside the refund window (7 days for courses, 24 hours after a session) */
+      heldBalance: number;
       availableBalance: number;
-      pendingEarnings: number;
-      payoutHistory: any[];
+      /** Refunds taken after a payout can leave money owed to the platform */
+      owedToPlatform: number;
+      totalPendingPayouts: number;
+      payouts: Payout[];
+      earningsLedger: {
+        id: string;
+        type: string;
+        title: string;
+        student: string;
+        amount: number;
+        net: number;
+        available: boolean;
+        availableFrom: string | null;
+        date: string;
+      }[];
     }>('/api/payments/instructor/earnings'),
 };
 
@@ -608,7 +694,7 @@ export const adminApi = {
 
   updatePayout: (
     payoutId: string,
-    status: 'paid' | 'failed',
+    status: 'processing' | 'paid' | 'failed' | 'rejected',
     notes?: string
   ) =>
     apiFetch<Payout>(`/api/admin/payouts/${payoutId}`, {

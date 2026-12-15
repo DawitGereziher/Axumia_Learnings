@@ -120,6 +120,7 @@ export default function InstructorEarningsPage() {
   const totalPaidOut = earningsData?.totalPaidOut || 0;
   const pendingPayouts = earningsData?.totalPendingPayouts || 0;
   const availableBalance = earningsData?.availableBalance || 0;
+  const heldBalance = earningsData?.heldBalance || 0;
 
   return (
     <div style={{ minHeight: '100vh', background: '#080a0f', color: '#f8fafc', display: 'flex', flexDirection: 'column' }}>
@@ -182,7 +183,14 @@ export default function InstructorEarningsPage() {
             <div style={{ fontSize: '2rem', fontWeight: 800, color: '#ffffff' }}>
               {availableBalance.toLocaleString()} <span style={{ fontSize: '1rem', color: '#34d399', fontWeight: 600 }}>ETB</span>
             </div>
-            <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '0.5rem' }}>Ready for withdrawal</div>
+            <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '0.5rem' }}>
+              Ready for withdrawal
+              {heldBalance > 0 && (
+                <>
+                  {' '}· {heldBalance.toLocaleString()} ETB more becomes available after the refund window
+                </>
+              )}
+            </div>
           </div>
 
           {/* Net Earned */}
