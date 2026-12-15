@@ -19,6 +19,7 @@ import { SettlementService } from './settlement/settlement.service';
 import { PayoutsService } from './payouts/payouts.service';
 import { ReconciliationService } from './reconciliation/reconciliation.service';
 import { PaymentsService } from '../payments/payments.service';
+import { FinanceBackfillService } from './backfill/finance-backfill.service';
 import { ACCOUNT } from './finance.constants';
 
 const url = process.env.FINANCE_TEST_DATABASE_URL;
@@ -32,6 +33,7 @@ suite('finance (database)', () => {
   let payouts: PayoutsService;
   let payments: PaymentsService;
   let reconciliation: ReconciliationService;
+  let backfill: FinanceBackfillService;
   const queue = { add: jest.fn().mockResolvedValue(undefined) };
   const tag = randomUUID().slice(0, 8);
 
@@ -75,6 +77,7 @@ suite('finance (database)', () => {
       config,
       queue as never,
     );
+    backfill = new FinanceBackfillService(prisma, ledger, payouts, settings);
     reconciliation = new ReconciliationService(
       prisma,
       ledger,
@@ -405,6 +408,73 @@ suite('finance (database)', () => {
         } as never),
       ),
     ).rejects.toThrow();
+    for (const row of await ledger.trialBalance()) expect(row.total).toBe(0n);
+  });
+
+  it('backfill records older payments and payouts once, and encrypts old destinations', async () => {
+    const legacyInstructor = await prisma.user.create({
+      data: {
+        id: randomUUID(),
+        email: `fin-${tag}-legacy@example.test`,
+        role: 'instructor',
+      },
+    });
+    const legacyProfile = await prisma.instructorProfile.create({
+      data: { user_id: legacyInstructor.id, kyc_status: 'approved' },
+    });
+    const legacyCourse = await prisma.course.create({
+      data: {
+        instructor_id: legacyProfile.id,
+        title: 'Legacy',
+        slug: `legacy-${tag}`,
+        price: 400,
+        status: 'published',
+      },
+    });
+    const old = new Date(Date.now() - 30 * DAY);
+    const sale = await prisma.transaction.create({
+      data: {
+        user_id: student2.id,
+        amount: 400,
+        platform_fee: 60,
+        status: 'paid',
+        provider: 'chapa',
+        provider_tx_ref: `legacy-${tag}`,
+        created_at: old,
+        metadata: { entity_type: 'course', entity_id: legacyCourse.id },
+      },
+    });
+    const legacyPayout = await prisma.payout.create({
+      data: {
+        instructor_id: legacyProfile.id,
+        amount: 300,
+        status: 'paid',
+        method: 'telebirr',
+        account_details: '0911223344',
+        paid_at: old,
+      },
+    });
+
+    const dry = await backfill.run({ apply: false });
+    expect(dry.sales).toBeGreaterThanOrEqual(1);
+    expect(await ledger.hasEntry(`sale:${sale.id}`)).toBe(false);
+
+    await backfill.run({ apply: true });
+    expect(await ledger.hasEntry(`sale:${sale.id}`)).toBe(true);
+    expect(await ledger.hasEntry(`release:${sale.id}`)).toBe(true);
+    const balances = await ledger.instructorBalances(legacyProfile.id);
+    expect(balances).toEqual({ held: 0n, available: 40_00n, inFlight: 0n }); // 340 earned − 300 paid
+    const sealed = await prisma.payout.findUniqueOrThrow({
+      where: { id: legacyPayout.id },
+    });
+    expect(sealed.account_details).toBeNull();
+    expect(sealed.destination_masked).toBe('Telebirr ••••3344');
+
+    const again = await backfill.run({ apply: true });
+    expect(
+      again.skipped.find((s) => s.transactionId === sale.id),
+    ).toBeUndefined();
+    expect(await ledger.instructorBalances(legacyProfile.id)).toEqual(balances);
     for (const row of await ledger.trialBalance()) expect(row.total).toBe(0n);
   });
 
