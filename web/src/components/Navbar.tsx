@@ -10,7 +10,7 @@ import ThemeToggle from '@/components/ThemeToggle';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 
-import { Settings, LogOut, ShieldCheck, Wallet, Search, Heart, Trophy } from 'lucide-react';
+import { Settings, LogOut, ShieldCheck, Wallet, Search, Heart, Trophy, BookOpen, LifeBuoy, Gavel } from 'lucide-react';
 
 const getFullUrl = (url?: string | null) => {
   if (!url) return null;
@@ -225,6 +225,19 @@ export default function Navbar() {
                     <Link id="nav-settings-link" href={settingsPath} style={dropdownItemStyle}>
                       <Settings size={15} aria-hidden="true" /> {t('nav.settings')}
                     </Link>
+                    {(user.role === 'instructor' || user.role === 'admin') && (
+                      <Link id="nav-instructor-courses-link" href="/instructor/courses" style={dropdownItemStyle}>
+                        <BookOpen size={15} aria-hidden="true" /> {t('nav.myTeachingCourses')}
+                      </Link>
+                    )}
+                    <Link id="nav-help-mine-link" href="/help-requests/mine" style={dropdownItemStyle}>
+                      <LifeBuoy size={15} aria-hidden="true" /> {t('nav.myHelpRequests')}
+                    </Link>
+                    {(user.role === 'instructor' || user.role === 'admin') && (
+                      <Link id="nav-help-bids-link" href="/help-requests/bids" style={dropdownItemStyle}>
+                        <Gavel size={15} aria-hidden="true" /> {t('nav.myBids')}
+                      </Link>
+                    )}
                     {(user.role === 'instructor') && (
                       <Link id="nav-payouts-link" href="/instructor/payouts" style={{ ...dropdownItemStyle, color: 'var(--accent-text)' }}>
                         <Wallet size={15} aria-hidden="true" /> {t('nav.earnings')}
@@ -391,6 +404,19 @@ export default function Navbar() {
               <Link href="/dashboard" className="btn-ghost" style={{ textAlign: 'center', padding: '0.65rem' }}>
                 {t('nav.dashboard')}
               </Link>
+              {(user.role === 'instructor' || user.role === 'admin') && (
+                <Link href="/instructor/courses" className="btn-ghost" style={{ textAlign: 'center', padding: '0.65rem' }}>
+                  {t('nav.myTeachingCourses')}
+                </Link>
+              )}
+              <Link href="/help-requests/mine" className="btn-ghost" style={{ textAlign: 'center', padding: '0.65rem' }}>
+                {t('nav.myHelpRequests')}
+              </Link>
+              {(user.role === 'instructor' || user.role === 'admin') && (
+                <Link href="/help-requests/bids" className="btn-ghost" style={{ textAlign: 'center', padding: '0.65rem' }}>
+                  {t('nav.myBids')}
+                </Link>
+              )}
               <Link id="mobile-settings-link" href={settingsPath} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', background: 'rgba(255,255,255,0.04)', border: '1px solid var(--card-border)', borderRadius: 10, padding: '0.65rem 1rem', color: 'var(--text-secondary)', textDecoration: 'none', textAlign: 'center', fontSize: '0.88rem' }}>
                 <Settings size={15} aria-hidden="true" /> {t('nav.settings')}
               </Link>

@@ -30,6 +30,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
   const [newCon, setNewCon] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [errorList, setErrorList] = useState<string[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
 
   const addPro = () => {
@@ -87,6 +88,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
     e.preventDefault();
     setSubmitting(true);
     setError('');
+    setErrorList([]);
     setWarnings([]);
 
     if (overallRating === 0) {
@@ -115,20 +117,28 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
         body: JSON.stringify(reviewData),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      const asList = (v: unknown) =>
+        Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim() !== '') : [];
+      const serverWarnings = asList(data.warnings);
 
       if (!res.ok) {
-        if (data.errors) {
-          setError(data.errors.join(', '));
+        // An invalid review answers 400 { message, errors[], warnings[] }.
+        const serverErrors = asList(data.errors);
+        if (serverErrors.length > 0) {
+          setError(t('reviewNotAccepted'));
+          setErrorList(serverErrors);
         } else {
-          setError(data.message || t('failedToSubmitReview'));
+          const msg = Array.isArray(data.message) ? data.message.join(' ') : data.message;
+          setError(msg || t('failedToSubmitReview'));
         }
+        setWarnings(serverWarnings);
         setSubmitting(false);
         return;
       }
 
-      if (data.warnings && data.warnings.length > 0) {
-        setWarnings(data.warnings);
+      if (serverWarnings.length > 0) {
+        setWarnings(serverWarnings);
       }
 
       if (data.success) {
@@ -148,7 +158,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
       </h3>
 
       {error && (
-        <div style={{
+        <div role="alert" style={{
           background: 'rgba(239,68,68,0.1)',
           border: '1px solid rgba(239,68,68,0.3)',
           borderRadius: 8,
@@ -158,11 +168,16 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
           fontSize: '0.9rem',
         }}>
           {error}
+          {errorList.length > 0 && (
+            <ul style={{ margin: '0.5rem 0 0', paddingInlineStart: '1.25rem' }}>
+              {errorList.map((e) => <li key={e}>{e}</li>)}
+            </ul>
+          )}
         </div>
       )}
 
       {warnings.length > 0 && (
-        <div style={{
+        <div role="status" style={{
           background: 'rgba(251,191,36,0.1)',
           border: '1px solid rgba(251,191,36,0.3)',
           borderRadius: 8,
@@ -171,7 +186,12 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
           marginBottom: '1rem',
           fontSize: '0.9rem',
         }}>
-          <strong>{t('note')}</strong> {warnings.join(', ')}
+          <strong>{t('note')}</strong>
+          {warnings.length === 1 ? <> {warnings[0]}</> : (
+            <ul style={{ margin: '0.35rem 0 0', paddingInlineStart: '1.25rem' }}>
+              {warnings.map((w) => <li key={w}>{w}</li>)}
+            </ul>
+          )}
         </div>
       )}
 

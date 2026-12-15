@@ -41,6 +41,9 @@ export default function InstructorEarningsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  // A payout to a destination you haven't used before needs the code we email you.
+  const [needsCode, setNeedsCode] = useState(false);
+  const [confirmCode, setConfirmCode] = useState('');
 
   const fetchEarnings = () => {
     const signedIn = hasSession();
@@ -86,7 +89,7 @@ export default function InstructorEarningsPage() {
 
     setSubmitting(true);
     try {
-      const res = await authFetch(`${API}/api/payments/instructor/request-payout`, {
+      const res = await authFetch(`${API}/api/payments/instructor/payout-request`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -95,10 +98,16 @@ export default function InstructorEarningsPage() {
           amount: reqAmount,
           method,
           account_details: accountDetails.trim(),
+          ...(needsCode && confirmCode.trim() ? { confirmation_code: confirmCode.trim() } : {}),
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 428 && data.code === 'DESTINATION_CONFIRMATION_REQUIRED') {
+        setNeedsCode(true);
+        setErrorMsg(t('newDestinationCodeSent'));
+        return;
+      }
       if (!res.ok) {
         throw new Error(
           data.code === 'MFA_REQUIRED'
@@ -110,6 +119,8 @@ export default function InstructorEarningsPage() {
       setSuccessMsg(t('payoutRequestSubmittedSuccessfully'));
       setAmount('');
       setAccountDetails('');
+      setNeedsCode(false);
+      setConfirmCode('');
       setShowPayoutModal(false);
       fetchEarnings();
     } catch (err: any) {
@@ -338,7 +349,7 @@ export default function InstructorEarningsPage() {
             </p>
 
             {errorMsg && (
-              <div style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)', color: '#f87171', padding: '0.75rem 1rem', borderRadius: 12, fontSize: '0.85rem', marginBottom: '1rem' }}>
+              <div role="alert" style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)', color: '#f87171', padding: '0.75rem 1rem', borderRadius: 12, fontSize: '0.85rem', marginBottom: '1rem' }}>
                 {errorMsg}
               </div>
             )}
@@ -357,7 +368,7 @@ export default function InstructorEarningsPage() {
                     <button
                       key={m.id}
                       type="button"
-                      onClick={() => setMethod(m.id)}
+                      onClick={() => { setMethod(m.id); setNeedsCode(false); setConfirmCode(''); }}
                       style={{
                         padding: '0.65rem 0.5rem', borderRadius: 10, border: '1px solid',
                         fontSize: '0.82rem', fontWeight: method === m.id ? 700 : 500,
@@ -400,7 +411,7 @@ export default function InstructorEarningsPage() {
                   type="text"
                   placeholder={method === 'telebirr' ? t('n0911223344Telebirr') : t('accountNumber')}
                   value={accountDetails}
-                  onChange={(e) => setAccountDetails(e.target.value)}
+                  onChange={(e) => { setAccountDetails(e.target.value); setNeedsCode(false); setConfirmCode(''); }}
                   style={{
                     width: '100%', padding: '0.75rem 1rem', background: 'rgba(255,255,255,0.05)',
                     border: '1px solid rgba(255,255,255,0.12)', borderRadius: 12, color: '#ffffff',
@@ -409,6 +420,33 @@ export default function InstructorEarningsPage() {
                   required
                 />
               </div>
+
+              {needsCode && (
+                <div>
+                  <label htmlFor="instructor-earnings-confirmation-code" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                    {t('confirmationCode')}
+                  </label>
+                  <input id="instructor-earnings-confirmation-code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="\d{6}"
+                    maxLength={6}
+                    value={confirmCode}
+                    onChange={(e) => setConfirmCode(e.target.value.replace(/\D/g, ''))}
+                    required
+                    aria-describedby="instructor-earnings-confirmation-hint"
+                    style={{
+                      width: '100%', padding: '0.75rem 1rem', background: 'rgba(255,255,255,0.05)',
+                      border: '1px solid rgba(255,255,255,0.12)', borderRadius: 12, color: '#ffffff',
+                      fontSize: '0.95rem', outline: 'none',
+                    }}
+                  />
+                  <p id="instructor-earnings-confirmation-hint" style={{ fontSize: '0.78rem', color: '#94a3b8', margin: '0.4rem 0 0' }}>
+                    {t('confirmationCodeHint')}
+                  </p>
+                </div>
+              )}
 
               <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem' }}>
                 <button

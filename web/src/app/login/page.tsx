@@ -56,6 +56,18 @@ function LoginContent() {
     });
   }, [searchParams]);
 
+  // A failed Google (or other provider) sign-in comes back as /login?error=<reason> (S-05).
+  useEffect(() => {
+    const reason = searchParams.get('error');
+    if (!reason) return;
+    const key =
+      reason === 'oauth_no_email' ? 'oauthNoEmail'
+      : reason === 'oauth_email_unverified' ? 'oauthEmailUnverified'
+      : reason === 'account_disabled' ? 'oauthAccountDisabled'
+      : 'oauthFailed';
+    queueMicrotask(() => setError(t(key)));
+  }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
+
   /** Only same-site paths are followed after sign-in, so a crafted link cannot send people elsewhere. */
   const safeRedirect = () => {
     const target = searchParams.get('redirect');
@@ -424,8 +436,8 @@ function LoginContent() {
 
             <p style={{ textAlign: 'center', marginTop: '1rem', color: 'var(--text-muted)', fontSize: '0.75rem', lineHeight: 1.5 }}>
               {t.rich('agreeSignIn', {
-                terms: (chunks) => <Link href="#" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>{chunks}</Link>,
-                privacy: (chunks) => <Link href="#" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>{chunks}</Link>,
+                terms: (chunks) => <Link href="/terms" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>{chunks}</Link>,
+                privacy: (chunks) => <Link href="/privacy" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>{chunks}</Link>,
               })}
             </p>
           </div>

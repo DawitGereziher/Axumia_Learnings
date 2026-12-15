@@ -17,6 +17,7 @@ function PaymentSuccessContent() {
   const ref = searchParams?.get('ref') || searchParams?.get('tx_ref') || '';
   const [status, setStatus] = useState<'loading' | 'paid' | 'pending' | 'failed' | 'not_found'>('loading');
   const [verified, setVerified] = useState(false);
+  const [rawStatus, setRawStatus] = useState('');
   const [courseSlug, setCourseSlug] = useState<string | null>(null);
   const [entityType, setEntityType] = useState<string | null>(null);
   const [entityId, setEntityId] = useState<string | null>(null);
@@ -32,10 +33,17 @@ function PaymentSuccessContent() {
 
     const verifyPayment = async () => {
       try {
-        const response = await authFetch(`${API}/api/payments/verify/${ref}`);
+        const response = await authFetch(`${API}/api/payments/verify/${encodeURIComponent(ref)}`);
+        if (!response.ok) {
+          setStatus(response.status === 404 ? 'not_found' : 'failed');
+          return;
+        }
         const data = await response.json();
 
-        setStatus(data.status);
+        // Success only for a paid transaction; abandoned, expired, refunded or unknown states are not (C-09).
+        const raw = typeof data.status === 'string' ? data.status : '';
+        setRawStatus(raw);
+        setStatus(raw === 'paid' ? 'paid' : raw === 'pending' ? 'pending' : raw === 'not_found' ? 'not_found' : 'failed');
         setVerified(data.verified || false);
         if (data.courseSlug) setCourseSlug(data.courseSlug);
         if (data.entityType) setEntityType(data.entityType);
@@ -43,8 +51,7 @@ function PaymentSuccessContent() {
         if (data.amount !== undefined) setAmount(Number(data.amount));
         if (data.itemTitle) setItemTitle(data.itemTitle);
         if (data.receipt?.id) setReceipt(data.receipt);
-      } catch (error) {
-        console.error('Payment verification failed:', error);
+      } catch {
         setStatus('failed');
       }
     };
@@ -120,6 +127,8 @@ function PaymentSuccessContent() {
         <p style={{ color: '#94a3b8', fontSize: '0.95rem', marginBottom: '1.5rem', lineHeight: 1.6 }}>
           {status === 'not_found'
             ? t('weCouldNotLocate')
+            : rawStatus === 'refunded'
+            ? t('paymentRefunded')
             : t('yourPaymentCouldNot')}
         </p>
 

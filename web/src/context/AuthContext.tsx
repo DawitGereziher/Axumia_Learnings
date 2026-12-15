@@ -67,6 +67,7 @@ const PUBLIC_ROUTES = new Set([
   '/forgot-password',
   '/courses',
   '/instructors',
+  '/leaderboard',
   '/oauth-success',
   '/oauth-video-success',
 ]);

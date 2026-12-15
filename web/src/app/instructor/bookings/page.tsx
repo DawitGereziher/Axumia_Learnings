@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Navbar from '@/components/Navbar';
 import { authFetch } from '@/lib/auth';
+import { responseError } from '@/lib/http';
 import Link from 'next/link';
 import {
   Calendar, Clock, CheckCircle2, XCircle, AlertCircle,
@@ -10,23 +11,21 @@ import {
 } from 'lucide-react';
 import { useTranslations, useFormatter } from 'next-intl';
 
-type BookingStatus = 'pending' | 'confirmed' | 'cancelled' | 'no_show';
+// Every booking status the API uses (B-13)
+type BookingStatus = 'awaiting_payment' | 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'no_show';
 
-const STATUS_META: Record<BookingStatus, { label: string; color: string; bg: string }> = {
-  pending:   { label: 'Pending',   color: '#f59e0b', bg: 'rgba(245,158,11,0.12)' },
-  confirmed: { label: 'Confirmed', color: '#10b981', bg: 'rgba(16,185,129,0.12)' },
-  cancelled: { label: 'Cancelled', color: '#ef4444', bg: 'rgba(239,68,68,0.12)'  },
-  no_show:   { label: 'No Show',   color: '#64748b', bg: 'rgba(100,116,139,0.12)' },
+const STATUS_META: Record<BookingStatus, { color: string; bg: string }> = {
+  awaiting_payment: { color: '#a78bfa', bg: 'rgba(167,139,250,0.12)' },
+  pending:          { color: '#f59e0b', bg: 'rgba(245,158,11,0.12)' },
+  confirmed:        { color: '#10b981', bg: 'rgba(16,185,129,0.12)' },
+  completed:        { color: '#38bdf8', bg: 'rgba(56,189,248,0.12)' },
+  cancelled:        { color: '#ef4444', bg: 'rgba(239,68,68,0.12)'  },
+  no_show:          { color: '#94a3b8', bg: 'rgba(100,116,139,0.12)' },
 };
 
 type Tab = 'all' | BookingStatus;
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'all',       label: 'All' },
-  { id: 'pending',   label: 'Pending' },
-  { id: 'confirmed', label: 'Confirmed' },
-  { id: 'cancelled', label: 'Cancelled' },
-];
+const TABS: Tab[] = ['all', 'pending', 'confirmed', 'completed', 'cancelled', 'no_show', 'awaiting_payment'];
 
 export default function InstructorBookingsPage() {
   const tr = useTranslations('pages.instructorBookings');
@@ -52,12 +51,9 @@ export default function InstructorBookingsPage() {
 
   const filtered = tab === 'all' ? items : items.filter(b => b.status === tab);
 
-  const counts = {
-    all: items.length,
-    pending: items.filter(b => b.status === 'pending').length,
-    confirmed: items.filter(b => b.status === 'confirmed').length,
-    cancelled: items.filter(b => b.status === 'cancelled').length,
-  };
+  const counts: Record<Tab, number> = Object.fromEntries(
+    TABS.map((id) => [id, id === 'all' ? items.length : items.filter(b => b.status === id).length]),
+  ) as Record<Tab, number>;
 
   return (
     <main style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', background: '#080a0f', color: '#f8fafc' }}>
@@ -103,9 +99,11 @@ export default function InstructorBookingsPage() {
 
           {/* ── Tab Filter ────────────────────────────────── */}
           <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '1.75rem', background: 'rgba(15,23,42,0.8)', border: '1px solid rgba(255,255,255,0.07)', padding: 4, borderRadius: 14, width: 'fit-content' }}>
-            {TABS.map(t => (
+            {TABS.map(id => ({ id, label: tr(`status.${id}`) })).map(t => (
               <button
                 key={t.id}
+                type="button"
+                aria-pressed={tab === t.id}
                 onClick={() => setTab(t.id)}
                 style={{
                   padding: '0.5rem 1.1rem', borderRadius: 10, border: 'none',
@@ -122,7 +120,7 @@ export default function InstructorBookingsPage() {
                   background: tab === t.id ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.06)',
                   borderRadius: 999, padding: '0.1rem 0.45rem',
                 }}>
-                  {counts[t.id as keyof typeof counts] ?? 0}
+                  {counts[t.id] ?? 0}
                 </span>
               </button>
             ))}
@@ -139,7 +137,7 @@ export default function InstructorBookingsPage() {
             <div style={{ textAlign: 'center', padding: '4rem 2rem', background: 'rgba(15,23,42,0.5)', border: '1px dashed rgba(255,255,255,0.08)', borderRadius: 20 }}>
               <Calendar size={44} color="#334155" style={{ margin: '0 auto 1rem' }} />
               <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#475569', marginBottom: '0.4rem' }}>
-                {tab === 'all' ? tr('noBookingsYet') : tr('noBookings', { tab: tab ?? '' })}
+                {tab === 'all' ? tr('noBookingsYet') : tr('noBookings', { tab: tr(`status.${tab}`) })}
               </h3>
               <p style={{ color: '#334155', fontSize: '0.85rem' }}>
                 {tab === 'all' ? tr('publishAvailabilitySlotsSo') : tr('switchToAllTo')}
@@ -151,7 +149,7 @@ export default function InstructorBookingsPage() {
                 <BookingCard
                   key={b.id}
                   booking={b}
-                  onUpdated={updated => setItems(prev => prev.map(i => i.id === updated.id ? updated : i))}
+                  onUpdated={updated => setItems(prev => prev.map(i => i.id === updated.id ? { ...i, ...updated } : i))}
                   onCancelled={id => setItems(prev => prev.map(i => i.id === id ? { ...i, status: 'cancelled' } : i))}
                 />
               ))}
@@ -175,24 +173,25 @@ function BookingCard({ booking, onUpdated, onCancelled }: {
   const [link, setLink] = useState(booking.meeting_link || '');
   const [saving, setSaving] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [reason, setReason] = useState('');
   const [err, setErr] = useState('');
 
   const meta = STATUS_META[booking.status as BookingStatus] ?? STATUS_META.pending;
-  const studentName = `${booking.student?.first_name || ''} ${booking.student?.last_name || ''}`.trim() || 'Student';
+  const studentName = `${booking.student?.first_name || ''} ${booking.student?.last_name || ''}`.trim() || t('student');
   const scheduledAt = booking.slot?.starts_at
     ? format.dateTime(new Date(booking.slot.starts_at), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-    : 'Unscheduled';
+    : t('unscheduled');
 
   const confirm = async () => {
-    if (!link.trim()) { setErr('Paste a Meet/Zoom link first.'); return; }
+    if (!link.trim()) { setErr(t('pasteLinkFirst')); return; }
     setSaving(true); setErr('');
     try {
       const r = await authFetch(`/api/bookings/${booking.id}/confirm`, {
         method: 'PATCH',
         body: JSON.stringify({ meetingLink: link }),
       });
+      if (!r.ok) throw new Error(await responseError(r, t('failedToConfirm')));
       const d = await r.json();
-      if (!r.ok) throw new Error(d.message || t('failedToConfirm'));
       onUpdated(d);
     } catch (e: any) { setErr(e.message); }
     finally { setSaving(false); }
@@ -202,10 +201,13 @@ function BookingCard({ booking, onUpdated, onCancelled }: {
     if (!window.confirm(t('cancelThisSessionWith', { studentName: studentName ?? '' }))) return;
     setCancelling(true); setErr('');
     try {
-      // Backend may not have a cancel endpoint yet — send PATCH with status
-      const r = await authFetch(`/api/bookings/${booking.id}/cancel`, { method: 'PATCH' });
-      if (r.ok || r.status === 404) onCancelled(booking.id);
-      else { const d = await r.json(); throw new Error(d.message || t('couldNotCancel')); }
+      // Declining a pending booking refunds the student (B-05)
+      const r = await authFetch(`/api/bookings/${booking.id}/reject`, {
+        method: 'PATCH',
+        body: JSON.stringify(reason.trim() ? { reason: reason.trim() } : {}),
+      });
+      if (!r.ok) throw new Error(await responseError(r, t('couldNotCancel')));
+      onCancelled(booking.id);
     } catch (e: any) { setErr(e.message); }
     finally { setCancelling(false); }
   };
@@ -245,7 +247,7 @@ function BookingCard({ booking, onUpdated, onCancelled }: {
             borderRadius: 999, padding: '0.3rem 0.8rem',
             fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase',
           }}>
-            {meta.label}
+            {t(`status.${(booking.status in STATUS_META ? booking.status : 'pending') as BookingStatus}`)}
           </span>
         </div>
       </div>
@@ -258,7 +260,7 @@ function BookingCard({ booking, onUpdated, onCancelled }: {
         </div>
       )}
 
-      {err && <p style={{ color: '#f87171', fontSize: '0.83rem', margin: 0 }}>{err}</p>}
+      {err && <p role="alert" style={{ color: '#f87171', fontSize: '0.83rem', margin: 0 }}>{err}</p>}
 
       {/* Actions for PENDING */}
       {booking.status === 'pending' && (
@@ -271,6 +273,7 @@ function BookingCard({ booking, onUpdated, onCancelled }: {
             style={{ flex: 1, minWidth: 220 }}
           />
           <button
+            type="button"
             onClick={confirm}
             disabled={saving || !link.trim()}
             className="btn-primary"
@@ -279,7 +282,16 @@ function BookingCard({ booking, onUpdated, onCancelled }: {
             {saving ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <CheckCircle2 size={14} />}
             {saving ? t('confirming') : t('confirmSession')}
           </button>
+          <input aria-label={t('declineReason')}
+            className="input-field"
+            placeholder={t('declineReason')}
+            value={reason}
+            maxLength={500}
+            onChange={e => setReason(e.target.value)}
+            style={{ flexBasis: '100%' }}
+          />
           <button
+            type="button"
             onClick={cancel}
             disabled={cancelling}
             style={{

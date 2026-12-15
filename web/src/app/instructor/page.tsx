@@ -7,7 +7,7 @@ export default function InstructorIndexPage() {
   const router = useRouter();
 
   useEffect(() => {
-    router.replace('/instructors');
+    router.replace('/instructor/courses');
   }, [router]);
 
   return null;

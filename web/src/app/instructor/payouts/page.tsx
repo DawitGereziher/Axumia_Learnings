@@ -127,7 +127,7 @@ export default function InstructorPayoutsPage() {
 
     setSubmitting(true);
     try {
-      const res = await authFetch(`${API}/api/payments/instructor/request-payout`, {
+      const res = await authFetch(`${API}/api/payments/instructor/payout-request`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

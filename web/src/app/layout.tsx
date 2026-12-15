@@ -9,6 +9,7 @@ import { ToastProvider } from '@/components/Toast';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import ApiInitializer from '@/components/ApiInitializer';
 import PrivacyPrompt from '@/components/PrivacyPrompt';
+import EmailVerificationPrompt from '@/components/EmailVerificationPrompt';
 import PreferenceSync from '@/components/PreferenceSync';
 import SkipLink from '@/components/SkipLink';
 import { LanguageProvider } from '@/context/LanguageContext';
@@ -85,6 +86,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   {/* Wires toast + session-expiry into the global API client */}
                   <ApiInitializer />
                   <PrivacyPrompt />
+                  <EmailVerificationPrompt />
                   <ErrorBoundary>
                     {children}
                   </ErrorBoundary>

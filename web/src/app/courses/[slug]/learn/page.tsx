@@ -4,10 +4,10 @@ import React, {
   useEffect, useRef, useState, useCallback, useMemo,
 } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import LessonQA from '@/components/learn/LessonQA';
 import { authFetch, isEmbedded } from '@/lib/auth';
 import PackagePlayer from '@/components/PackagePlayer';
 import {
-  coursesApi,
   downloadCertificatePdf,
   type CourseProgress,
   type CourseLesson,
@@ -55,8 +55,8 @@ function materialIcon(type: string) {
   return map[type] || '📎';
 }
 
-type TabId = 'overview' | 'notes' | 'materials' | 'quiz';
-const TABS: TabId[] = ['overview', 'notes', 'materials', 'quiz'];
+type TabId = 'overview' | 'notes' | 'materials' | 'quiz' | 'qa';
+const TABS: TabId[] = ['overview', 'notes', 'materials', 'quiz', 'qa'];
 
 
 // ─── Main Component ───────────────────────────────────────────────────────────
@@ -883,6 +883,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
                 notes:     <>{t('tabNotes')}{noteText ? <span aria-hidden="true"> •</span> : null}</>,
                 materials: materials.length > 0 ? t('tabMaterialsCount', { count: materials.length }) : t('tabMaterials'),
                 quiz:      t('tabQuiz'),
+                qa:        t('tabQa'),
               };
 
               return (
@@ -1231,6 +1232,15 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
             {activeTab === 'quiz' && activeLesson && (
               <div style={{ padding: '1.25rem' }}>
                 <QuizPlayer lessonId={activeLesson.id} />
+              </div>
+            )}
+            {/* Q&A (L-06) */}
+            {activeTab === 'qa' && activeLesson && (
+              <LessonQA lessonId={activeLesson.id} instructorUserId={course?.instructor?.user_id ?? null} />
+            )}
+            {activeTab === 'qa' && !activeLesson && (
+              <div style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.85rem' }}>
+                {t('selectForQa')}
               </div>
             )}
             {activeTab === 'quiz' && !activeLesson && (

@@ -2,7 +2,7 @@
  * Home page — Server Component
  *
  * Static sections render at build time (no JS shipped).
- * Dynamic sections (HeroSection, NewsletterSection) are client components.
+ * HeroSection is a client component (search input).
  * FeaturedCoursesSection fetches real courses from the API with ISR (5 min TTL).
  */
 import React, { Suspense } from 'react';
@@ -18,7 +18,6 @@ import {
 
 import { HeroSection } from './_components/home/HeroSection';
 import { FeaturedCoursesSection, FeaturedCoursesSkeleton } from './_components/home/FeaturedCoursesSection';
-import { NewsletterSection } from './_components/home/NewsletterSection';
 
 // ── SEO metadata ──────────────────────────────────────────────────────────────
 export async function generateMetadata() {
@@ -40,11 +39,11 @@ async function getFeaturedCourses() {
     const res = await fetch(`${baseUrl}/api/courses?limit=6&sort=popular`, {
       next: { revalidate: 300 }, // ISR: re-fetch every 5 minutes
     });
-    if (!res.ok) return [];
+    if (!res.ok) return { courses: [], total: 0 };
     const json = await res.json();
-    return json.data ?? [];
+    return { courses: json.data ?? [], total: Number(json.total) || 0 };
   } catch {
-    return []; // graceful fallback if API is unreachable during build
+    return { courses: [], total: 0 }; // graceful fallback if API is unreachable during build
   }
 }
 
@@ -66,38 +65,17 @@ const howItWorks = [
   { icon: <UserCheck size={28} aria-hidden="true" />, key: 'certify' },
 ];
 
-const stats = [
-  { label: 'statCourses', value: 5000 },
-  { label: 'statInstructors', value: 300 },
-  { label: 'statStudents', value: 50000 },
-  { label: 'statCertificates', value: 12000 },
-];
-
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default async function HomePage() {
-  const featuredCourses = await getFeaturedCourses();
+  const { courses: featuredCourses, total: courseCount } = await getFeaturedCourses();
   const t = await getTranslations('home');
 
   return (
     <PageTemplate fullWidth={true}>
 
       {/* 1. Hero — client component (search input) */}
-      <HeroSection />
-
-      {/* 2. Stats bar */}
-      <section style={{ padding: '2.5rem 0', background: 'var(--bg-surface)', borderTop: '1px solid var(--border-subtle)', borderBottom: '1px solid var(--border-subtle)' }}>
-        <div className="container">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '1.5rem', textAlign: 'center' }}>
-            {stats.map(({ label, value }) => (
-              <div key={label}>
-                <div style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: 'clamp(1.6rem, 3vw, 2.2rem)', color: 'var(--accent-text)' }}>{t('statValue', { value })}</div>
-                <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 4 }}>{t(label)}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <HeroSection courseCount={courseCount} />
 
       {/* 3. Category browse */}
       <section style={{ padding: '4rem 0', width: '100%' }}>
@@ -304,8 +282,6 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 6. Newsletter — client component */}
-      <NewsletterSection />
 
     </PageTemplate>
   );

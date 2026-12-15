@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import PageTemplate from '@/components/PageTemplate';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
+import { responseError } from '@/lib/http';
 import { authFetch, hasSession } from '@/lib/auth';
 import {
   BookOpen,
@@ -38,6 +39,27 @@ export default function StudentMyLearningPage() {
   const [purchases, setPurchases] = useState<any[]>([]);
   const [bookings, setBookings] = useState<any[]>([]);
   const [reviewingBooking, setReviewingBooking] = useState<any>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [bookingErr, setBookingErr] = useState('');
+
+  // A student may cancel before the instructor confirms (B-13): DELETE /api/bookings/:id/cancel
+  const cancelBooking = async (b: { id: string }) => {
+    if (!window.confirm(t('cancelSessionConfirm'))) return;
+    setCancellingId(b.id);
+    setBookingErr('');
+    try {
+      const res = await authFetch(`/api/bookings/${b.id}/cancel`, { method: 'DELETE' });
+      if (!res.ok) {
+        setBookingErr(await responseError(res, t('cancelSessionFailed')));
+        return;
+      }
+      setBookings((prev) => prev.map((x) => (x.id === b.id ? { ...x, status: 'cancelled' } : x)));
+    } catch {
+      setBookingErr(t('cancelSessionFailed'));
+    } finally {
+      setCancellingId(null);
+    }
+  };
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'in_progress' | 'completed'>('all');
 
@@ -52,15 +74,13 @@ export default function StudentMyLearningPage() {
 
     Promise.all([
       authFetch('/api/users/me/purchases').then((res) => (res.ok ? res.json() : [])),
-      authFetch('/api/bookings/my-bookings').then((res) => (res.ok ? res.json() : [])),
+      authFetch('/api/bookings/mine').then((res) => (res.ok ? res.json() : [])),
     ])
       .then(([purchasesData, bookingsData]) => {
         setPurchases(Array.isArray(purchasesData) ? purchasesData : []);
         setBookings(Array.isArray(bookingsData) ? bookingsData : []);
       })
-      .catch((err) => {
-        console.error('Error fetching student learning hub data:', err);
-      })
+      .catch(() => undefined)
       .finally(() => setLoading(false));
   }, [authLoading, user]);
 
@@ -170,6 +190,7 @@ export default function StudentMyLearningPage() {
             <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <Calendar size={18} color="var(--accent)" />{' '}{t('upcomingLiveSessions', { bookingsCount: bookings.length })}
             </h3>
+            {bookingErr && <p role="alert" style={{ color: '#fca5a5', fontSize: '0.85rem', margin: '0 0 0.75rem' }}>{bookingErr}</p>}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1rem' }}>
               {bookings.map((b) => (
                 <div key={b.id} style={{ background: 'rgba(15,23,42,0.8)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 14, padding: '1rem' }}>
@@ -177,20 +198,40 @@ export default function StudentMyLearningPage() {
                     {b.instructor?.user ? `${b.instructor.user.first_name} ${b.instructor.user.last_name}` : t('privateTutoringSession')}
                   </div>
                   <div style={{ fontSize: '0.8rem', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: 4, marginBottom: '0.85rem' }}>
-                    <Clock size={13} /> {format.dateTime(new Date(b.scheduled_at), { dateStyle: 'medium', timeStyle: 'short' })}
+                    <Clock size={13} aria-hidden="true" /> {b.slot?.starts_at ? format.dateTime(new Date(b.slot.starts_at), { dateStyle: 'medium', timeStyle: 'short' }) : t('unscheduled')}
+                    <span style={{ marginInlineStart: 'auto', fontSize: '0.72rem', fontWeight: 700, color: '#fde047' }}>
+                      {t(`bookingStatus.${['awaiting_payment', 'pending', 'confirmed', 'completed', 'cancelled', 'no_show'].includes(b.status) ? b.status : 'pending'}`)}
+                    </span>
                   </div>
                   <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                    {b.meeting_link ? (
+                    {b.status === 'confirmed' && b.meeting_link ? (
                       <a href={b.meeting_link} target="_blank" rel="noreferrer" className="btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.45rem 1rem', fontSize: '0.8rem', borderRadius: 8, fontWeight: 700 }}>
                         <ExternalLink size={13} />{' '}{t('joinLiveRoom')}
                       </a>
-                    ) : (
+                    ) : b.status === 'pending' || b.status === 'awaiting_payment' ? (
                       <span style={{ fontSize: '0.75rem', color: '#f59e0b', background: 'rgba(245,158,11,0.1)', padding: '0.25rem 0.6rem', borderRadius: 6 }}>
                         {t('meetingLinkWillBe')}
                       </span>
+                    ) : null}
+
+                    {(b.status === 'pending' || b.status === 'awaiting_payment') && (
+                      <button
+                        type="button"
+                        onClick={() => cancelBooking(b)}
+                        disabled={cancellingId === b.id}
+                        style={{
+                          padding: '0.45rem 0.85rem', fontSize: '0.8rem', borderRadius: 8,
+                          background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)',
+                          color: '#fca5a5', fontWeight: 600, cursor: 'pointer',
+                        }}
+                      >
+                        {cancellingId === b.id ? t('cancellingSession') : t('cancelSession')}
+                      </button>
                     )}
 
+                    {b.status === 'completed' && (
                     <button
+                      type="button"
                       onClick={() => setReviewingBooking(b)}
                       style={{
                         display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
@@ -199,8 +240,9 @@ export default function StudentMyLearningPage() {
                         color: '#fde047', fontWeight: 600, cursor: 'pointer',
                       }}
                     >
-                      <Star size={13} fill="#fde047" />{' '}{t('rateTeacherStyle')}
+                      <Star size={13} fill="#fde047" aria-hidden="true" />{' '}{t('rateTeacherStyle')}
                     </button>
+                    )}
                   </div>
                 </div>
               ))}

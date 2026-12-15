@@ -22,7 +22,10 @@
     "settings": "Settings",
     "earnings": "Earnings & Payouts",
     "admin": "Admin Console",
-    "appearance": "Appearance"
+    "appearance": "Appearance",
+    "myTeachingCourses": "My courses (teaching)",
+    "myHelpRequests": "My help requests",
+    "myBids": "My bids"
   },
   "hero": {
     "badge": "🌍 The Premier Global & Ethiopian E-Learning Hub — AXumia Learnings",
@@ -76,7 +79,8 @@
     "legal": "Legal",
     "madeIn": "Made with ❤️ in Ethiopia",
     "cookies": "Cookies",
-    "yourData": "Your data and privacy"
+    "yourData": "Your data and privacy",
+    "community": "Community"
   },
   "settings": {
     "titleStudent": "Account Settings",
@@ -214,7 +218,8 @@
     "newsletterDone": "You're subscribed.",
     "newsletterEmail": "Email address",
     "newsletterEmailPlaceholder": "you@example.com",
-    "newsletterSubmit": "Subscribe"
+    "newsletterSubmit": "Subscribe",
+    "heroPointCourseCount": "{count, plural, one {# course} other {# courses}} to choose from"
   },
   "auth": {
     "mfaNotice": "Enter the 6-digit code from your authenticator app.",
@@ -311,7 +316,11 @@
     "birthDateHint": "We ask so we can protect younger learners. Learners under {consentAge} need a parent or guardian to approve their account.",
     "acceptTerms": "I accept the <terms>Terms of Service</terms> and have read the <privacy>Privacy Notice</privacy>.",
     "marketingOptIn": "Email me news about courses and offers. I can stop this at any time.",
-    "tooYoung": "You need to be at least {minAge} to create an account. A parent or guardian can create one for you."
+    "tooYoung": "You need to be at least {minAge} to create an account. A parent or guardian can create one for you.",
+    "oauthFailed": "Sign-in with that provider did not work. Please try again or use your email and password.",
+    "oauthNoEmail": "The provider did not share your email address, so we could not sign you in.",
+    "oauthEmailUnverified": "Your email address is not verified with that provider. Verify it there, then try again.",
+    "oauthAccountDisabled": "This account is suspended or closed. Contact support if you think this is a mistake."
   },
   "courseCard": {
     "defaultInstructor": "Instructor",
@@ -547,7 +556,30 @@
     "expandSection": "{title}, {done} of {total} completed",
     "lessonCompleted": "“{title}” completed",
     "lessonMarkedComplete": "“{title}” marked complete",
-    "lessonMarkedIncomplete": "“{title}” marked not complete"
+    "lessonMarkedIncomplete": "“{title}” marked not complete",
+    "tabQa": "Q&A",
+    "qa": {
+      "askTitle": "Ask a question about this lesson",
+      "questionTitle": "Question",
+      "questionDetails": "Details",
+      "post": "Post question",
+      "posting": "Posting…",
+      "loading": "Loading questions…",
+      "empty": "No questions yet. Be the first to ask.",
+      "loadFailed": "Could not load the questions.",
+      "postFailed": "Could not post. Please try again.",
+      "voteFailed": "Could not record your vote.",
+      "acceptFailed": "Could not mark the answer.",
+      "upvote": "Upvote, {count, plural, one {# vote} other {# votes}}",
+      "askedBy": "Asked by {name} on {date}",
+      "learner": "A learner",
+      "instructor": "Instructor",
+      "accepted": "Best answer",
+      "markAccepted": "Mark as best answer",
+      "yourAnswer": "Write an answer",
+      "reply": "Reply"
+    },
+    "selectForQa": "Choose a lesson to see its questions."
   },
   "ui": {
     "ssoButtons": {
@@ -720,7 +752,8 @@
       "submitReview": "Submit Review",
       "cancel": "Cancel",
       "removePro": "Remove pro",
-      "removeCon": "Remove con"
+      "removeCon": "Remove con",
+      "reviewNotAccepted": "Your review could not be posted:"
     },
     "reviewsReviewStats": {
       "failedToFetchStats": "Failed to fetch stats",
@@ -1040,6 +1073,49 @@
       "calendar": "Calendar for dates",
       "calendarName": "{calendar, select, ethiopic {Ethiopian calendar} other {Gregorian calendar}}",
       "preview": "Today shows as: {date}"
+    },
+    "videoUploader": {
+      "label": "Video file (MP4, WebM or MOV)",
+      "hint": "The video is stored privately; only enrolled students can play it.",
+      "wrongType": "Choose an MP4, WebM or MOV video.",
+      "urlFailed": "Could not start the upload.",
+      "uploadFailed": "The upload did not finish. Please try again.",
+      "uploading": "Uploading… {pct}%",
+      "uploaded": "Video: {name}",
+      "replace": "Replace",
+      "remove": "Remove video"
+    },
+    "lessonEditForm": {
+      "formLabel": "Edit lesson {title}",
+      "title": "Lesson title",
+      "description": "Description",
+      "text": "Lesson text",
+      "type": "Content type",
+      "typeFixed": "Content type: {type} (change it with its own tools)",
+      "youtubeUrl": "YouTube URL",
+      "url": "Address (URL)",
+      "embed": "Embed code",
+      "section": "Section",
+      "noSection": "No section",
+      "minutes": "Duration (minutes)",
+      "seconds": "Seconds",
+      "freePreview": "Available as a free preview",
+      "save": "Save lesson",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "saved": "Lesson updated.",
+      "saveFailed": "Could not save the lesson.",
+      "needUrl": "Enter the address for this lesson.",
+      "needVideo": "Upload a video file first.",
+      "needEmbed": "Enter the embed code.",
+      "kind": {
+        "youtube": "YouTube video",
+        "video": "Uploaded video",
+        "reading": "Reading (text)",
+        "pdf": "PDF document",
+        "link": "External link",
+        "embedded": "Embedded content"
+      }
     }
   },
   "pages": {
@@ -1171,7 +1247,87 @@
       "kycApplicationOpening": "Opening…",
       "kycApplicationLoadFailed": "Could not open the application.",
       "kycMaskedHint": "Numbers are masked. Opening the full application is recorded in the audit log.",
-      "kycSharedNumbers": "{count, plural, one {This Fayda number or TIN is also on # other instructor profile.} other {This Fayda number or TIN is also on # other instructor profiles.}}"
+      "kycSharedNumbers": "{count, plural, one {This Fayda number or TIN is also on # other instructor profile.} other {This Fayda number or TIN is also on # other instructor profiles.}}",
+      "tabRefunds": "Refunds",
+      "tabReviewReports": "Review reports",
+      "tabBookings": "Bookings",
+      "tabHelpDisputes": "Help disputes",
+      "payoutDecision": {
+        "processing": "Mark processing",
+        "paid": "Mark paid",
+        "rejected": "Reject",
+        "failed": "Mark failed"
+      },
+      "payoutDecisionTitle": "{decision} for this payout?",
+      "showDestination": "Show destination",
+      "hideDestination": "Hide",
+      "changeRoleConfirm": "Change the role of {email} to {role}?",
+      "roleChanged": "Role updated.",
+      "suspendReasonPrompt": "Suspend {email}? They will be signed out everywhere. Reason (kept in the audit log, optional):",
+      "reactivateConfirm": "Reactivate {email}?",
+      "userSuspended": "Account suspended.",
+      "userReactivated": "Account reactivated.",
+      "verifyEmailConfirm": "Mark the email of {email} as verified?",
+      "emailMarkedVerified": "Email marked as verified.",
+      "suspendedBadge": "Suspended",
+      "emailNotVerified": "Email not verified",
+      "changeRoleFor": "Role of {email}",
+      "suspend": "Suspend",
+      "reactivate": "Reactivate",
+      "markEmailVerified": "Verify email",
+      "ops": {
+        "refresh": "Refresh",
+        "actionFailed": "The action failed.",
+        "loadFailed": "Could not load the list.",
+        "mfaRequired": "Turn on two-step verification and sign in with it to do this.",
+        "refundsTitle": "Refunds",
+        "transactionId": "Transaction ID",
+        "amountOptional": "Amount (empty = full refund)",
+        "reasonOptional": "Reason (optional)",
+        "issueRefund": "Issue refund",
+        "invalidAmount": "Enter a valid amount.",
+        "refundConfirmFull": "Refund the full remaining amount of this transaction?",
+        "refundConfirmPartial": "Refund {amount} from this transaction?",
+        "refundIssued": "Refund requested.",
+        "refundRetried": "Refund retried.",
+        "filterByStatus": "Filter by status",
+        "allStatuses": "All statuses",
+        "refundStatus": {
+          "pending": "Pending",
+          "succeeded": "Succeeded",
+          "failed": "Failed"
+        },
+        "noRefunds": "No refunds found.",
+        "retry": "Retry",
+        "reportsTitle": "Pending review reports",
+        "noReports": "No pending reports.",
+        "reportedBy": "Reported by {name}",
+        "reviewBy": "Review by {name} on {course}",
+        "hideReview": "Hide review",
+        "dismissReport": "Dismiss",
+        "hideReviewConfirm": "Hide this review from the course page?",
+        "reviewHidden": "Review hidden and report resolved.",
+        "reportDismissed": "Report dismissed.",
+        "bookingsTitle": "Booking outcomes",
+        "bookingsHelp": "Confirmed bookings are listed here so you can record what happened. An instructor no-show refunds the student; a student no-show pays the instructor.",
+        "markCompleted": "Mark completed",
+        "instructorNoShow": "Instructor no-show",
+        "studentNoShow": "Student no-show",
+        "completeConfirm": "Mark this booking as completed?",
+        "noShowInstructorConfirm": "Record an instructor no-show? The student will be refunded.",
+        "noShowStudentConfirm": "Record a student no-show? The instructor will be paid.",
+        "bookingUpdated": "Booking updated.",
+        "disputesTitle": "Disputed help sessions",
+        "noDisputes": "No disputed sessions.",
+        "hours": "{hours} h",
+        "noteOptional": "Note (optional)",
+        "payHelper": "Pay helper",
+        "refundStudent": "Refund student",
+        "releaseConfirm": "Release the payment to the helper?",
+        "refundStudentConfirm": "Refund the student for this session?",
+        "disputeResolved": "Dispute resolved.",
+        "noConfirmedBookings": "No confirmed bookings are waiting for an outcome."
+      }
     },
     "paymentFailure": {
       "paymentUnsuccessful": "Payment Unsuccessful",
@@ -1210,7 +1366,8 @@
       "viewMyHelpRequests": "View My Help Requests & Session",
       "viewCourseSyllabus": "View Course Syllabus",
       "returnToHome": "Return to Home",
-      "loadingPaymentStatus": "Loading payment status..."
+      "loadingPaymentStatus": "Loading payment status...",
+      "paymentRefunded": "This payment was refunded, so it no longer gives access."
     },
     "helpRequests": {
       "subjectAndDescriptionAre": "Subject and description are required.",
@@ -1272,7 +1429,7 @@
       "pickUpWhereYou": "Pick up where you left off, access lesson resources, and join scheduled 1-on-1 video mentoring sessions.",
       "enrolled": "Enrolled",
       "completed": "Completed",
-      "upcomingLiveSessions": "Upcoming Live Sessions ({bookingsCount})",
+      "upcomingLiveSessions": "Your tutoring sessions ({bookingsCount})",
       "privateTutoringSession": "Private Tutoring Session",
       "joinLiveRoom": "Join Live Room",
       "meetingLinkWillBe": "Meeting link will be sent soon",
@@ -1288,7 +1445,20 @@
       "courseProgress": "Course Progress",
       "continue": "Continue",
       "certificate": "Certificate",
-      "claimOrDownloadYour": "Claim or download your certificate"
+      "claimOrDownloadYour": "Claim or download your certificate",
+      "unscheduled": "Time not set",
+      "cancelSession": "Cancel booking",
+      "cancellingSession": "Cancelling…",
+      "cancelSessionConfirm": "Cancel this session booking? If you already paid, the refund follows the platform's refund rules.",
+      "cancelSessionFailed": "Could not cancel the booking.",
+      "bookingStatus": {
+        "awaiting_payment": "Awaiting payment",
+        "pending": "Waiting for the instructor",
+        "confirmed": "Confirmed",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "no_show": "No-show"
+      }
     },
     "wishlist": {
       "yourPersonal": "Your personal",
@@ -1335,7 +1505,8 @@
       "activeScholar": "Active Scholar",
       "level4": "Level {entryLevel}",
       "days": "{currentStreak} days",
-      "xp": "XP"
+      "xp": "XP",
+      "loadFailed": "The leaderboard could not be loaded. Please try again later."
     },
     "instructorEarnings": {
       "pleaseEnterAValid": "Please enter a valid payout amount.",
@@ -1378,7 +1549,10 @@
       "accountNumber": "Account Number",
       "cancel": "Cancel",
       "submitting": "Submitting...",
-      "submitRequest": "Submit Request"
+      "submitRequest": "Submit Request",
+      "newDestinationCodeSent": "This is a new payout account, so we emailed you a code. Enter it below to confirm.",
+      "confirmationCode": "Confirmation code",
+      "confirmationCodeHint": "Check your email. The code works for 15 minutes."
     },
     "receiptsId": {
       "receiptNotFound": "Receipt not found",
@@ -1504,7 +1678,27 @@
       "noRequestsYet": "No requests yet",
       "postAHelpRequest": "Post a help request and receive bids from verified instructors.",
       "postYourFirstRequest": "Post Your First Request →",
-      "noRequestsFound": "No {filter} requests found."
+      "noRequestsFound": "No {filter} requests found.",
+      "cancelRequest": "Cancel request",
+      "cancelRequestConfirm": "Cancel this help request? Instructors will no longer be able to bid on it.",
+      "cancelRequestFailed": "Could not cancel the request.",
+      "working": "Working…",
+      "confirmSession": "Confirm session",
+      "disputeSession": "Report a problem",
+      "confirmSessionConfirm": "Confirm that the session took place? The helper will be paid.",
+      "disputeSessionConfirm": "Report a problem with this session? An admin will review it before anyone is paid.",
+      "confirmSessionFailed": "Could not update the session.",
+      "helperMarkedComplete": "Your helper marked this session complete ({hours}h). Please confirm it or report a problem. It is confirmed automatically after 24 hours.",
+      "disputeUnderReview": "You reported a problem with this session. An admin is reviewing it.",
+      "sessionStatus": {
+        "awaiting_payment": "Escrow required",
+        "scheduled": "Session scheduled",
+        "in_progress": "Session live",
+        "helper_completed": "Awaiting your confirmation",
+        "completed": "Session completed",
+        "disputed": "Session disputed",
+        "cancelled": "Session cancelled"
+      }
     },
     "helpRequestsBids": {
       "failedToSetMeeting": "Failed to set meeting link",
@@ -1539,7 +1733,14 @@
       "completed": "Completed:",
       "sessionTookExtraMinutes": "⚠️ Session took {estimatedHours} extra minutes",
       "sessionCompletedWithinEstimated": "✅ Session completed within estimated time",
-      "thisBidWasNot": "This bid was not selected by the student"
+      "thisBidWasNot": "This bid was not selected by the student",
+      "withdrawBid": "Withdraw bid",
+      "withdrawing": "Withdrawing…",
+      "withdrawBidConfirm": "Withdraw this bid?",
+      "withdrawBidFailed": "Could not withdraw the bid.",
+      "awaitingStudentConfirmation": "You marked this session complete. Waiting for the student to confirm (automatic after 24 hours).",
+      "sessionDisputed": "The student reported a problem with this session. An admin is reviewing it.",
+      "awaitingStudent": "Awaiting student confirmation"
     },
     "instructorPayouts": {
       "failedToLoadPayout": "Failed to load payout data",
@@ -1611,14 +1812,27 @@
       "publishAvailabilitySlotsSo": "Publish availability slots so students can book sessions with you.",
       "switchToAllTo": "Switch to \"All\" to see every booking.",
       "failedToConfirm": "Failed to confirm",
-      "cancelThisSessionWith": "Cancel this session with {studentName}?",
+      "cancelThisSessionWith": "Decline this session with {studentName}? The student is refunded.",
       "couldNotCancel": "Could not cancel",
       "pasteGoogleMeetOr": "Paste Google Meet or Zoom link…",
       "confirming": "Confirming…",
       "confirmSession": "Confirm Session",
       "decline": "Decline",
       "sessionConfirmed": "Session Confirmed",
-      "joinMeeting": "Join Meeting ↗"
+      "joinMeeting": "Join Meeting ↗",
+      "student": "Student",
+      "unscheduled": "Unscheduled",
+      "pasteLinkFirst": "Paste a Meet or Zoom link first.",
+      "declineReason": "Reason for declining (optional, shown to the student)",
+      "status": {
+        "all": "All",
+        "awaiting_payment": "Awaiting payment",
+        "pending": "Pending",
+        "confirmed": "Confirmed",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "no_show": "No-show"
+      }
     },
     "instructorAvailability": {
       "couldNotCreateSlot": "Could not create slot",
@@ -1646,7 +1860,18 @@
       "cancel": "Cancel",
       "publishing": "Publishing…",
       "publishSlot": "Publish Slot",
-      "dismissMessage": "Dismiss message"
+      "dismissMessage": "Dismiss message",
+      "couldNotLoadSlots": "Could not load your slots.",
+      "couldNotDeleteSlot": "Could not delete the slot.",
+      "endAfterStart": "The end time must be after the start time.",
+      "sessionTypeLabel": "Session type",
+      "seatsLabel": "Seats (at most {max})",
+      "seats": "{taken} of {max} seats taken",
+      "type": {
+        "1-on-1": "1-on-1",
+        "1-on-many": "Small group (1-on-many)",
+        "group-class": "Group class"
+      }
     },
     "ltiError": {
       "weCouldnTOpen": "We couldn’t open this activity",
@@ -1799,7 +2024,14 @@
       "removePdf": "Remove PDF",
       "removeMaterial": "Remove material",
       "removeObjective": "Remove objective",
-      "removeRequirement": "Remove requirement"
+      "removeRequirement": "Remove requirement",
+      "failedSection": "Section “{title}” was not saved: {reason}",
+      "failedLesson": "Lesson “{title}” was not saved: {reason}",
+      "failedMaterial": "Material “{title}” was not saved: {reason}",
+      "unknownReason": "the server refused it",
+      "someItemsFailed": "The course was saved as a draft, but {count, plural, one {# item was} other {# items were}} not saved:",
+      "andMore": "and {count} more.",
+      "savedAsDraftPublishFailed": "Saved as a draft. It could not be published yet."
     },
     "instructorCoursesId": {
       "couldNotFetchCourse": "Could not fetch course",
@@ -1915,7 +2147,9 @@
       "removeLink": "Remove link",
       "captions": "Captions",
       "missingAlternatives": "Before publishing, add captions to every video lesson and a transcript to every audio lesson. Still missing:",
-      "missingLesson": "{title} ({needs, select, captions {needs captions} other {needs a transcript}})"
+      "missingLesson": "{title} ({needs, select, captions {needs captions} other {needs a transcript}})",
+      "editLesson": "Edit",
+      "uploadVideoFirst": "Upload the video file before adding the lesson."
     },
     "verifyCertificateNumber": {
       "certificateNotFoundOr": "Certificate not found or invalid certificate ID.",
@@ -2075,7 +2309,14 @@
       "proceedToPaymentChapa": "Proceed to Payment (Chapa)",
       "escrowProtectedPaymentRelease": "Escrow protected payment release",
       "automatedGoogleMeetLink": "Automated Google Meet link on confirmation",
-      "fullRefundIfSession": "Full refund if session is cancelled"
+      "fullRefundIfSession": "Full refund if session is cancelled",
+      "noSlotsOfType": "This instructor has no open slots of that format right now.",
+      "failedToLoadSlots": "Could not load the open time slots.",
+      "slotType": {
+        "1-on-1": "1-on-1",
+        "1-on-many": "Small group",
+        "group-class": "Group class"
+      }
     },
     "login": {
       "youExampleCom": "you@example.com"
@@ -2200,7 +2441,9 @@
       "degreeCertificateTeachingLicense": "Degree Certificate / Teaching License (Optional)",
       "submittingVerification": "Submitting Verification...",
       "submitVerificationForApproval": "Submit Verification for Approval",
-      "removeSkill": "Remove skill"
+      "removeSkill": "Remove skill",
+      "emailNotVerified": "Your email address is not verified yet. Course creation, bookings and payouts need a verified email.",
+      "verifyWithCode": "Verify with code"
     },
     "settingsStudent": {
       "profileAndAccountDetails": "Profile and account details saved successfully.",
@@ -2250,7 +2493,60 @@
       "courseWishlist": "Course Wishlist",
       "reviewCoursesYouSaved": "Review courses you saved for later and compare instructor ratings.",
       "viewSavedCourses": "View Saved Courses",
-      "removeInterest": "Remove interest"
+      "removeInterest": "Remove interest",
+      "enterVerificationCode": "Verify with code"
+    },
+    "verifyEmail": {
+      "title": "Verify your email",
+      "intro": "We emailed you a 6-digit code. Enter it below to confirm your email address.",
+      "introWithEmail": "We emailed a 6-digit code to <strong>{email}</strong>. Enter it below to confirm your email address.",
+      "codeSentAfterSignUp": "Your account is ready. Check your inbox for the verification code.",
+      "codeLabel": "Verification code",
+      "codeFormat": "Enter the 6 digits from the email.",
+      "codeInvalid": "That code is wrong or has expired. Check the latest email or send a new code.",
+      "genericError": "Something went wrong. Please try again.",
+      "verify": "Verify email",
+      "verifying": "Verifying…",
+      "resend": "Send a new code",
+      "resending": "Sending…",
+      "codeResent": "A new code is on its way. It replaces any earlier code.",
+      "resendFailed": "Could not send a new code. Please try again in a moment.",
+      "later": "I'll do this later",
+      "verifiedTitle": "Email verified",
+      "verifiedBody": "Thank you. You can now buy courses, book sessions and take part in discussions.",
+      "continue": "Continue",
+      "promptTitle": "Please verify your email",
+      "promptBody": "This action needs a confirmed email address. Enter the 6-digit code we emailed you.",
+      "promptAction": "Enter code",
+      "promptDismiss": "Not now"
+    },
+    "instructorCourses": {
+      "title": "My courses",
+      "subtitle": "Every course you teach, with its status, students and reviews.",
+      "newCourse": "New course",
+      "loading": "Loading your courses…",
+      "loadFailed": "Could not load your courses.",
+      "emptyTitle": "No courses yet",
+      "emptyBody": "Create your first course. It stays a draft until you publish it.",
+      "free": "Free",
+      "lessons": "{count, plural, one {# lesson} other {# lessons}}",
+      "students": "{count, plural, one {# student} other {# students}}",
+      "reviews": "{count, plural, one {# review} other {# reviews}}",
+      "updated": "Updated {date}",
+      "edit": "Edit",
+      "view": "View",
+      "publish": "Publish",
+      "publishing": "Publishing…",
+      "editCourse": "Edit {title}",
+      "viewCourse": "View {title}",
+      "publishCourse": "Publish {title}",
+      "publishFailed": "Could not publish the course.",
+      "published": "“{title}” is published.",
+      "status": {
+        "draft": "Draft",
+        "published": "Published",
+        "archived": "Archived"
+      }
     }
   },
   "privacy": {

@@ -3,6 +3,7 @@
 import React, { FormEvent, useState, useEffect, useCallback } from 'react';
 import Navbar from '@/components/Navbar';
 import { authFetch } from '@/lib/auth';
+import { responseError } from '@/lib/http';
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
 import {
@@ -13,6 +14,12 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useModal } from '@/lib/useModal';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+
+/** Session types an instructor sets on a slot; the server prices each and caps its seats. */
+const SESSION_TYPES = ['1-on-1', '1-on-many', 'group-class'] as const;
+type SessionType = (typeof SESSION_TYPES)[number];
+const MAX_SEATS: Record<SessionType, number> = { '1-on-1': 1, '1-on-many': 5, 'group-class': 20 };
+const isSessionType = (v: unknown): v is SessionType => SESSION_TYPES.includes(v as SessionType);
 
 function formatDate(format: ReturnType<typeof useFormatter>, iso: string) {
   return format.dateTime(new Date(iso), {
@@ -32,13 +39,15 @@ export default function AvailabilityPage() {
   // Existing slots
   const [slots, setSlots] = useState<any[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(true);
-  const [profileId, setProfileId] = useState<string | null>(null);
+  const [listErr, setListErr] = useState('');
 
   // Create form
   const [showForm, setShowForm] = useState(false);
   const modalRef = useModal(!!(showForm), () => { setShowForm(false); });
   const [starts, setStarts] = useState('');
   const [ends, setEnds] = useState('');
+  const [sessionType, setSessionType] = useState<SessionType>('1-on-1');
+  const [seats, setSeats] = useState('');
   const [creating, setCreating] = useState(false);
   const [createMsg, setCreateMsg] = useState('');
   const [createErr, setCreateErr] = useState('');
@@ -46,22 +55,22 @@ export default function AvailabilityPage() {
   // Delete
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  // 1. Fetch profile id first, then slots
+  // The instructor's own slots, booked or not, with session type, seats and price (B-04)
   const fetchSlots = useCallback(async () => {
     setLoadingSlots(true);
+    setListErr('');
     try {
-      // Get my instructor profile id
-      const meRes = await authFetch(`${API}/api/users/me`);
-      const me = await meRes.json();
-      const pid = me?.instructorProfile?.id;
-      if (!pid) { setLoadingSlots(false); return; }
-      setProfileId(pid);
-
-      const res = await fetch(`${API}/api/bookings/slots/instructor/${pid}`);
+      const res = await authFetch(`${API}/api/bookings/slots/mine`);
+      if (!res.ok) {
+        setListErr(await responseError(res, t('couldNotLoadSlots')));
+        return;
+      }
       const data = await res.json();
       setSlots(Array.isArray(data) ? data : []);
-    } catch { /* silent */ } finally { setLoadingSlots(false); }
-  }, []);
+    } catch {
+      setListErr(t('couldNotLoadSlots'));
+    } finally { setLoadingSlots(false); }
+  }, [t]);
 
   useEffect(() => { fetchSlots(); }, [fetchSlots]);
 
@@ -70,7 +79,7 @@ export default function AvailabilityPage() {
     setCreateMsg(''); setCreateErr('');
 
     if (new Date(ends) <= new Date(starts)) {
-      setCreateErr('End time must be after start time.');
+      setCreateErr(t('endAfterStart'));
       return;
     }
     setCreating(true);
@@ -80,12 +89,14 @@ export default function AvailabilityPage() {
         body: JSON.stringify({
           starts_at: new Date(starts).toISOString(),
           ends_at: new Date(ends).toISOString(),
+          session_type: sessionType,
+          ...(sessionType !== '1-on-1' && seats ? { max_participants: Number(seats) } : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.message || t('couldNotCreateSlot'));
       setCreateMsg(t('slotPublishedSuccessfully'));
-      setStarts(''); setEnds('');
+      setStarts(''); setEnds(''); setSessionType('1-on-1'); setSeats('');
       setShowForm(false);
       fetchSlots();
     } catch (err: any) { setCreateErr(err.message); }
@@ -95,12 +106,17 @@ export default function AvailabilityPage() {
   const handleDelete = async (slotId: string) => {
     if (!confirm(t('deleteThisSlotAny'))) return;
     setDeletingId(slotId);
+    setListErr('');
     try {
       const res = await authFetch(`/api/bookings/slots/${slotId}`, { method: 'DELETE' });
-      if (res.ok || res.status === 404) {
-        setSlots(prev => prev.filter(s => s.id !== slotId));
+      if (!res.ok) {
+        setListErr(await responseError(res, t('couldNotDeleteSlot')));
+        return;
       }
-    } catch { /* silent */ } finally { setDeletingId(null); }
+      setSlots(prev => prev.filter(s => s.id !== slotId));
+    } catch {
+      setListErr(t('couldNotDeleteSlot'));
+    } finally { setDeletingId(null); }
   };
 
   // Group slots by date
@@ -173,6 +189,12 @@ export default function AvailabilityPage() {
             </div>
           )}
 
+          {listErr && (
+            <div role="alert" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', color: '#f87171', borderRadius: 12, padding: '0.85rem 1.1rem', marginBottom: '1.5rem' }}>
+              <AlertCircle size={18} aria-hidden="true" /> {listErr}
+            </div>
+          )}
+
           {/* ── Slots List ────────────────────────────────────── */}
           {loadingSlots ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -223,7 +245,7 @@ export default function AvailabilityPage() {
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '0.85rem' }}>
                     {daySlots.map((s: any) => {
                       const isPast = new Date(s.starts_at) < now;
-                      const isBooked = !!s.booking;
+                      const isBooked = !!s.booking || (s.current_participants ?? 0) > 0;
                       return (
                         <div key={s.id} style={{
                           background: isPast ? 'rgba(15,23,42,0.4)' : isBooked ? 'rgba(245,158,11,0.08)' : 'rgba(15,23,42,0.7)',
@@ -245,8 +267,13 @@ export default function AvailabilityPage() {
                               <div style={{ fontWeight: 700, fontSize: '0.92rem', color: '#f8fafc' }}>
                                 {formatTime(format, s.starts_at)} <span aria-hidden="true">→</span><span className="sr-only">–</span> {formatTime(format, s.ends_at)}
                               </div>
-                              <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.15rem' }}>
+                              <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.15rem' }}>
                                 {formatDate(format, s.starts_at)}
+                              </div>
+                              <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.15rem' }}>
+                                {t(`type.${isSessionType(s.session_type) ? s.session_type : '1-on-1'}`)}
+                                {' · '}{t('seats', { taken: s.current_participants ?? 0, max: s.max_participants ?? 1 })}
+                                {s.price != null && <>{' · '}{format.number(Number(s.price), { style: 'currency', currency: 'ETB' })}</>}
                               </div>
                             </div>
                           </div>
@@ -267,6 +294,7 @@ export default function AvailabilityPage() {
                                 onClick={() => handleDelete(s.id)}
                                 disabled={deletingId === s.id}
                                 title={t('deleteSlot')}
+                                aria-label={t('deleteSlot')}
                                 style={{
                                   background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)',
                                   borderRadius: 8, padding: '0.35rem', color: '#f87171',
@@ -309,7 +337,7 @@ export default function AvailabilityPage() {
             </div>
 
             {createErr && (
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', color: '#f87171', borderRadius: 10, padding: '0.75rem 1rem', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
+              <div role="alert" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', color: '#f87171', borderRadius: 10, padding: '0.75rem 1rem', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
                 <AlertCircle size={16} /> {createErr}
               </div>
             )}
@@ -341,6 +369,34 @@ export default function AvailabilityPage() {
                   style={{ width: '100%', padding: '0.85rem 1rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 12, color: '#fff', fontSize: '0.95rem', outline: 'none', colorScheme: 'dark' }}
                 />
               </div>
+              <div>
+                <label htmlFor="instructor-availability-sessiontype" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  {t('sessionTypeLabel')}
+                </label>
+                <select id="instructor-availability-sessiontype"
+                  value={sessionType}
+                  onChange={e => { setSessionType(e.target.value as SessionType); setSeats(''); }}
+                  style={{ width: '100%', padding: '0.85rem 1rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 12, color: '#fff', fontSize: '0.95rem', outline: 'none', colorScheme: 'dark' }}
+                >
+                  {SESSION_TYPES.map(st => <option key={st} value={st}>{t(`type.${st}`)}</option>)}
+                </select>
+              </div>
+              {sessionType !== '1-on-1' && (
+                <div>
+                  <label htmlFor="instructor-availability-seats" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                    {t('seatsLabel', { max: MAX_SEATS[sessionType] })}
+                  </label>
+                  <input id="instructor-availability-seats"
+                    type="number"
+                    min={2}
+                    max={MAX_SEATS[sessionType]}
+                    value={seats}
+                    placeholder={String(MAX_SEATS[sessionType])}
+                    onChange={e => setSeats(e.target.value)}
+                    style={{ width: '100%', padding: '0.85rem 1rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 12, color: '#fff', fontSize: '0.95rem', outline: 'none', colorScheme: 'dark' }}
+                  />
+                </div>
+              )}
               {starts && ends && new Date(ends) > new Date(starts) && (
                 <div style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 10, padding: '0.65rem 0.9rem', fontSize: '0.82rem', color: '#34d399', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <Clock size={14} />

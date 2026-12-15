@@ -4,7 +4,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import Link from 'next/link';
-import { authFetch } from '@/lib/auth';
+import { API } from '@/lib/auth';
 import {
   Trophy,
   Flame,
@@ -47,16 +47,21 @@ export default function LeaderboardPage() {
   const t = useTranslations('pages.leaderboard');
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<'all' | 'top10' | 'streaks'>('all');
 
   useEffect(() => {
-    authFetch('/api/gamification/leaderboard')
-      .then((r) => (r.ok ? r.json() : []))
+    // Public route: works signed out, so no session or refresh is needed.
+    fetch(`${API}/api/gamification/leaderboard`)
+      .then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      })
       .then((data) => {
         setEntries(Array.isArray(data) ? data : []);
       })
-      .catch(() => {})
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -422,6 +427,10 @@ export default function LeaderboardPage() {
                 {Array.from({ length: 6 }).map((_, i) => (
                   <div key={i} style={{ height: 60, borderRadius: 16, background: 'var(--bg-secondary)', animation: 'pulse 1.5s infinite' }} />
                 ))}
+              </div>
+            ) : loadFailed ? (
+              <div role="alert" style={{ padding: '4rem 2rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
+                {t('loadFailed')}
               </div>
             ) : filteredEntries.length === 0 ? (
               <div style={{ padding: '5rem 2rem', textAlign: 'center' }}>

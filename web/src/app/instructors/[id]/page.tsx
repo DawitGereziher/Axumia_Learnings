@@ -302,7 +302,7 @@ export default function InstructorPublicProfilePage() {
                 </button>
 
                 <Link
-                  href={`/book-session?instructorId=${profile.id}`}
+                  href={`/book-session/${profile.id}`}
                   style={{
                     padding: '0.75rem 1.6rem', fontSize: '0.92rem', fontWeight: 700,
                     borderRadius: 999, background: 'var(--pine-deep)', color: '#ffffff',

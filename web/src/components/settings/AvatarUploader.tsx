@@ -95,7 +95,6 @@ export default function AvatarUploader({
       onUpload(data.key, finalUrl);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      console.error('[AvatarUploader] Upload failed:', msg);
       setUploadError(msg);
       // Revert preview to what was there before
       setPreview(getFullUrl(currentUrl));

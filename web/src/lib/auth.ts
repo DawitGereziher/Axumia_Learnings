@@ -215,6 +215,21 @@ export async function resetPassword(token: string, password: string): Promise<vo
   if (!res.ok) throw errorFrom(res, body, 'Could not reset the password');
 }
 
+/** Confirms the email address with the 6-digit code from the verification email (S-01). */
+export async function verifyEmail(code: string): Promise<void> {
+  const { res, body } = await authCall('/auth/verify-email', { method: 'POST', json: { code } });
+  if (!res.ok) throw errorFrom(res, body, 'Invalid or expired verification code');
+}
+
+/** Emails a new verification code to the signed-in user. */
+export async function resendVerificationEmail(): Promise<void> {
+  const { res, body } = await authCall('/auth/resend-verification', { method: 'POST' });
+  if (!res.ok) throw errorFrom(res, body, 'Could not send a new code');
+}
+
+/** Window event fired when an API call answers 403 EMAIL_NOT_VERIFIED (see EmailVerificationPrompt). */
+export const EMAIL_NOT_VERIFIED_EVENT = 'axm:email-not-verified';
+
 export async function register(payload: {
   email: string; password: string; first_name: string; last_name: string; role?: string;
   /** YYYY-MM-DD (phase 7) */
@@ -357,13 +372,19 @@ export async function authFetch(url: string, options: RequestInit = {}, retry = 
     headers,
     credentials: embedded ? 'omit' : 'include',
   });
+  const code = res.status === 403
+    ? await res.clone().json().then((b) => (typeof b?.code === 'string' ? b.code : undefined), () => undefined)
+    : undefined;
+  // Routes that need a confirmed email answer 403 EMAIL_NOT_VERIFIED; let the page offer the code step.
+  if (code === 'EMAIL_NOT_VERIFIED' && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(EMAIL_NOT_VERIFIED_EVENT));
+  }
   if (!retry) return res;
 
   if (res.status === 401 && hasSession()) {
     if (await refreshSession()) return authFetch(url, options, false);
-  } else if (res.status === 403 && !SAFE_METHODS.has(method)) {
-    const code = await res.clone().json().then((b) => b?.code, () => undefined);
-    if (code === 'CSRF_FAILED' && (await getSession(false))) return authFetch(url, options, false);
+  } else if (code === 'CSRF_FAILED' && !SAFE_METHODS.has(method)) {
+    if (await getSession(false)) return authFetch(url, options, false);
   }
   return res;
 }

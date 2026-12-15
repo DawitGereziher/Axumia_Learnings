@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { authFetch } from '@/lib/auth';
+import { responseError } from '@/lib/http';
 import { useAuth } from '@/context/AuthContext';
 import AvatarUploader from '@/components/settings/AvatarUploader';
 import {
@@ -303,6 +304,8 @@ export default function CourseCreationWizardPage() {
       if (!res.ok) throw new Error(courseData.message || tr('failedToCreateCourse'));
 
       const courseId = courseData.id;
+      // Every section, lesson or material the API refused, so none is lost silently (I-04)
+      const failures: string[] = [];
 
       // 2. Create Sections and Lessons
       for (let sIdx = 0; sIdx < sections.length; sIdx++) {
@@ -315,8 +318,11 @@ export default function CourseCreationWizardPage() {
           }),
         });
 
-        const secData = await secRes.json();
+        const secData = await secRes.json().catch(() => ({}));
         const sectionId = secRes.ok ? secData.id : undefined;
+        if (!secRes.ok) {
+          failures.push(tr('failedSection', { title: sec.title || String(sIdx + 1), reason: await responseError(secRes, tr('unknownReason')) }));
+        }
 
         for (let lIdx = 0; lIdx < sec.lessons.length; lIdx++) {
           const les = sec.lessons[lIdx];
@@ -336,17 +342,32 @@ export default function CourseCreationWizardPage() {
             }),
           });
 
-          const lessonData = await lessonRes.json();
-          if (lessonRes.ok && lessonData?.id && les.materials && les.materials.length > 0) {
+          const lessonData = await lessonRes.json().catch(() => ({}));
+          if (!lessonRes.ok) {
+            failures.push(tr('failedLesson', { title: les.title || String(lIdx + 1), reason: await responseError(lessonRes, tr('unknownReason')) }));
+            continue;
+          }
+          if (lessonData?.id && les.materials && les.materials.length > 0) {
             for (const mat of les.materials) {
-              await authFetch(`/api/courses/lessons/${lessonData.id}/materials`, {
+              const matRes = await authFetch(`/api/courses/lessons/${lessonData.id}/materials`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(mat),
               });
+              if (!matRes.ok) {
+                failures.push(tr('failedMaterial', { title: mat.title || les.title, reason: await responseError(matRes, tr('unknownReason')) }));
+              }
             }
           }
         }
+      }
+
+      // Something was refused: open the saved draft in the editor with the list, instead of publishing.
+      if (failures.length > 0) {
+        const shown = failures.slice(0, 5).join(' • ');
+        const more = failures.length > 5 ? ` ${tr('andMore', { count: failures.length - 5 })}` : '';
+        router.push(`/instructor/courses/${courseId}?published=0&msg=${encodeURIComponent(`${tr('someItemsFailed', { count: failures.length })} ${shown}${more}`)}`);
+        return;
       }
 
       // 3. Publish if requested
@@ -356,15 +377,13 @@ export default function CourseCreationWizardPage() {
         });
         if (!pubRes.ok) {
           const pubErr = await pubRes.json().catch(() => ({}));
-          console.warn('Publish note:', pubErr.message);
-          router.push(`/instructor/courses/${courseId}?published=0&msg=${encodeURIComponent(pubErr.message || 'Saved as draft. Profile approval required to publish.')}`);
+          router.push(`/instructor/courses/${courseId}?published=0&msg=${encodeURIComponent(pubErr.message || tr('savedAsDraftPublishFailed'))}`);
           return;
         }
       }
 
       router.push(`/courses/${courseData.slug || courseId}`);
     } catch (err: any) {
-      console.error(err);
       setError(err.message || tr('anErrorOccurredWhile'));
     } finally {
       setSaving(false);
@@ -484,7 +503,7 @@ export default function CourseCreationWizardPage() {
         <div className="container" style={{ maxWidth: 1000, marginTop: '2.5rem' }}>
           
           {error && (
-            <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 12, padding: '1rem 1.25rem', color: '#fca5a5', marginBottom: '2rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <div role="alert" style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 12, padding: '1rem 1.25rem', color: '#fca5a5', marginBottom: '2rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <AlertCircle size={18} /> {error}
             </div>
           )}
