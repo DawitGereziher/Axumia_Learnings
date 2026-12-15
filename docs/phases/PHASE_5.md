@@ -42,7 +42,7 @@ Axumia is the **tool**; a university LMS (Moodle, Canvas, Blackboard, Brightspac
 ### 3.2 xAPI 2.0 records (I-02)
 
 * One table, `xapi_statements`, holds every statement Axumia makes or accepts (statement id is the primary key, so a repeat is ignored, as xAPI requires).
-* Statements are made in the same database transaction as the event: lesson completed, quiz attempted/passed/failed (with scaled score and duration), course completed, certificate earned. Actors use an `account` (`homePage` = our site, `name` = the user id), never an email.
+* Statements are written as part of each event (quiz results inside the submission's own transaction; lesson, course and certificate events right after their change is saved, where a failure is logged and never undoes the learner's progress): lesson completed, quiz attempted/passed/failed (with scaled score and duration), course completed, certificate earned. Actors use an `account` (`homePage` = our site, `name` = the user id), never an email.
 * When `XAPI_LRS_ENDPOINT` is set, a BullMQ worker forwards unsent statements in batches of 50 with Basic auth and `X-Experience-API-Version: 2.0.0`, with exponential retries. A sweep every minute catches anything missed.
 * Learners export their own statements (`GET /api/xapi/statements`, StatementResult with `more` paging). Admins export by course.
 
@@ -85,6 +85,7 @@ Axumia is the **tool**; a university LMS (Moodle, Canvas, Blackboard, Brightspac
 | `XAPI_LRS_ENDPOINT`, `XAPI_LRS_USERNAME`, `XAPI_LRS_PASSWORD` | no | Forward statements to an outside LRS |
 | `CONTENT_ORIGIN` | production, when packages are used | Separate origin that serves package files |
 | `API_CONTRACT_VERSION` | no (1.0.0) | Version in the published contract |
+| `OUTBOUND_ALLOW_PRIVATE` | no; refused in production | Lets development and tests call LTI platforms on private addresses |
 
 ## 7. Out of scope here
 

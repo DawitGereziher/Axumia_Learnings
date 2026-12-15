@@ -20,11 +20,17 @@ function createTransport() {
     });
 }
 
+/** Accounts made by an LMS launch get a placeholder address (RFC 2606 .invalid) that never receives mail. */
+function undeliverable(to) {
+    return /\.invalid$/i.test(String(to || '').trim());
+}
+
 function fromAddress(appName) {
     return `"${appName || 'D-auth'}" <${process.env.SMTP_FROM || process.env.SMTP_USER || 'noreply@example.com'}>`;
 }
 
 async function sendVerificationEmail(to, { name, code, appName }) {
+    if (undeliverable(to)) return;
     const transport = createTransport();
     await transport.sendMail({
         from: fromAddress(appName),
@@ -43,6 +49,7 @@ async function sendVerificationEmail(to, { name, code, appName }) {
 }
 
 async function sendPasswordResetEmail(to, { name, resetUrl, appName }) {
+    if (undeliverable(to)) return;
     const transport = createTransport();
     await transport.sendMail({
         from: fromAddress(appName),
@@ -65,6 +72,7 @@ async function sendPasswordResetEmail(to, { name, resetUrl, appName }) {
 }
 
 async function sendWelcomeEmail(to, { name, appName }) {
+    if (undeliverable(to)) return;
     const transport = createTransport();
     await transport.sendMail({
         from: fromAddress(appName),

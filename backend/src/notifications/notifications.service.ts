@@ -81,6 +81,8 @@ export class NotificationsService {
 
   // ── Send Raw Email ──────────────────────────────────────────────────────────
   async sendEmail(to: string, subject: string, html: string) {
+    // Accounts made by an LMS launch have a placeholder address that can never receive mail.
+    if (/\.invalid$/i.test(to.trim())) return;
     try {
       const fullHtml = this.wrapHtmlTemplate(subject, html);
       if (!this.config.get('SMTP_USER')) {

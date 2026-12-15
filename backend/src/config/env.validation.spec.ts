@@ -263,4 +263,39 @@ describe('environment validation', () => {
       ).toEqual([expect.stringContaining('QUIZ_SUBMIT_GRACE_SECONDS')]);
     });
   });
+  describe('interoperability settings (phase 5)', () => {
+    it('accepts a full phase 5 production setup', () => {
+      const env = {
+        ...validProductionEnv(),
+        LTI_TOOL_PRIVATE_KEY: rsaPem(2048),
+        XAPI_LRS_ENDPOINT: 'https://lrs.example.org/xapi/',
+        XAPI_LRS_USERNAME: 'key',
+        XAPI_LRS_PASSWORD: 'secret',
+        CONTENT_ORIGIN: 'https://content.axumia.com',
+        API_CONTRACT_VERSION: '1.2.0',
+      };
+      expect(collectEnvErrors(env)).toEqual([]);
+    });
+
+    it('refuses an unsafe content host, a weak LTI key and a half-set LRS', () => {
+      const errors = collectEnvErrors({
+        ...validProductionEnv(),
+        LTI_TOOL_PRIVATE_KEY: rsaPem(1024),
+        XAPI_LRS_ENDPOINT: 'http://lrs.example.org/xapi/',
+        CONTENT_ORIGIN: 'https://learn.axumia.com',
+        API_CONTRACT_VERSION: 'v1',
+        OUTBOUND_ALLOW_PRIVATE: 'true',
+      }).join('\n');
+      expect(errors).toMatch(/LTI_TOOL_PRIVATE_KEY must be at least 2048 bits/);
+      expect(errors).toMatch(/XAPI_LRS_ENDPOINT must use https in production/);
+      expect(errors).toMatch(
+        /XAPI_LRS_USERNAME and XAPI_LRS_PASSWORD are required/,
+      );
+      expect(errors).toMatch(/CONTENT_ORIGIN must be its own host/);
+      expect(errors).toMatch(/API_CONTRACT_VERSION must look like 1.2.3/);
+      expect(errors).toMatch(
+        /OUTBOUND_ALLOW_PRIVATE must not be true in production/,
+      );
+    });
+  });
 });

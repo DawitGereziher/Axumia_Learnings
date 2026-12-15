@@ -225,6 +225,63 @@ export function collectEnvErrors(env: RawEnv): string[] {
     const problem = credentialKeyError(env.CREDENTIAL_SIGNING_KEY);
     if (problem) errors.push(`CREDENTIAL_SIGNING_KEY ${problem}`);
   }
+  // Interoperability (phase 5)
+  if (env.LTI_TOOL_PRIVATE_KEY) {
+    const problem = credentialKeyError(env.LTI_TOOL_PRIVATE_KEY);
+    if (problem) errors.push(`LTI_TOOL_PRIVATE_KEY ${problem}`);
+  }
+  for (const key of ['XAPI_LRS_ENDPOINT', 'CONTENT_ORIGIN'] as const) {
+    const value = env[key];
+    if (!value) continue;
+    let parsed: URL | null = null;
+    try {
+      parsed = new URL(value);
+    } catch {
+      /* reported below */
+    }
+    if (
+      !parsed ||
+      !/^https?:$/.test(parsed.protocol) ||
+      parsed.username ||
+      parsed.password
+    ) {
+      errors.push(`${key} must be an http(s) URL without credentials`);
+    } else if (isProd && parsed.protocol !== 'https:') {
+      errors.push(`${key} must use https in production`);
+    }
+  }
+  if (
+    env.XAPI_LRS_ENDPOINT &&
+    (!env.XAPI_LRS_USERNAME || !env.XAPI_LRS_PASSWORD)
+  ) {
+    errors.push(
+      'XAPI_LRS_USERNAME and XAPI_LRS_PASSWORD are required when XAPI_LRS_ENDPOINT is set',
+    );
+  }
+  if (isProd && env.CONTENT_ORIGIN && env.FRONTEND_URL) {
+    try {
+      const content = new URL(env.CONTENT_ORIGIN);
+      const front = new URL(env.FRONTEND_URL);
+      const api = env.API_PUBLIC_URL ? new URL(env.API_PUBLIC_URL) : null;
+      // Uploaded course packages run their own scripts, so they must not share a site with the app.
+      if (
+        content.hostname === front.hostname ||
+        content.hostname === api?.hostname
+      ) {
+        errors.push(
+          'CONTENT_ORIGIN must be its own host, separate from FRONTEND_URL and API_PUBLIC_URL',
+        );
+      }
+    } catch {
+      /* URL errors are reported elsewhere */
+    }
+  }
+  if (
+    env.API_CONTRACT_VERSION !== undefined &&
+    !/^\d+\.\d+\.\d+$/.test(env.API_CONTRACT_VERSION)
+  ) {
+    errors.push('API_CONTRACT_VERSION must look like 1.2.3');
+  }
   if (
     env.ENCRYPTION_KEY &&
     !/^[0-9a-fA-F]{64}$/.test(env.ENCRYPTION_KEY) &&
@@ -266,6 +323,12 @@ export function collectEnvErrors(env: RawEnv): string[] {
 
   for (const key of PRODUCTION_REQUIRED) {
     if (!env[key]) errors.push(`${key} is required in production`);
+  }
+
+  if (env.OUTBOUND_ALLOW_PRIVATE === 'true') {
+    errors.push(
+      'OUTBOUND_ALLOW_PRIVATE must not be true in production (it lets the server call private networks)',
+    );
   }
 
   for (const rule of FORBIDDEN_IN_PRODUCTION) {
