@@ -82,3 +82,81 @@ Rollback: drop the table and the three columns; nothing else reads them.
 - Professional translation of every language. English is complete; the other languages show what exists today and fall back to English per message. Translators can work from the JSON and ARB files.
 - Translated emails from D-auth (phase 7 touches its templates).
 - A manual audit with screen readers by people who use them (owner action, below).
+
+## 7. What was implemented
+
+**Account preferences.** `users.locale`, `users.time_zone` and `users.calendar` (Gregorian or
+Ethiopian), read and changed with `GET` and `PATCH /api/users/me/preferences`. The web app keeps
+them in the `NEXT_LOCALE`, `axumia_tz` and `axumia_cal` cookies so the server renders in the right
+language, zone and calendar, and keeps the account and the browser in step after sign-in.
+
+**Captions and transcripts.** `lesson_text_tracks` holds captions, subtitles, audio descriptions and
+transcripts per lesson and language. WebVTT and SubRip files are parsed, limited (size, cue count,
+cue length, times) and stored as cues; `GET …/tracks/:id/vtt` serves clean WebVTT for `<track>`.
+A course can't be published while a video lesson lacks captions or an audio lesson lacks a
+transcript (`MEDIA_ALTERNATIVES_MISSING`, with the lessons listed). Instructors add and remove
+tracks from each lesson on the course page; the publish error links straight to the lessons that
+need them. Learners get the tracks on native video, a caption overlay on YouTube lessons and a
+transcript panel that follows playback and seeks on click.
+
+**Messages.** next-intl with ICU MessageFormat. Every page and component reads its text from
+`web/messages/<locale>.json` (about 2,000 messages); a message a language lacks falls back to
+English one key at a time. `npm run i18n:check` (in CI) parses every message in every language,
+checks that translated messages use the same arguments and tags as English, and that every key the
+code uses exists. Languages: English complete; Amharic about 250 messages; Afaan Oromoo, Tigrinya,
+Arabic, French, Spanish and German about 80 each.
+
+**Addresses and `lang`.** `/am/…`, `/ar/…` and so on choose the language; without a prefix the
+cookie, then `Accept-Language`, decide. `<html lang dir>` follows the language, Arabic is laid out
+right to left (logical CSS properties, mirrored arrows), and public pages list `hreflang`
+alternates with `x-default` when `NEXT_PUBLIC_SITE_URL` is set.
+
+**Dates, numbers and money.** Dates and times go through `Intl` in the reader's time zone and
+calendar (the Ethiopian calendar via `ethiopic`); ETB amounts, counts and file sizes use the
+language's number formats. A Language and region tab in settings sets language, time zone and
+calendar, with a live preview.
+
+**Accessibility.** A skip link and landmarks on every page; a visible focus outline; reduced motion
+honoured; low-contrast colours raised to at least 4.5:1; about 190 form fields tied to their
+labels; error and status messages announced; icon-only buttons named; rating stars labelled one by
+one; clickable cards, upload drop zones and document thumbnails usable by keyboard; nine pop-up
+windows given the dialog role, focus moved in and kept inside, Escape to close and focus returned;
+the learning page's tabs follow the WAI-ARIA tabs pattern and auto-advance can be cancelled. There
+was no drag-only interaction left to replace (X-04): uploads can be dropped or chosen.
+
+**Automated checks.** `npm run test:a11y` (Playwright with axe-core) runs the public pages in
+English, Amharic and Arabic against WCAG 2.0, 2.1 and 2.2 A and AA rules, and checks `lang` and
+`dir`, the skip link, `hreflang` and reduced motion. It runs in CI against a small fixture API, so
+it needs no backend. It could not be run in the build workspace, which has no browser, so its first
+run is on GitHub.
+
+**Mobile.** `lib/l10n/app_en.arb` and `app_am.arb` are the source; `tool/gen_l10n.py` builds
+`AppLocalizations` with an English fallback per key, and CI checks it is up to date. The app
+follows the account's language, then the device's, and loads Flutter's own Material and Cupertino
+translations (`flutter_localizations`, part of the Flutter SDK). The bottom navigation and sign-in
+screens are translated, and every icon-only button has a spoken name.
+
+**Tests.** Unit: WebVTT and SubRip parsing and limits, preference validation, the publish rule.
+Database: track upload, access and the publish rule against Postgres. Web: the message check and
+the axe checks above.
+
+## 8. Still open
+
+* Most mobile screens beyond navigation and sign-in still have English text in the code; they
+  move to the ARB files the same way.
+* Text at 200 % size on mobile has not been checked on a device (X-05).
+* The axe checks cover public pages; signed-in pages need a test account in the fixture API.
+
+## 9. Owner actions
+
+* Have native speakers translate and review the language files, starting with Amharic
+  (`web/messages/am.json`, `mobile/lib/l10n/app_am.arb`). The strings I added in Amharic should be
+  reviewed too.
+* Arrange a manual check with screen reader users (NVDA or JAWS on Windows, VoiceOver on iPhone,
+  TalkBack on Android) of sign-in, the catalogue, buying a course and the learning page.
+* Set `NEXT_PUBLIC_SITE_URL` in production so search engines get the language alternates.
+* Add terms of service, privacy and accessibility statement pages; EN 301 549 and the EU
+  Accessibility Act expect an accessibility statement with a contact for problems.
+* D-auth emails are still English only; phase 7 moves them to templates per language.
+* Ask instructors to add captions to existing video lessons: a course that is already published
+  stays published, but can't be published again until each video has captions.
