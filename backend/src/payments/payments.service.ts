@@ -18,6 +18,7 @@ import {
   QUEUE_NOTIFICATIONS,
   JOB_PAYMENT_RECEIVED,
   JOB_BOOKING_NEW,
+  JOB_BID_ACCEPTED,
 } from '../queue/queue.constants';
 import {
   BookingStatus,
@@ -39,6 +40,7 @@ import { LedgerService } from '../finance/ledger/ledger.service';
 import { FinanceSettings } from '../finance/finance.settings';
 import { ACCOUNT } from '../finance/finance.constants';
 import { fromMinor, minorToNumber, percentOf, toMinor } from '../finance/money';
+import { frontendUrl } from '../config/frontend-url';
 
 type EntityType = 'course' | 'booking' | 'help_session';
 
@@ -631,6 +633,12 @@ export class PaymentsService {
           },
         });
         if (session?.helper.user.email) {
+          // The helper learns the bid was accepted only once the student has paid.
+          await this.notificationsQueue.add(JOB_BID_ACCEPTED, {
+            email: session.helper.user.email,
+            requestTitle: session.request.title,
+            sessionId: session.id,
+          });
           await this.notificationsQueue.add(JOB_PAYMENT_RECEIVED, {
             email: session.helper.user.email,
             amount: Number(t.amount),
@@ -830,8 +838,7 @@ export class PaymentsService {
 
   private urls(): { frontendUrl: string; apiUrl: string } {
     return {
-      frontendUrl:
-        this.config.get<string>('FRONTEND_URL') || 'http://localhost:3002',
+      frontendUrl: frontendUrl(this.config.get<string>('FRONTEND_URL')),
       apiUrl:
         this.config.get<string>('API_PUBLIC_URL') ||
         `http://localhost:${this.config.get<string>('PORT') || 3000}`,

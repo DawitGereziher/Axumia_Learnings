@@ -60,16 +60,14 @@ export class UsersService {
   }
 
   /** Safe explicit-field profile update — cannot mass-assign role or email */
+  /**
+   * Only columns of `users` change. Fields the form may also send that have no column there
+   * (such as `phone`, which lives on the instructor profile) are accepted and ignored.
+   */
   async updateProfile(id: string, dto: UpdateProfileDto) {
     return this.prisma.user.update({
       where: { id },
-      data: {
-        first_name: dto.first_name,
-        last_name: dto.last_name,
-        image: dto.image,
-        // phone stored if schema has it
-        ...(dto.phone !== undefined ? { phone: dto.phone } : {}),
-      },
+      data: pickUserProfileColumns(dto),
     });
   }
 
@@ -473,20 +471,6 @@ export class UsersService {
     };
   }
 
-  // ── Admin ────────────────────────────────────────────────────────────────
-
-  /** Admin: approve / reject instructor KYC — the ONLY place kyc_status is changed */
-  async updateKycStatus(userId: string, status: 'approved' | 'rejected') {
-    const profile = await this.prisma.instructorProfile.findUnique({
-      where: { user_id: userId },
-    });
-    if (!profile) throw new NotFoundException('Instructor profile not found');
-    return this.prisma.instructorProfile.update({
-      where: { user_id: userId },
-      data: { kyc_status: status, is_active: status === 'approved' },
-    });
-  }
-
   // ── Directory ────────────────────────────────────────────────────────────
 
   /** Browse public instructor directory — only approved, active instructors */
@@ -704,4 +688,23 @@ export class UsersService {
     });
     return { following: !!existing, followerCount: count };
   }
+}
+
+/** The self-editable fields of UpdateProfileDto that are columns of `users`. */
+export const USER_PROFILE_COLUMNS = [
+  'first_name',
+  'last_name',
+  'image',
+] as const;
+
+export function pickUserProfileColumns(
+  dto: UpdateProfileDto,
+): Partial<Pick<UpdateProfileDto, (typeof USER_PROFILE_COLUMNS)[number]>> {
+  const data: Partial<
+    Pick<UpdateProfileDto, (typeof USER_PROFILE_COLUMNS)[number]>
+  > = {};
+  for (const key of USER_PROFILE_COLUMNS) {
+    if (dto[key] !== undefined) data[key] = dto[key];
+  }
+  return data;
 }

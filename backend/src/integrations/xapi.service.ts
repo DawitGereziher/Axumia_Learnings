@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import axios from 'axios';
 import { PrismaService } from '../prisma/prisma.service';
 import { XAPI_VERSION, XapiStatement } from './xapi-statements';
+import { frontendUrl } from '../config/frontend-url';
 
 type Db = PrismaService | Prisma.TransactionClient;
 
@@ -30,9 +31,7 @@ export class XapiService {
   ) {}
 
   homePage(): string {
-    return (
-      this.config.get<string>('FRONTEND_URL') || 'http://localhost:3001'
-    ).replace(/\/+$/, '');
+    return frontendUrl(this.config.get<string>('FRONTEND_URL'));
   }
 
   get forwardingEnabled(): boolean {

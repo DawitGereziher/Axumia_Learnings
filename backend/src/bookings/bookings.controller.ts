@@ -10,6 +10,7 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  Query,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { DAuthGuard } from '../common/guards/d-auth.guard';
@@ -21,6 +22,7 @@ import {
 } from '../common/decorators/current-user.decorator';
 import { BookingsService } from './bookings.service';
 import {
+  AdminBookingsQueryDto,
   ConfirmBookingDto,
   CreateSlotDto,
   NoShowDto,
@@ -166,6 +168,14 @@ export class BookingsController {
   }
 
   // ── Admin ────────────────────────────────────────────────────────────────────
+
+  @Get('admin')
+  @UseGuards(DAuthGuard, RolesGuard)
+  @Roles('admin')
+  @ApiOperation({ summary: '[Admin] List bookings, newest first' })
+  adminList(@Query() query: AdminBookingsQueryDto) {
+    return this.bookings.listForAdmin(query.status, query.page ?? 1);
+  }
 
   @Patch(':id/complete')
   @Audited('admin.booking.completed', {

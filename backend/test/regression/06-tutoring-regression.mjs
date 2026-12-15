@@ -18,16 +18,16 @@ const getArg = (flag, def) => {
   const i = args.indexOf(flag);
   return i !== -1 && args[i + 1] ? args[i + 1] : def;
 };
-const BASE_URL = (getArg('--url', 'http://localhost:3000')).replace(/\/$/, '');
+const BASE_URL = getArg('--url', 'http://localhost:3000').replace(/\/$/, '');
 
 const c = {
-  reset:   '\x1b[0m',
-  green:   '\x1b[32m',
-  red:     '\x1b[31m',
-  yellow:  '\x1b[33m',
-  cyan:    '\x1b[36m',
-  grey:    '\x1b[90m',
-  bold:    '\x1b[1m',
+  reset: '\x1b[0m',
+  green: '\x1b[32m',
+  red: '\x1b[31m',
+  yellow: '\x1b[33m',
+  cyan: '\x1b[36m',
+  grey: '\x1b[90m',
+  bold: '\x1b[1m',
 };
 
 const TEST_BYPASS_KEY = process.env.INTERNAL_TEST_KEY || '';
@@ -38,7 +38,7 @@ async function req(method, path, { headers = {}, body } = {}) {
     method,
     headers: {
       'Content-Type': 'application/json',
-      'Accept': 'application/json',
+      Accept: 'application/json',
       'x-internal-test-key': TEST_BYPASS_KEY,
       ...headers,
     },
@@ -75,9 +75,15 @@ export async function runTutoringRegression() {
   passedCount = 0;
   failedCount = 0;
 
-  console.log(`\n${c.bold}${c.cyan}====================================================================${c.reset}`);
-  console.log(`${c.bold}${c.cyan}  GATEWAY PHASE 6: 1-on-1 Tutoring, Slots & Collision Locking Gate  ${c.reset}`);
-  console.log(`${c.bold}${c.cyan}====================================================================${c.reset}`);
+  console.log(
+    `\n${c.bold}${c.cyan}====================================================================${c.reset}`,
+  );
+  console.log(
+    `${c.bold}${c.cyan}  GATEWAY PHASE 6: 1-on-1 Tutoring, Slots & Collision Locking Gate  ${c.reset}`,
+  );
+  console.log(
+    `${c.bold}${c.cyan}====================================================================${c.reset}`,
+  );
   console.log(`  Target: ${c.bold}${BASE_URL}${c.reset}\n`);
 
   const ts = Date.now();
@@ -136,26 +142,45 @@ export async function runTutoringRegression() {
   // ── 1. Setup: Register Instructors & KYC Approval ───────────────────
   await test('Register and approve active instructor with hourly rate', async () => {
     const instRes = await req('POST', '/auth/register', { body: instructor });
-    assert(instRes.status === 201, `Failed to register instructor: ${instRes.status}`);
+    assert(
+      instRes.status === 201,
+      `Failed to register instructor: ${instRes.status}`,
+    );
     instructorToken = instRes.body.accessToken;
 
     const kycRes = await req('POST', '/api/users/me/instructor-profile', {
       headers: { Authorization: `Bearer ${instructorToken}` },
-      body: { headline: 'Physics & Quantum Computing Specialist', hourly_rate: 650, kyc_docs: ['kyc/diploma.pdf'] },
+      body: {
+        headline: 'Physics & Quantum Computing Specialist',
+        hourly_rate: 650,
+        kyc_docs: ['kyc/diploma.pdf'],
+      },
     });
     assert(kycRes.status === 201, `Failed to submit KYC: ${kycRes.status}`);
     instructorProfileId = kycRes.body.id;
 
-    const approveRes = await req('PATCH', `/api/admin/kyc/${instructorProfileId}`, {
-      headers: { Authorization: `Bearer ${adminToken}` },
-      body: { status: 'approved' },
-    });
-    assert(approveRes.status === 200, `Failed to approve KYC: ${approveRes.status}`);
+    const approveRes = await req(
+      'PATCH',
+      `/api/admin/kyc/${instructorProfileId}`,
+      {
+        headers: { Authorization: `Bearer ${adminToken}` },
+        body: { status: 'approved' },
+      },
+    );
+    assert(
+      approveRes.status === 200,
+      `Failed to approve KYC: ${approveRes.status}`,
+    );
   });
 
   await test('Register unapproved instructor for capability gating', async () => {
-    const res = await req('POST', '/auth/register', { body: unapprovedInstructor });
-    assert(res.status === 201, `Failed to register unapproved instructor: ${res.status}`);
+    const res = await req('POST', '/auth/register', {
+      body: unapprovedInstructor,
+    });
+    assert(
+      res.status === 201,
+      `Failed to register unapproved instructor: ${res.status}`,
+    );
     unapprovedToken = res.body.accessToken;
   });
 
@@ -225,9 +250,13 @@ export async function runTutoringRegression() {
 
   // ── 3. Public Discovery of Instructor Availability ─────────────────
   await test('Student discovers instructor available unbooked slots (200)', async () => {
-    const res = await req('GET', `/api/bookings/slots/instructor/${instructorProfileId}`, {
-      headers: { Authorization: `Bearer ${student1Token}` },
-    });
+    const res = await req(
+      'GET',
+      `/api/bookings/slots/instructor/${instructorProfileId}`,
+      {
+        headers: { Authorization: `Bearer ${student1Token}` },
+      },
+    );
     assert(res.status === 200, `Expected 200 OK, got ${res.status}`);
     assert(Array.isArray(res.body), 'Expected slots array');
     const found = res.body.find((s) => s.id === slotId1);
@@ -249,9 +278,15 @@ export async function runTutoringRegression() {
       headers: { Authorization: `Bearer ${student1Token}` },
       body: { session_type: '1-on-1', notes: 'Kinematics formulas review' },
     });
-    assert([200, 201].includes(res.status), `Expected 200/201, got ${res.status}: ${JSON.stringify(res.body)}`);
+    assert(
+      [200, 201].includes(res.status),
+      `Expected 200/201, got ${res.status}: ${JSON.stringify(res.body)}`,
+    );
     assert(res.body?.booking?.id, 'Missing booking ID in response');
-    assert(res.body?.booking?.status === 'awaiting_payment', 'Initial status must be awaiting_payment');
+    assert(
+      res.body?.booking?.status === 'awaiting_payment',
+      'Initial status must be awaiting_payment',
+    );
     assert(res.body?.checkoutUrl, 'Missing Chapa checkoutUrl');
     bookingId = res.body.booking.id;
   });
@@ -263,13 +298,21 @@ export async function runTutoringRegression() {
       body: { session_type: '1-on-1', notes: 'Attempting race collision' },
     });
     assert(res.status === 400, `Expected 400 Bad Request, got ${res.status}`);
-    assert(res.body?.message?.includes('fully booked') || res.body?.message?.includes('available'), 'Expected fully booked error message');
+    assert(
+      res.body?.message?.includes('fully booked') ||
+        res.body?.message?.includes('available'),
+      'Expected fully booked error message',
+    );
   });
 
   await test('Locked slot is removed from instructor active slots listing', async () => {
-    const res = await req('GET', `/api/bookings/slots/instructor/${instructorProfileId}`, {
-      headers: { Authorization: `Bearer ${student1Token}` },
-    });
+    const res = await req(
+      'GET',
+      `/api/bookings/slots/instructor/${instructorProfileId}`,
+      {
+        headers: { Authorization: `Bearer ${student1Token}` },
+      },
+    );
     assert(res.status === 200, `Expected 200 OK, got ${res.status}`);
     const found = res.body.find((s) => s.id === slotId1);
     assert(!found, 'Fully booked slot must not appear in available slots list');
@@ -286,7 +329,7 @@ export async function runTutoringRegression() {
     assert(myBooking, 'Booking must be in student bookings list');
   });
 
-  await test('Student 2 cannot cancel Student 1\'s booking (403)', async () => {
+  await test("Student 2 cannot cancel Student 1's booking (403)", async () => {
     const res = await req('DELETE', `/api/bookings/${bookingId}/cancel`, {
       headers: { Authorization: `Bearer ${student2Token}` },
     });
@@ -302,9 +345,15 @@ export async function runTutoringRegression() {
     // Now Student 2 can immediately reserve slotId1 because it is unlocked!
     const rebookRes = await req('POST', `/api/bookings/request/${slotId1}`, {
       headers: { Authorization: `Bearer ${student2Token}` },
-      body: { session_type: '1-on-1', notes: 'Student 2 claiming released slot' },
+      body: {
+        session_type: '1-on-1',
+        notes: 'Student 2 claiming released slot',
+      },
     });
-    assert([200, 201].includes(rebookRes.status), `Expected Student 2 reservation to succeed: ${rebookRes.status}`);
+    assert(
+      [200, 201].includes(rebookRes.status),
+      `Expected Student 2 reservation to succeed: ${rebookRes.status}`,
+    );
     assert(rebookRes.body?.booking?.id, 'Missing rebooked booking ID');
   });
 
@@ -325,7 +374,10 @@ export async function runTutoringRegression() {
       headers: { Authorization: `Bearer ${student1Token}` },
       body: { notes: 'Session 2 request' },
     });
-    assert([200, 201].includes(res.status), `Failed to book slot 2: ${res.status}`);
+    assert(
+      [200, 201].includes(res.status),
+      `Failed to book slot 2: ${res.status}`,
+    );
     bookingId = res.body.booking.id;
   });
 
@@ -335,7 +387,10 @@ export async function runTutoringRegression() {
       body: { meetingLink: 'https://phishing-site.com/meeting-room' },
     });
     assert(res.status === 400, `Expected 400 Bad Request, got ${res.status}`);
-    assert(res.body?.message?.includes('Zoom, Google Meet, or Microsoft Teams'), 'Expected meeting link domain error');
+    assert(
+      res.body?.message?.includes('Zoom, Google Meet, or Microsoft Teams'),
+      'Expected meeting link domain error',
+    );
   });
 
   await test('Instructor confirms paid booking with valid Google Meet link (200/400)', async () => {
@@ -346,11 +401,20 @@ export async function runTutoringRegression() {
     });
     // In strict mode, cannot confirm until pending (paid) -> 400 is compliant defense
     if (res.status === 400) {
-      assert(res.body?.message?.includes('status'), `Expected status check error, got: ${res.body?.message}`);
+      assert(
+        res.body?.message?.includes('status'),
+        `Expected status check error, got: ${res.body?.message}`,
+      );
     } else {
       assert(res.status === 200, `Expected 200 OK, got ${res.status}`);
-      assert(res.body?.meeting_link === 'https://meet.google.com/abc-defg-hij', 'Meeting link mismatch');
-      assert(res.body?.platform === 'google_meet', 'Platform must be detected as google_meet');
+      assert(
+        res.body?.meeting_link === 'https://meet.google.com/abc-defg-hij',
+        'Meeting link mismatch',
+      );
+      assert(
+        res.body?.platform === 'google_meet',
+        'Platform must be detected as google_meet',
+      );
     }
   });
 
@@ -360,17 +424,24 @@ export async function runTutoringRegression() {
     });
     assert(res.status === 200, `Expected 200 OK, got ${res.status}`);
     assert(Array.isArray(res.body), 'Expected instructor bookings array');
-    assert(res.body.length >= 2, `Expected at least 2 bookings, got ${res.body.length}`);
+    assert(
+      res.body.length >= 2,
+      `Expected at least 2 bookings, got ${res.body.length}`,
+    );
   });
 
   // ── Summary ─────────────────────────────────────────────────────────
-  console.log(`\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`);
+  console.log(
+    `\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`,
+  );
   return failedCount === 0;
 }
 
 // Cross-platform direct runner check (Windows + Linux + macOS compatible)
-const isDirectRun = process.argv[1] &&
-  path.resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase();
+const isDirectRun =
+  process.argv[1] &&
+  path.resolve(process.argv[1]).toLowerCase() ===
+    fileURLToPath(import.meta.url).toLowerCase();
 
 if (isDirectRun) {
   runTutoringRegression()

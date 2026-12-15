@@ -12,6 +12,11 @@ import {
   JOB_PAYOUT_PROCESSED,
   JOB_EMAIL,
   JOB_SMS,
+  JOB_WELCOME,
+  JOB_COURSE_PUBLISHED,
+  JOB_BID_ACCEPTED,
+  JOB_BOOKING_REJECTED,
+  JOB_BOOKING_CANCELLED,
 } from '../queue/queue.constants';
 
 @Processor(QUEUE_NOTIFICATIONS)
@@ -89,6 +94,47 @@ export class NotificationsProcessor extends WorkerHost {
           currency || 'ETB',
           phone,
         );
+        break;
+      }
+
+      case JOB_WELCOME: {
+        const { email, name } = job.data;
+        await this.notificationsService.sendWelcomeEmail(email, name || '');
+        break;
+      }
+
+      case JOB_COURSE_PUBLISHED: {
+        const { email, courseTitle } = job.data;
+        await this.notificationsService.notifyCoursePublished(
+          email,
+          courseTitle,
+        );
+        break;
+      }
+
+      case JOB_BID_ACCEPTED: {
+        const { email, requestTitle } = job.data;
+        await this.notificationsService.notifyBidAccepted(email, requestTitle);
+        break;
+      }
+
+      case JOB_BOOKING_REJECTED: {
+        const { email, slotTime, reason, refunded } = job.data;
+        await this.notificationsService.notifyBookingRejected(email, {
+          slotTime,
+          reason,
+          refunded,
+        });
+        break;
+      }
+
+      case JOB_BOOKING_CANCELLED: {
+        const { email, slotTime, audience, refunded } = job.data;
+        await this.notificationsService.notifyBookingCancelled(email, {
+          slotTime,
+          audience,
+          refunded,
+        });
         break;
       }
 

@@ -18,16 +18,16 @@ const getArg = (flag, def) => {
   const i = args.indexOf(flag);
   return i !== -1 && args[i + 1] ? args[i + 1] : def;
 };
-const BASE_URL = (getArg('--url', 'http://localhost:3000')).replace(/\/$/, '');
+const BASE_URL = getArg('--url', 'http://localhost:3000').replace(/\/$/, '');
 
 const c = {
-  reset:   '\x1b[0m',
-  green:   '\x1b[32m',
-  red:     '\x1b[31m',
-  yellow:  '\x1b[33m',
-  cyan:    '\x1b[36m',
-  grey:    '\x1b[90m',
-  bold:    '\x1b[1m',
+  reset: '\x1b[0m',
+  green: '\x1b[32m',
+  red: '\x1b[31m',
+  yellow: '\x1b[33m',
+  cyan: '\x1b[36m',
+  grey: '\x1b[90m',
+  bold: '\x1b[1m',
 };
 
 const TEST_BYPASS_KEY = process.env.INTERNAL_TEST_KEY || '';
@@ -38,7 +38,7 @@ async function req(method, path, { headers = {}, body } = {}) {
     method,
     headers: {
       'Content-Type': 'application/json',
-      'Accept': 'application/json',
+      Accept: 'application/json',
       'x-internal-test-key': TEST_BYPASS_KEY,
       ...headers,
     },
@@ -75,9 +75,15 @@ export async function runStorageMonitoringRegression() {
   passedCount = 0;
   failedCount = 0;
 
-  console.log(`\n${c.bold}${c.cyan}====================================================================${c.reset}`);
-  console.log(`${c.bold}${c.cyan}  GATEWAY PHASE 12: R2 Storage Security & Session Health Gate       ${c.reset}`);
-  console.log(`${c.bold}${c.cyan}====================================================================${c.reset}`);
+  console.log(
+    `\n${c.bold}${c.cyan}====================================================================${c.reset}`,
+  );
+  console.log(
+    `${c.bold}${c.cyan}  GATEWAY PHASE 12: R2 Storage Security & Session Health Gate       ${c.reset}`,
+  );
+  console.log(
+    `${c.bold}${c.cyan}====================================================================${c.reset}`,
+  );
   console.log(`  Target: ${c.bold}${BASE_URL}${c.reset}\n`);
 
   const ts = Date.now();
@@ -134,7 +140,10 @@ export async function runStorageMonitoringRegression() {
       },
     });
     assert(res.status === 400, `Expected 400 Bad Request, got ${res.status}`);
-    assert(res.body?.message?.includes('bucket must be "public" or "private"'), 'Expected bucket validation message');
+    assert(
+      res.body?.message?.includes('bucket must be "public" or "private"'),
+      'Expected bucket validation message',
+    );
   });
 
   await test('MIME whitelist enforcement: Executable files (application/x-msdownload) rejected (400)', async () => {
@@ -148,7 +157,10 @@ export async function runStorageMonitoringRegression() {
       },
     });
     assert(res.status === 400, `Expected 400 Bad Request, got ${res.status}`);
-    assert(res.body?.message?.includes('not allowed'), 'Expected MIME disallowed message');
+    assert(
+      res.body?.message?.includes('not allowed'),
+      'Expected MIME disallowed message',
+    );
   });
 
   await test('Path traversal attack sanitization: ../../etc/passwd is sanitized safely in R2 key', async () => {
@@ -161,10 +173,19 @@ export async function runStorageMonitoringRegression() {
         fileName: '../../../etc/passwd.pdf',
       },
     });
-    assert([200, 201].includes(res.status), `Expected 200/201, got ${res.status}`);
+    assert(
+      [200, 201].includes(res.status),
+      `Expected 200/201, got ${res.status}`,
+    );
     assert(res.body?.key, 'Missing object key in response');
-    assert(!res.body.key.includes('..'), 'Security violation: directory traversal characters preserved in key');
-    assert(res.body.key.startsWith('kyc/'), 'Key must remain anchored inside kyc/ folder');
+    assert(
+      !res.body.key.includes('..'),
+      'Security violation: directory traversal characters preserved in key',
+    );
+    assert(
+      res.body.key.startsWith('kyc/'),
+      'Key must remain anchored inside kyc/ folder',
+    );
   });
 
   await test('Valid public upload returns presigned PUT URL and direct CDN publicUrl', async () => {
@@ -177,7 +198,10 @@ export async function runStorageMonitoringRegression() {
         fileName: 'profile_photo.jpg',
       },
     });
-    assert([200, 201].includes(res.status), `Expected 200/201, got ${res.status}`);
+    assert(
+      [200, 201].includes(res.status),
+      `Expected 200/201, got ${res.status}`,
+    );
     assert(res.body?.uploadUrl, 'Missing presigned uploadUrl');
     assert(res.body?.publicUrl, 'Public uploads must provide publicUrl');
     assert(res.body?.key?.includes('profile/'), 'Key structure mismatch');
@@ -196,25 +220,43 @@ export async function runStorageMonitoringRegression() {
       headers: { Authorization: `Bearer ${adminToken}` },
     });
     assert(res.status === 200, `Expected 200 OK, got ${res.status}`);
-    assert(res.body?.total_sessions !== undefined || res.body?.totalSessions !== undefined || res.body !== null, 'Stats response missing');
+    assert(
+      res.body?.total_sessions !== undefined ||
+        res.body?.totalSessions !== undefined ||
+        res.body !== null,
+      'Stats response missing',
+    );
   });
 
   await test('Administrator lists monitored sessions with filter query parameters (200)', async () => {
-    const res = await req('GET', '/api/admin/session-monitoring/sessions?page=1&limit=10', {
-      headers: { Authorization: `Bearer ${adminToken}` },
-    });
+    const res = await req(
+      'GET',
+      '/api/admin/session-monitoring/sessions?page=1&limit=10',
+      {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      },
+    );
     assert(res.status === 200, `Expected 200 OK, got ${res.status}`);
-    assert(Array.isArray(res.body?.sessions) || Array.isArray(res.body?.data) || Array.isArray(res.body), 'Expected sessions collection');
+    assert(
+      Array.isArray(res.body?.sessions) ||
+        Array.isArray(res.body?.data) ||
+        Array.isArray(res.body),
+      'Expected sessions collection',
+    );
   });
 
   // ── Summary ─────────────────────────────────────────────────────────
-  console.log(`\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`);
+  console.log(
+    `\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`,
+  );
   return failedCount === 0;
 }
 
 // Cross-platform direct runner check (Windows + Linux + macOS compatible)
-const isDirectRun = process.argv[1] &&
-  path.resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase();
+const isDirectRun =
+  process.argv[1] &&
+  path.resolve(process.argv[1]).toLowerCase() ===
+    fileURLToPath(import.meta.url).toLowerCase();
 
 if (isDirectRun) {
   runStorageMonitoringRegression()
@@ -224,4 +266,3 @@ if (isDirectRun) {
       process.exit(1);
     });
 }
-

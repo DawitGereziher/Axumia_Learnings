@@ -20,16 +20,16 @@ const getArg = (flag, def) => {
   const i = args.indexOf(flag);
   return i !== -1 && args[i + 1] ? args[i + 1] : def;
 };
-const BASE_URL = (getArg('--url', 'http://localhost:3000')).replace(/\/$/, '');
+const BASE_URL = getArg('--url', 'http://localhost:3000').replace(/\/$/, '');
 
 const c = {
-  reset:   '\x1b[0m',
-  green:   '\x1b[32m',
-  red:     '\x1b[31m',
-  yellow:  '\x1b[33m',
-  cyan:    '\x1b[36m',
-  grey:    '\x1b[90m',
-  bold:    '\x1b[1m',
+  reset: '\x1b[0m',
+  green: '\x1b[32m',
+  red: '\x1b[31m',
+  yellow: '\x1b[33m',
+  cyan: '\x1b[36m',
+  grey: '\x1b[90m',
+  bold: '\x1b[1m',
 };
 
 async function req(method, path, { headers = {}, body } = {}) {
@@ -38,7 +38,7 @@ async function req(method, path, { headers = {}, body } = {}) {
     method,
     headers: {
       'Content-Type': 'application/json',
-      'Accept': 'application/json',
+      Accept: 'application/json',
       ...headers,
     },
   };
@@ -71,9 +71,15 @@ function assert(condition, message) {
 }
 
 export async function runPaymentRegression() {
-  console.log(`\n${c.bold}${c.cyan}================================================================${c.reset}`);
-  console.log(`${c.bold}${c.cyan}  PHASE 5 REGRESSION: Payments, Idempotency & Payout Settlement ${c.reset}`);
-  console.log(`${c.bold}${c.cyan}================================================================${c.reset}`);
+  console.log(
+    `\n${c.bold}${c.cyan}================================================================${c.reset}`,
+  );
+  console.log(
+    `${c.bold}${c.cyan}  PHASE 5 REGRESSION: Payments, Idempotency & Payout Settlement ${c.reset}`,
+  );
+  console.log(
+    `${c.bold}${c.cyan}================================================================${c.reset}`,
+  );
   console.log(`  Target: ${c.bold}${BASE_URL}${c.reset}\n`);
 
   const ts = Date.now();
@@ -108,12 +114,19 @@ export async function runPaymentRegression() {
   // Setup: Register instructor + approve KYC
   await test('Register and approve instructor KYC', async () => {
     const instRes = await req('POST', '/auth/register', { body: instructor });
-    assert(instRes.status === 201, `Failed to register instructor: ${instRes.status}`);
+    assert(
+      instRes.status === 201,
+      `Failed to register instructor: ${instRes.status}`,
+    );
     instructorToken = instRes.body.accessToken;
 
     const kycRes = await req('POST', '/api/users/me/instructor-profile', {
       headers: { Authorization: `Bearer ${instructorToken}` },
-      body: { headline: 'Accounting Specialist', hourly_rate: 600, kyc_docs: ['kyc/doc.pdf'] },
+      body: {
+        headline: 'Accounting Specialist',
+        hourly_rate: 600,
+        kyc_docs: ['kyc/doc.pdf'],
+      },
     });
     assert(kycRes.status === 201, `Failed KYC: ${kycRes.status}`);
 
@@ -121,7 +134,10 @@ export async function runPaymentRegression() {
       headers: { Authorization: `Bearer ${adminToken}` },
       body: { status: 'approved' },
     });
-    assert(approveRes.status === 200, `Failed KYC approval: ${approveRes.status}`);
+    assert(
+      approveRes.status === 200,
+      `Failed KYC approval: ${approveRes.status}`,
+    );
   });
 
   await test('Register student user', async () => {
@@ -142,7 +158,10 @@ export async function runPaymentRegression() {
         language: 'en',
       },
     });
-    assert(courseRes.status === 201, `Failed to create course: ${courseRes.status}`);
+    assert(
+      courseRes.status === 201,
+      `Failed to create course: ${courseRes.status}`,
+    );
     courseId = courseRes.body.id;
 
     // Add required lesson
@@ -164,9 +183,13 @@ export async function runPaymentRegression() {
 
   // 1. Payment Initiation
   await test('Student initiates course checkout and receives txRef', async () => {
-    const res = await req('POST', `/api/payments/courses/${courseId}/checkout`, {
-      headers: { Authorization: `Bearer ${studentToken}` },
-    });
+    const res = await req(
+      'POST',
+      `/api/payments/courses/${courseId}/checkout`,
+      {
+        headers: { Authorization: `Bearer ${studentToken}` },
+      },
+    );
     assert(res.status === 201, `Expected 201, got ${res.status}`);
     assert(res.body?.txRef, 'Missing txRef');
     assert(res.body?.checkoutUrl, 'Missing checkoutUrl');
@@ -175,9 +198,13 @@ export async function runPaymentRegression() {
 
   // 2. Duplicate Checkout Protection
   await test('Student cannot re-checkout an already paid course (400)', async () => {
-    const res = await req('POST', `/api/payments/courses/${courseId}/checkout`, {
-      headers: { Authorization: `Bearer ${studentToken}` },
-    });
+    const res = await req(
+      'POST',
+      `/api/payments/courses/${courseId}/checkout`,
+      {
+        headers: { Authorization: `Bearer ${studentToken}` },
+      },
+    );
     // In mock mode, first checkout completes payment immediately -> second attempt rejected with 400
     assert([400, 201].includes(res.status), `Unexpected status: ${res.status}`);
   });
@@ -191,7 +218,10 @@ export async function runPaymentRegression() {
     assert(res.body?.grossEarned !== undefined, 'Missing grossEarned');
     assert(res.body?.platformFees !== undefined, 'Missing platformFees');
     assert(res.body?.netEarned !== undefined, 'Missing netEarned');
-    assert(res.body?.availableBalance !== undefined, 'Missing availableBalance');
+    assert(
+      res.body?.availableBalance !== undefined,
+      'Missing availableBalance',
+    );
   });
 
   // 4. Payout Requests & Balance Limits
@@ -239,7 +269,10 @@ export async function runPaymentRegression() {
     await test('Admin settles payout and marks as paid (200)', async () => {
       const res = await req('PATCH', `/api/admin/payouts/${payoutId}`, {
         headers: { Authorization: `Bearer ${adminToken}` },
-        body: { status: 'paid', notes: 'Settled via Telebirr merchant dashboard' },
+        body: {
+          status: 'paid',
+          notes: 'Settled via Telebirr merchant dashboard',
+        },
       });
       assert(res.status === 200, `Expected 200, got ${res.status}`);
       assert(res.body?.status === 'paid', 'Expected status to be paid');
@@ -247,7 +280,9 @@ export async function runPaymentRegression() {
   }
 
   // Summary
-  console.log(`\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`);
+  console.log(
+    `\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`,
+  );
   return failedCount === 0;
 }
 

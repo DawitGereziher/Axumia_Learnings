@@ -467,8 +467,11 @@ export class CoursesController {
   @Public()
   @Get('lessons/:lessonId/questions')
   @ApiOperation({ summary: 'List Q&A questions for a lesson' })
-  getLessonQuestions(@Param('lessonId') lessonId: string) {
-    return this.qa.getLessonQuestions(lessonId);
+  getLessonQuestions(
+    @Param('lessonId') lessonId: string,
+    @Req() req: { user?: AuthUser },
+  ) {
+    return this.qa.getLessonQuestions(lessonId, req.user?.id ?? null);
   }
 
   @Post('lessons/:lessonId/questions')
@@ -522,13 +525,13 @@ export class CoursesController {
   @UseGuards(DAuthGuard)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Upvote a question (auth required to prevent manipulation)',
+    summary:
+      'Toggle your upvote on a question (one per user); returns { upvoted, upvotes }',
   })
   upvoteQuestion(
-    @Param('questionId') questionId: string,
-    // Not used yet: one vote per user is enforced in phase 4 (gap L-series).
-    @CurrentUser() _user: AuthUser,
+    @Param('questionId', ParseUUIDPipe) questionId: string,
+    @CurrentUser() user: AuthUser,
   ) {
-    return this.qa.upvoteLessonQuestion(questionId);
+    return this.qa.toggleLessonQuestionUpvote(user.id, questionId);
   }
 }

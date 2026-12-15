@@ -79,3 +79,16 @@ export class NoShowDto {
   @IsIn(['instructor', 'student'])
   who?: 'instructor' | 'student';
 }
+
+export class AdminBookingsQueryDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  status?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
+}

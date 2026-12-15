@@ -18,7 +18,11 @@ import {
   FieldCipher,
   resolveEncryptionKey,
 } from '../../common/crypto/field-cipher';
-import { QUEUE_NOTIFICATIONS, JOB_EMAIL } from '../../queue/queue.constants';
+import {
+  QUEUE_NOTIFICATIONS,
+  JOB_EMAIL,
+  JOB_PAYOUT_PROCESSED,
+} from '../../queue/queue.constants';
 import { ACCOUNT, EntryKind } from '../finance.constants';
 import { FinanceSettings } from '../finance.settings';
 import { LedgerService } from '../ledger/ledger.service';
@@ -325,18 +329,19 @@ export class PayoutsService {
         const amount = fromMinor(
           toMinor((result.net_amount ?? result.amount).toString()),
         );
-        await this.notify(
-          user.email,
-          decision === 'paid'
-            ? {
-                subject: 'Your payout was sent',
-                html: `<p>Your payout of <strong>${amount} ETB</strong> was sent to <strong>${result.destination_masked ?? result.method}</strong>.</p>`,
-              }
-            : {
-                subject: 'Your payout could not be sent',
-                html: `<p>Your payout of <strong>${amount} ETB</strong> was ${decision}. The amount is back in your available balance.</p>${notes ? `<p>Reason: ${escapeHtml(notes)}</p>` : ''}`,
-              },
-        );
+        if (decision === 'paid') {
+          // The notifications worker renders this one (payout email, plus SMS when a phone is given).
+          await this.enqueue(JOB_PAYOUT_PROCESSED, {
+            email: user.email,
+            amount,
+            currency: 'ETB',
+          });
+        } else {
+          await this.notify(user.email, {
+            subject: 'Your payout could not be sent',
+            html: `<p>Your payout of <strong>${amount} ETB</strong> was ${decision}. The amount is back in your available balance.</p>${notes ? `<p>Reason: ${escapeHtml(notes)}</p>` : ''}`,
+          });
+        }
       }
     }
     return this.present(result);
@@ -445,8 +450,13 @@ export class PayoutsService {
     message: { subject: string; html: string },
   ) {
     if (!email) return;
+    await this.enqueue(JOB_EMAIL, { to: email, ...message });
+  }
+
+  /** A notification that cannot be queued is logged; it never undoes the payout decision. */
+  private async enqueue(job: string, data: Record<string, unknown>) {
     try {
-      await this.notifications.add(JOB_EMAIL, { to: email, ...message });
+      await this.notifications.add(job, data);
     } catch (err) {
       this.logger.warn(
         `Could not queue payout email: ${(err as Error).message}`,

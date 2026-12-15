@@ -9,6 +9,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { LearningGateService } from '../learning/learning-gate.service';
 import { CourseVersionsService } from '../learning/course-versions.service';
 import { QuizService } from './quiz.service';
 import { QtiService } from './qti.service';
@@ -33,7 +34,11 @@ suite('QTI exchange (database)', () => {
     await prisma.$connect();
     qti = new QtiService(
       prisma,
-      new QuizService(prisma, new CourseVersionsService(prisma)),
+      new QuizService(
+        prisma,
+        new CourseVersionsService(prisma),
+        new LearningGateService(prisma),
+      ),
     );
     const mkUser = async (role: string) =>
       (

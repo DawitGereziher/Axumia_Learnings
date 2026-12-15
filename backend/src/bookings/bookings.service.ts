@@ -32,6 +32,8 @@ import {
   JOB_BOOKING_CONFIRMED,
   JOB_BOOKING_REMINDER_24H,
   JOB_BOOKING_REMINDER_1H,
+  JOB_BOOKING_REJECTED,
+  JOB_BOOKING_CANCELLED,
 } from '../queue/queue.constants';
 
 /** Fixed ids, so a reminder can be removed when the booking is cancelled. */
@@ -411,7 +413,11 @@ export class BookingsService {
   ) {
     const booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
-      include: { instructor: true, slot: true },
+      include: {
+        instructor: true,
+        slot: true,
+        student: { select: { email: true } },
+      },
     });
     if (!booking) throw new NotFoundException('Booking not found');
     if (booking.instructor.user_id !== instructorUserId)
@@ -441,6 +447,13 @@ export class BookingsService {
       instructorUserId,
       `Instructor rejected the booking${reason ? `: ${reason}` : ''}`,
     );
+    await this.queueEmail(JOB_BOOKING_REJECTED, {
+      email: booking.student?.email,
+      bookingId,
+      slotTime: booking.slot?.starts_at?.toISOString(),
+      reason: reason || undefined,
+      refunded: Boolean(refund),
+    });
     return {
       message: refund
         ? 'Booking rejected. The payment is being refunded.'
@@ -453,7 +466,11 @@ export class BookingsService {
   async cancelBooking(bookingId: string, studentId: string) {
     const booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
-      include: { slot: true },
+      include: {
+        slot: true,
+        student: { select: { email: true } },
+        instructor: { select: { user: { select: { email: true } } } },
+      },
     });
     if (!booking) throw new NotFoundException('Booking not found');
     if (booking.student_id !== studentId)
@@ -488,6 +505,24 @@ export class BookingsService {
             'Student cancelled before the instructor confirmed',
           )
         : null;
+
+    // The student gets a confirmation; the instructor hears of it once the request had reached them.
+    const slotTime = booking.slot?.starts_at?.toISOString();
+    await this.queueEmail(JOB_BOOKING_CANCELLED, {
+      email: booking.student?.email,
+      bookingId,
+      slotTime,
+      audience: 'student',
+      refunded: Boolean(refund),
+    });
+    if (booking.status === BookingStatus.PENDING) {
+      await this.queueEmail(JOB_BOOKING_CANCELLED, {
+        email: booking.instructor?.user?.email,
+        bookingId,
+        slotTime,
+        audience: 'instructor',
+      });
+    }
 
     return {
       message: refund
@@ -606,6 +641,21 @@ export class BookingsService {
     return completed;
   }
 
+  /** Queues a notification email; a failure is logged and never undoes the booking change. */
+  private async queueEmail(
+    job: string,
+    data: { email?: string | null } & Record<string, unknown>,
+  ) {
+    if (!data.email) return;
+    try {
+      await this.notificationsQueue.add(job, data);
+    } catch (err) {
+      this.logger.warn(
+        `Could not queue ${job} email for booking ${String(data.bookingId)}: ${(err as Error).message}`,
+      );
+    }
+  }
+
   private async removeReminders(bookingId: string) {
     for (const when of ['24h', '1h'] as const) {
       try {
@@ -690,5 +740,38 @@ export class BookingsService {
       },
       orderBy: { created_at: 'desc' },
     });
+  }
+
+  /** Admin view of bookings with the people on both sides, 50 a page. */
+  async listForAdmin(status: string | undefined, page: number) {
+    const where = status ? { status } : {};
+    const take = 50;
+    const [items, total] = await Promise.all([
+      this.prisma.booking.findMany({
+        where,
+        include: {
+          slot: true,
+          student: {
+            select: {
+              id: true,
+              first_name: true,
+              last_name: true,
+              email: true,
+            },
+          },
+          instructor: {
+            select: {
+              id: true,
+              user: { select: { first_name: true, last_name: true } },
+            },
+          },
+        },
+        orderBy: { created_at: 'desc' },
+        skip: (page - 1) * take,
+        take,
+      }),
+      this.prisma.booking.count({ where }),
+    ]);
+    return { items, total, page, pageSize: take };
   }
 }

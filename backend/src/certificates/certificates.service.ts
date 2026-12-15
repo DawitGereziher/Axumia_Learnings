@@ -22,6 +22,7 @@ import {
   issuerProfile,
 } from './open-badge';
 import { buildCertificatePdf } from './certificate-pdf';
+import { frontendUrl } from '../config/frontend-url';
 
 /** Watch rules for video lessons longer than a minute (kept from before phase 4). */
 const MIN_WATCH_PCT = 70;
@@ -72,10 +73,7 @@ export class CertificatesService {
   }
 
   private get webBase(): string {
-    return (this.config.get<string>('FRONTEND_URL') || 'http://localhost:3002')
-      .split(',')[0]
-      .trim()
-      .replace(/\/+$/, '');
+    return frontendUrl(this.config.get<string>('FRONTEND_URL'));
   }
 
   get issuerName(): string {

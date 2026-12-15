@@ -17,6 +17,7 @@ const emailService = require('../utils/email');
 const { createRateLimitBypass } = require('../utils/rateLimitBypass');
 const { classifyBirthDate, legalVersions } = require('../utils/age');
 const { AuthError, authenticateRequestToken, resolveSessionUser } = require('./accessToken');
+const { frontendOrigins, frontendUrl } = require('../config/frontendUrl');
 const { MemoryOAuthCodeStore } = require('./oauthCodeStore');
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -90,6 +91,8 @@ class AuthManager {
      * @param {object} [options.session]     overrides for DEFAULTS
      * @param {Function} [options.fetchImpl] fetch used by the breached-password check (tests)
      * @param {object} [options.env]         environment (defaults to process.env)
+     * @param {Function} [options.onRegistered] called with ({ id, email, first_name, role }, { method }) after a new
+     *                                          account is created (e.g. to queue a welcome email); errors are logged only
      */
     constructor(options = {}) {
         this.adapter = options.adapter || null;
@@ -102,6 +105,7 @@ class AuthManager {
         this.codeStore = options.codeStore || new MemoryOAuthCodeStore();
         this.fetchImpl = options.fetchImpl;
         this.onFailure = options.onFailure || null;
+        this.onRegistered = typeof options.onRegistered === 'function' ? options.onRegistered : null;
         this.email = options.emailService || emailService;
 
         if (!options.codeStore && this.env.NODE_ENV === 'production') {
@@ -112,7 +116,7 @@ class AuthManager {
         this.passport = passport;
         this.limiters = buildLimiters(this.env);
 
-        const corsOpts = options.cors || { origin: this.env.FRONTEND_URL || 'http://localhost:3000', credentials: true };
+        const corsOpts = options.cors || { origin: frontendOrigins(this.env.FRONTEND_URL), credentials: true };
         this.allowedOrigins = [].concat(corsOpts.origin || []).filter((o) => typeof o === 'string');
 
         this.router.use(helmet({ crossOriginResourcePolicy: false }));
@@ -147,6 +151,19 @@ class AuthManager {
         const origin = req.headers.origin;
         if (!origin || this.allowedOrigins.length === 0) return true;
         return this.allowedOrigins.includes(origin);
+    }
+
+    /** Tells the host app about a new account. Never fails the registration. */
+    async _notifyRegistered(user, method) {
+        if (!this.onRegistered || !user) return;
+        try {
+            await this.onRegistered(
+                { id: user.id, email: user.email, first_name: user.first_name || null, role: user.role },
+                { method },
+            );
+        } catch (e) {
+            console.warn('[D-auth] onRegistered hook failed (non-fatal):', e.message);
+        }
     }
 
     async _audit(req, event) {
@@ -280,7 +297,7 @@ class AuthManager {
     // ── OAuth ─────────────────────────────────────────────────────────────────
 
     async _handleOAuthSuccess(rawProfile, plugin, res, req) {
-        const base = this.env.FRONTEND_URL || 'http://localhost:3000';
+        const base = frontendUrl(this.env.FRONTEND_URL);
         const fail = (reason) => res.redirect(`${base}/login?error=${encodeURIComponent(reason)}`);
         try {
             const email = (rawProfile && rawProfile.emails && rawProfile.emails[0] && rawProfile.emails[0].value) || null;
@@ -307,6 +324,7 @@ class AuthManager {
                         is_email_verified: true,
                     });
                     await this._audit(req, { actorId: user.id, actorRole: user.role, action: 'auth.registered', targetType: 'user', targetId: user.id, metadata: { method: provider } });
+                    void this._notifyRegistered(user, provider);
                 }
                 userId = user.id;
                 await this.adapter.linkAccount(userId, provider, providerId);
@@ -439,6 +457,7 @@ class AuthManager {
             }
 
             await this._audit(req, { actorId: user.id, actorRole: user.role, action: 'auth.registered', targetType: 'user', targetId: user.id, metadata: { method: 'password' } });
+            void this._notifyRegistered(user, 'password');
             const body = await this._startSession(req, res, user, ['pwd'], this._wantsCookies(req) ? 'cookie' : 'body');
             return res.status(201).json({
                 message: 'Registration successful. Please verify your email.',
@@ -599,7 +618,7 @@ class AuthManager {
             const user = await this.adapter.getUserByEmail(email);
             if (user && user.status === 'active') {
                 const token = await this.adapter.createPasswordResetToken(user.id);
-                const resetUrl = `${this.env.FRONTEND_URL || 'http://localhost:3000'}/reset-password?token=${encodeURIComponent(token)}`;
+                const resetUrl = `${frontendUrl(this.env.FRONTEND_URL)}/reset-password?token=${encodeURIComponent(token)}`;
                 try {
                     await this.email.sendPasswordResetEmail(user.email, { name: user.first_name || user.email, resetUrl, appName: this.appName });
                 } catch (e) {

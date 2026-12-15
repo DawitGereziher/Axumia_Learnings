@@ -7,8 +7,10 @@ import {
 import type { Request } from 'express';
 import { AuditService } from '../identity/audit.service';
 import type { AuthUser } from '../common/decorators/current-user.decorator';
-import { InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
+import { ModuleRef } from '@nestjs/core';
+import { getQueueToken } from '@nestjs/bullmq';
+import { Prisma } from '@prisma/client';
+import type { Queue } from 'bullmq';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   KycVaultService,
@@ -21,11 +23,13 @@ import {
   PayoutDecision,
 } from '../finance/payouts/payouts.service';
 import { SETTLED_TRANSACTION_STATUSES } from '../common/enums';
-import {
-  QUEUE_NOTIFICATIONS,
-  QUEUE_TRANSCODING,
-  QUEUE_PAYOUTS,
-} from '../queue/queue.constants';
+import { toCsv } from '../common/csv/csv';
+import { ALL_QUEUES, QueueName } from '../queue/queue.constants';
+import { CoursesService } from '../courses/courses.service';
+import type {
+  CreateCategoryDto,
+  UpdateCategoryDto,
+} from './dto/admin-content.dto';
 
 @Injectable()
 export class AdminService {
@@ -33,13 +37,22 @@ export class AdminService {
     private prisma: PrismaService,
     private storage: StorageService,
     private audit: AuditService,
-    @InjectQueue(QUEUE_NOTIFICATIONS) private notificationsQueue: Queue,
-    @InjectQueue(QUEUE_TRANSCODING) private transcodingQueue: Queue,
-    @InjectQueue(QUEUE_PAYOUTS) private payoutsQueue: Queue,
+    private moduleRef: ModuleRef,
     private payouts: PayoutsService,
     private kycVault: KycVaultService,
     private privacySettings: PrivacySettings,
+    private courses: CoursesService,
   ) {}
+
+  /** A registered BullMQ queue (QueueModule is global), or null when the name is unknown. */
+  private queue(name: string): Queue | null {
+    if (!(ALL_QUEUES as readonly string[]).includes(name)) return null;
+    try {
+      return this.moduleRef.get<Queue>(getQueueToken(name), { strict: false });
+    } catch {
+      return null;
+    }
+  }
 
   // ── Users ─────────────────────────────────────────────────────────────────
   async listUsers(opts: {
@@ -345,16 +358,30 @@ export class AdminService {
       data: { purge_after: purgeAfter },
     });
 
+    // Approval makes a student an instructor; an admin who applied keeps the admin role.
     if (status === 'approved') {
-      await this.prisma.user
-        .update({
-          where: { id: profile.user_id },
-          data: { role: 'instructor' },
-        })
-        .catch(() => {});
+      await this.prisma.user.updateMany({
+        where: { id: profile.user_id, role: 'student' },
+        data: { role: 'instructor' },
+      });
     }
 
     return updated;
+  }
+
+  /** The same decision, addressed by the applicant's user id (PATCH /users/admin/:userId/kyc). */
+  async updateKycStatusForUser(
+    userId: string,
+    status: 'approved' | 'rejected',
+    notes?: string,
+    adminId?: string,
+  ) {
+    const profile = await this.prisma.instructorProfile.findUnique({
+      where: { user_id: userId },
+      select: { id: true },
+    });
+    if (!profile) throw new NotFoundException('Instructor profile not found');
+    return this.updateKycStatus(profile.id, status, notes, adminId);
   }
 
   // ── Payouts (all money movement goes through the finance module) ──────────
@@ -414,50 +441,59 @@ export class AdminService {
   }
 
   // ── BullMQ Queue Monitoring ────────────────────────────────────────────────
+  /** Job counts for every queue in ALL_QUEUES; a queue that cannot be read shows zeros and an error flag. */
   async getQueueStatus() {
-    const getCounts = async (q: Queue) => {
-      try {
-        const counts = await q.getJobCounts(
-          'active',
-          'completed',
-          'failed',
-          'delayed',
-          'waiting',
-        );
-        return counts;
-      } catch {
-        return { active: 0, completed: 0, failed: 0, delayed: 0, waiting: 0 };
-      }
+    const empty = {
+      active: 0,
+      completed: 0,
+      failed: 0,
+      delayed: 0,
+      waiting: 0,
     };
-
-    const [notifications, transcoding, payouts] = await Promise.all([
-      getCounts(this.notificationsQueue),
-      getCounts(this.transcodingQueue),
-      getCounts(this.payoutsQueue),
-    ]);
-
+    const entries = await Promise.all(
+      ALL_QUEUES.map(async (name) => {
+        const q = this.queue(name);
+        if (!q) return [name, { ...empty, unavailable: true }] as const;
+        try {
+          const counts = await q.getJobCounts(
+            'active',
+            'completed',
+            'failed',
+            'delayed',
+            'waiting',
+          );
+          return [name, { ...empty, ...counts }] as const;
+        } catch {
+          return [name, { ...empty, unavailable: true }] as const;
+        }
+      }),
+    );
     return {
-      queues: {
-        [QUEUE_NOTIFICATIONS]: notifications,
-        [QUEUE_TRANSCODING]: transcoding,
-        [QUEUE_PAYOUTS]: payouts,
-      },
+      queues: Object.fromEntries(entries) as Record<
+        QueueName,
+        (typeof entries)[number][1]
+      >,
     };
   }
 
   async retryFailedJobs(queueName: string) {
-    let q: Queue | null = null;
-    if (queueName === QUEUE_NOTIFICATIONS) q = this.notificationsQueue;
-    if (queueName === QUEUE_TRANSCODING) q = this.transcodingQueue;
-    if (queueName === QUEUE_PAYOUTS) q = this.payoutsQueue;
-
-    if (!q) throw new BadRequestException('Invalid queue name');
-
-    const failed = await q.getFailed();
-    for (const job of failed) {
-      await job.retry();
+    const q = this.queue(queueName);
+    if (!q) {
+      throw new BadRequestException(
+        `Unknown queue; expected one of: ${ALL_QUEUES.join(', ')}`,
+      );
     }
-    return { retried: failed.length };
+    const failed = await q.getFailed();
+    let retried = 0;
+    for (const job of failed) {
+      try {
+        await job.retry();
+        retried++;
+      } catch {
+        // The job was removed or retried meanwhile; go on with the rest.
+      }
+    }
+    return { queue: queueName, retried, failed: failed.length };
   }
 
   // ── Course Management ──────────────────────────────────────────────────────
@@ -500,18 +536,60 @@ export class AdminService {
     return { data, total, page, limit };
   }
 
-  async updateCourseStatus(courseId: string, status: string) {
-    const valid = ['draft', 'published', 'archived'];
-    if (!valid.includes(status))
-      throw new BadRequestException('Invalid course status');
-    return this.prisma.course.update({
-      where: { id: courseId },
-      data: { status },
-    });
+  /**
+   * Publishing goes through the course service, so it gets the same checks, version snapshot
+   * and cache invalidation as an instructor's publish. Archiving does too.
+   */
+  async updateCourseStatus(
+    courseId: string,
+    status: 'draft' | 'published' | 'archived',
+    adminUserId: string,
+  ) {
+    if (status === 'published') {
+      const result = await this.courses.publishCourse(courseId, adminUserId);
+      return 'course' in result && 'message' in result ? result.course : result;
+    }
+    if (status === 'archived') {
+      return this.courses.archiveCourse(courseId, adminUserId);
+    }
+    return this.courses.unpublishCourse(courseId);
   }
 
-  async deleteCourse(courseId: string) {
-    return this.prisma.course.delete({ where: { id: courseId } });
+  /**
+   * A course that has buyers or reviews is archived instead of deleted, so purchases,
+   * receipts and reviews keep pointing at it. Others are deleted for good.
+   */
+  async deleteCourse(courseId: string, adminUserId: string) {
+    const course = await this.prisma.course.findUnique({
+      where: { id: courseId },
+      select: {
+        id: true,
+        _count: { select: { purchases: true, courseReviews: true } },
+      },
+    });
+    if (!course) throw new NotFoundException('Course not found');
+    if (course._count.purchases > 0 || course._count.courseReviews > 0) {
+      const archived = await this.courses.archiveCourse(courseId, adminUserId);
+      return { deleted: false, archived: true, course: archived };
+    }
+    try {
+      await this.prisma.course.delete({ where: { id: courseId } });
+    } catch (err) {
+      // Something else still refers to it (foreign key): keep it, archived.
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2003'
+      ) {
+        const archived = await this.courses.archiveCourse(
+          courseId,
+          adminUserId,
+        );
+        return { deleted: false, archived: true, course: archived };
+      }
+      throw err;
+    }
+    await this.courses.invalidateListCache();
+    return { deleted: true, archived: false, id: courseId };
   }
 
   // ── Financial Ledger & CSV Export ──────────────────────────────────────────
@@ -552,16 +630,29 @@ export class AdminService {
       orderBy: { created_at: 'desc' },
     });
 
-    const header =
-      'ID,TxRef,UserEmail,Amount,PlatformFee,Currency,Status,CreatedAt\n';
-    const rows = transactions
-      .map(
-        (t) =>
-          `"${t.id}","${t.provider_tx_ref || ''}","${t.user?.email || ''}",${t.amount},${t.platform_fee},"${t.currency}","${t.status}","${t.created_at.toISOString()}"`,
-      )
-      .join('\n');
-
-    return header + rows;
+    return toCsv(
+      [
+        'ID',
+        'TxRef',
+        'UserEmail',
+        'Amount',
+        'PlatformFee',
+        'Currency',
+        'Status',
+        'CreatedAt',
+      ],
+      transactions.map((t) => [
+        t.id,
+        t.provider_tx_ref,
+        t.user?.email,
+        // Decimal columns as plain numbers with two places
+        t.amount?.toFixed(2),
+        t.platform_fee?.toFixed(2),
+        t.currency,
+        t.status,
+        t.created_at,
+      ]),
+    );
   }
 
   // ── Categories Management ──────────────────────────────────────────────────
@@ -572,26 +663,23 @@ export class AdminService {
     });
   }
 
-  async createCategory(dto: { name: string; slug?: string; icon?: string }) {
-    const slug =
-      dto.slug ||
-      dto.name
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)/g, '');
+  async createCategory(dto: CreateCategoryDto) {
+    const name = dto.name.trim();
+    const slug = dto.slug || slugify(name);
+    if (!slug) {
+      throw new BadRequestException('Give a slug for this category name');
+    }
     return this.prisma.category.create({
-      data: { name: dto.name, slug, icon: dto.icon },
+      data: { name, slug, icon: dto.icon },
     });
   }
 
-  async updateCategory(
-    id: string,
-    dto: { name?: string; slug?: string; icon?: string },
-  ) {
-    return this.prisma.category.update({
-      where: { id },
-      data: dto,
-    });
+  async updateCategory(id: string, dto: UpdateCategoryDto) {
+    const data: { name?: string; slug?: string; icon?: string } = {};
+    if (dto.name !== undefined) data.name = dto.name.trim();
+    if (dto.slug !== undefined) data.slug = dto.slug;
+    if (dto.icon !== undefined) data.icon = dto.icon;
+    return this.prisma.category.update({ where: { id }, data });
   }
 
   async deleteCategory(id: string) {
@@ -603,4 +691,11 @@ export class AdminService {
     // Destinations are shown masked; the full one is a separate, audited request.
     return this.payouts.listForAdmin();
   }
+}
+
+export function slugify(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
 }

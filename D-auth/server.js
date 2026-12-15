@@ -9,6 +9,7 @@ const express      = require('express');
 const { AuthManager }  = require('./core/AuthManager');
 const PgAdapter        = require('./adapters/PgAdapter');
 const { createPool }   = require('./config/db');
+const { frontendOrigins } = require('./config/frontendUrl');
 const GooglePlugin     = require('./plugins/GooglePlugin');
 const FacebookPlugin   = require('./plugins/FacebookPlugin');
 const MicrosoftPlugin  = require('./plugins/MicrosoftPlugin');
@@ -22,7 +23,7 @@ const dAuth = new AuthManager({
     adapter:  new PgAdapter(createPool()),
     appName:  'Ethio Learn',
     jwt:      { accessTokenExpiry: '15m' },
-    cors:     { origin: process.env.FRONTEND_URL || 'http://localhost:3000', credentials: true },
+    cors:     { origin: frontendOrigins(process.env.FRONTEND_URL), credentials: true },
     plugins: [
         new GooglePlugin({
             clientID:    process.env.GOOGLE_CLIENT_ID     || 'REPLACE_ME',

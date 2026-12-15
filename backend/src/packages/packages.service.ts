@@ -23,6 +23,7 @@ import { PackageStoreService } from './package-store.service';
 import { readManifest, MoveOn, PackageKind } from './manifest';
 import { extractZip, listZip, PackageError } from './zip-reader';
 import { contentTypeFor, sanitizeCmi, scormOutcome } from './runtime';
+import { frontendOrigins } from '../config/frontend-url';
 
 export const LAUNCH_TTL_MS = 8 * 60 * 60 * 1000;
 /** Path segment reserved for Axumia's own run-time files inside a package's URL space. */
@@ -82,10 +83,7 @@ export class PackagesService {
 
   /** Origins allowed to frame package pages: the web app. */
   frameAncestors(): string[] {
-    return (this.config.get<string>('FRONTEND_URL') || 'http://localhost:3002')
-      .split(',')
-      .map((o) => o.trim())
-      .filter(Boolean)
+    return frontendOrigins(this.config.get<string>('FRONTEND_URL'))
       .map((o) => {
         try {
           return new URL(o).origin;

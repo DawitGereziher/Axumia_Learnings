@@ -25,14 +25,48 @@ function undeliverable(to) {
     return /\.invalid$/i.test(String(to || '').trim());
 }
 
+/** True when no SMTP server has been configured (SMTP_HOST unset or blank). */
+function smtpConfigured() {
+    return Boolean(String(process.env.SMTP_HOST || '').trim());
+}
+
+/**
+ * Outside production, with no SMTP configured, the message is written to the console instead of
+ * being sent, so verification codes and reset links still reach a developer. In production a
+ * missing SMTP configuration still fails loudly.
+ */
+function shouldLogInsteadOfSend() {
+    return process.env.NODE_ENV !== 'production' && !smtpConfigured();
+}
+
+function htmlToText(html) {
+    return String(html || '')
+        .replace(/<a\s[^>]*href="([^"]*)"[^>]*>/gi, '$1 ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/[ \t]+/g, ' ')
+        .replace(/\s*\n\s*/g, '\n')
+        .trim();
+}
+
+async function deliver(message) {
+    if (shouldLogInsteadOfSend()) {
+        console.log(
+            `[D-auth email:dev] SMTP not configured; not sending.\n` +
+                `  To: ${message.to}\n  Subject: ${message.subject}\n${htmlToText(message.html)}`,
+        );
+        return { logged: true };
+    }
+    const transport = createTransport();
+    return transport.sendMail(message);
+}
+
 function fromAddress(appName) {
     return `"${appName || 'D-auth'}" <${process.env.SMTP_FROM || process.env.SMTP_USER || 'noreply@example.com'}>`;
 }
 
 async function sendVerificationEmail(to, { name, code, appName }) {
     if (undeliverable(to)) return;
-    const transport = createTransport();
-    await transport.sendMail({
+    await deliver({
         from: fromAddress(appName),
         to,
         subject: `Verify your email — ${appName || 'D-auth'}`,
@@ -50,8 +84,7 @@ async function sendVerificationEmail(to, { name, code, appName }) {
 
 async function sendPasswordResetEmail(to, { name, resetUrl, appName }) {
     if (undeliverable(to)) return;
-    const transport = createTransport();
-    await transport.sendMail({
+    await deliver({
         from: fromAddress(appName),
         to,
         subject: `Reset your password — ${appName || 'D-auth'}`,
@@ -73,8 +106,7 @@ async function sendPasswordResetEmail(to, { name, resetUrl, appName }) {
 
 async function sendWelcomeEmail(to, { name, appName }) {
     if (undeliverable(to)) return;
-    const transport = createTransport();
-    await transport.sendMail({
+    await deliver({
         from: fromAddress(appName),
         to,
         subject: `Welcome to ${appName || 'D-auth'}!`,
@@ -87,4 +119,9 @@ async function sendWelcomeEmail(to, { name, appName }) {
     });
 }
 
-module.exports = { sendVerificationEmail, sendPasswordResetEmail, sendWelcomeEmail };
+module.exports = {
+    sendVerificationEmail,
+    sendPasswordResetEmail,
+    sendWelcomeEmail,
+    shouldLogInsteadOfSend,
+};

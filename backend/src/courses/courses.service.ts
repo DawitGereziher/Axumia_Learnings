@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Logger,
   NotFoundException,
   ForbiddenException,
   BadRequestException,
@@ -25,13 +26,22 @@ import {
   meetsMediaAlternative,
 } from '../text-tracks/text-track';
 import { PUBLIC_INSTRUCTOR_SELECT } from '../common/privacy/public-selects';
+import { InjectQueue } from '@nestjs/bullmq';
+import type { Queue } from 'bullmq';
+import {
+  QUEUE_NOTIFICATIONS,
+  JOB_COURSE_PUBLISHED,
+} from '../queue/queue.constants';
 @Injectable()
 export class CoursesService {
+  private readonly logger = new Logger(CoursesService.name);
+
   constructor(
     private prisma: PrismaService,
     private cache: CacheService,
     private storage: StorageService,
     private versions: CourseVersionsService,
+    @InjectQueue(QUEUE_NOTIFICATIONS) private notifications: Queue,
   ) {}
 
   // ── Create ───────────────────────────────────────────────────────────────────
@@ -524,7 +534,50 @@ export class CoursesService {
     });
 
     await this.cache.delPattern('courses:list:*');
+    await this.queueCoursePublishedEmail(courseId, published.title);
     return published;
+  }
+
+  /** Tells the course's instructor it is live. A queue failure never undoes the publish. */
+  private async queueCoursePublishedEmail(courseId: string, title: string) {
+    try {
+      const owner = await this.prisma.course.findUnique({
+        where: { id: courseId },
+        select: {
+          instructor: { select: { user: { select: { email: true } } } },
+        },
+      });
+      const email = owner?.instructor.user.email;
+      if (!email) return;
+      await this.notifications.add(JOB_COURSE_PUBLISHED, {
+        email,
+        courseTitle: title,
+        courseId,
+      });
+    } catch (err) {
+      this.logger.warn(
+        `Could not queue course-published email for ${courseId}: ${(err as Error).message}`,
+      );
+    }
+  }
+
+  /** Back to draft (admin). Students who bought it keep access; it leaves the catalogue. */
+  async unpublishCourse(courseId: string) {
+    const course = await this.prisma.course.findUnique({
+      where: { id: courseId },
+      select: { id: true },
+    });
+    if (!course) throw new NotFoundException('Course not found');
+    const updated = await this.prisma.course.update({
+      where: { id: courseId },
+      data: { status: CourseStatus.DRAFT },
+    });
+    await this.invalidateListCache();
+    return updated;
+  }
+
+  async invalidateListCache() {
+    await this.cache.delPattern('courses:list:*');
   }
 
   async archiveCourse(courseId: string, instructorUserId: string) {

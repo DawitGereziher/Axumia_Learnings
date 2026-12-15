@@ -4,7 +4,7 @@ dotenv.config();
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
-import { ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, OpenAPIObject } from '@nestjs/swagger';
 import {
   applyGlobalPrefix,
@@ -33,6 +33,10 @@ import {
 } from '../../D-auth';
 import { createRateLimitBypass } from '../../D-auth/utils/rateLimitBypass';
 import { Pool } from 'pg';
+import { frontendOrigins } from './config/frontend-url';
+import { getQueueToken } from '@nestjs/bullmq';
+import type { Queue } from 'bullmq';
+import { QUEUE_NOTIFICATIONS, JOB_WELCOME } from './queue/queue.constants';
 
 async function bootstrap() {
   // Environment is validated by ConfigModule (see config/env.validation.ts) during
@@ -65,10 +69,7 @@ async function bootstrap() {
     });
   }
   app.use(compression());
-  const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:3002')
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
+  const allowedOrigins = frontendOrigins(process.env.FRONTEND_URL);
   app.enableCors({
     origin: allowedOrigins,
     credentials: true,
@@ -216,8 +217,32 @@ async function bootstrap() {
   });
   process.on('SIGTERM', () => void oauthRedis.quit().catch(() => undefined));
 
+  // New accounts get the welcome email through the notifications queue (X-05).
+  const notificationsQueue = app.get<Queue>(
+    getQueueToken(QUEUE_NOTIFICATIONS),
+    { strict: false },
+  );
+  const welcomeLogger = new Logger('WelcomeEmail');
+
   const dAuth = new AuthManager({
     adapter: new PgAdapter(pgPool),
+    onRegistered: async (user: {
+      id: string;
+      email: string;
+      first_name: string | null;
+    }) => {
+      try {
+        await notificationsQueue.add(JOB_WELCOME, {
+          email: user.email,
+          name: user.first_name || '',
+          userId: user.id,
+        });
+      } catch (err) {
+        welcomeLogger.warn(
+          `Could not queue welcome email: ${(err as Error).message}`,
+        );
+      }
+    },
     plugins,
     appName: 'Axumia Learnings',
     jwt: { accessTokenExpiry: '15m' },

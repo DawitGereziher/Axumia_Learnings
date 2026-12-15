@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AwardXPDto } from './dto/award-xp.dto';
+import {
+  SPEED_LEARNER_LESSONS_PER_DAY,
+  nextStreak,
+  startOfLearningDay,
+} from './learning-day';
 
 // ─── XP amounts per reason ────────────────────────────────────────────────────
 // Edit these numbers to tune the economy without touching any other file.
@@ -102,6 +107,20 @@ export const BADGE_CATALOG = [
   },
 ];
 
+export const LEADERBOARD_SIZE = 50;
+
+/** "Abebe K." — a public display name that does not give the full surname. */
+export function leaderboardName(
+  first?: string | null,
+  last?: string | null,
+): string {
+  const f = (first ?? '').trim();
+  const l = (last ?? '').trim();
+  if (!f && !l) return 'Learner';
+  if (!f) return `${l.charAt(0).toUpperCase()}.`;
+  return l ? `${f} ${l.charAt(0).toUpperCase()}.` : f;
+}
+
 @Injectable()
 export class GamificationService {
   constructor(private prisma: PrismaService) {}
@@ -149,36 +168,38 @@ export class GamificationService {
     };
   }
 
-  // ─── Leaderboard (top 10 by XP) ──────────────────────────────────────────
-
-  async getLeaderboard() {
+  // ─── Leaderboard (public) ────────────────────────────────────────────────
+  /**
+   * Top learners by XP for the public leaderboard: a display name (first name and last
+   * initial), avatar, XP and level only. No ids, emails or other account data (X-07).
+   * Suspended and deleted accounts are left out.
+   */
+  async getLeaderboard(limit = LEADERBOARD_SIZE) {
+    // A few extra rows so accounts that are left out don't shorten the list.
     const top = await this.prisma.userStats.findMany({
-      orderBy: { total_xp: 'desc' },
-      take: 50,
+      where: { total_xp: { gt: 0 } },
+      orderBy: [{ total_xp: 'desc' }, { user_id: 'asc' }],
+      take: limit * 2,
+      select: { user_id: true, total_xp: true, level: true },
     });
-
-    // Attach display names from users table
-    const enriched = await Promise.all(
-      top.map(async (s, i) => {
-        const user = await this.prisma.user.findUnique({
-          where: { id: s.user_id },
-          select: { first_name: true, last_name: true, image: true },
-        });
+    const users = await this.prisma.user.findMany({
+      where: { id: { in: top.map((s) => s.user_id) }, status: 'active' },
+      select: { id: true, first_name: true, last_name: true, image: true },
+    });
+    const byId = new Map(users.map((u) => [u.id, u]));
+    return top
+      .filter((s) => byId.has(s.user_id))
+      .slice(0, limit)
+      .map((s, i) => {
+        const u = byId.get(s.user_id)!;
         return {
           rank: i + 1,
-          user_id: s.user_id,
-          name:
-            `${user?.first_name ?? ''} ${user?.last_name ?? ''}`.trim() ||
-            'Anonymous',
-          avatar: user?.image ?? null,
+          name: leaderboardName(u.first_name, u.last_name),
+          avatar: u.image ?? null,
           total_xp: s.total_xp,
           level: s.level,
-          current_streak: s.current_streak,
         };
-      }),
-    );
-
-    return enriched;
+      });
   }
 
   // ─── Award XP (main entry point called from frontend) ─────────────────────
@@ -295,8 +316,8 @@ export class GamificationService {
     }
 
     if (dto.reason === 'daily_checkin') {
-      const startOfToday = new Date();
-      startOfToday.setUTCHours(0, 0, 0, 0);
+      // The same calendar day as streaks use (LEARNING_TIME_ZONE)
+      const startOfToday = startOfLearningDay(new Date());
       const already = await this.prisma.xPLog.findFirst({
         where: {
           user_id: userId,
@@ -356,14 +377,13 @@ export class GamificationService {
         update: {},
       });
 
-      // 3. Update streak
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const { streakDelta, streakBonusEarned } = this.computeStreakUpdate(
-        stats,
-        today,
+      // 3. Update streak (days counted in LEARNING_TIME_ZONE)
+      const now = new Date();
+      const { streak: newStreak, bonus: streakBonusEarned } = nextStreak(
+        stats.current_streak,
+        stats.last_active,
+        now,
       );
-      const newStreak = Math.max(0, stats.current_streak + streakDelta);
 
       // 4. Compute total XP (including streak bonus if applicable)
       let totalAwarded = baseXP;
@@ -390,7 +410,7 @@ export class GamificationService {
           level: newLevel,
           current_streak: newStreak,
           longest_streak: Math.max(stats.longest_streak, newStreak),
-          last_active: today,
+          last_active: now,
         },
       });
 
@@ -415,42 +435,13 @@ export class GamificationService {
     };
   }
 
-  // ─── Streak logic ─────────────────────────────────────────────────────────
-  // Returns whether the streak increments, resets, or stays the same.
-
-  private computeStreakUpdate(
-    stats: any,
-    today: Date,
-  ): { streakDelta: number; streakBonusEarned: boolean } {
-    if (!stats.last_active) return { streakDelta: 1, streakBonusEarned: false };
-
-    const lastActive = new Date(stats.last_active);
-    lastActive.setHours(0, 0, 0, 0);
-
-    const diffDays = Math.floor(
-      (today.getTime() - lastActive.getTime()) / 86_400_000,
-    );
-
-    if (diffDays === 0) return { streakDelta: 0, streakBonusEarned: false }; // same day, no change
-    if (diffDays === 1) {
-      const newStreak = stats.current_streak + 1;
-      const streakBonusEarned = newStreak === 7 || newStreak === 30;
-      return { streakDelta: 1, streakBonusEarned };
-    }
-    // Missed a day — streak resets to 1
-    return {
-      streakDelta: -(stats.current_streak - 1),
-      streakBonusEarned: false,
-    };
-  }
-
   // ─── Badge checker ────────────────────────────────────────────────────────
   // Called after every XP award. Checks all badge conditions and grants new ones.
 
   private async checkAndAwardBadges(
     userId: string,
     dto: AwardXPDto,
-    stats: any,
+    _stats: unknown,
     streak: number,
   ): Promise<string[]> {
     const alreadyEarned = (
@@ -464,6 +455,13 @@ export class GamificationService {
     });
     const courseCount = await this.prisma.xPLog.count({
       where: { user_id: userId, reason: 'course_complete' },
+    });
+    const lessonsToday = await this.prisma.xPLog.count({
+      where: {
+        user_id: userId,
+        reason: 'lesson_complete',
+        created_at: { gte: startOfLearningDay(new Date()) },
+      },
     });
     const quizCount = await this.prisma.xPLog.count({
       where: {
@@ -482,6 +480,7 @@ export class GamificationService {
       ['session_goer', dto.reason === 'session_booked'],
       ['week_streak', streak >= 7],
       ['month_streak', streak >= 30],
+      ['speed_learner', lessonsToday >= SPEED_LEARNER_LESSONS_PER_DAY],
     ];
 
     for (const [badgeId, condition] of checks) {

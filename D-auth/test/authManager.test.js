@@ -31,6 +31,7 @@ function setup(overrides = {}) {
             sendPasswordResetEmail: async (to, data) => sent.push({ to, ...data }),
         },
         plugins: overrides.plugins,
+        onRegistered: overrides.onRegistered,
     });
     const app = express();
     app.set('trust proxy', 1);
@@ -361,4 +362,18 @@ test('social sign-in does not link to an existing account when the provider has 
     const cb = await request(app).get('/auth/google/callback');
     assert.match(cb.headers.location, /error=oauth_email_unverified/);
     assert.equal(adapter.accounts.size, 0);
+});
+
+test('a new account is reported to onRegistered, and a failing hook does not fail registration', async () => {
+    const seen = [];
+    const { app } = setup({ onRegistered: async (user, info) => seen.push({ user, info }) });
+    await register(app, 'hook@example.com');
+    await new Promise((r) => setImmediate(r));
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0].user.email, 'hook@example.com');
+    assert.equal(seen[0].info.method, 'password');
+    assert.ok(!('password_hash' in seen[0].user));
+
+    const failing = setup({ onRegistered: async () => { throw new Error('queue down'); } });
+    await register(failing.app, 'hook2@example.com');
 });

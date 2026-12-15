@@ -10,6 +10,7 @@ import {
   UseInterceptors,
   UploadedFile,
   ParseIntPipe,
+  ParseUUIDPipe,
   DefaultValuePipe,
   Req,
   HttpCode,
@@ -41,6 +42,7 @@ import {
   UpdateKycStatusDto,
 } from './dto/instructor-profile.dto';
 import { StorageService } from '../storage/storage.service';
+import { AdminService } from '../admin/admin.service';
 import { BadRequestException } from '@nestjs/common';
 import { Public, RequireVerifiedEmail } from '../identity/identity.decorators';
 import { Audited } from '../identity/audited.decorator';
@@ -53,6 +55,7 @@ export class UsersController {
   constructor(
     private usersService: UsersService,
     private storageService: StorageService,
+    private adminService: AdminService,
   ) {}
 
   // ── Student: My Profile ──────────────────────────────────────────────────
@@ -312,9 +315,16 @@ export class UsersController {
   @Roles('admin')
   @ApiOperation({ summary: '[Admin] Approve or reject instructor KYC' })
   async updateKyc(
-    @Param('userId') userId: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
     @Body() dto: UpdateKycStatusDto,
+    @CurrentUser() admin: AuthUser,
   ) {
-    return this.usersService.updateKycStatus(userId, dto.status);
+    // One code path for KYC decisions: the admin service's (A-05).
+    return this.adminService.updateKycStatusForUser(
+      userId,
+      dto.status,
+      dto.notes,
+      admin.id,
+    );
   }
 }

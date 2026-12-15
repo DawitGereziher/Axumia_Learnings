@@ -74,6 +74,7 @@ model User {
   wishlists                 Wishlist[]
   lessonQuestions           LessonQuestion[]
   lessonAnswers             LessonAnswer[]
+  lessonQuestionUpvotes     LessonQuestionUpvote[]
   instructorFollows         InstructorFollow[]
   accounts                  Account[]
   refreshTokens             RefreshToken[]
@@ -1221,9 +1222,24 @@ model LessonQuestion {
   created_at DateTime     @default(now()) @db.Timestamptz
   updated_at DateTime     @updatedAt @db.Timestamptz
 
-  answers LessonAnswer[]
+  answers     LessonAnswer[]
+  upvoteVotes LessonQuestionUpvote[]
 
   @@map("lesson_questions")
+}
+
+/// One upvote per user per Q&A question (L-07); `lesson_questions.upvotes` is the running count.
+model LessonQuestionUpvote {
+  id          String         @id @default(uuid()) @db.Uuid
+  question_id String         @db.Uuid
+  question    LessonQuestion @relation(fields: [question_id], references: [id], onDelete: Cascade)
+  user_id     String         @db.Uuid
+  user        User           @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  created_at  DateTime       @default(now()) @db.Timestamptz
+
+  @@unique([question_id, user_id])
+  @@index([user_id])
+  @@map("lesson_question_upvotes")
 }
 
 model LessonAnswer {
