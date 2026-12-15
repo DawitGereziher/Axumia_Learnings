@@ -11,6 +11,7 @@ import {
   HttpCode,
   HttpStatus,
   Req,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiBody } from '@nestjs/swagger';
 import { DAuthGuard } from '../common/guards/d-auth.guard';
@@ -375,7 +376,8 @@ export class CoursesController {
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
   @ApiOperation({
-    summary: 'Toggle completion status for any lesson (video, pdf, reading)',
+    summary:
+      'Toggle completion for a reading or PDF lesson. Video and audio lessons complete by being watched.',
   })
   toggleLessonComplete(
     @Param('lessonId') lessonId: string,
@@ -400,6 +402,20 @@ export class CoursesController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.enrollment.getCourseProgress(user.id, courseId);
+  }
+
+  @Post(':id/version/upgrade')
+  @ApiBearerAuth()
+  @UseGuards(DAuthGuard)
+  @ApiOperation({
+    summary:
+      "Move the learner's requirements to the course's latest version (new lessons become required)",
+  })
+  upgradeCourseVersion(
+    @Param('id', ParseUUIDPipe) courseId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.enrollment.upgradeCourseVersion(user.id, courseId);
   }
 
   // ── Wishlist ──────────────────────────────────────────────────────────────────
