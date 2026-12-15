@@ -308,5 +308,19 @@
     "filters": "ማጣሪያዎች",
     "languageAm": "አማርኛ",
     "languageEn": "እንግሊዝኛ"
+  },
+  "media": {
+    "captions": "የጽሑፍ ትርጉም",
+    "transcript": "ግልባጭ",
+    "captionsOff": "ጠፍቷል"
+  },
+  "course": {
+    "free": "ነፃ",
+    "home": "መነሻ",
+    "courses": "ኮርሶች",
+    "preview": "ቅድመ እይታ",
+    "enrollNow": "አሁን ይመዝገቡ",
+    "description": "መግለጫ",
+    "requirements": "ቅድመ ሁኔታዎች"
   }
 }

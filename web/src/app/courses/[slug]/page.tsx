@@ -12,7 +12,9 @@ import { paymentsApi, type CouponQuote } from '@/lib/api';
 import ReviewStats from '@/components/reviews/ReviewStats';
 import ReviewList from '@/components/reviews/ReviewList';
 import ReviewForm from '@/components/reviews/ReviewForm';
-import ProtectedYouTubePlayer from '@/components/ProtectedYouTubePlayer';
+import LessonMedia from '@/components/media/LessonMedia';
+import Dialog from '@/components/Dialog';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import {
   Star,
   Play,
@@ -72,6 +74,9 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
   const resolvedParams = use(params);
   const slug = resolvedParams.slug;
   const { user } = useAuth();
+  const t = useTranslations('course');
+  const format = useFormatter();
+  const locale = useLocale();
   const router = useRouter();
 
   const [course, setCourse] = useState<any>(null);
@@ -110,7 +115,7 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
     try {
       const res = await fetch(`${API}/api/courses/${slug}`);
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'Course not found');
+      if (!res.ok) throw new Error(data.message || t('notFound'));
       setCourse(data);
 
       // Open all sections by default if sections exist
@@ -211,7 +216,7 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
         },
       });
     } catch (err: any) {
-      setError(err.message || 'Payment initiation failed');
+      setError(err.message || t('paymentFailed'));
       setBuying(false);
     }
   };
@@ -226,7 +231,7 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
       setCoupon(quote);
     } catch (err: any) {
       setCoupon(null);
-      setCouponError(err?.message || 'This coupon cannot be used');
+      setCouponError(err?.message || t('couponInvalid'));
     } finally {
       setCheckingCoupon(false);
     }
@@ -237,16 +242,16 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
     try {
       const res = await authFetch(`/api/courses/materials/${materialId}/download-url`);
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'Could not fetch download link');
+      if (!res.ok) throw new Error(data.message || t('downloadFailed'));
       window.open(data.url, '_blank');
     } catch (err: any) {
-      alert(err.message || 'Error downloading material');
+      alert(err.message || t('downloadFailed'));
     }
   };
 
   const handlePlayLesson = async (lesson: any) => {
     if (!purchased && !isOwnerOrAdmin && !lesson.is_free_preview) {
-      setError('Enroll in this course to unlock all lessons.');
+      setError(t('enrollToUnlock'));
       return;
     }
     if (!user) {
@@ -262,7 +267,7 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
       const lessonId = uuidToString(lesson.id);
       const res = await authFetch(`/api/courses/lessons/${lessonId}/video-url`);
       const data = await res.json();
-      if (!res.ok) throw new Error('Could not load video player URL');
+      if (!res.ok) throw new Error(t('lessonLoadFailed'));
       setVideoUrl(data.url);
       setContentType(data.content_type || lesson.content_type || 'video');
     } catch (err: any) {
@@ -279,7 +284,7 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
   if (loading) {
     return (
       <main style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ width: 40, height: 40, borderRadius: '50%', border: '3px solid #16a34a', borderTopColor: 'transparent', animation: 'spin 0.8s linear infinite' }} />
+        <div role="status" aria-label={t('loading')} style={{ width: 40, height: 40, borderRadius: '50%', border: '3px solid #16a34a', borderTopColor: 'transparent', animation: 'spin 0.8s linear infinite' }} />
         <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       </main>
     );
@@ -291,11 +296,11 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
         <Navbar />
         <div className="container section" style={{ paddingTop: 120, textAlign: 'center' }}>
           <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 12, padding: '2rem', maxWidth: 500, margin: '0 auto' }}>
-            <AlertCircle size={36} color="#ef4444" style={{ marginBottom: '1rem' }} />
-            <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.5rem' }}>Course Not Found</h2>
+            <AlertCircle size={36} color="#ef4444" aria-hidden="true" style={{ marginBottom: '1rem' }} />
+            <h1 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.5rem' }}>{t('notFoundTitle')}</h1>
             <p style={{ color: '#94a3b8', fontSize: '0.9rem', marginBottom: '1.5rem' }}>{error}</p>
             <Link href="/courses" className="btn-primary" style={{ padding: '0.75rem 1.5rem', fontSize: '0.9rem' }}>
-              Browse Courses
+              {t('browseCourses')}
             </Link>
           </div>
         </div>
@@ -304,7 +309,17 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
   }
 
   const instructorUser = course.instructor?.user || {};
-  const instructorName = `${instructorUser.first_name || ''} ${instructorUser.last_name || ''}`.trim() || 'Verified Instructor';
+  const instructorName = `${instructorUser.first_name || ''} ${instructorUser.last_name || ''}`.trim() || t('defaultInstructor');
+  const levelLabel = ['beginner', 'intermediate', 'advanced'].includes(course.level) ? t(`level_${course.level}`) : t('level_all');
+  const rating = Number(course.avgRating || 0);
+  const reviewCount = Number(course._count?.reviews || 0);
+  const studentCount = Number(course._count?.purchases || 0);
+  const hours = Number(course.estimated_hours || 0);
+  const courseLanguage = (() => {
+    try { return new Intl.DisplayNames([locale], { type: 'language' }).of(course.language || 'en'); } catch { return course.language; }
+  })();
+  const price = (amount: unknown) => format.number(Number(amount), 'etb');
+  const instructorRating = Number(course.instructor?.avg_rating || course.instructor?.rating || 0);
   const totalLessons = course.lessons?.length || 0;
   const freePreviewLesson = course.lessons?.find((l: any) => l.is_free_preview) || course.lessons?.[0];
 
@@ -343,13 +358,13 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
             {/* Left Hero Details */}
             <div>
               {/* Breadcrumb */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', color: '#94a3b8', marginBottom: '1.25rem' }}>
-                <Link href="/" style={{ color: '#94a3b8', textDecoration: 'none' }}>Home</Link>
-                <span>/</span>
-                <Link href="/courses" style={{ color: '#94a3b8', textDecoration: 'none' }}>Courses</Link>
-                <span>/</span>
-                <span style={{ color: '#fde047', fontWeight: 600 }}>{course.category?.name || course.level || 'General'}</span>
-              </div>
+              <nav aria-label={t('breadcrumb')} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', color: '#cbd5e1', marginBottom: '1.25rem' }}>
+                <Link href="/" style={{ color: '#cbd5e1', textDecoration: 'none' }}>{t('home')}</Link>
+                <span aria-hidden="true">/</span>
+                <Link href="/courses" style={{ color: '#cbd5e1', textDecoration: 'none' }}>{t('courses')}</Link>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page" style={{ color: '#fde047', fontWeight: 600 }}>{course.category?.name || levelLabel}</span>
+              </nav>
 
               {/* Course Title */}
               <h1 style={{
@@ -372,7 +387,7 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                 marginBottom: '1.5rem',
                 maxWidth: 680,
               }}>
-                {course.description || 'Master key practical skills with hands-on lessons, downloadable materials, and direct instructor support.'}
+                {course.description}
               </p>
 
               {/* Badges & Rating Summary */}
@@ -389,13 +404,14 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em',
                 }}>
-                  {course.level || 'All Levels'}
+                  {levelLabel}
                 </span>
 
                 {/* Rating */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: '#fbbf24', fontWeight: 700 }}>
-                  <span>{course.avgRating && Number(course.avgRating) > 0 ? Number(course.avgRating).toFixed(1) : 'New'}</span>
-                  <div style={{ display: 'flex', gap: 2 }}>
+                  <span className="sr-only">{rating > 0 ? t('ratingLabel', { rating, reviews: reviewCount }) : t('newCourse')}</span>
+                  <span aria-hidden="true">{rating > 0 ? format.number(rating, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : t('newCourse')}</span>
+                  <div aria-hidden="true" style={{ display: 'flex', gap: 2 }}>
                     {[1, 2, 3, 4, 5].map(i => (
                       <Star
                         key={i}
@@ -405,30 +421,30 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                       />
                     ))}
                   </div>
-                  <span style={{ color: 'rgba(255,255,255,0.7)', fontWeight: 400, fontSize: '0.82rem' }}>
-                    ({course._count?.reviews || 0} reviews)
+                  <span aria-hidden="true" style={{ color: 'rgba(255,255,255,0.8)', fontWeight: 400, fontSize: '0.82rem' }}>
+                    {t('reviewCount', { count: reviewCount })}
                   </span>
                 </div>
 
                 {/* Student Count */}
-                <div style={{ color: 'rgba(255,255,255,0.75)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <Users size={15} color="#86efac" />
-                  <span>{course._count?.purchases || 48} students enrolled</span>
+                <div style={{ color: 'rgba(255,255,255,0.8)', display: studentCount > 0 ? 'flex' : 'none', alignItems: 'center', gap: '0.35rem' }}>
+                  <Users size={15} color="#86efac" aria-hidden="true" />
+                  <span>{t('studentsEnrolled', { count: studentCount })}</span>
                 </div>
               </div>
 
               {/* Instructor & Metadata */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap', fontSize: '0.85rem', color: 'rgba(255,255,255,0.75)' }}>
                 <div>
-                  Created by <Link href={`/instructors/${course.instructor?.id || ''}`} style={{ color: '#fde047', fontWeight: 600, textDecoration: 'none' }}>{instructorName}</Link>
+                  {t.rich('createdBy', { name: instructorName, link: (chunks) => <Link href={`/instructors/${course.instructor?.id || ''}`} style={{ color: '#fde047', fontWeight: 600, textDecoration: 'none' }}>{chunks}</Link> })}
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <Globe size={14} color="#8d9196" />
-                  <span>{course.language === 'am' ? 'Amharic' : 'English'}</span>
+                  <Globe size={14} color="#cbd5e1" aria-hidden="true" />
+                  <span>{courseLanguage}</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <Clock size={14} color="#8d9196" />
-                  <span>{totalLessons} lessons ({course.estimated_hours || 6} hours)</span>
+                  <Clock size={14} color="#cbd5e1" aria-hidden="true" />
+                  <span>{hours > 0 ? t('lessonsAndHours', { lessons: totalLessons, hours }) : t('lessonCount', { count: totalLessons })}</span>
                 </div>
               </div>
 
@@ -453,44 +469,38 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
               
               {/* Error Notice */}
               {error && (
-                <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 10, padding: '0.85rem 1.25rem', color: '#fca5a5', marginBottom: '2rem', fontSize: '0.9rem' }}>
+                <div role="alert" style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 10, padding: '0.85rem 1.25rem', color: '#fca5a5', marginBottom: '2rem', fontSize: '0.9rem' }}>
                   {error}
                 </div>
               )}
 
               {/* What You'll Learn Card */}
-              <div className="card" style={{ padding: '2rem', marginBottom: '2.5rem', background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
+              {course.learning_objectives?.length > 0 && (
+<div className="card" style={{ padding: '2rem', marginBottom: '2.5rem', background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
                 <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: '1.35rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)' }}>
-                  <Sparkles size={20} color="var(--accent)" /> What you&apos;ll learn in this course
+                  <Sparkles size={20} color="var(--accent)" aria-hidden="true" /> {t('whatYouLearn')}
                 </h2>
                 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem 1.5rem' }}>
-                  {(course.learning_objectives?.length > 0
-                    ? course.learning_objectives
-                    : [
-                        'Master fundamental concepts and real-world application techniques',
-                        'Build practical projects to showcase in your personal portfolio',
-                        'Learn industry best practices directly from certified instructors',
-                        'Gain lifetime access to downloadable resources and exercise files',
-                      ]
-                  ).map((item: string, idx: number) => (
+                  {(course.learning_objectives as string[]).map((item: string, idx: number) => (
                     <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.65rem', fontSize: '0.92rem', lineHeight: 1.55, color: 'var(--text-secondary)' }}>
-                      <CheckCircle2 size={18} color="var(--accent)" style={{ flexShrink: 0, marginTop: 2 }} />
+                      <CheckCircle2 size={18} color="var(--accent)" aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
                       <span>{item}</span>
                     </div>
                   ))}
                 </div>
               </div>
+)}
 
               {/* Course Content / Accordion */}
               <div style={{ marginBottom: '3rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '1rem' }}>
                   <div>
                     <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.4rem' }}>
-                      Course content
+                      {t('content')}
                     </h2>
                     <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: 2 }}>
-                      {sections.length > 0 ? `${sections.length} sections • ` : ''}{totalLessons} lessons
+                      {sections.length > 0 ? t('sectionsAndLessons', { sections: sections.length, lessons: totalLessons }) : t('lessonCount', { count: totalLessons })}
                     </p>
                   </div>
 
@@ -511,14 +521,14 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                         cursor: 'pointer',
                       }}
                     >
-                      {Object.values(openSections).every(Boolean) ? 'Collapse all sections' : 'Expand all sections'}
+                      {Object.values(openSections).every(Boolean) ? t('collapseAll') : t('expandAll')}
                     </button>
                   )}
                 </div>
 
                 {!totalLessons ? (
                   <div className="card" style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
-                    No lessons published for this course yet.
+                    {t('noLessons')}
                   </div>
                 ) : sections.length > 0 ? (
                   /* Render Sections Accordion */
@@ -530,6 +540,9 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                         <div key={section.id} style={{ borderBottom: idx < sections.length - 1 ? '1px solid var(--card-border)' : 'none' }}>
                           {/* Section Header */}
                           <button
+                            type="button"
+                            aria-expanded={isOpen}
+                            aria-controls={`section-${section.id}`}
                             onClick={() => toggleSection(section.id)}
                             style={{
                               width: '100%',
@@ -544,25 +557,29 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                             }}
                           >
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                              {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                              {isOpen ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
                               <span style={{ fontWeight: 700, fontSize: '0.98rem', color: 'var(--text-primary)' }}>
-                                Section {idx + 1}: {section.title}
+                                {t('sectionTitle', { n: idx + 1, title: section.title })}
                               </span>
                             </div>
                             <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                              {secLessons.length} lessons
+                              {t('lessonCount', { count: secLessons.length })}
                             </span>
                           </button>
 
                           {/* Section Lessons */}
                           {isOpen && (
-                            <div style={{ background: 'var(--bg-primary)' }}>
+                            <div id={`section-${section.id}`} style={{ background: 'var(--bg-primary)' }}>
                               {secLessons.map((l: any, lIdx: number) => {
                                 const isUnlocked = purchased || isOwnerOrAdmin || l.is_free_preview;
                                 return (
                                   <div
                                     key={l.id}
                                     onClick={() => isUnlocked && handlePlayLesson(l)}
+                                    role={isUnlocked ? 'button' : undefined}
+                                    tabIndex={isUnlocked ? 0 : undefined}
+                                    aria-label={isUnlocked ? t('playLesson', { title: l.title }) : undefined}
+                                    onKeyDown={(e) => { if (isUnlocked && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); handlePlayLesson(l); } }}
                                     style={{
                                       padding: '0.85rem 1.25rem 0.85rem 2.75rem',
                                       borderTop: '1px solid var(--card-border)',
@@ -576,9 +593,9 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                                   >
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                                       {isUnlocked ? (
-                                        <Play size={15} color="#16a34a" fill="#16a34a" />
+                                        <Play size={15} color="#16a34a" fill="#16a34a" aria-hidden="true" />
                                       ) : (
-                                        <Lock size={15} color="#8d9196" />
+                                        <Lock size={15} color="#8d9196" aria-label={t('locked')} />
                                       )}
                                       <div>
                                         <div style={{ fontSize: '0.9rem', fontWeight: 600, color: isUnlocked ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
@@ -595,7 +612,7 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                                       {l.is_free_preview && !purchased && !isOwnerOrAdmin && (
                                         <span className="badge badge-accent" style={{ fontSize: '0.7rem' }}>
-                                          Preview
+                                          {t('preview')}
                                         </span>
                                       )}
                                       {l.duration_s && (
@@ -622,6 +639,10 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                         <div
                           key={l.id}
                           onClick={() => isUnlocked && handlePlayLesson(l)}
+                          role={isUnlocked ? 'button' : undefined}
+                          tabIndex={isUnlocked ? 0 : undefined}
+                          aria-label={isUnlocked ? t('playLesson', { title: l.title }) : undefined}
+                          onKeyDown={(e) => { if (isUnlocked && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); handlePlayLesson(l); } }}
                           style={{
                             padding: '1rem 1.25rem',
                             borderBottom: idx < unsectionedLessons.length - 1 ? '1px solid var(--card-border)' : 'none',
@@ -634,9 +655,9 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                         >
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                             {isUnlocked ? (
-                              <Play size={16} color="#16a34a" fill="#16a34a" />
+                              <Play size={16} color="#16a34a" fill="#16a34a" aria-hidden="true" />
                             ) : (
-                              <Lock size={16} color="#8d9196" />
+                              <Lock size={16} color="#8d9196" aria-label={t('locked')} />
                             )}
                             <div>
                               <div style={{ fontWeight: 600, fontSize: '0.92rem' }}>
@@ -650,7 +671,7 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
 
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                             {l.is_free_preview && !purchased && !isOwnerOrAdmin && (
-                              <span className="badge badge-accent" style={{ fontSize: '0.7rem' }}>Preview</span>
+                              <span className="badge badge-accent" style={{ fontSize: '0.7rem' }}>{t('preview')}</span>
                             )}
                             {l.duration_s && (
                               <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{formatDuration(l.duration_s)}</span>
@@ -665,30 +686,31 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
 
               {/* Requirements & Description */}
               <div style={{ marginBottom: '3rem' }}>
-                <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.4rem', marginBottom: '1rem' }}>
-                  Requirements
+                {course.prerequisites?.length > 0 && (
+<>
+<h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.4rem', marginBottom: '1rem' }}>
+                  {t('requirements')}
                 </h2>
                 <ul style={{ paddingInlineStart: '1.25rem', color: 'var(--text-secondary)', lineHeight: 1.8, fontSize: '0.95rem', marginBottom: '2.5rem' }}>
-                  {(course.prerequisites?.length > 0
-                    ? course.prerequisites
-                    : ['No prior programming or specialized experience required.', 'A laptop or mobile phone with an internet connection.', 'Eagerness to practice hands-on exercises.']
-                  ).map((req: string, i: number) => (
+                  {(course.prerequisites as string[]).map((req: string, i: number) => (
                     <li key={i}>{req}</li>
                   ))}
                 </ul>
+</>
+)}
 
                 <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.4rem', marginBottom: '1rem' }}>
-                  Description
+                  {t('description')}
                 </h2>
                 <div style={{ color: 'var(--text-secondary)', lineHeight: 1.8, fontSize: '0.95rem', whiteSpace: 'pre-line' }}>
-                  {course.description || 'This comprehensive course provides step-by-step guidance tailored for learners. You will gain practical skills, real-world insight, and project experience.'}
+                  {course.description}
                 </div>
               </div>
 
               {/* Instructor Bio Card */}
               <div className="card" style={{ padding: '2rem', marginBottom: '3rem', borderRadius: 24, background: 'var(--card-bg)', border: '1px solid var(--card-border)', boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
                 <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: '1.35rem', marginBottom: '1.25rem', color: 'var(--text-primary)' }}>
-                  Meet your instructor
+                  {t('meetInstructor')}
                 </h2>
 
                 <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
@@ -699,9 +721,9 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                     fontSize: '1.75rem', fontWeight: 800, color: '#ffffff', flexShrink: 0,
                   }}>
                     {instructorUser.image ? (
-                      <img src={instructorUser.image} alt={instructorName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      <img src={instructorUser.image} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     ) : (
-                      instructorName[0] || 'I'
+                      <span aria-hidden="true">{instructorName[0] || '?'}</span>
                     )}
                   </div>
 
@@ -710,33 +732,32 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                       <h3 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: 2 }}>{instructorName}</h3>
                     </Link>
                     <p style={{ color: 'var(--accent-text)', fontSize: '0.88rem', fontWeight: 600, marginBottom: '0.75rem' }}>
-                      {course.instructor?.headline || 'Certified Instructor & Tutor'}
+                      {course.instructor?.headline}
                     </p>
 
                     <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap', fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                        <Star size={14} fill="#fbbf24" color="#fbbf24" />
-                        <span>
-                          {course.instructor?.avg_rating && Number(course.instructor.avg_rating) > 0
-                            ? Number(course.instructor.avg_rating).toFixed(1)
-                            : course.instructor?.rating && Number(course.instructor.rating) > 0
-                            ? Number(course.instructor.rating).toFixed(1)
-                            : '5.0'}{' '}
-                          Instructor Rating
-                        </span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                        <Users size={14} color="#16a34a" />
-                        <span>{course.instructor?.total_students || 120}+ Students</span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                        <BookOpen size={14} color="#8d9196" />
-                        <span>{course.instructor?.courses?.length || 3} Courses</span>
-                      </div>
+                      {instructorRating > 0 && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                          <Star size={14} fill="#fbbf24" color="#fbbf24" aria-hidden="true" />
+                          <span>{t('instructorRating', { rating: instructorRating })}</span>
+                        </div>
+                      )}
+                      {Number(course.instructor?.total_students) > 0 && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                          <Users size={14} color="#16a34a" aria-hidden="true" />
+                          <span>{t('instructorStudents', { count: Number(course.instructor.total_students) })}</span>
+                        </div>
+                      )}
+                      {course.instructor?.courses?.length > 0 && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                          <BookOpen size={14} color="#8d9196" aria-hidden="true" />
+                          <span>{t('instructorCourses', { count: course.instructor.courses.length })}</span>
+                        </div>
+                      )}
                     </div>
 
                     <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.65 }}>
-                      {course.instructor?.bio || 'Dedicated educator focused on empowering students through clear, practical, and project-based learning.'}
+                      {course.instructor?.bio}
                     </p>
                   </div>
                 </div>
@@ -746,7 +767,7 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
               <div style={{ marginTop: '3rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
                   <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.4rem', margin: 0 }}>
-                    Student Reviews
+                    {t('reviews')}
                   </h2>
                   {!showReviewForm && !userHasReviewed && (
                     <button
@@ -766,8 +787,8 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                         transition: 'all 0.2s ease',
                       }}
                     >
-                      <Star size={15} fill="var(--pine-deep)" color="var(--pine-deep)" />
-                      Write a Review
+                      <Star size={15} fill="var(--pine-deep)" color="var(--pine-deep)" aria-hidden="true" />
+                      {t('writeReview')}
                     </button>
                   )}
                 </div>
@@ -819,6 +840,9 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                 {/* Course Thumbnail / Video Preview Box */}
                 <div
                   onClick={() => freePreviewLesson && handlePlayLesson(freePreviewLesson)}
+                  role={freePreviewLesson ? 'button' : undefined}
+                  tabIndex={freePreviewLesson ? 0 : undefined}
+                  onKeyDown={(e) => { if (freePreviewLesson && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); handlePlayLesson(freePreviewLesson); } }}
                   style={{
                     position: 'relative',
                     height: 200,
@@ -833,7 +857,7 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                       e.currentTarget.onerror = null;
                       e.currentTarget.src = '/assets/course-icon.png';
                     }}
-                    alt={course.title}
+                    alt=""
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                   />
                   <div style={{
@@ -847,10 +871,10 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       boxShadow: '0 4px 20px rgba(0,0,0,0.4)',
                     }}>
-                      <Play size={24} color="#0c3b2e" fill="#0c3b2e" style={{ marginInlineStart: 3 }} />
+                      <Play size={24} color="#0c3b2e" fill="#0c3b2e" aria-hidden="true" style={{ marginInlineStart: 3 }} />
                     </div>
                     <span style={{ color: '#ffffff', fontWeight: 700, fontSize: '0.85rem', textShadow: '0 2px 4px rgba(0,0,0,0.6)' }}>
-                      Preview this course
+                      {t('previewCourse')}
                     </span>
                   </div>
                 </div>
@@ -862,13 +886,13 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.75rem', marginBottom: '1.25rem' }}>
                     <span style={{ fontSize: '2.2rem', fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif' }}>
                       {Number(course.price) === 0
-                        ? 'Free'
-                        : `${Number(coupon?.amount ?? course.price).toLocaleString()} ETB`}
+                        ? t('free')
+                        : price(coupon?.amount ?? course.price)}
                     </span>
                     {/* Only a real, applied discount is shown as a struck-through price. */}
                     {coupon && Number(coupon.discount ?? 0) > 0 && (
                       <span style={{ textDecoration: 'line-through', color: 'var(--text-secondary)', fontSize: '1rem' }}>
-                        {Number(course.price).toLocaleString()} ETB
+                        <span className="sr-only">{t('originalPrice')} </span>{price(course.price)}
                       </span>
                     )}
                   </div>
@@ -877,27 +901,27 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                   {isOwnerOrAdmin ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.5rem' }}>
                       <div style={{ background: 'rgba(12,59,46,0.12)', border: '1px solid rgba(12,59,46,0.3)', borderRadius: 999, padding: '0.6rem', color: 'var(--accent-text)', textAlign: 'center', fontWeight: 700, fontSize: '0.88rem' }}>
-                        ★ Creator / Admin Access
+                        {t('ownerAccess')}
                       </div>
                       <button
                         onClick={() => router.push(`/instructor/courses/${course.id}`)}
                         className="btn-primary"
                         style={{ width: '100%', padding: '0.9rem', fontSize: '0.95rem' }}
                       >
-                        Manage Course & Lessons ⚙
+                        {t('manageCourse')}
                       </button>
                     </div>
                   ) : purchased ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.5rem' }}>
                       <div style={{ background: 'rgba(12,59,46,0.12)', border: '1px solid rgba(12,59,46,0.3)', borderRadius: 999, padding: '0.6rem', color: 'var(--accent-text)', textAlign: 'center', fontWeight: 700, fontSize: '0.88rem' }}>
-                        ✓ Enrolled in this course
+                        {t('enrolled')}
                       </div>
                       <a
                         href={`/courses/${slug}/learn`}
                         className="btn-primary"
                         style={{ width: '100%', padding: '0.9rem', fontSize: '0.95rem', display: 'block', textAlign: 'center', textDecoration: 'none' }}
                       >
-                        ▶ Go to Course Player
+                        {t('goToPlayer')}
                       </a>
                     </div>
                   ) : (
@@ -906,14 +930,14 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                           <div style={{ display: 'flex', gap: '0.5rem' }}>
                             <input
-                              aria-label="Coupon code"
+                              aria-label={t('couponCode')}
                               value={couponInput}
                               onChange={(e) => {
                                 setCouponInput(e.target.value);
                                 setCoupon(null);
                                 setCouponError('');
                               }}
-                              placeholder="Coupon code"
+                              placeholder={t('couponCode')}
                               maxLength={40}
                               style={{
                                 flex: 1,
@@ -937,12 +961,12 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                                 cursor: 'pointer',
                               }}
                             >
-                              {checkingCoupon ? 'Checking…' : 'Apply'}
+                              {checkingCoupon ? t('checking') : t('apply')}
                             </button>
                           </div>
                           {coupon && (
                             <span role="status" style={{ fontSize: '0.82rem', color: 'var(--accent-text)' }}>
-                              {coupon.code} applied: {Number(coupon.discount ?? 0).toLocaleString()} ETB off
+                              {t('couponApplied', { code: coupon.code, discount: price(coupon.discount ?? 0) })}
                             </span>
                           )}
                           {couponError && (
@@ -958,12 +982,14 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                         className="btn-primary"
                         style={{ width: '100%', padding: '0.9rem', fontSize: '1rem', fontWeight: 700 }}
                       >
-                        {buying ? 'Processing…' : Number(course.price) === 0 ? 'Enroll Free Now' : 'Enroll Now'}
+                        {buying ? t('processing') : Number(course.price) === 0 ? t('enrollFree') : t('enrollNow')}
                       </button>
 
                       <button
+                        type="button"
                         onClick={handleToggleWishlist}
                         disabled={togglingWishlist}
+                        aria-pressed={wishlisted}
                         style={{
                           width: '100%',
                           padding: '0.75rem',
@@ -981,40 +1007,32 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                           transition: 'all 0.2s ease',
                         }}
                       >
-                        <Heart size={16} fill={wishlisted ? '#f43f5e' : 'none'} color={wishlisted ? '#f43f5e' : 'currentColor'} />
-                        <span>{wishlisted ? 'Saved in Wishlist' : 'Add to Wishlist'}</span>
+                        <Heart size={16} fill={wishlisted ? '#f43f5e' : 'none'} color={wishlisted ? '#f43f5e' : 'currentColor'} aria-hidden="true" />
+                        <span>{wishlisted ? t('inWishlist') : t('addToWishlist')}</span>
                       </button>
                     </div>
                   )}
 
-                  {/* Guarantee notice */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>
-                    <ShieldCheck size={15} color="#16a34a" />
-                    <span>30-Day Money-Back & Escrow Guarantee</span>
-                  </div>
+                  
 
                   {/* Course Includes Checklist */}
                   <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: '1.25rem' }}>
                     <div style={{ fontWeight: 700, fontSize: '0.88rem', marginBottom: '0.85rem' }}>
-                      This course includes:
+                      {t('includes')}
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                        <Clock size={15} color="#16a34a" />
-                        <span>{course.estimated_hours || 6} hours on-demand video</span>
+                        <Clock size={15} color="#16a34a" aria-hidden="true" />
+                        <span>{hours > 0 ? t('includesHours', { hours }) : t('includesVideo')}</span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                        <FileText size={15} color="#16a34a" />
-                        <span>{totalLessons} lessons & downloadable materials</span>
+                        <FileText size={15} color="#16a34a" aria-hidden="true" />
+                        <span>{t('includesLessons', { count: totalLessons })}</span>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                        <Globe size={15} color="#16a34a" />
-                        <span>Full lifetime access</span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                        <Award size={15} color="#16a34a" />
-                        <span>Certificate of completion</span>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                        <Award size={15} color="#16a34a" aria-hidden="true" />
+                        <span>{t('includesCertificate')}</span>
                       </div>
                     </div>
                   </div>
@@ -1031,57 +1049,28 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
       {/* ══════════════════════════════════════════════════════════════════
           VIDEO PLAYER MODAL (for Free Preview or Lesson Play)
           ══════════════════════════════════════════════════════════════════ */}
-      {showVideoModal && activeLesson && (
-        <div style={{
-          position: 'fixed', inset: 0, zIndex: 9999,
-          background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(8px)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem',
-        }}>
-          <div style={{
-            background: '#09090b', border: '1px solid rgba(255,255,255,0.15)',
-            borderRadius: 16, width: '100%', maxWidth: 900, overflow: 'hidden',
-            boxShadow: '0 24px 64px rgba(0,0,0,0.8)',
-          }}>
-            {/* Modal Header */}
-            <div style={{
-              padding: '1rem 1.5rem', background: '#1c1d1f', borderBottom: '1px solid rgba(255,255,255,0.1)',
-              display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#ffffff',
-            }}>
-              <div style={{ fontWeight: 700, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Play size={18} color="#4ade80" fill="#4ade80" />
-                <span>{activeLesson.title}</span>
-              </div>
-              <button
-                onClick={() => { setShowVideoModal(false); setActiveLesson(null); setVideoUrl(null); }}
-                style={{ background: 'transparent', border: 'none', color: '#8d9196', cursor: 'pointer' }}
-              >
-                <X size={22} />
-              </button>
-            </div>
-
-            {/* Player Container */}
-            <div style={{ background: '#000000', minHeight: 480, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              {loadingVideo ? (
-                <div style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Loading stream...</div>
-              ) : videoUrl ? (
-                contentType === 'youtube' ? (
-                  <ProtectedYouTubePlayer
-                    videoUrl={videoUrl}
-                    title={activeLesson.title}
-                    style={{ height: 500 }}
-                  />
-                ) : contentType === 'embedded' ? (
-                  <div dangerouslySetInnerHTML={{ __html: videoUrl }} style={{ width: '100%' }} />
-                ) : (
-                  <video src={videoUrl} controls autoPlay style={{ width: '100%', maxHeight: 500 }} />
-                )
-              ) : (
-                <div style={{ color: '#fca5a5' }}>Unable to load video.</div>
-              )}
-            </div>
-          </div>
+      <Dialog
+        open={showVideoModal && !!activeLesson}
+        onClose={() => { setShowVideoModal(false); setActiveLesson(null); setVideoUrl(null); }}
+        title={activeLesson?.title ?? ''}
+        dark
+      >
+        <div style={{ background: '#000000', minHeight: 320 }}>
+          {loadingVideo ? (
+            <p role="status" style={{ color: '#cbd5e1', fontSize: '0.9rem', padding: '3rem', textAlign: 'center' }}>{t('loadingLesson')}</p>
+          ) : videoUrl && activeLesson ? (
+            <LessonMedia
+              lessonId={uuidToString(activeLesson.id)}
+              url={videoUrl}
+              contentType={contentType || 'video'}
+              title={activeLesson.title}
+              autoPlay
+            />
+          ) : (
+            <p role="alert" style={{ color: '#fca5a5', padding: '3rem', textAlign: 'center' }}>{t('lessonLoadFailed')}</p>
+          )}
         </div>
-      )}
+      </Dialog>
 
       <Footer />
     </main>
