@@ -10,6 +10,7 @@ import {
   HttpCode,
   HttpStatus,
   Query,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { DAuthGuard } from '../common/guards/d-auth.guard';
@@ -18,6 +19,7 @@ import {
   AuthUser,
 } from '../common/decorators/current-user.decorator';
 import { QuizService } from './quiz.service';
+import { QuizAttemptsService } from './quiz-attempts.service';
 import { CreateQuizDto } from './dto/create-quiz.dto';
 import { UpdateQuizDto } from './dto/update-quiz.dto';
 import { CreateQuestionDto } from './dto/create-question.dto';
@@ -27,7 +29,10 @@ import { SubmitAttemptDto } from './dto/submit-attempt.dto';
 @ApiTags('Quizzes')
 @Controller('quizzes')
 export class QuizController {
-  constructor(private quiz: QuizService) {}
+  constructor(
+    private quiz: QuizService,
+    private attempts: QuizAttemptsService,
+  ) {}
 
   // ─── Student: Read quiz for a lesson ─────────────────────────────────────────
   // Returns the quiz with questions but WITHOUT correct answers (to prevent cheating)
@@ -46,18 +51,38 @@ export class QuizController {
     return this.quiz.getQuizForLesson(lessonId, user.id);
   }
 
+  // ─── Student: Start (or resume) an attempt ────────────────────────────────────
+
+  @Post(':id/attempts')
+  @UseGuards(DAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary:
+      'Start a quiz attempt, or resume the open one. The server records the start and deadline and returns the questions for this attempt.',
+  })
+  startAttempt(
+    @Param('id', ParseUUIDPipe) quizId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.attempts.start(user.id, quizId);
+  }
+
   // ─── Student: Submit an attempt ───────────────────────────────────────────────
 
   @Post(':id/attempt')
   @UseGuards(DAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Submit a quiz attempt (auto-graded)' })
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary:
+      'Submit a quiz attempt (auto-graded). Pass attempt_id from the start call; untimed quizzes without a draw or shuffle also accept a direct submit.',
+  })
   submitAttempt(
-    @Param('id') quizId: string,
+    @Param('id', ParseUUIDPipe) quizId: string,
     @Body() dto: SubmitAttemptDto,
     @CurrentUser() user: AuthUser,
   ) {
-    return this.quiz.submitAttempt(user.id, quizId, dto);
+    return this.attempts.submit(user.id, quizId, dto);
   }
 
   // ─── Student: View my past attempts ──────────────────────────────────────────
@@ -66,8 +91,11 @@ export class QuizController {
   @UseGuards(DAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: "Get the current student's attempts for a quiz" })
-  getMyAttempts(@Param('id') quizId: string, @CurrentUser() user: AuthUser) {
-    return this.quiz.getMyAttempts(user.id, quizId);
+  getMyAttempts(
+    @Param('id', ParseUUIDPipe) quizId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.attempts.mine(user.id, quizId);
   }
 
   // ─── Instructor: Create a quiz for a lesson ───────────────────────────────────

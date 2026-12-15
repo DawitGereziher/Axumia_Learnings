@@ -11,7 +11,9 @@ import {
 import { Type } from 'class-transformer';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
-export class UpdateQuizDto {
+import { QuizPoolSettingsDto } from './quiz-settings.dto';
+
+export class UpdateQuizDto extends QuizPoolSettingsDto {
   @ApiPropertyOptional({ description: 'Quiz title' })
   @IsOptional()
   @IsString()

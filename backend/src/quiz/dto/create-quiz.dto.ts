@@ -13,7 +13,9 @@ import {
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-export class CreateQuizDto {
+import { QuizPoolSettingsDto } from './quiz-settings.dto';
+
+export class CreateQuizDto extends QuizPoolSettingsDto {
   @ApiProperty({ description: 'UUID of the lesson this quiz attaches to' })
   @IsUUID()
   @IsNotEmpty()

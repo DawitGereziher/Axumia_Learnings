@@ -334,6 +334,7 @@ model Course {
 
   sections      CourseSection[]
   lessons       CourseLesson[]
+  versions      CourseVersion[]
   purchases     CoursePurchase[]
   courseReviews CourseReview[]
   wishlists     Wishlist[]
@@ -477,6 +478,8 @@ model CoursePurchase {
   completed_at      DateTime? @db.Timestamptz
   // Set when the purchase is fully refunded; every access check ignores revoked purchases
   access_revoked_at DateTime? @db.Timestamptz
+  // Curriculum version the learner's requirements are pinned to; set on insert by a trigger
+  course_version    Int?
   created_at        DateTime  @default(now()) @db.Timestamptz
 
   transaction    Transaction?
@@ -484,6 +487,23 @@ model CoursePurchase {
 
   @@unique([user_id, course_id])
   @@map("course_purchases")
+}
+
+/// Snapshot of a published curriculum. Learners' requirements are pinned to one (phase 4).
+model CourseVersion {
+  id           String   @id @default(uuid()) @db.Uuid
+  course_id    String   @db.Uuid
+  course       Course   @relation(fields: [course_id], references: [id], onDelete: Cascade)
+  version      Int
+  // { sections: [...], lessons: [{ id, title, section_id, position, content_type,
+  //   requires_progress, duration_s, quiz_id, is_gating }] }
+  snapshot     Json
+  content_hash String
+  published_at DateTime @default(now()) @db.Timestamptz
+  published_by String?  @db.Uuid
+
+  @@unique([course_id, version])
+  @@map("course_versions")
 }
 
 model LessonProgress {
@@ -496,6 +516,8 @@ model LessonProgress {
   watched_s         Int            @default(0)
   min_watch_pct     Int            @default(0) // 0–100 percentage watched
   last_heartbeat_at DateTime?      @db.Timestamptz
+  // Seconds reported by the client that real time could not explain (phase 4)
+  rejected_seconds  Int            @default(0)
   completed_at      DateTime?      @db.Timestamptz
   updated_at        DateTime       @updatedAt @db.Timestamptz
 
@@ -925,6 +947,16 @@ model Certificate {
   pdf_key            String? // R2 private key for generated certificate PDF
   issued_at          DateTime @default(now()) @db.Timestamptz
 
+  // Phase 4: what was certified, frozen at issue, and the signed Open Badges 3.0 credential
+  credential_id     String?   @unique @db.Uuid
+  recipient_name    String?
+  course_title      String?
+  course_version    Int?
+  credential_jwt    String?
+  revoked_at        DateTime? @db.Timestamptz
+  revocation_reason String?
+  revoked_by        String?   @db.Uuid
+
   @@unique([user_id, course_id])
   @@map("certificates")
 }
@@ -1200,6 +1232,13 @@ model Quiz {
   max_attempts Int     @default(3) // 0 = unlimited
   is_gating    Boolean @default(true) // if true, student must pass before next lesson unlocks
 
+  // Question pool and review (phase 4)
+  questions_per_attempt Int? // draw this many questions at random; null = all
+  shuffle_questions     Boolean @default(false)
+  shuffle_options       Boolean @default(false)
+  // after_each_attempt | after_passing | after_last_attempt | never
+  review_mode           String  @default("after_each_attempt")
+
   created_at DateTime @default(now()) @db.Timestamptz
   updated_at DateTime @updatedAt @db.Timestamptz
 
@@ -1214,17 +1253,19 @@ model QuizQuestion {
   quiz_id String @db.Uuid
   quiz    Quiz   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
 
-  question    String
+  question         String
   // Type controls how grading works:
   //   multiple_choice – options array + correct = index string "0","1",…
   //   true_false      – options always ["True","False"] + correct = "0" or "1"
   //   text            – correct = expected text (case-insensitive includes match)
-  type        String   @default("multiple_choice")
-  options     String[] // option label strings for MC and T/F
-  correct     String // index string for MC/TF, or keyword/phrase for text
-  explanation String? // shown to student after answering
-  points      Int      @default(1)
-  position    Int      @default(0)
+  type             String   @default("multiple_choice")
+  options          String[] // option label strings for MC and T/F
+  correct          String // index string for MC/TF, or the main accepted answer for text
+  // More accepted answers for text questions; matched exactly after normalisation
+  accepted_answers String[] @default([])
+  explanation      String? // shown to student after answering
+  points           Int      @default(1)
+  position         Int      @default(0)
 
   created_at DateTime @default(now()) @db.Timestamptz
   updated_at DateTime @updatedAt @db.Timestamptz
@@ -1240,13 +1281,28 @@ model QuizAttempt {
   quiz    Quiz   @relation(fields: [quiz_id], references: [id], onDelete: Cascade)
   user_id String @db.Uuid // student who took the quiz
 
-  score        Int // 0–100 percentage
-  passed       Boolean
+  // in_progress | submitted | expired (phase 4: the server times attempts)
+  status         String    @default("submitted")
+  attempt_number Int
+  started_at     DateTime  @default(now()) @db.Timestamptz
+  deadline_at    DateTime? @db.Timestamptz
+  submitted_at   DateTime? @db.Timestamptz
+  // Questions drawn for this attempt, in the order shown
+  question_ids   String[]  @db.Uuid
+  // { questionId: [original option index, in the order shown] }
+  option_orders  Json?
+  // Answer key copied at start, so later edits do not change this attempt's grade
+  answer_key     Json?
+
+  score        Int? // 0–100 percentage, rounded down; null while in progress
+  passed       Boolean?
   time_taken   Int? // seconds the student spent
-  completed_at DateTime @default(now()) @db.Timestamptz
+  completed_at DateTime? @default(now()) @db.Timestamptz
 
   answers QuizAnswer[]
 
+  @@unique([quiz_id, user_id, attempt_number])
+  @@index([user_id, quiz_id, status])
   @@map("quiz_attempts")
 }
 
