@@ -322,5 +322,21 @@
     "enrollNow": "አሁን ይመዝገቡ",
     "description": "መግለጫ",
     "requirements": "ቅድመ ሁኔታዎች"
+  },
+  "learn": {
+    "backToCourses": "ወደ ኮርሶች ተመለስ",
+    "back": "ተመለስ",
+    "previous": "ቀዳሚ",
+    "next": "ቀጣይ",
+    "completed": "ተጠናቋል",
+    "markComplete": "እንደተጠናቀቀ ምልክት አድርግ",
+    "tabOverview": "አጠቃላይ እይታ",
+    "tabNotes": "ማስታወሻዎች",
+    "tabMaterials": "ቁሳቁሶች",
+    "tabQuiz": "ፈተና",
+    "courseContent": "የኮርስ ይዘት",
+    "cancel": "ሰርዝ",
+    "download": "አውርድ",
+    "congratulations": "እንኳን ደስ አለዎት!"
   }
 }
