@@ -10,6 +10,7 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -32,7 +33,10 @@ import {
   UpdateSessionDto,
   CompleteSessionDto,
   ConfirmSessionDto,
+  ResolveSessionDto,
 } from './dto/session-actions.dto';
+import { Audited } from '../identity/audited.decorator';
+
 import { Public, RequireVerifiedEmail } from '../identity/identity.decorators';
 import { RequireParticipation } from '../privacy/age/participation.guard';
 
@@ -58,6 +62,31 @@ export class HelpRequestsController {
   @ApiOperation({ summary: '[Admin] List all help requests' })
   adminListAll() {
     return this.helpRequests.adminListAll();
+  }
+
+  @Post('admin/sessions/:id/resolve')
+  @Audited('admin.help_session.resolved', {
+    targetType: 'help_session',
+    targetParam: 'id',
+  })
+  @UseGuards(DAuthGuard, RolesGuard)
+  @Roles('admin')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      '[Admin] Resolve a disputed help session: release to the helper or refund the student',
+  })
+  resolveSession(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() admin: AuthUser,
+    @Body() body: ResolveSessionDto,
+  ) {
+    return this.helpRequests.resolveSession(
+      id,
+      admin.id,
+      body.outcome,
+      body.note,
+    );
   }
 
   // ── Student ─────────────────────────────────────────────────────────────────

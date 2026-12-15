@@ -300,14 +300,32 @@ export class SettlementService {
       }
     }
 
-    const stuckSessions = await this.prisma.helpSession.updateMany({
+    const expiring = await this.prisma.helpSession.findMany({
       where: {
         status: HelpSessionStatus.AWAITING_PAYMENT,
         created_at: { lt: threshold },
         NOT: { id: { in: await this.pendingEntityIds('help_session') } },
       },
+      select: { id: true, request_id: true },
+    });
+    const stuckSessions = await this.prisma.helpSession.updateMany({
+      where: {
+        id: { in: expiring.map((x) => x.id) },
+        status: HelpSessionStatus.AWAITING_PAYMENT,
+      },
       data: { status: HelpSessionStatus.CANCELLED },
     });
+    // The request would otherwise stay "in progress" forever with its other bids rejected.
+    // A request holds one session, so the student posts it again to get new bids.
+    if (expiring.length) {
+      await this.prisma.helpRequest.updateMany({
+        where: {
+          id: { in: expiring.map((x) => x.request_id) },
+          status: 'in_progress',
+        },
+        data: { status: 'cancelled' },
+      });
+    }
 
     if (abandoned || bookings || stuckSessions.count) {
       this.logger.log(
@@ -703,10 +721,22 @@ export class SettlementService {
     const sessionId =
       t.help_session_id ?? (type === 'help_session' ? id : null);
     if (sessionId) {
-      await tx.helpSession.updateMany({
+      const cancelled = await tx.helpSession.updateMany({
         where: { id: sessionId, status: { not: HelpSessionStatus.COMPLETED } },
         data: { status: HelpSessionStatus.CANCELLED },
       });
+      if (cancelled.count > 0) {
+        const session = await tx.helpSession.findUnique({
+          where: { id: sessionId },
+          select: { request_id: true },
+        });
+        if (session) {
+          await tx.helpRequest.updateMany({
+            where: { id: session.request_id, status: 'in_progress' },
+            data: { status: 'cancelled' },
+          });
+        }
+      }
     }
     // Nothing is left to release once everything has been refunded.
     await tx.transaction.update({

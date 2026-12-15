@@ -85,10 +85,10 @@ Decisions taken without the owner (he asked for no questions) are marked **Defau
 - [ ] **H-01 (H) Mobile "Pay & lock escrow" sends the request id as a bid id.** `help_request_detail_screen.dart`. Fix: start help-session checkout.
 - [ ] **H-02 (H) Mobile helpers can't report a session complete,** so students never get Release/Dispute. Fix: "Mark complete" with hours.
 - [ ] **H-03 (M) Web students can't confirm or dispute a completed help session, cancel a request, or withdraw a bid; the helper pages aren't linked.** Fix: actions on "My requests" and "My bids", and links in the navigation.
-- [ ] **H-04 (M) Meeting link can be set in any state,** including before payment, which then blocks checkout. Fix: only paid/scheduled/in-progress sessions.
-- [ ] **H-05 (M) Accepting a bid can race, and a failed checkout leaves the request stuck.** Fix: conditional update in a transaction; reopen on failure.
-- [ ] **H-06 (M) An abandoned help-session checkout strands the request** (`in_progress` with other bids rejected). Fix: reopen the request and its pending bids.
-- [ ] **H-07 (M) Admins can't resolve disputed help sessions.** `forceCompleteSession` has no route. Fix: admin route to release (complete) or refund.
+- [x] **H-04 (M) Meeting link can be set in any state,** including before payment, which then blocks checkout. Fix: only paid/scheduled/in-progress sessions.
+- [x] **H-05 (M) Accepting a bid can race, and a failed checkout leaves the request stuck.** Fix: conditional update in a transaction; reopen on failure.
+- [x] **H-06 (M) An abandoned help-session checkout strands the request** (`in_progress` with other bids rejected). Fix: the request is closed with the session, so the student can post it again. **Default:** closed rather than reopened, because a request holds one session and a late payment must still find it. A failed checkout start puts the request and bids back as they were.
+- [x] **H-07 (M) Admins can't resolve disputed help sessions.** `forceCompleteSession` has no route. Fix: `POST /api/help-requests/admin/sessions/:id/resolve` with `release` or `refund` (audited); the admin screen is A-06.
 - [ ] **H-08 (L) Mobile help screens swallow the server's error message; "Set meeting link" shows for any instructor.** Fix: show the message; show the action only to the session's helper.
 
 ## 7. Instructor money (payouts)

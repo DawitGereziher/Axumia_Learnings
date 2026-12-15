@@ -247,51 +247,74 @@ export class HelpRequestsService {
     if (bid.status !== 'pending')
       throw new BadRequestException('Bid is no longer pending');
 
-    // Transactionally: accept this bid, reject others, transition request to in_progress, create session
-    const [, , , session] = await this.prisma.$transaction([
-      // Accept the chosen bid
-      this.prisma.helpBid.update({
-        where: { id: bidId },
+    // One transaction, guarded on the request still being open, so two accepts at once
+    // can't both win.
+    const session = await this.prisma.$transaction(async (tx) => {
+      const opened = await tx.helpRequest.updateMany({
+        where: { id: bid.request_id, status: 'open' },
+        data: { status: 'in_progress' },
+      });
+      const taken = await tx.helpBid.updateMany({
+        where: { id: bidId, status: 'pending' },
         data: { status: 'accepted' },
-      }),
-      // Reject all competing bids
-      this.prisma.helpBid.updateMany({
+      });
+      if (opened.count === 0 || taken.count === 0) {
+        throw new ConflictException('This request has already been taken');
+      }
+      await tx.helpBid.updateMany({
         where: {
           request_id: bid.request_id,
           id: { not: bidId },
           status: 'pending',
         },
         data: { status: 'rejected' },
-      }),
-      // Transition request to in_progress
-      this.prisma.helpRequest.update({
-        where: { id: bid.request_id },
-        data: { status: 'in_progress' },
-      }),
-      // Create session as 'awaiting_payment' — helper is NOT notified until payment confirmed
-      this.prisma.helpSession.create({
+      });
+      // 'awaiting_payment' — the helper is not notified until payment is confirmed
+      return tx.helpSession.create({
         data: {
           request_id: bid.request_id,
           bid_id: bidId,
           helper_id: bid.helper_id,
           student_id: studentId,
-          status: 'awaiting_payment', // ← transitions to 'scheduled' via webhook
+          status: 'awaiting_payment',
         },
-      }),
-    ]);
+      });
+    });
 
     // Initiate payment — student must pay to confirm session
     const student = bid.request.student;
     const studentName =
       `${student.first_name || ''} ${student.last_name || ''}`.trim() ||
       student.email;
-    const { checkoutUrl, txRef } =
-      await this.payments.initiateHelpSessionPayment(
+    let checkout: { checkoutUrl: string; txRef: string };
+    try {
+      checkout = await this.payments.initiateHelpSessionPayment(
         studentId,
         session.id,
         student.email,
         studentName,
       );
+    } catch (err) {
+      // Nothing was paid: put the request and its bids back as they were.
+      await this.prisma.$transaction([
+        this.prisma.helpSession.deleteMany({
+          where: { id: session.id, status: 'awaiting_payment' },
+        }),
+        this.prisma.helpBid.updateMany({
+          where: {
+            request_id: bid.request_id,
+            status: { in: ['accepted', 'rejected'] },
+          },
+          data: { status: 'pending' },
+        }),
+        this.prisma.helpRequest.updateMany({
+          where: { id: bid.request_id, status: 'in_progress' },
+          data: { status: 'open' },
+        }),
+      ]);
+      throw err;
+    }
+    const { checkoutUrl, txRef } = checkout;
 
     // Helper notified only after payment is confirmed (via onHelpSessionPaymentConfirmed)
     return { session, checkoutUrl, txRef };
@@ -314,13 +337,19 @@ export class HelpRequestsService {
     });
     if (!session) throw new NotFoundException('Session not found');
     if (session.helper.user_id !== helperUserId) throw new ForbiddenException();
+    // Only once the student has paid, and not after the session is over.
+    if (!['scheduled', 'in_progress'].includes(session.status)) {
+      throw new BadRequestException(
+        `Cannot set a meeting link on a session in status '${session.status}'`,
+      );
+    }
 
     return this.prisma.helpSession.update({
       where: { id: sessionId },
       data: {
         meeting_link: meetingLink,
         status: 'in_progress',
-        started_at: new Date(),
+        started_at: session.started_at ?? new Date(),
       },
     });
   }
@@ -337,6 +366,11 @@ export class HelpRequestsService {
     });
     if (!session) throw new NotFoundException('Session not found');
     if (session.helper.user_id !== helperUserId) throw new ForbiddenException();
+    if (!['scheduled', 'in_progress'].includes(session.status)) {
+      throw new BadRequestException(
+        `Cannot change a session in status '${session.status}'`,
+      );
+    }
 
     const updateData: any = {};
     if (updates.meeting_link) {
@@ -462,6 +496,57 @@ export class HelpRequestsService {
       throw new BadRequestException('This session has already changed');
     }
     return this.prisma.helpSession.findUnique({ where: { id: sessionId } });
+  }
+
+  // ── Admin: Resolve a disputed session ─────────────────────────────────────────
+
+  /**
+   * An admin decides a session the student disputed (or one stuck after the helper reported
+   * it done): `release` completes it and pays the helper; `refund` gives the student their
+   * money back in full and cancels the session.
+   */
+  async resolveSession(
+    sessionId: string,
+    adminUserId: string,
+    outcome: 'release' | 'refund',
+    note?: string,
+  ) {
+    if (outcome === 'release') return this.forceCompleteSession(sessionId);
+
+    const session = await this.prisma.helpSession.findUnique({
+      where: { id: sessionId },
+      include: { transaction: { select: { id: true } } },
+    });
+    if (!session) throw new NotFoundException('Session not found');
+    if (
+      ![
+        HelpSessionStatus.DISPUTED,
+        HelpSessionStatus.HELPER_COMPLETED,
+        HelpSessionStatus.SCHEDULED,
+        HelpSessionStatus.IN_PROGRESS,
+      ].includes(session.status as HelpSessionStatus)
+    ) {
+      throw new BadRequestException(
+        `Cannot refund a session in status '${session.status}'`,
+      );
+    }
+    if (!session.transaction) {
+      throw new BadRequestException('This session has no payment to refund');
+    }
+    const refund = await this.settlement.refund({
+      transactionId: session.transaction.id,
+      reason: note
+        ? `Dispute resolved for the student: ${note}`
+        : 'Dispute resolved for the student',
+      requestedBy: adminUserId,
+      idempotencyKey: `refund:help-session:${sessionId}`,
+    });
+    return {
+      session: await this.prisma.helpSession.findUnique({
+        where: { id: sessionId },
+      }),
+      refund,
+    };
   }
 
   // ── Admin: Force-complete a session (e.g. after 24h auto-confirm) ────────────
