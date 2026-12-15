@@ -146,8 +146,8 @@ export default function CommentThread({ reviewId, onCommentCountChange }: Commen
     <div
       style={{
         padding: isReply ? '0.75rem 0 0.75rem 1.5rem' : '1rem',
-        borderLeft: isReply ? '2px solid #374151' : 'none',
-        marginLeft: isReply ? '1rem' : '0',
+        borderInlineStart: isReply ? '2px solid #374151' : 'none',
+        marginInlineStart: isReply ? '1rem' : '0',
       }}
     >
       <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
@@ -175,7 +175,7 @@ export default function CommentThread({ reviewId, onCommentCountChange }: Commen
               <span style={{ fontWeight: 600, color: '#e2e8f0', fontSize: '0.9rem' }}>
                 {comment.user.first_name} {comment.user.last_name}
               </span>
-              <span style={{ color: '#64748b', fontSize: '0.8rem', marginLeft: '0.5rem' }}>
+              <span style={{ color: '#64748b', fontSize: '0.8rem', marginInlineStart: '0.5rem' }}>
                 {new Date(comment.created_at).toLocaleDateString()}
               </span>
             </div>

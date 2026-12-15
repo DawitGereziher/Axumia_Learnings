@@ -218,10 +218,10 @@ export default function TwoStepVerification() {
 
       {mode === 'setup' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-          <ol style={{ color: 'var(--text-secondary)', fontSize: '0.84rem', paddingLeft: '1.1rem', margin: 0, lineHeight: 1.6 }}>
+          <ol style={{ color: 'var(--text-secondary)', fontSize: '0.84rem', paddingInlineStart: '1.1rem', margin: 0, lineHeight: 1.6 }}>
             <li>
               In your authenticator app, add an account and enter this key, or on this phone{' '}
-              <a href={otpauthUrl} style={{ color: 'var(--accent)', fontWeight: 600 }}>open it in the app</a>.
+              <a href={otpauthUrl} style={{ color: 'var(--accent-text)', fontWeight: 600 }}>open it in the app</a>.
             </li>
             <li>Type the 6-digit code the app shows.</li>
           </ol>
@@ -232,7 +232,7 @@ export default function TwoStepVerification() {
           }}>
             <span style={{ wordBreak: 'break-all' }}>{groupSecret(secret)}</span>
             <button type="button" aria-label="Copy key" onClick={() => copy(secret, 'secret')}
-              style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer' }}>
+              style={{ background: 'none', border: 'none', color: 'var(--accent-text)', cursor: 'pointer' }}>
               {copied === 'secret' ? <Check size={14} /> : <Copy size={14} />}
             </button>
           </div>

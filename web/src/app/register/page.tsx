@@ -109,7 +109,7 @@ function RegisterContent() {
                   Teach, Mentor &amp;<br />
                   <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
                     Earn Online.
-                    <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
+                    <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                       <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
                     </svg>
                   </span>
@@ -119,7 +119,7 @@ function RegisterContent() {
                   Knowledge Meets<br />
                   <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
                     Innovation.
-                    <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
+                    <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                       <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
                     </svg>
                   </span>
@@ -166,7 +166,7 @@ function RegisterContent() {
               <Link href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 10, marginBottom: '1.5rem' }}>
                 <img src="/axumia_logo_icon.svg" onError={(e) => { e.currentTarget.src = '/axumia_logo_concept_v4.svg'; }} alt="AXumia" style={{ height: 36 }} />
                 <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: '1.2rem', color: 'var(--text-primary)' }}>
-                  AXumia<span style={{ color: 'var(--accent)', fontWeight: 600, marginLeft: 3 }}>Learnings</span>
+                  AXumia<span style={{ color: 'var(--accent-text)', fontWeight: 600, marginInlineStart: 3 }}>Learnings</span>
                 </span>
               </Link>
               <h1 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: '1.85rem', color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
@@ -250,9 +250,9 @@ function RegisterContent() {
                 <div style={{ position: 'relative' }}>
                   <input id="reg-password" type={showPw ? 'text' : 'password'} required className="input-field"
                     placeholder="Min. 8 characters"
-                    value={form.password} onChange={set('password')} style={{ paddingRight: '3rem' }} />
+                    value={form.password} onChange={set('password')} style={{ paddingInlineEnd: '3rem' }} />
                   <button type="button" onClick={() => setShowPw(v => !v)} style={{
-                    position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
+                    position: 'absolute', insetInlineEnd: 12, top: '50%', transform: 'translateY(-50%)',
                     background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 2,
                   }}>
                     {showPw ? <EyeOff size={17} /> : <Eye size={17} />}
@@ -282,7 +282,7 @@ function RegisterContent() {
 
             <p style={{ textAlign: 'center', marginTop: '1.5rem', color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
               Already have an account?{' '}
-              <Link href={`/login?role=${form.role}`} style={{ color: 'var(--accent)', fontWeight: 700, textDecoration: 'none' }}>
+              <Link href={`/login?role=${form.role}`} style={{ color: 'var(--accent-text)', fontWeight: 700, textDecoration: 'none' }}>
                 Sign in →
               </Link>
             </p>

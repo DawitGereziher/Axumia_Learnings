@@ -91,7 +91,7 @@ export function BadgeToast({ badgeIds, onDone }: { badgeIds: string[]; onDone: (
 
   return (
     <div style={{
-      position: 'fixed', bottom: '2rem', right: '2rem', zIndex: 9999,
+      position: 'fixed', bottom: '2rem', insetInlineEnd: '2rem', zIndex: 9999,
       display: 'flex', flexDirection: 'column', gap: '0.5rem',
     }}>
       {badgeIds.map((id) => {

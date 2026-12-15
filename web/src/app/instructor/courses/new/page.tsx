@@ -447,7 +447,7 @@ export default function CourseCreationWizardPage() {
                       cursor: 'pointer',
                       fontWeight: isActive ? 700 : 500,
                       fontSize: '0.85rem',
-                      textAlign: 'left',
+                      textAlign: 'start',
                       transition: 'all 0.15s ease',
                     }}
                   >
@@ -656,7 +656,7 @@ export default function CourseCreationWizardPage() {
                     </div>
 
                     {/* Lessons list inside section */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', paddingLeft: '1rem', borderLeft: '2px solid rgba(99,102,241,0.2)' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', paddingInlineStart: '1rem', borderInlineStart: '2px solid rgba(99,102,241,0.2)' }}>
                       {section.lessons.map((lesson, lIdx) => (
                         <div
                           key={lesson.tempId}
@@ -1039,7 +1039,7 @@ export default function CourseCreationWizardPage() {
                       alt={title || 'Course Preview'}
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                     />
-                    <span className="badge badge-accent" style={{ position: 'absolute', top: 12, left: 12, fontSize: '0.7rem' }}>
+                    <span className="badge badge-accent" style={{ position: 'absolute', top: 12, insetInlineStart: 12, fontSize: '0.7rem' }}>
                       {level}
                     </span>
                   </div>
@@ -1119,7 +1119,7 @@ export default function CourseCreationWizardPage() {
               className="btn-ghost"
               style={{ opacity: currentStep === 1 ? 0.5 : 1, display: 'flex', alignItems: 'center', gap: '0.4rem' }}
             >
-              <ChevronLeft size={16} /> Previous Step
+              <ChevronLeft className="flip-rtl" size={16} /> Previous Step
             </button>
 
             {currentStep < 5 && (
@@ -1129,7 +1129,7 @@ export default function CourseCreationWizardPage() {
                 className="btn-primary"
                 style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}
               >
-                Next Step <ChevronRight size={16} />
+                Next Step <ChevronRight className="flip-rtl" size={16} />
               </button>
             )}
           </div>

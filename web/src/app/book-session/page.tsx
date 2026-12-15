@@ -90,8 +90,8 @@ export default function BookSessionPage() {
             textAlign: 'center',
           }}>
             {/* Ambient glows */}
-            <div style={{ position: 'absolute', top: -100, right: '10%', width: 340, height: 340, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
-            <div style={{ position: 'absolute', bottom: -80, left: '10%', width: 280, height: 280, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', top: -100, insetInlineEnd: '10%', width: 340, height: 340, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', bottom: -80, insetInlineStart: '10%', width: 280, height: 280, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
 
             <div style={{ position: 'relative', zIndex: 2, maxWidth: 760, margin: '0 auto' }}>
               <div style={{
@@ -112,7 +112,7 @@ export default function BookSessionPage() {
                 Book a 1-on-1 session with{' '}
                 <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
                   an expert.
-                  <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
+                  <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3" fill="none" />
                   </svg>
                 </span>
@@ -145,7 +145,7 @@ export default function BookSessionPage() {
                 boxShadow: '0 8px 30px rgba(0,0,0,0.18)', maxWidth: 540, margin: '0 auto',
                 border: '1px solid rgba(253, 224, 71, 0.4)',
               }}>
-                <Search size={18} color="#0c3b2e" style={{ flexShrink: 0, marginRight: '0.75rem' }} />
+                <Search size={18} color="#0c3b2e" style={{ flexShrink: 0, marginInlineEnd: '0.75rem' }} />
                 <input
                   type="search"
                   placeholder="Search mentors by topic, skill, or name…"
@@ -203,7 +203,7 @@ export default function BookSessionPage() {
             </div>
 
             {hasFilters && (
-              <button onClick={clearFilters} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 10, padding: '0.4rem 0.75rem', color: '#f87171', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', marginLeft: 'auto' }}>
+              <button onClick={clearFilters} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 10, padding: '0.4rem 0.75rem', color: '#f87171', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', marginInlineStart: 'auto' }}>
                 <X size={13} /> Clear
               </button>
             )}

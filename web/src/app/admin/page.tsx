@@ -440,7 +440,7 @@ export default function AdminPage() {
 
       {toast && (
         <div style={{
-          position: 'fixed', bottom: '1.5rem', right: '1.5rem', zIndex: 600,
+          position: 'fixed', bottom: '1.5rem', insetInlineEnd: '1.5rem', zIndex: 600,
           background: toast.ok ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)',
           border: `1px solid ${toast.ok ? 'rgba(16,185,129,0.4)' : 'rgba(239,68,68,0.4)'}`,
           borderRadius: 12, padding: '0.85rem 1.25rem', color: toast.ok ? '#34d399' : '#fca5a5',
@@ -1094,7 +1094,7 @@ export default function AdminPage() {
                             borderRadius: 10, padding: '0.75rem 1rem', fontSize: '0.82rem', color: '#fca5a5',
                           }}>
                             <strong>Previous Review Feedback: </strong> {p.kyc_rejection_reason}
-                            {p.kyc_reviewed_by && <span style={{ color: '#94a3b8', marginLeft: '0.5rem' }}>— By {p.kyc_reviewed_by}</span>}
+                            {p.kyc_reviewed_by && <span style={{ color: '#94a3b8', marginInlineStart: '0.5rem' }}>— By {p.kyc_reviewed_by}</span>}
                           </div>
                         )}
                       </div>

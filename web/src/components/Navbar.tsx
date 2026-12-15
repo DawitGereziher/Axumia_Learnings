@@ -66,7 +66,7 @@ export default function Navbar() {
   return (
     <>
       <nav style={{
-        position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100,
+        position: 'fixed', top: 0, insetInlineStart: 0, insetInlineEnd: 0, zIndex: 100,
         padding: '0 1.5rem',
         background: scrolled ? 'var(--nav-bg-scrolled)' : 'var(--nav-bg)',
         backdropFilter: 'blur(20px)',
@@ -85,7 +85,7 @@ export default function Navbar() {
               style={{ height: '36px', width: 'auto', objectFit: 'contain' }}
             />
             <span style={{ fontFamily: 'Outfit,sans-serif', fontWeight: 800, fontSize: '1.3rem', color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
-              AXumia<span style={{ color: 'var(--accent)', fontWeight: 700, marginLeft: '3px' }}>Learnings</span>
+              AXumia<span style={{ color: 'var(--accent-text)', fontWeight: 700, marginInlineStart: '3px' }}>Learnings</span>
             </span>
           </Link>
 
@@ -106,7 +106,7 @@ export default function Navbar() {
               boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
               transition: 'all 0.2s ease',
             }}>
-              <Search size={16} style={{ color: 'var(--accent)', marginRight: 10, flexShrink: 0 }} />
+              <Search size={16} style={{ color: 'var(--accent-text)', marginInlineEnd: 10, flexShrink: 0 }} />
               <input
                 type="search"
                 placeholder="Search courses, mentors..."
@@ -178,7 +178,7 @@ export default function Navbar() {
                   </button>
                   {/* Dropdown menu */}
                   <div className="avatar-dropdown" style={{
-                    position: 'absolute', top: 'calc(100% + 8px)', right: 0,
+                    position: 'absolute', top: 'calc(100% + 8px)', insetInlineEnd: 0,
                     background: 'var(--dropdown-bg)', border: '1px solid var(--card-border)',
                     borderRadius: 16, padding: '0.5rem', minWidth: 200,
                     boxShadow: '0 16px 36px rgba(0, 0, 0, 0.25)',
@@ -198,16 +198,16 @@ export default function Navbar() {
                       <Settings size={15} /> Settings
                     </Link>
                     {(user.role === 'instructor') && (
-                      <Link id="nav-payouts-link" href="/instructor/payouts" style={{ ...dropdownItemStyle, color: 'var(--accent)' }}>
+                      <Link id="nav-payouts-link" href="/instructor/payouts" style={{ ...dropdownItemStyle, color: 'var(--accent-text)' }}>
                         <Wallet size={15} /> Earnings & Payouts
                       </Link>
                     )}
                     {user.role === 'admin' && (
-                      <Link id="nav-admin-link" href="/admin" style={{ ...dropdownItemStyle, color: 'var(--accent)' }}>
+                      <Link id="nav-admin-link" href="/admin" style={{ ...dropdownItemStyle, color: 'var(--accent-text)' }}>
                         <ShieldCheck size={15} /> Admin Console
                       </Link>
                     )}
-                    <button id="nav-logout-btn" onClick={logout} style={{ ...dropdownItemStyle, background: 'none', border: 'none', cursor: 'pointer', width: '100%', textAlign: 'left', color: '#ef4444' }}>
+                    <button id="nav-logout-btn" onClick={logout} style={{ ...dropdownItemStyle, background: 'none', border: 'none', cursor: 'pointer', width: '100%', textAlign: 'start', color: '#ef4444' }}>
                       <LogOut size={15} /> Sign Out
                     </button>
                   </div>
@@ -313,10 +313,10 @@ export default function Navbar() {
 
       {/* Mobile drawer */}
       <div style={{
-        position: 'fixed', top: 64, right: 0, width: 'min(320px, 85vw)',
+        position: 'fixed', top: 64, insetInlineEnd: 0, width: 'min(320px, 85vw)',
         height: 'calc(100vh - 64px)', zIndex: 99,
         background: 'var(--bg-secondary)',
-        borderLeft: '1px solid var(--card-border)',
+        borderInlineStart: '1px solid var(--card-border)',
         backdropFilter: 'blur(20px)',
         padding: '2rem 1.5rem',
         display: 'flex', flexDirection: 'column', gap: '0.5rem',

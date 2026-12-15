@@ -107,7 +107,7 @@ export default function DocumentUploader({
             target="_blank"
             rel="noopener noreferrer"
             onClick={e => e.stopPropagation()}
-            style={{ fontSize: '0.72rem', color: 'var(--accent)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 3, textDecoration: 'none' }}
+            style={{ fontSize: '0.72rem', color: 'var(--accent-text)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 3, textDecoration: 'none' }}
           >
             <ExternalLink size={11} /> View Current
           </a>
@@ -137,8 +137,8 @@ export default function DocumentUploader({
       >
         {uploading ? (
           <>
-            <Loader2 size={24} style={{ animation: 'spin 1s linear infinite', color: 'var(--accent)' }} />
-            <span style={{ fontSize: '0.85rem', color: 'var(--accent)', fontWeight: 700 }}>
+            <Loader2 size={24} style={{ animation: 'spin 1s linear infinite', color: 'var(--accent-text)' }} />
+            <span style={{ fontSize: '0.85rem', color: 'var(--accent-text)', fontWeight: 700 }}>
               Uploading document to secure storage...
             </span>
           </>

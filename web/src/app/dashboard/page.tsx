@@ -107,7 +107,7 @@ function StudentDashboardView({ purchases, bookings, helpRequests, t }: any) {
               }}
             >
               {/* Background glow blob */}
-              <div style={{ position: 'absolute', top: -20, right: -20, width: 80, height: 80, borderRadius: '50%', background: action.glow, filter: 'blur(30px)', opacity: 0.4 }} />
+              <div style={{ position: 'absolute', top: -20, insetInlineEnd: -20, width: 80, height: 80, borderRadius: '50%', background: action.glow, filter: 'blur(30px)', opacity: 0.4 }} />
               <div style={{
                 width: 46, height: 46, borderRadius: 14,
                 background: action.gradient,
@@ -123,7 +123,7 @@ function StudentDashboardView({ purchases, bookings, helpRequests, t }: any) {
                 </div>
                 <div style={{ fontSize: '0.78rem', color: '#64748b' }}>{action.desc}</div>
               </div>
-              <ChevronRight size={14} style={{ position: 'absolute', bottom: '1.1rem', right: '1.1rem', color: '#334155' }} />
+              <ChevronRight className="flip-rtl" size={14} style={{ position: 'absolute', bottom: '1.1rem', insetInlineEnd: '1.1rem', color: '#334155' }} />
             </Link>
           ))}
         </div>
@@ -154,7 +154,7 @@ function StudentDashboardView({ purchases, bookings, helpRequests, t }: any) {
             <BookOpen size={36} color="#22c55e" style={{ marginBottom: '0.75rem', opacity: 0.8 }} />
             <p style={{ marginBottom: '1.25rem', fontSize: '0.95rem' }}>{t('dashboard.noCourses')}</p>
             <Link href="/courses" className="btn-primary" style={{ padding: '0.65rem 1.5rem', fontSize: '0.9rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-              {t('hero.exploreCourses')} <ArrowRight size={16} />
+              {t('hero.exploreCourses')} <ArrowRight className="flip-rtl" size={16} />
             </Link>
           </div>
         ) : (
@@ -204,7 +204,7 @@ function StudentDashboardView({ purchases, bookings, helpRequests, t }: any) {
           <div className="glass" style={{ borderRadius: 16, padding: '2.5rem', textAlign: 'center', color: '#64748b' }}>
             <p style={{ marginBottom: '1rem' }}>{t('dashboard.noSessions')}</p>
             <Link href="/instructors" className="btn-ghost" style={{ padding: '0.65rem 1.5rem', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-              {t('nav.bookSession')} <ArrowRight size={15} />
+              {t('nav.bookSession')} <ArrowRight className="flip-rtl" size={15} />
             </Link>
           </div>
         ) : (
@@ -489,8 +489,8 @@ function DashboardContent() {
             boxShadow: '0 20px 50px rgba(12, 59, 46, 0.25)',
           }}>
             {/* Ambient decorative circles */}
-            <div style={{ position: 'absolute', top: -80, right: -60, width: 300, height: 300, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
-            <div style={{ position: 'absolute', bottom: -60, left: '25%', width: 220, height: 220, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', top: -80, insetInlineEnd: -60, width: 300, height: 300, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', bottom: -60, insetInlineStart: '25%', width: 220, height: 220, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
 
             <div style={{ position: 'relative', zIndex: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.5rem' }}>
               <div>
@@ -512,7 +512,7 @@ function DashboardContent() {
                   {t('dashboard.welcome')},{' '}
                   <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
                     {user.first_name || user.name}.
-                    <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
+                    <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                       <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
                     </svg>
                   </span> 👋

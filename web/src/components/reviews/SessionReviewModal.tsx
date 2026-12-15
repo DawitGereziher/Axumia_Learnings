@@ -93,7 +93,7 @@ export default function SessionReviewModal({
         <button
           onClick={onClose}
           style={{
-            position: 'absolute', top: '1.25rem', right: '1.25rem',
+            position: 'absolute', top: '1.25rem', insetInlineEnd: '1.25rem',
             background: 'none', border: 'none', color: 'var(--text-muted, #94a3b8)',
             cursor: 'pointer', padding: 4,
           }}

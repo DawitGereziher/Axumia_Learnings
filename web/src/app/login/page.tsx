@@ -185,7 +185,7 @@ function LoginContent() {
                   Teach, Inspire<br />
                   <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
                     &amp; Grow Your Income.
-                    <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
+                    <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                       <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
                     </svg>
                   </span>
@@ -195,7 +195,7 @@ function LoginContent() {
                   Welcome Back to<br />
                   <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
                     Your Learning Hub.
-                    <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
+                    <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                       <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
                     </svg>
                   </span>
@@ -244,7 +244,7 @@ function LoginContent() {
               <Link href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 10, marginBottom: '1.5rem' }}>
                 <img src="/axumia_logo_icon.svg" onError={(e) => { e.currentTarget.src = '/axumia_logo_concept_v4.svg'; }} alt="AXumia" style={{ height: 36 }} />
                 <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: '1.2rem', color: 'var(--text-primary)' }}>
-                  AXumia<span style={{ color: 'var(--accent)', fontWeight: 600, marginLeft: 3 }}>Learnings</span>
+                  AXumia<span style={{ color: 'var(--accent-text)', fontWeight: 600, marginInlineStart: 3 }}>Learnings</span>
                 </span>
               </Link>
               <h1 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: '1.85rem', color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
@@ -318,7 +318,7 @@ function LoginContent() {
                   />
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
                     <button type="button" onClick={() => { setUseRecovery(v => !v); setMfaCode(''); }}
-                      style={{ background: 'none', border: 'none', padding: 0, color: 'var(--accent)', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer' }}>
+                      style={{ background: 'none', border: 'none', padding: 0, color: 'var(--accent-text)', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer' }}>
                       {useRecovery ? 'Use authenticator app instead' : 'Use a recovery code'}
                     </button>
                     <button type="button" onClick={cancelMfa}
@@ -350,7 +350,7 @@ function LoginContent() {
                   <label style={{ fontSize: '0.83rem', fontWeight: 600, color: 'var(--text-primary)' }}>
                     Password
                   </label>
-                  <Link href="/forgot-password" style={{ color: 'var(--accent)', fontSize: '0.82rem', textDecoration: 'none', fontWeight: 600 }}>
+                  <Link href="/forgot-password" style={{ color: 'var(--accent-text)', fontSize: '0.82rem', textDecoration: 'none', fontWeight: 600 }}>
                     Forgot password?
                   </Link>
                 </div>
@@ -364,13 +364,13 @@ function LoginContent() {
                     placeholder="••••••••"
                     value={password}
                     onChange={e => setPassword(e.target.value)}
-                    style={{ paddingRight: '3rem' }}
+                    style={{ paddingInlineEnd: '3rem' }}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPw(v => !v)}
                     style={{
-                      position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
+                      position: 'absolute', insetInlineEnd: 12, top: '50%', transform: 'translateY(-50%)',
                       background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 4,
                     }}
                     aria-label={showPw ? 'Hide password' : 'Show password'}
@@ -433,7 +433,7 @@ function LoginContent() {
 
             <p style={{ textAlign: 'center', marginTop: '1.5rem', color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
               Don&apos;t have an account?{' '}
-              <Link href={`/register?role=${role}`} style={{ color: 'var(--accent)', fontWeight: 700, textDecoration: 'none' }}>
+              <Link href={`/register?role=${role}`} style={{ color: 'var(--accent-text)', fontWeight: 700, textDecoration: 'none' }}>
                 Sign up free →
               </Link>
             </p>

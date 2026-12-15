@@ -453,7 +453,7 @@ export default function InstructorSettingsPage() {
             flexWrap: 'wrap',
             gap: '1.25rem',
           }}>
-            <div style={{ position: 'absolute', top: -50, right: -40, width: 220, height: 220, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', top: -50, insetInlineEnd: -40, width: 220, height: 220, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
             <div style={{ position: 'relative', zIndex: 2 }}>
               <div style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -472,7 +472,7 @@ export default function InstructorSettingsPage() {
                 Instructor Studio &amp;{' '}
                 <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
                   Profile Hub.
-                  <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
+                  <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
                   </svg>
                 </span>
@@ -515,7 +515,7 @@ export default function InstructorSettingsPage() {
                     fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4,
                   }}
                 >
-                  Manage Courses <ArrowRight size={12} />
+                  Manage Courses <ArrowRight className="flip-rtl" size={12} />
                 </Link>
               </div>
             </div>
@@ -551,7 +551,7 @@ export default function InstructorSettingsPage() {
                       color: isActive ? '#ffffff' : 'var(--text-secondary)',
                       fontWeight: isActive ? 700 : 500,
                       fontSize: '0.88rem', cursor: 'pointer',
-                      textAlign: 'left', transition: 'all 0.15s',
+                      textAlign: 'start', transition: 'all 0.15s',
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -746,7 +746,7 @@ export default function InstructorSettingsPage() {
                     <div style={{
                       display: 'flex', alignItems: 'center', gap: 6,
                       fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase',
-                      color: 'var(--accent)', letterSpacing: '0.08em', marginBottom: '0.75rem',
+                      color: 'var(--accent-text)', letterSpacing: '0.08em', marginBottom: '0.75rem',
                     }}>
                       <Eye size={14} /> Live Directory Card Preview
                     </div>
@@ -765,7 +765,7 @@ export default function InstructorSettingsPage() {
                         position: 'relative',
                       }}>
                         <div style={{
-                          position: 'absolute', top: 10, right: 10,
+                          position: 'absolute', top: 10, insetInlineEnd: 10,
                           background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)',
                           borderRadius: 999, padding: '2px 8px', fontSize: '0.7rem',
                           color: '#fff', fontWeight: 700,
@@ -790,9 +790,9 @@ export default function InstructorSettingsPage() {
                               (profileForm.first_name?.[0] || 'I') + (profileForm.last_name?.[0] || '')
                             )}
                           </div>
-                          <div style={{ textAlign: 'right' }}>
+                          <div style={{ textAlign: 'end' }}>
                             <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Rate</div>
-                            <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--accent)' }}>
+                            <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--accent-text)' }}>
                               {ratesForm.hourly_rate} ETB<span style={{ fontSize: '0.7rem', color: '#64748b' }}>/hr</span>
                             </div>
                           </div>
@@ -1034,12 +1034,12 @@ export default function InstructorSettingsPage() {
                           Base Hourly Session Rate (ETB)
                         </label>
                         <div style={{ position: 'relative' }}>
-                          <span style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#fde047', fontWeight: 800, fontSize: '0.95rem' }}>
+                          <span style={{ position: 'absolute', insetInlineStart: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#fde047', fontWeight: 800, fontSize: '0.95rem' }}>
                             ETB
                           </span>
                           <input
                             type="number"
-                            style={{ ...inputStyle, paddingLeft: '3.4rem', fontSize: '1.1rem', fontWeight: 700 }}
+                            style={{ ...inputStyle, paddingInlineStart: '3.4rem', fontSize: '1.1rem', fontWeight: 700 }}
                             value={ratesForm.hourly_rate}
                             onChange={e => setRatesForm({ hourly_rate: e.target.value })}
                             min="50"

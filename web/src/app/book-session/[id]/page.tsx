@@ -175,7 +175,7 @@ export default function BookInstructorSessionPage() {
         <div style={{ background: 'linear-gradient(180deg, rgba(12,59,46,0.18) 0%, transparent 100%)', padding: '2.5rem clamp(1.5rem, 3.5vw, 4rem) 1.5rem', borderBottom: '1px solid var(--card-border)' }}>
           <div style={{ width: '100%' }}>
             <Link href="/book-session" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#fde047', fontSize: '0.9rem', marginBottom: '1rem', textDecoration: 'none', fontWeight: 500 }}>
-              <ArrowLeft size={16} /> Back to All Instructors
+              <ArrowLeft className="flip-rtl" size={16} /> Back to All Instructors
             </Link>
 
             {loading ? (
@@ -202,7 +202,7 @@ export default function BookInstructorSessionPage() {
                       Book a Session with{' '}
                       <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
                         {instructor.user?.first_name} {instructor.user?.last_name}.
-                        <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
+                        <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                           <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
                         </svg>
                       </span>
@@ -214,7 +214,7 @@ export default function BookInstructorSessionPage() {
                   </p>
                 </div>
 
-                <div style={{ textAlign: 'right' }}>
+                <div style={{ textAlign: 'end' }}>
                   {instructor?.avg_rating ? (
                     <div style={{ color: '#fde047', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.25rem', justifyContent: 'flex-end', marginBottom: '0.25rem' }}>
                       <Star size={16} fill="#fde047" color="#fde047" /> {Number(instructor.avg_rating).toFixed(1)}
@@ -381,7 +381,7 @@ export default function BookInstructorSessionPage() {
                             color: isSelected ? '#fff' : 'inherit',
                             padding: '0.75rem 1rem',
                             borderRadius: 10,
-                            textAlign: 'left',
+                            textAlign: 'start',
                             cursor: 'pointer',
                             transition: 'all 0.15s ease',
                           }}

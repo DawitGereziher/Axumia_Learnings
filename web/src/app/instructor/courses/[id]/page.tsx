@@ -757,7 +757,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                           const section = sections.find((s: any) => s.id === lesson.section_id);
                           const typeIcon = lesson.content_type === 'youtube' ? '▶' : lesson.content_type === 'video' ? '🎞' : lesson.content_type === 'pdf' ? '📄' : lesson.content_type === 'package' ? '🧩' : '▶';
                           return (
-                          <div key={lesson.id} className="card" style={{ padding: '0.85rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.6rem', borderLeft: '3px solid rgba(99,102,241,0.3)' }}>
+                          <div key={lesson.id} className="card" style={{ padding: '0.85rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.6rem', borderInlineStart: '3px solid rgba(99,102,241,0.3)' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                               <div style={{ flex: 1, minWidth: 0 }}>
                                 <div style={{ fontWeight: 600, fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -848,7 +848,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                                     <button
                                       type="button"
                                       onClick={() => handleDeleteMaterial(mat.id)}
-                                      style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: 0, marginLeft: 2 }}
+                                      style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: 0, marginInlineStart: 2 }}
                                       title="Delete material"
                                     >
                                       ×

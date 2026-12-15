@@ -417,7 +417,7 @@ export default function QuizPlayer({ lessonId }: QuizPlayerProps) {
                         fontSize: '0.82rem', color: '#94a3b8',
                         background: 'rgba(255,255,255,0.04)', borderRadius: 8,
                         padding: '0.5rem 0.75rem', marginTop: '0.3rem',
-                        borderLeft: '3px solid rgba(99,102,241,0.5)',
+                        borderInlineStart: '3px solid rgba(99,102,241,0.5)',
                       }}>
                         💡 {gradedAnswer.explanation}
                       </div>
@@ -495,7 +495,7 @@ export default function QuizPlayer({ lessonId }: QuizPlayerProps) {
                       key={oi}
                       onClick={() => handleAnswer(q.id, String(oi))}
                       style={{
-                        textAlign: 'left', padding: '0.7rem 1rem', borderRadius: 10,
+                        textAlign: 'start', padding: '0.7rem 1rem', borderRadius: 10,
                         cursor: 'pointer', fontWeight: selected ? 700 : 400,
                         fontSize: '0.9rem', transition: 'all 0.15s',
                         background: selected ? 'rgba(12,59,46,0.5)' : 'rgba(255,255,255,0.04)',
@@ -508,7 +508,7 @@ export default function QuizPlayer({ lessonId }: QuizPlayerProps) {
                         background: selected ? '#fde047' : 'rgba(255,255,255,0.1)',
                         color: selected ? '#0c3b2e' : '#64748b',
                         alignItems: 'center', justifyContent: 'center',
-                        fontSize: '0.72rem', fontWeight: 700, marginRight: '0.75rem',
+                        fontSize: '0.72rem', fontWeight: 700, marginInlineEnd: '0.75rem',
                       }}>
                         {String.fromCharCode(65 + oi)}
                       </span>

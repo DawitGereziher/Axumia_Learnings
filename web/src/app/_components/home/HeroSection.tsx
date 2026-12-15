@@ -27,7 +27,7 @@ export function HeroSection() {
         }}>
           {/* Decorative accent */}
           <div style={{
-            position: 'absolute', top: 30, right: '42%',
+            position: 'absolute', top: 30, insetInlineEnd: '42%',
             width: 90, height: 45, borderRadius: '90px 90px 0 0',
             background: '#edf7f4', opacity: 0.18,
             transform: 'rotate(-45deg)', pointerEvents: 'none',
@@ -57,7 +57,7 @@ export function HeroSection() {
                 Knowledge Meets<br />
                 <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
                   Innovation.
-                  <svg style={{ position: 'absolute', bottom: -8, left: 0, width: '100%', height: 12 }} viewBox="0 0 100 20" preserveAspectRatio="none">
+                  <svg style={{ position: 'absolute', bottom: -8, insetInlineStart: 0, width: '100%', height: 12 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
                   </svg>
                 </span>
@@ -73,7 +73,7 @@ export function HeroSection() {
               </p>
 
               <form onSubmit={handleSearch} className="search-capsule" style={{ maxWidth: 480, background: '#ffffff', border: '1px solid rgba(253, 224, 71, 0.4)' }}>
-                <Search size={18} color="#0c3b2e" style={{ marginRight: 8, flexShrink: 0 }} />
+                <Search size={18} color="#0c3b2e" style={{ marginInlineEnd: 8, flexShrink: 0 }} />
                 <input
                   type="text"
                   placeholder="Search Courses, Tutors, Skills..."
@@ -88,7 +88,7 @@ export function HeroSection() {
                     background: 'none', border: 'none', outline: 'none',
                     padding: '0.4rem 0.8rem', fontSize: '0.85rem', color: '#0c3b2e',
                     cursor: 'pointer', fontWeight: 700, display: 'flex', alignItems: 'center',
-                    gap: 4, whiteSpace: 'nowrap', borderLeft: '1px solid #cbd5e1', marginLeft: 6,
+                    gap: 4, whiteSpace: 'nowrap', borderInlineStart: '1px solid #cbd5e1', marginInlineStart: 6,
                   }}
                 >
                   Courses ▾
@@ -96,7 +96,7 @@ export function HeroSection() {
                 <button
                   type="submit"
                   className="btn-primary"
-                  style={{ padding: '0.55rem 1.4rem', fontSize: '0.88rem', background: '#0c3b2e', color: '#ffffff', borderRadius: 999, marginLeft: 6, fontWeight: 700 }}
+                  style={{ padding: '0.55rem 1.4rem', fontSize: '0.88rem', background: '#0c3b2e', color: '#ffffff', borderRadius: 999, marginInlineStart: 6, fontWeight: 700 }}
                 >
                   Search
                 </button>

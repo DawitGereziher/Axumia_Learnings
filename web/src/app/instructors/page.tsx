@@ -57,8 +57,8 @@ export default function InstructorsPage() {
             boxShadow: '0 20px 50px rgba(12, 59, 46, 0.25)',
             textAlign: 'center',
           }}>
-            <div style={{ position: 'absolute', top: -100, right: '15%', width: 340, height: 340, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
-            <div style={{ position: 'absolute', bottom: -80, left: '15%', width: 280, height: 280, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', top: -100, insetInlineEnd: '15%', width: 340, height: 340, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', bottom: -80, insetInlineStart: '15%', width: 280, height: 280, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
 
             <div style={{ position: 'relative', zIndex: 2, maxWidth: 780, margin: '0 auto' }}>
               <div style={{
@@ -79,7 +79,7 @@ export default function InstructorsPage() {
                 Learn directly from{' '}
                 <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
                   proven leaders.
-                  <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
+                  <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3" fill="none" />
                   </svg>
                 </span>
@@ -98,7 +98,7 @@ export default function InstructorsPage() {
                 borderRadius: 999, padding: '0.4rem 0.5rem 0.4rem 1.4rem',
                 boxShadow: '0 8px 30px rgba(0,0,0,0.18)', maxWidth: 540, margin: '0 auto',
               }}>
-                <Search size={18} color="#0c3b2e" style={{ flexShrink: 0, marginRight: '0.75rem' }} />
+                <Search size={18} color="#0c3b2e" style={{ flexShrink: 0, marginInlineEnd: '0.75rem' }} />
                 <input
                   type="search"
                   placeholder="Search mentors by name, specialty, or university…"
@@ -138,7 +138,7 @@ export default function InstructorsPage() {
                 Meet our professional{' '}
                 <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
                   mentors.
-                  <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
+                  <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
                   </svg>
                 </span>
@@ -155,7 +155,7 @@ export default function InstructorsPage() {
               clipPath: 'polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%)',
               opacity: 0.85,
               flexShrink: 0,
-              marginLeft: '1rem',
+              marginInlineStart: '1rem',
             }} />
           </div>
 
@@ -220,7 +220,7 @@ export default function InstructorsPage() {
                               width: '100%', height: '100%',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
                               background: 'linear-gradient(135deg, rgba(12,59,46,0.18), var(--card-bg))',
-                              fontSize: '3rem', fontWeight: 800, color: 'var(--accent)',
+                              fontSize: '3rem', fontWeight: 800, color: 'var(--accent-text)',
                             }}>
                               {instructorName[0]}
                             </div>
@@ -228,7 +228,7 @@ export default function InstructorsPage() {
 
                           {/* Rate badge */}
                           <div style={{
-                            position: 'absolute', bottom: 10, right: 10,
+                            position: 'absolute', bottom: 10, insetInlineEnd: 10,
                             background: 'rgba(12, 59, 46, 0.9)', backdropFilter: 'blur(6px)',
                             color: '#ffffff', fontSize: '0.75rem', fontWeight: 700,
                             padding: '4px 10px', borderRadius: 999,

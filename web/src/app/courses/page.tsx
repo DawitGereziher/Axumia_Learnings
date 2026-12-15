@@ -179,8 +179,8 @@ function CatalogContent() {
           boxShadow: '0 20px 50px rgba(12, 59, 46, 0.25)',
         }}>
           {/* Decorative background glows */}
-          <div style={{ position: 'absolute', top: -100, right: -60, width: 340, height: 340, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.09)', pointerEvents: 'none' }} />
-          <div style={{ position: 'absolute', bottom: -80, left: '20%', width: 260, height: 260, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
+          <div style={{ position: 'absolute', top: -100, insetInlineEnd: -60, width: 340, height: 340, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.09)', pointerEvents: 'none' }} />
+          <div style={{ position: 'absolute', bottom: -80, insetInlineStart: '20%', width: 260, height: 260, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
 
           <div style={{ position: 'relative', zIndex: 2, maxWidth: 860 }}>
             <div style={{
@@ -201,7 +201,7 @@ function CatalogContent() {
               Master new skills. Elevate{' '}
               <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
                 your career.
-                <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
+                <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                   <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3" fill="none" />
                 </svg>
               </span>
@@ -220,7 +220,7 @@ function CatalogContent() {
               borderRadius: 999, padding: '0.4rem 0.5rem 0.4rem 1.4rem',
               boxShadow: '0 8px 30px rgba(0,0,0,0.18)', maxWidth: 600,
             }}>
-              <Search size={18} color="#0c3b2e" style={{ flexShrink: 0, marginRight: '0.75rem' }} />
+              <Search size={18} color="#0c3b2e" style={{ flexShrink: 0, marginInlineEnd: '0.75rem' }} />
               <input
                 id="catalog-search-input"
                 type="search"
@@ -320,7 +320,7 @@ function CatalogContent() {
             background: 'rgba(181, 216, 205, 0.45)',
             pointerEvents: 'none',
             flexShrink: 0,
-            marginLeft: '1rem',
+            marginInlineStart: '1rem',
           }} />
         </div>
 
@@ -533,7 +533,7 @@ function CatalogContent() {
 
                             {c.category && (
                               <div style={{
-                                position: 'absolute', top: 10, left: 10,
+                                position: 'absolute', top: 10, insetInlineStart: 10,
                                 background: 'rgba(12, 59, 46, 0.92)', backdropFilter: 'blur(6px)',
                                 color: '#ffffff',
                                 fontSize: '0.7rem', fontWeight: 700, padding: '3px 10px', borderRadius: 999,
@@ -544,7 +544,7 @@ function CatalogContent() {
                             )}
 
                             <div style={{
-                              position: 'absolute', bottom: 10, right: 10,
+                              position: 'absolute', bottom: 10, insetInlineEnd: 10,
                               background: 'rgba(0, 0, 0, 0.7)', backdropFilter: 'blur(6px)',
                               color: '#f8fafc', fontSize: '0.7rem', fontWeight: 600,
                               padding: '2px 8px', borderRadius: 999, textTransform: 'capitalize',
@@ -661,7 +661,7 @@ function CatalogContent() {
                     >
                       ›
                     </button>
-                    <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginLeft: '0.5rem', fontWeight: 600 }}>
+                    <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginInlineStart: '0.5rem', fontWeight: 600 }}>
                       Page {page} of {totalPages}
                     </span>
                   </div>

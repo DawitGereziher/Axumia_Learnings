@@ -34,7 +34,7 @@ export default function CertificateVerificationPage() {
 
       <div style={{
         flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
-        paddingTop: 100, paddingBottom: 60, paddingLeft: '1rem', paddingRight: '1rem',
+        paddingTop: 100, paddingBottom: 60, paddingInlineStart: '1rem', paddingInlineEnd: '1rem',
         background: 'radial-gradient(circle at 50% 30%, rgba(12,59,46,0.2) 0%, transparent 70%)',
       }}>
         <div style={{ maxWidth: 640, width: '100%' }}>
@@ -71,7 +71,7 @@ export default function CertificateVerificationPage() {
 
               {/* Accent Header */}
               <div style={{
-                position: 'absolute', top: 0, left: 0, right: 0, height: 6,
+                position: 'absolute', top: 0, insetInlineStart: 0, insetInlineEnd: 0, height: 6,
                 background: certData.valid
                   ? 'linear-gradient(90deg, #d4af37, #f59e0b, #34d399)'
                   : 'linear-gradient(90deg, #ef4444, #f97316)',

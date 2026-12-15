@@ -221,12 +221,12 @@ function PaymentSuccessContent() {
         borderRadius: 16,
         padding: '1.25rem',
         marginBottom: '2rem',
-        textAlign: 'left',
+        textAlign: 'start',
       }}>
         {itemTitle && (
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.6rem', fontSize: '0.88rem' }}>
             <span style={{ color: '#64748b' }}>Item</span>
-            <span style={{ color: '#f1f5f9', fontWeight: 600, maxWidth: '65%', textAlign: 'right' }}>{itemTitle}</span>
+            <span style={{ color: '#f1f5f9', fontWeight: 600, maxWidth: '65%', textAlign: 'end' }}>{itemTitle}</span>
           </div>
         )}
         {amount !== null && amount > 0 && (
@@ -260,7 +260,7 @@ function PaymentSuccessContent() {
           padding: '0.85rem 1rem',
           fontSize: '0.82rem',
           color: '#fde047',
-          textAlign: 'left',
+          textAlign: 'start',
           marginBottom: '2rem',
           display: 'flex',
           gap: '0.75rem',
@@ -285,7 +285,7 @@ function PaymentSuccessContent() {
                 width: '100%', textDecoration: 'none', padding: '0.9rem', fontSize: '1rem', fontWeight: 700,
               }}
             >
-              <BookOpen size={18} /> Start Learning Now <ArrowRight size={16} />
+              <BookOpen size={18} /> Start Learning Now <ArrowRight className="flip-rtl" size={16} />
             </Link>
           ) : (
             <Link
@@ -296,7 +296,7 @@ function PaymentSuccessContent() {
                 width: '100%', textDecoration: 'none', padding: '0.9rem', fontSize: '1rem', fontWeight: 700,
               }}
             >
-              <BookOpen size={18} /> Go to My Courses <ArrowRight size={16} />
+              <BookOpen size={18} /> Go to My Courses <ArrowRight className="flip-rtl" size={16} />
             </Link>
           )
         )}
@@ -310,7 +310,7 @@ function PaymentSuccessContent() {
               width: '100%', textDecoration: 'none', padding: '0.9rem', fontSize: '1rem', fontWeight: 700,
             }}
           >
-            <Calendar size={18} /> View My Bookings <ArrowRight size={16} />
+            <Calendar size={18} /> View My Bookings <ArrowRight className="flip-rtl" size={16} />
           </Link>
         )}
 
@@ -323,7 +323,7 @@ function PaymentSuccessContent() {
               width: '100%', textDecoration: 'none', padding: '0.9rem', fontSize: '1rem', fontWeight: 700,
             }}
           >
-            <HelpCircle size={18} /> View My Help Requests &amp; Session <ArrowRight size={16} />
+            <HelpCircle size={18} /> View My Help Requests &amp; Session <ArrowRight className="flip-rtl" size={16} />
           </Link>
         )}
 

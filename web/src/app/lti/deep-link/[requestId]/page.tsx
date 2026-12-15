@@ -140,7 +140,7 @@ export default function LtiDeepLinkPage({ params }: { params: Promise<{ requestI
                 {course.lessons.map((lesson) => (
                   <label
                     key={lesson.id}
-                    style={{ display: 'flex', gap: 8, marginLeft: 24, color: 'var(--text-secondary)', cursor: 'pointer' }}
+                    style={{ display: 'flex', gap: 8, marginInlineStart: 24, color: 'var(--text-secondary)', cursor: 'pointer' }}
                   >
                     <input
                       type={options.acceptMultiple ? 'checkbox' : 'radio'}

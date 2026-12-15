@@ -742,7 +742,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
                 fontWeight: 600, fontSize: '0.88rem',
                 background: 'rgba(239,68,68,0.1)', color: '#ef4444',
                 border: '1px solid rgba(239,68,68,0.25)',
-                marginLeft: 'auto',
+                marginInlineStart: 'auto',
               }}
             >
               Delete Quiz
@@ -754,7 +754,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
       {qtiSkipped.length > 0 && (
         <div role="status" style={{ padding: '0.75rem 1rem', borderRadius: 10, background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.25)', color: '#f59e0b', fontSize: '0.85rem' }}>
           <strong>{qtiSkipped.length} question{qtiSkipped.length === 1 ? ' was' : 's were'} not imported:</strong>
-          <ul style={{ margin: '0.4rem 0 0', paddingLeft: '1.2rem' }}>
+          <ul style={{ margin: '0.4rem 0 0', paddingInlineStart: '1.2rem' }}>
             {qtiSkipped.slice(0, 20).map((s, i) => (
               <li key={i}>{[s.identifier || s.file, s.reason].filter(Boolean).join(': ')}</li>
             ))}

@@ -505,7 +505,7 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                       style={{
                         background: 'transparent',
                         border: 'none',
-                        color: 'var(--accent)',
+                        color: 'var(--accent-text)',
                         fontWeight: 700,
                         fontSize: '0.85rem',
                         cursor: 'pointer',
@@ -540,7 +540,7 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                               justifyContent: 'space-between',
                               alignItems: 'center',
                               cursor: 'pointer',
-                              textAlign: 'left',
+                              textAlign: 'start',
                             }}
                           >
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -668,7 +668,7 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                 <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.4rem', marginBottom: '1rem' }}>
                   Requirements
                 </h2>
-                <ul style={{ paddingLeft: '1.25rem', color: 'var(--text-secondary)', lineHeight: 1.8, fontSize: '0.95rem', marginBottom: '2.5rem' }}>
+                <ul style={{ paddingInlineStart: '1.25rem', color: 'var(--text-secondary)', lineHeight: 1.8, fontSize: '0.95rem', marginBottom: '2.5rem' }}>
                   {(course.prerequisites?.length > 0
                     ? course.prerequisites
                     : ['No prior programming or specialized experience required.', 'A laptop or mobile phone with an internet connection.', 'Eagerness to practice hands-on exercises.']
@@ -709,7 +709,7 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                     <Link href={`/instructors/${course.instructor?.id || ''}`} style={{ textDecoration: 'none', color: 'var(--text-primary)' }}>
                       <h3 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: 2 }}>{instructorName}</h3>
                     </Link>
-                    <p style={{ color: 'var(--accent)', fontSize: '0.88rem', fontWeight: 600, marginBottom: '0.75rem' }}>
+                    <p style={{ color: 'var(--accent-text)', fontSize: '0.88rem', fontWeight: 600, marginBottom: '0.75rem' }}>
                       {course.instructor?.headline || 'Certified Instructor & Tutor'}
                     </p>
 
@@ -847,7 +847,7 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       boxShadow: '0 4px 20px rgba(0,0,0,0.4)',
                     }}>
-                      <Play size={24} color="#0c3b2e" fill="#0c3b2e" style={{ marginLeft: 3 }} />
+                      <Play size={24} color="#0c3b2e" fill="#0c3b2e" style={{ marginInlineStart: 3 }} />
                     </div>
                     <span style={{ color: '#ffffff', fontWeight: 700, fontSize: '0.85rem', textShadow: '0 2px 4px rgba(0,0,0,0.6)' }}>
                       Preview this course
@@ -876,7 +876,7 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                   {/* Main Action Button */}
                   {isOwnerOrAdmin ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.5rem' }}>
-                      <div style={{ background: 'rgba(12,59,46,0.12)', border: '1px solid rgba(12,59,46,0.3)', borderRadius: 999, padding: '0.6rem', color: 'var(--accent)', textAlign: 'center', fontWeight: 700, fontSize: '0.88rem' }}>
+                      <div style={{ background: 'rgba(12,59,46,0.12)', border: '1px solid rgba(12,59,46,0.3)', borderRadius: 999, padding: '0.6rem', color: 'var(--accent-text)', textAlign: 'center', fontWeight: 700, fontSize: '0.88rem' }}>
                         ★ Creator / Admin Access
                       </div>
                       <button
@@ -889,7 +889,7 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                     </div>
                   ) : purchased ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.5rem' }}>
-                      <div style={{ background: 'rgba(12,59,46,0.12)', border: '1px solid rgba(12,59,46,0.3)', borderRadius: 999, padding: '0.6rem', color: 'var(--accent)', textAlign: 'center', fontWeight: 700, fontSize: '0.88rem' }}>
+                      <div style={{ background: 'rgba(12,59,46,0.12)', border: '1px solid rgba(12,59,46,0.3)', borderRadius: 999, padding: '0.6rem', color: 'var(--accent-text)', textAlign: 'center', fontWeight: 700, fontSize: '0.88rem' }}>
                         ✓ Enrolled in this course
                       </div>
                       <a
@@ -941,7 +941,7 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                             </button>
                           </div>
                           {coupon && (
-                            <span role="status" style={{ fontSize: '0.82rem', color: 'var(--accent)' }}>
+                            <span role="status" style={{ fontSize: '0.82rem', color: 'var(--accent-text)' }}>
                               {coupon.code} applied: {Number(coupon.discount ?? 0).toLocaleString()} ETB off
                             </span>
                           )}

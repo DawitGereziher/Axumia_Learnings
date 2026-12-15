@@ -53,7 +53,7 @@ export default function Footer() {
                 style={{ height: '36px', width: 'auto', objectFit: 'contain' }}
               />
               <span style={{ fontFamily: 'Outfit,sans-serif', fontWeight: 800, fontSize: '1.3rem', color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
-                AXumia<span style={{ color: 'var(--accent)', fontWeight: 700, marginLeft: '3px' }}>Learnings</span>
+                AXumia<span style={{ color: 'var(--accent-text)', fontWeight: 700, marginInlineStart: '3px' }}>Learnings</span>
               </span>
             </Link>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', lineHeight: 1.7, maxWidth: 240 }}>

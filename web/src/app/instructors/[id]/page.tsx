@@ -218,8 +218,8 @@ export default function InstructorPublicProfilePage() {
           overflow: 'hidden',
         }}>
           {/* Decorative ambient elements */}
-          <div style={{ position: 'absolute', top: -60, right: '10%', width: 260, height: 260, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.1)', pointerEvents: 'none' }} />
-          <div style={{ position: 'absolute', bottom: -40, left: '5%', width: 200, height: 200, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.05)', pointerEvents: 'none' }} />
+          <div style={{ position: 'absolute', top: -60, insetInlineEnd: '10%', width: 260, height: 260, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.1)', pointerEvents: 'none' }} />
+          <div style={{ position: 'absolute', bottom: -40, insetInlineStart: '5%', width: 200, height: 200, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.05)', pointerEvents: 'none' }} />
         </div>
 
         <div className="container" style={{ marginTop: -75, paddingBottom: '2.5rem', position: 'relative', zIndex: 10 }}>
@@ -262,7 +262,7 @@ export default function InstructorPublicProfilePage() {
                     )}
                   </div>
 
-                  <p style={{ color: 'var(--accent)', fontSize: '1.05rem', fontWeight: 700, marginTop: '0.3rem' }}>
+                  <p style={{ color: 'var(--accent-text)', fontSize: '1.05rem', fontWeight: 700, marginTop: '0.3rem' }}>
                     {profile.headline || 'Certified Senior Instructor & Mentor'}
                   </p>
                 </div>
@@ -271,7 +271,7 @@ export default function InstructorPublicProfilePage() {
               {/* Book CTA & Follow Button */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
                 {profile.hourly_rate && (
-                  <div style={{ textAlign: 'right', paddingRight: '0.5rem' }}>
+                  <div style={{ textAlign: 'end', paddingInlineEnd: '0.5rem' }}>
                     <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700 }}>1-on-1 Rate</div>
                     <div style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--pine-deep)' }}>
                       {profile.hourly_rate} ETB <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 500 }}>/ hr</span>
@@ -408,7 +408,7 @@ export default function InstructorPublicProfilePage() {
                             }}
                           />
                           <div style={{
-                            position: 'absolute', top: 10, right: 10,
+                            position: 'absolute', top: 10, insetInlineEnd: 10,
                             background: 'rgba(12, 59, 46, 0.92)', backdropFilter: 'blur(6px)',
                             padding: '0.25rem 0.75rem', borderRadius: 999,
                             fontSize: '0.72rem', fontWeight: 700, color: '#ffffff',
@@ -562,7 +562,7 @@ export default function InstructorPublicProfilePage() {
 
                         <p style={{
                           color: rev.comment ? 'var(--text-secondary)' : 'var(--text-muted)',
-                          fontSize: '0.88rem', margin: 0, lineHeight: 1.6, paddingLeft: '3.1rem',
+                          fontSize: '0.88rem', margin: 0, lineHeight: 1.6, paddingInlineStart: '3.1rem',
                           fontStyle: rev.comment ? 'normal' : 'italic',
                         }}>
                           "{rev.comment || `Rated ${rev.rating} out of 5 stars`}"

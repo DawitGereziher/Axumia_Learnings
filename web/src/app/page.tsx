@@ -103,7 +103,7 @@ export default async function HomePage() {
             Explore by{' '}
             <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
               Category.
-              <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
+              <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                 <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
               </svg>
             </span>
@@ -147,7 +147,7 @@ export default async function HomePage() {
                     <div style={{
                       position: 'absolute',
                       top: 8,
-                      right: 8,
+                      insetInlineEnd: 8,
                       width: 32,
                       height: 32,
                       borderRadius: '50%',
@@ -202,7 +202,7 @@ export default async function HomePage() {
               How Axumia{' '}
               <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
                 Works.
-                <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
+                <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                   <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3" fill="none" strokeLinecap="round" />
                 </svg>
               </span>
@@ -232,7 +232,7 @@ export default async function HomePage() {
               >
                 {/* Subtle top-right step watermark */}
                 <div style={{
-                  position: 'absolute', top: 12, right: 18,
+                  position: 'absolute', top: 12, insetInlineEnd: 18,
                   fontSize: '3.2rem', fontWeight: 900,
                   fontFamily: 'Outfit, sans-serif',
                   color: 'rgba(255, 255, 255, 0.04)',

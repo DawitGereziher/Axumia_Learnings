@@ -24,6 +24,9 @@
   --accent-soft:   rgba(21, 128, 90, 0.14);
   --accent-border: rgba(21, 128, 90, 0.32);
   --accent-glow:   rgba(21, 128, 90, 0.25);
+  /* Accent used as text or an icon on a dark surface; --accent stays for fills under white text */
+  --accent-text:   #3fb98a;
+  --focus-ring:    #fde047;
 
   /* Deep Pine Colors from Figma Banner & Footer */
   --pine-deep:     #0c3b2e;
@@ -38,11 +41,11 @@
   /* Typographic Contrast */
   --text-primary:   #f8fafc;
   --text-secondary: #94a3b8;
-  --text-muted:     #64748b;
+  --text-muted:     #8b9bb0; /* 4.8:1 on the darkest surface (WCAG 1.4.3) */
 
   /* Semantic Status */
   --success:       #10b981;
-  --error:         #ef4444;
+  --error:         #f87171;
   --warning:       #f59e0b;
 
   /* Navigation Header & Menus */
@@ -70,18 +73,23 @@
   --accent-soft:   #eaf8f4;
   --accent-border: rgba(12, 59, 46, 0.18);
   --accent-glow:   rgba(12, 59, 46, 0.1);
+  --accent-text:   #0c3b2e;
+  --focus-ring:    #0b57d0;
+  --error:         #b91c1c;
+  --success:       #047857;
+  --warning:       #b45309;
 
   --pine-deep:     #0c3b2e;
   --pine-dark:     #07261f;
   --pine-light:    #edf7f4;
 
   --yellow-accent: #fde047;
-  --gold:          #d97706;
+  --gold:          #b45309;
   --gold-soft:     rgba(217, 119, 6, 0.08);
 
   --text-primary:   #0f172a;
   --text-secondary: #475569;
-  --text-muted:     #94a3b8;
+  --text-muted:     #5b6b80; /* 5:1 on the light surfaces */
 
   --nav-bg:           rgba(247, 250, 248, 0.9);
   --nav-bg-scrolled:  rgba(255, 255, 255, 0.98);
@@ -122,15 +130,13 @@ body {
   width: 100%;
   max-width: 1920px;
   margin: 0 auto;
-  padding-left: clamp(1.25rem, 3.5vw, 3.5rem);
-  padding-right: clamp(1.25rem, 3.5vw, 3.5rem);
+  padding-inline: clamp(1.25rem, 3.5vw, 3.5rem);
 }
 
 .container-fluid {
   width: 100%;
   max-width: 100%;
-  padding-left: clamp(1rem, 2.5vw, 2.5rem);
-  padding-right: clamp(1rem, 2.5vw, 2.5rem);
+  padding-inline: clamp(1rem, 2.5vw, 2.5rem);
 }
 
 .page-shell {
@@ -151,12 +157,10 @@ body {
 
 @media (max-width: 768px) {
   .container {
-    padding-left: 1rem;
-    padding-right: 1rem;
+    padding-inline: 1rem;
   }
   .container-fluid {
-    padding-left: 0.75rem;
-    padding-right: 0.75rem;
+    padding-inline: 0.75rem;
   }
 }
 
@@ -182,7 +186,7 @@ body {
   color: var(--text-primary);
 }
 
-.text-accent { color: var(--accent); }
+.text-accent { color: var(--accent-text); }
 .text-gold { color: var(--gold); }
 .text-muted { color: var(--text-muted); }
 
@@ -365,7 +369,7 @@ body {
 .btn-ghost:hover {
   background: var(--accent-soft);
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* ══════════════════════════════════════════════════════════════════
@@ -386,7 +390,7 @@ body {
 
 .input-field::placeholder { color: var(--text-muted); }
 
-.input-field:focus {
+.input-field:focus-visible {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
 }
@@ -585,7 +589,7 @@ body {
   font-family: 'Outfit', sans-serif;
   font-weight: 900;
   font-size: 2.2rem;
-  color: var(--accent);
+  color: var(--accent-text);
   line-height: 1;
   margin-bottom: 0.35rem;
 }
@@ -854,7 +858,7 @@ body {
 [data-theme="light"] .category-pill:hover {
   background: var(--accent-soft) !important;
   border-color: var(--accent) !important;
-  color: var(--accent) !important;
+  color: var(--accent-text) !important;
 }
 
 /* 12. Profile avatar border */
@@ -883,7 +887,7 @@ body {
 [data-theme="light"] .btn-ghost:hover {
   background: var(--accent-soft) !important;
   border-color: var(--accent) !important;
-  color: var(--accent) !important;
+  color: var(--accent-text) !important;
 }
 
 .lesson-item-hover:hover {
@@ -981,3 +985,76 @@ body {
   transform: scale(1.06);
   box-shadow: 0 4px 12px rgba(12, 59, 46, 0.22);
 }
+/* ══════════════════════════════════════════════════════════════════
+   ACCESSIBILITY (phase 6, WCAG 2.2 AA)
+   ══════════════════════════════════════════════════════════════════ */
+
+/* 2.4.1 Bypass blocks: hidden until focused */
+.skip-link {
+  position: fixed;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  z-index: 1000;
+  padding: 0.75rem 1.25rem;
+  border-radius: 10px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-weight: 700;
+  text-decoration: underline;
+  transform: translateY(-200%);
+}
+.skip-link:focus,
+.skip-link:focus-visible { transform: none; }
+
+/* 2.4.7 Focus visible and 2.4.13 focus appearance: a 3px ring in a colour that contrasts with both themes */
+:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.input-field:focus-visible,
+.hero-search input:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+/* The target of the skip link takes focus without a ring around the whole page */
+main:focus:not(:focus-visible),
+h1:focus:not(:focus-visible) { outline: none; }
+
+/* Text only screen readers announce */
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Menu entries get the hover colour on keyboard focus too */
+.menu-item:hover,
+.menu-item:focus-visible { background: var(--accent-soft) !important; }
+
+/* 2.3.3 Animation from interactions: respect the system setting */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Windows high contrast: keep focus rings and borders visible */
+@media (forced-colors: active) {
+  :focus-visible { outline: 3px solid CanvasText; }
+  .btn-primary, .btn-outline, .input-field { border: 1px solid ButtonText; }
+}
+
+/* Right-to-left: icons that point a way follow the reading direction */
+[dir="rtl"] .flip-rtl { transform: scaleX(-1); }

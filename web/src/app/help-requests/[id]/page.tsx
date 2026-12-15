@@ -185,11 +185,11 @@ export default function HelpRequestDetailPage() {
             href="/help-requests"
             style={{
               display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-              color: 'var(--accent)', fontSize: '0.88rem', fontWeight: 700,
+              color: 'var(--accent-text)', fontSize: '0.88rem', fontWeight: 700,
               textDecoration: 'none', marginBottom: '1.5rem',
             }}
           >
-            <ArrowLeft size={16} /> Back to Help Marketplace
+            <ArrowLeft className="flip-rtl" size={16} /> Back to Help Marketplace
           </Link>
 
           {/* ── Two-Column Desktop Workspace Canvas ─────────────── */}
@@ -260,7 +260,7 @@ export default function HelpRequestDetailPage() {
                 }}>
                   <div>
                     <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>MAX BUDGET</span>
-                    <span style={{ color: 'var(--accent)', fontWeight: 900, fontSize: '1.1rem', fontFamily: 'Outfit,sans-serif' }}>{request.budget_max_per_hour} ETB/hr</span>
+                    <span style={{ color: 'var(--accent-text)', fontWeight: 900, fontSize: '1.1rem', fontFamily: 'Outfit,sans-serif' }}>{request.budget_max_per_hour} ETB/hr</span>
                   </div>
                   <div>
                     <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>EST. DURATION</span>
@@ -285,7 +285,7 @@ export default function HelpRequestDetailPage() {
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
                   <h2 style={{ fontWeight: 800, fontSize: '1.3rem', color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    Instructor Proposals <span style={{ color: 'var(--accent)', fontSize: '1.1rem' }}>({request.bids?.length || 0})</span>
+                    Instructor Proposals <span style={{ color: 'var(--accent-text)', fontSize: '1.1rem' }}>({request.bids?.length || 0})</span>
                   </h2>
                 </div>
 
@@ -326,8 +326,8 @@ export default function HelpRequestDetailPage() {
                             </div>
                           </div>
 
-                          <div style={{ textAlign: 'right' }}>
-                            <div style={{ fontWeight: 900, color: 'var(--accent)', fontSize: '1.15rem', fontFamily: 'Outfit,sans-serif' }}>
+                          <div style={{ textAlign: 'end' }}>
+                            <div style={{ fontWeight: 900, color: 'var(--accent-text)', fontSize: '1.15rem', fontFamily: 'Outfit,sans-serif' }}>
                               {bid.quoted_rate} ETB/hr
                             </div>
                             <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
@@ -386,7 +386,7 @@ export default function HelpRequestDetailPage() {
 
               {error && (
                 <div style={{ background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 16, padding: '1rem 1.25rem', color: '#fca5a5', fontSize: '0.88rem' }}>
-                  <AlertCircle size={18} style={{ verticalAlign: 'middle', marginRight: 6 }} /> {error}
+                  <AlertCircle size={18} style={{ verticalAlign: 'middle', marginInlineEnd: 6 }} /> {error}
                 </div>
               )}
 
@@ -400,7 +400,7 @@ export default function HelpRequestDetailPage() {
               {isInstructor && !isOwner && request.status === 'open' && (
                 <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 24, padding: '1.75rem', boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
                   <h3 style={{ fontWeight: 800, marginBottom: '1.25rem', fontSize: '1.1rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    {hasAlreadyBid ? <CheckCircle2 size={18} color="#10b981" /> : <Briefcase size={18} style={{ color: 'var(--accent)' }} />}
+                    {hasAlreadyBid ? <CheckCircle2 size={18} color="#10b981" /> : <Briefcase size={18} style={{ color: 'var(--accent-text)' }} />}
                     {hasAlreadyBid ? 'Proposal Submitted' : 'Submit Your Proposal'}
                   </h3>
 
@@ -464,7 +464,7 @@ export default function HelpRequestDetailPage() {
 
                       {bidForm.quoted_rate && bidForm.estimated_hours && (
                         <div style={{ background: 'var(--bg-secondary)', border: '1px solid var(--card-border)', borderRadius: 12, padding: '0.75rem 1rem', fontSize: '0.84rem', color: 'var(--text-primary)' }}>
-                          Estimated Total: <strong style={{ color: 'var(--accent)' }}>{(parseFloat(bidForm.quoted_rate) * parseFloat(bidForm.estimated_hours)).toFixed(0)} ETB</strong>
+                          Estimated Total: <strong style={{ color: 'var(--accent-text)' }}>{(parseFloat(bidForm.quoted_rate) * parseFloat(bidForm.estimated_hours)).toFixed(0)} ETB</strong>
                         </div>
                       )}
 
@@ -491,7 +491,7 @@ export default function HelpRequestDetailPage() {
               {isSessionHelper && request.session && !request.session.meeting_link && (
                 <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 24, padding: '1.75rem', boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
                   <h3 style={{ fontWeight: 800, marginBottom: '0.85rem', fontSize: '1.05rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <Briefcase size={18} style={{ color: 'var(--accent)' }} /> Connect Classroom Link
+                    <Briefcase size={18} style={{ color: 'var(--accent-text)' }} /> Connect Classroom Link
                   </h3>
                   <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1.25rem', lineHeight: 1.5 }}>
                     The student has accepted your bid. Generate or attach your Google Meet / Zoom meeting room for this session.
@@ -522,7 +522,7 @@ export default function HelpRequestDetailPage() {
                 borderRadius: 24, padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1rem',
                 boxShadow: '0 4px 20px rgba(0,0,0,0.03)',
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--accent)', fontWeight: 800, fontSize: '0.95rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--accent-text)', fontWeight: 800, fontSize: '0.95rem' }}>
                   <ShieldCheck size={20} /> Axumia Escrow Protection
                 </div>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.84rem', lineHeight: 1.6, margin: 0 }}>

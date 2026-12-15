@@ -173,7 +173,7 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
                 {review.user.first_name} {review.user.last_name}
                 {review.is_verified && (
                   <span style={{
-                    marginLeft: '0.5rem',
+                    marginInlineStart: '0.5rem',
                     background: 'rgba(16,185,129,0.2)',
                     color: '#34d399',
                     padding: '0.15rem 0.5rem',
@@ -186,7 +186,7 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
                 )}
                 {review.is_featured && (
                   <span style={{
-                    marginLeft: '0.5rem',
+                    marginInlineStart: '0.5rem',
                     background: 'rgba(251,191,36,0.2)',
                     color: '#fbbf24',
                     padding: '0.15rem 0.5rem',
@@ -201,7 +201,7 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
               <div style={{ color: '#64748b', fontSize: '0.85rem' }}>
                 {new Date(review.created_at).toLocaleDateString()}
                 {review.completion_percentage !== undefined && (
-                  <span style={{ marginLeft: '0.5rem' }}>
+                  <span style={{ marginInlineStart: '0.5rem' }}>
                     • {review.completion_percentage}% completed
                   </span>
                 )}
@@ -229,7 +229,7 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
                 border: 'none',
                 color: '#fde047',
                 cursor: 'pointer',
-                marginLeft: '0.5rem',
+                marginInlineStart: '0.5rem',
                 fontSize: '0.9rem',
               }}
             >
@@ -285,7 +285,7 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
                 <div style={{ fontWeight: 500, color: '#34d399', marginBottom: '0.5rem', fontSize: '0.9rem' }}>
                   ✓ Pros
                 </div>
-                <ul style={{ margin: 0, paddingLeft: '1rem', color: '#9ca3af', fontSize: '0.85rem' }}>
+                <ul style={{ margin: 0, paddingInlineStart: '1rem', color: '#9ca3af', fontSize: '0.85rem' }}>
                   {review.pros.map((pro, i) => (
                     <li key={i}>{pro}</li>
                   ))}
@@ -297,7 +297,7 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
                 <div style={{ fontWeight: 500, color: '#f87171', marginBottom: '0.5rem', fontSize: '0.9rem' }}>
                   ✗ Cons
                 </div>
-                <ul style={{ margin: 0, paddingLeft: '1rem', color: '#9ca3af', fontSize: '0.85rem' }}>
+                <ul style={{ margin: 0, paddingInlineStart: '1rem', color: '#9ca3af', fontSize: '0.85rem' }}>
                   {review.cons.map((con, i) => (
                     <li key={i}>{con}</li>
                   ))}
@@ -391,7 +391,7 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
               type="checkbox"
               checked={filters.is_verified}
               onChange={(e) => setFilters({ ...filters, is_verified: e.target.checked })}
-              style={{ marginRight: '0.5rem' }}
+              style={{ marginInlineEnd: '0.5rem' }}
             />
             Verified only
           </label>
@@ -400,7 +400,7 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
               type="checkbox"
               checked={filters.is_featured}
               onChange={(e) => setFilters({ ...filters, is_featured: e.target.checked })}
-              style={{ marginRight: '0.5rem' }}
+              style={{ marginInlineEnd: '0.5rem' }}
             />
             Featured only
           </label>

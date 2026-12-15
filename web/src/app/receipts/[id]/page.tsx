@@ -60,7 +60,7 @@ export default function ReceiptPage() {
                   Issued {new Date(receipt.issued_at).toLocaleString()}
                 </p>
               </div>
-              <div style={{ textAlign: 'right' }}>
+              <div style={{ textAlign: 'end' }}>
                 <strong>{receipt.seller.legal_name}</strong>
                 {receipt.seller.address && <div>{receipt.seller.address}</div>}
                 {receipt.seller.tin && <div>TIN: {receipt.seller.tin}</div>}
@@ -75,11 +75,11 @@ export default function ReceiptPage() {
 
             <table style={{ width: '100%', marginTop: '1.5rem', borderCollapse: 'collapse' }}>
               <thead>
-                <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--card-border)' }}>
+                <tr style={{ textAlign: 'start', borderBottom: '1px solid var(--card-border)' }}>
                   <th scope="col" style={{ padding: '0.5rem 0' }}>Item</th>
-                  <th scope="col" style={{ padding: '0.5rem 0', textAlign: 'right' }}>Price</th>
-                  <th scope="col" style={{ padding: '0.5rem 0', textAlign: 'right' }}>Discount</th>
-                  <th scope="col" style={{ padding: '0.5rem 0', textAlign: 'right' }}>Amount</th>
+                  <th scope="col" style={{ padding: '0.5rem 0', textAlign: 'end' }}>Price</th>
+                  <th scope="col" style={{ padding: '0.5rem 0', textAlign: 'end' }}>Discount</th>
+                  <th scope="col" style={{ padding: '0.5rem 0', textAlign: 'end' }}>Amount</th>
                 </tr>
               </thead>
               <tbody>
@@ -91,26 +91,26 @@ export default function ReceiptPage() {
                         <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>Reason: {line.reason}</div>
                       )}
                     </td>
-                    <td style={{ textAlign: 'right' }}>{money(line.unit_price, receipt.currency)}</td>
-                    <td style={{ textAlign: 'right' }}>{money(line.discount, receipt.currency)}</td>
-                    <td style={{ textAlign: 'right' }}>{money(line.amount, receipt.currency)}</td>
+                    <td style={{ textAlign: 'end' }}>{money(line.unit_price, receipt.currency)}</td>
+                    <td style={{ textAlign: 'end' }}>{money(line.discount, receipt.currency)}</td>
+                    <td style={{ textAlign: 'end' }}>{money(line.amount, receipt.currency)}</td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
                 {receipt.seller.vat_rate_percent > 0 && (
                   <tr>
-                    <td colSpan={3} style={{ padding: '0.5rem 0', textAlign: 'right' }}>
+                    <td colSpan={3} style={{ padding: '0.5rem 0', textAlign: 'end' }}>
                       Includes VAT ({receipt.seller.vat_rate_percent}%)
                     </td>
-                    <td style={{ textAlign: 'right' }}>{money(receipt.tax_total, receipt.currency)}</td>
+                    <td style={{ textAlign: 'end' }}>{money(receipt.tax_total, receipt.currency)}</td>
                   </tr>
                 )}
                 <tr>
-                  <th scope="row" colSpan={3} style={{ padding: '0.5rem 0', textAlign: 'right' }}>
+                  <th scope="row" colSpan={3} style={{ padding: '0.5rem 0', textAlign: 'end' }}>
                     {isCredit ? 'Total refunded' : 'Total paid'}
                   </th>
-                  <td style={{ textAlign: 'right', fontWeight: 700 }}>{money(receipt.total, receipt.currency)}</td>
+                  <td style={{ textAlign: 'end', fontWeight: 700 }}>{money(receipt.total, receipt.currency)}</td>
                 </tr>
               </tfoot>
             </table>

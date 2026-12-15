@@ -61,7 +61,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
       {/* Toast container */}
       <div style={{
-        position: 'fixed', bottom: '1.5rem', right: '1.5rem',
+        position: 'fixed', bottom: '1.5rem', insetInlineEnd: '1.5rem',
         zIndex: 9999, display: 'flex', flexDirection: 'column', gap: '0.6rem',
         maxWidth: '360px', width: 'calc(100vw - 3rem)',
       }}>

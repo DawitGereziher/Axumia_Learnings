@@ -178,7 +178,7 @@ export default function MeetingCreator({
                 >
                   {info.icon}
                 </div>
-                <div style={{ textAlign: 'left' }}>
+                <div style={{ textAlign: 'start' }}>
                   <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#f1f5f9' }}>
                     {info.name}
                   </div>

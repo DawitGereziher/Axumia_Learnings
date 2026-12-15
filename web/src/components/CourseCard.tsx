@@ -80,7 +80,7 @@ export default function CourseCard({ course, initialWishlisted = false }: Course
           {/* Category Pill */}
           {course.category?.name && (
             <span style={{
-              position: 'absolute', top: 10, left: 10,
+              position: 'absolute', top: 10, insetInlineStart: 10,
               background: 'rgba(12, 59, 46, 0.92)', backdropFilter: 'blur(8px)',
               border: '1px solid rgba(255, 255, 255, 0.12)', borderRadius: 999,
               padding: '0.2rem 0.65rem', fontSize: '0.7rem', color: '#ffffff', fontWeight: 600,
@@ -96,7 +96,7 @@ export default function CourseCard({ course, initialWishlisted = false }: Course
             disabled={toggling}
             title={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
             style={{
-              position: 'absolute', top: 10, right: 10,
+              position: 'absolute', top: 10, insetInlineEnd: 10,
               width: 32, height: 32, borderRadius: '50%',
               background: wishlisted ? 'rgba(239, 68, 68, 0.9)' : 'rgba(9, 10, 15, 0.75)',
               backdropFilter: 'blur(8px)', border: '1px solid rgba(255, 255, 255, 0.12)',

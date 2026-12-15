@@ -144,7 +144,7 @@ export default function AvailabilityPage() {
                 borderRadius: 12, padding: '0.65rem 1rem', color: '#94a3b8',
                 fontSize: '0.85rem', fontWeight: 600, textDecoration: 'none',
               }}>
-                View Bookings <ChevronRight size={14} />
+                View Bookings <ChevronRight className="flip-rtl" size={14} />
               </Link>
               <button
                 onClick={() => { setShowForm(true); setCreateErr(''); setCreateMsg(''); }}
@@ -163,7 +163,7 @@ export default function AvailabilityPage() {
           {createMsg && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', color: '#34d399', borderRadius: 12, padding: '0.85rem 1.1rem', marginBottom: '1.5rem' }}>
               <CheckCircle2 size={18} /> {createMsg}
-              <button onClick={() => setCreateMsg('')} style={{ marginLeft: 'auto', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer' }}><X size={16} /></button>
+              <button onClick={() => setCreateMsg('')} style={{ marginInlineStart: 'auto', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer' }}><X size={16} /></button>
             </div>
           )}
 

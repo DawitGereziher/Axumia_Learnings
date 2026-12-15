@@ -292,7 +292,7 @@ export default function InstructorEarningsPage() {
                       </div>
                     </div>
 
-                    <div style={{ textAlign: 'right' }}>
+                    <div style={{ textAlign: 'end' }}>
                       <div style={{ fontWeight: 800, color: '#34d399', fontSize: '0.92rem' }}>
                         +{item.net} ETB
                       </div>

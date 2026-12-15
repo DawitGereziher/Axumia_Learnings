@@ -377,7 +377,7 @@ export default function MyBidsPage() {
                   color: '#818cf8', textDecoration: 'none', fontWeight: 600, fontSize: '0.9rem',
                 }}
               >
-                Browse Requests <ChevronRight size={16} />
+                Browse Requests <ChevronRight className="flip-rtl" size={16} />
               </Link>
             </div>
           ) : (
@@ -411,7 +411,7 @@ export default function MyBidsPage() {
                           </span>
                         </div>
                       </div>
-                      <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                      <div style={{ textAlign: 'end', flexShrink: 0 }}>
                         <div style={{ fontWeight: 800, color: '#d4af37', fontSize: '1.15rem' }}>
                           {bid.quoted_rate} ETB/hr
                         </div>

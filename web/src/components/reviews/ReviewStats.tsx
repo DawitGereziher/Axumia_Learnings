@@ -117,7 +117,7 @@ export default function ReviewStats({ courseId }: ReviewStatsProps) {
                     }}
                   />
                 </div>
-                <span style={{ color: '#64748b', fontSize: '0.85rem', width: '2rem', textAlign: 'right' }}>
+                <span style={{ color: '#64748b', fontSize: '0.85rem', width: '2rem', textAlign: 'end' }}>
                   {count}
                 </span>
               </div>

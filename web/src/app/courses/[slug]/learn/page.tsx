@@ -1239,7 +1239,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
         {/* ── Sidebar (desktop) ─────────────────────────────────────────────── */}
         {sidebarOpen && (
           <aside style={{
-            width: 320, background: '#0d1117', borderLeft: '1px solid rgba(255,255,255,0.05)',
+            width: 320, background: '#0d1117', borderInlineStart: '1px solid rgba(255,255,255,0.05)',
             display: 'flex', flexDirection: 'column', flexShrink: 0,
           }} className="learn-sidebar">
             <SidebarContent
@@ -1267,8 +1267,8 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
             />
             {/* Drawer */}
             <aside style={{
-              position: 'fixed', top: 56, right: 0, bottom: 0, width: 320,
-              background: '#0d1117', borderLeft: '1px solid rgba(99,102,241,0.15)',
+              position: 'fixed', top: 56, insetInlineEnd: 0, bottom: 0, width: 320,
+              background: '#0d1117', borderInlineStart: '1px solid rgba(99,102,241,0.15)',
               display: 'flex', flexDirection: 'column', zIndex: 80,
               animation: 'slideInRight 0.2s ease',
             }}>
@@ -1396,7 +1396,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
               type="button"
               onClick={() => setShowCelebrationModal(false)}
               style={{
-                position: 'absolute', top: 18, right: 18, background: 'none',
+                position: 'absolute', top: 18, insetInlineEnd: 18, background: 'none',
                 border: 'none', color: '#64748b', fontSize: '1.2rem', cursor: 'pointer',
                 fontWeight: 700,
               }}
@@ -1548,7 +1548,7 @@ function SidebarContent({
                   <button
                     onClick={() => toggleSection(sec.id)}
                     style={{
-                      width: '100%', textAlign: 'left',
+                      width: '100%', textAlign: 'start',
                       padding: '0.6rem 1rem', background: 'rgba(255,255,255,0.02)',
                       border: 'none', borderBottom: '1px solid rgba(255,255,255,0.04)',
                       cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
@@ -1632,9 +1632,9 @@ function LessonRow({ lesson, active, progressMap, onClick }: LessonRowProps) {
     <button
       onClick={onClick}
       style={{
-        width: '100%', textAlign: 'left',
+        width: '100%', textAlign: 'start',
         padding: '0.7rem 1rem', background: active ? 'rgba(99,102,241,0.08)' : 'transparent',
-        borderLeft: `3px solid ${active ? '#6366f1' : 'transparent'}`,
+        borderInlineStart: `3px solid ${active ? '#6366f1' : 'transparent'}`,
         border: 'none', borderTop: '1px solid rgba(255,255,255,0.025)',
         cursor: 'pointer', display: 'flex', alignItems: 'flex-start', gap: '0.7rem',
         transition: 'background 0.12s',

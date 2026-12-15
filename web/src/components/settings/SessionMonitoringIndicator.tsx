@@ -133,7 +133,7 @@ export default function SessionMonitoringIndicator({
             <span style={{ fontSize: '0.75rem', fontWeight: 600, color: flagInfo.color }}>
               {flagInfo.label}
             </span>
-            <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginLeft: '0.5rem' }}>
+            <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginInlineStart: '0.5rem' }}>
               {flagInfo.description}
             </span>
           </div>

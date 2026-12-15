@@ -94,8 +94,8 @@ export default function StudentMyLearningPage() {
           boxShadow: '0 20px 50px rgba(12, 59, 46, 0.25)',
         }}>
           {/* Ambient glows */}
-          <div style={{ position: 'absolute', top: -100, right: -60, width: 340, height: 340, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
-          <div style={{ position: 'absolute', bottom: -80, left: '20%', width: 260, height: 260, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
+          <div style={{ position: 'absolute', top: -100, insetInlineEnd: -60, width: 340, height: 340, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
+          <div style={{ position: 'absolute', bottom: -80, insetInlineStart: '20%', width: 260, height: 260, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
 
           <div style={{ position: 'relative', zIndex: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '2rem' }}>
             <div style={{ maxWidth: 650 }}>
@@ -117,7 +117,7 @@ export default function StudentMyLearningPage() {
                 Welcome back. Keep your{' '}
                 <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
                   momentum going.
-                  <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
+                  <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3" fill="none" />
                   </svg>
                 </span>
@@ -291,7 +291,7 @@ export default function StudentMyLearningPage() {
                         e.currentTarget.src = '/assets/course-icon.png';
                       }}
                     />
-                    <div style={{ position: 'absolute', top: 10, right: 10, background: 'rgba(15,23,42,0.9)', padding: '0.2rem 0.6rem', borderRadius: 8, fontSize: '0.72rem', fontWeight: 700, color: '#fde047', textTransform: 'uppercase' }}>
+                    <div style={{ position: 'absolute', top: 10, insetInlineEnd: 10, background: 'rgba(15,23,42,0.9)', padding: '0.2rem 0.6rem', borderRadius: 8, fontSize: '0.72rem', fontWeight: 700, color: '#fde047', textTransform: 'uppercase' }}>
                       {course.level || 'Course'}
                     </div>
                   </div>

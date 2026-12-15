@@ -51,7 +51,7 @@ function PaymentFailureContent() {
           className="btn-ghost"
           style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', textDecoration: 'none', fontSize: '0.88rem' }}
         >
-          <ArrowLeft size={16} /> Return to Courses
+          <ArrowLeft className="flip-rtl" size={16} /> Return to Courses
         </Link>
 
         <a

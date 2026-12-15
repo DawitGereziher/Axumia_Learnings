@@ -177,7 +177,7 @@ export default function InstructorPayoutsPage() {
             flexWrap: 'wrap',
             gap: '1.5rem',
           }}>
-            <div style={{ position: 'absolute', top: -70, right: -40, width: 300, height: 300, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', top: -70, insetInlineEnd: -40, width: 300, height: 300, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
             <div style={{ position: 'relative', zIndex: 2, maxWidth: 680 }}>
               <div style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -265,8 +265,8 @@ export default function InstructorPayoutsPage() {
               boxShadow: '0 8px 24px rgba(0,0,0,0.03)',
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                <span style={{ fontSize: '0.76rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--accent)' }}>Available to Withdraw</span>
-                <Wallet size={22} style={{ color: 'var(--accent)' }} />
+                <span style={{ fontSize: '0.76rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--accent-text)' }}>Available to Withdraw</span>
+                <Wallet size={22} style={{ color: 'var(--accent-text)' }} />
               </div>
               {loading ? (
                 <div style={{ height: 42, background: 'var(--bg-secondary)', borderRadius: 10, animation: 'pulse 1.5s infinite' }} />
@@ -274,7 +274,7 @@ export default function InstructorPayoutsPage() {
                 <>
                   <div style={{ fontSize: '2.4rem', fontWeight: 900, color: 'var(--text-primary)', lineHeight: 1.1, fontFamily: 'Outfit, sans-serif' }}>
                     {availableBalance.toLocaleString()}
-                    <span style={{ fontSize: '1.1rem', color: 'var(--accent)', fontWeight: 700, marginLeft: '0.4rem' }}>ETB</span>
+                    <span style={{ fontSize: '1.1rem', color: 'var(--accent-text)', fontWeight: 700, marginInlineStart: '0.4rem' }}>ETB</span>
                   </div>
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.5rem' }}>
                     Net settled revenue ready for instant withdrawal request
@@ -299,7 +299,7 @@ export default function InstructorPayoutsPage() {
                 <>
                   <div style={{ fontSize: '2.4rem', fontWeight: 900, color: 'var(--text-primary)', lineHeight: 1.1, fontFamily: 'Outfit, sans-serif' }}>
                     {paidTotal.toLocaleString()}
-                    <span style={{ fontSize: '1.1rem', color: '#10b981', fontWeight: 700, marginLeft: '0.4rem' }}>ETB</span>
+                    <span style={{ fontSize: '1.1rem', color: '#10b981', fontWeight: 700, marginInlineStart: '0.4rem' }}>ETB</span>
                   </div>
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.5rem' }}>
                     Cumulative payout transfers successfully deposited
@@ -324,7 +324,7 @@ export default function InstructorPayoutsPage() {
                 <>
                   <div style={{ fontSize: '2.4rem', fontWeight: 900, color: 'var(--text-primary)', lineHeight: 1.1, fontFamily: 'Outfit, sans-serif' }}>
                     {pendingCount}
-                    <span style={{ fontSize: '1.1rem', color: '#f59e0b', fontWeight: 700, marginLeft: '0.4rem' }}>requests</span>
+                    <span style={{ fontSize: '1.1rem', color: '#f59e0b', fontWeight: 700, marginInlineStart: '0.4rem' }}>requests</span>
                   </div>
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.5rem' }}>
                     Processing in current batch cycle (24-48 business hours)
@@ -347,7 +347,7 @@ export default function InstructorPayoutsPage() {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: '0.76rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-secondary)' }}>Full Ledger</span>
-                <ArrowUpRight size={20} style={{ color: 'var(--accent)' }} />
+                <ArrowUpRight size={20} style={{ color: 'var(--accent-text)' }} />
               </div>
               <div style={{ marginTop: '1.25rem' }}>
                 <div style={{ color: 'var(--text-primary)', fontSize: '1.05rem', fontWeight: 800 }}>Detailed Sales Breakdown</div>
@@ -372,7 +372,7 @@ export default function InstructorPayoutsPage() {
             }}>
               <div>
                 <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <CreditCard size={18} style={{ color: 'var(--accent)' }} /> Withdrawal &amp; Payout History
+                  <CreditCard size={18} style={{ color: 'var(--accent-text)' }} /> Withdrawal &amp; Payout History
                 </h2>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.84rem', margin: 0 }}>
                   Auditable record of all requested, processing, and disbursed funds.
@@ -409,7 +409,7 @@ export default function InstructorPayoutsPage() {
                     border: '1px solid var(--card-border)', cursor: availableBalance <= 0 ? 'not-allowed' : 'pointer',
                   }}
                 >
-                  <Send size={15} style={{ marginRight: '0.4rem', verticalAlign: 'middle' }} /> Request Your First Withdrawal
+                  <Send size={15} style={{ marginInlineEnd: '0.4rem', verticalAlign: 'middle' }} /> Request Your First Withdrawal
                 </button>
               </div>
             ) : (
@@ -427,7 +427,7 @@ export default function InstructorPayoutsPage() {
                   <div>Amount</div>
                   <div>Requested Date</div>
                   <div>Disbursed Date</div>
-                  <div style={{ textAlign: 'right' }}>Status</div>
+                  <div style={{ textAlign: 'end' }}>Status</div>
                 </div>
 
                 {payouts.map((p: any, idx: number) => (
@@ -448,7 +448,7 @@ export default function InstructorPayoutsPage() {
                       <div style={{
                         width: 40, height: 40, borderRadius: 12, flexShrink: 0,
                         background: 'var(--bg-secondary)', border: '1px solid var(--card-border)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent-text)',
                       }}>
                         {p.method === 'bank_transfer' ? <Building2 size={18} /> : <Smartphone size={18} />}
                       </div>
@@ -465,7 +465,7 @@ export default function InstructorPayoutsPage() {
                     {/* Amount */}
                     <div style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: '1.05rem', fontFamily: 'Outfit, sans-serif' }}>
                       {Number(p.amount).toLocaleString()}
-                      <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginLeft: '0.35rem', fontWeight: 600 }}>ETB</span>
+                      <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginInlineStart: '0.35rem', fontWeight: 600 }}>ETB</span>
                     </div>
 
                     {/* Requested date */}
@@ -481,7 +481,7 @@ export default function InstructorPayoutsPage() {
                     </div>
 
                     {/* Status badge */}
-                    <div style={{ textAlign: 'right' }}>
+                    <div style={{ textAlign: 'end' }}>
                       <StatusBadge status={p.status} />
                     </div>
                   </div>
@@ -496,11 +496,11 @@ export default function InstructorPayoutsPage() {
             background: 'var(--card-bg)', border: '1px solid var(--card-border)',
             borderRadius: 20, padding: '1.25rem 1.75rem',
           }}>
-            <ShieldCheck size={22} style={{ color: 'var(--accent)', flexShrink: 0, marginTop: 2 }} />
+            <ShieldCheck size={22} style={{ color: 'var(--accent-text)', flexShrink: 0, marginTop: 2 }} />
             <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
               <strong style={{ color: 'var(--text-primary)' }}>Ethiopian Financial Regulatory SLA:</strong> Payout requests are verified by operations within <strong>1–2 business days</strong>.
               Telebirr and CBE Birr transfers settle instantly upon approval. Commercial bank transfers settle via CBE/NBE clearing in 1–2 business days. For escrow inquiries, contact{' '}
-              <a href="mailto:support@axumia.com" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 600 }}>support@axumia.com</a>.
+              <a href="mailto:support@axumia.com" style={{ color: 'var(--accent-text)', textDecoration: 'none', fontWeight: 600 }}>support@axumia.com</a>.
             </div>
           </div>
         </div>
@@ -529,7 +529,7 @@ export default function InstructorPayoutsPage() {
               >×</button>
             </div>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1.5rem', marginTop: 2 }}>
-              Available balance: <strong style={{ color: 'var(--accent)' }}>{availableBalance.toLocaleString()} ETB</strong>
+              Available balance: <strong style={{ color: 'var(--accent-text)' }}>{availableBalance.toLocaleString()} ETB</strong>
             </p>
 
             {formError && (
@@ -589,7 +589,7 @@ export default function InstructorPayoutsPage() {
                     onChange={e => setAmount(e.target.value)}
                     required
                     style={{
-                      width: '100%', padding: '0.85rem 1rem', paddingRight: '5.5rem',
+                      width: '100%', padding: '0.85rem 1rem', paddingInlineEnd: '5.5rem',
                       background: 'var(--bg-secondary)', border: '1px solid var(--card-border)',
                       borderRadius: 12, color: 'var(--text-primary)', fontSize: '1rem', outline: 'none',
                     }}
@@ -599,7 +599,7 @@ export default function InstructorPayoutsPage() {
                       type="button"
                       onClick={() => setAmount(String(availableBalance))}
                       style={{
-                        position: 'absolute', right: '0.6rem', top: '50%', transform: 'translateY(-50%)',
+                        position: 'absolute', insetInlineEnd: '0.6rem', top: '50%', transform: 'translateY(-50%)',
                         background: 'var(--pine-deep)', border: 'none',
                         borderRadius: 8, padding: '0.35rem 0.75rem', fontSize: '0.72rem',
                         fontWeight: 800, color: '#fde047', cursor: 'pointer',

@@ -228,8 +228,8 @@ export default function HelpRequestMarketplacePage() {
           marginBottom: '2rem',
         }}>
           {/* Subtle ambient glows */}
-          <div style={{ position: 'absolute', top: -80, right: -80, width: 320, height: 320, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
-          <div style={{ position: 'absolute', bottom: -100, left: '30%', width: 280, height: 280, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
+          <div style={{ position: 'absolute', top: -80, insetInlineEnd: -80, width: 320, height: 320, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
+          <div style={{ position: 'absolute', bottom: -100, insetInlineStart: '30%', width: 280, height: 280, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
 
           <div style={{ position: 'relative', zIndex: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '2rem' }}>
             <div style={{ maxWidth: 840 }}>
@@ -251,7 +251,7 @@ export default function HelpRequestMarketplacePage() {
                 Get personalized help from{' '}
                 <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
                   verified Ethiopian tutors.
-                  <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
+                  <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3" fill="none" />
                   </svg>
                 </span>
@@ -337,7 +337,7 @@ export default function HelpRequestMarketplacePage() {
 
           {/* Search Capsule */}
           <div style={{ position: 'relative', flex: 1, minWidth: 260, maxWidth: 440 }}>
-            <Search size={16} style={{ position: 'absolute', left: '1.2rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+            <Search size={16} style={{ position: 'absolute', insetInlineStart: '1.2rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
             <input
               type="search"
               placeholder="Search by subject, skill, or problem description…"
@@ -383,7 +383,7 @@ export default function HelpRequestMarketplacePage() {
             {(search || subjectFilter !== 'All' || feedTab !== 'all') && (
               <button
                 onClick={() => { setSearch(''); setSubjectFilter('All'); setFeedTab('all'); }}
-                style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', fontWeight: 700, fontSize: '0.85rem' }}
+                style={{ background: 'none', border: 'none', color: 'var(--accent-text)', cursor: 'pointer', fontWeight: 700, fontSize: '0.85rem' }}
               >
                 Reset filters
               </button>
@@ -441,7 +441,7 @@ export default function HelpRequestMarketplacePage() {
                         )}
                       </div>
 
-                      <span style={{ fontSize: '1.15rem', fontWeight: 900, color: 'var(--accent)', fontFamily: 'Outfit, sans-serif' }}>
+                      <span style={{ fontSize: '1.15rem', fontWeight: 900, color: 'var(--accent-text)', fontFamily: 'Outfit, sans-serif' }}>
                         {(req.budget_max_per_hour || req.budget) ? `${Number(req.budget_max_per_hour || req.budget).toLocaleString()} ETB/hr` : 'Negotiable'}
                       </span>
                     </div>
@@ -459,7 +459,7 @@ export default function HelpRequestMarketplacePage() {
                   <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: '1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto', flexWrap: 'wrap', gap: '0.75rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                       <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 5, fontWeight: 700 }}>
-                        <User size={13} style={{ color: 'var(--accent)' }} /> {req.student?.first_name || 'Student'}
+                        <User size={13} style={{ color: 'var(--accent-text)' }} /> {req.student?.first_name || 'Student'}
                       </div>
                       {req._count?.bids > 0 && (
                         <div style={{ fontSize: '0.78rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 4, background: 'var(--bg-secondary)', padding: '0.25rem 0.7rem', borderRadius: 999, fontWeight: 700, border: '1px solid var(--card-border)' }}>
@@ -498,7 +498,7 @@ export default function HelpRequestMarketplacePage() {
                         <Link
                           href={`/help-requests/${req.id}`}
                           style={{
-                            fontSize: '0.85rem', color: 'var(--accent)', textDecoration: 'none',
+                            fontSize: '0.85rem', color: 'var(--accent-text)', textDecoration: 'none',
                             fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: 3,
                           }}
                         >
@@ -513,7 +513,7 @@ export default function HelpRequestMarketplacePage() {
           </div>
         ) : (
           <div style={{ textAlign: 'center', padding: '5rem 2rem', background: 'var(--card-bg)', border: '1px dashed var(--card-border)', borderRadius: 28, maxWidth: 540, margin: '0 auto', boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
-            <HelpCircle size={48} style={{ color: 'var(--accent)', margin: '0 auto 1rem', opacity: 0.8 }} />
+            <HelpCircle size={48} style={{ color: 'var(--accent-text)', margin: '0 auto 1rem', opacity: 0.8 }} />
             <h2 style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
               {feedTab === 'mine' ? 'You have no open requests yet' : 'No open requests found'}
             </h2>

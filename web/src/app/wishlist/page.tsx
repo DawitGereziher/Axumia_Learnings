@@ -73,8 +73,8 @@ export default function WishlistPage() {
           overflow: 'hidden',
           boxShadow: '0 20px 50px rgba(12, 59, 46, 0.25)',
         }}>
-          <div style={{ position: 'absolute', top: -80, right: -60, width: 300, height: 300, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
-          <div style={{ position: 'absolute', bottom: -80, left: '20%', width: 240, height: 240, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
+          <div style={{ position: 'absolute', top: -80, insetInlineEnd: -60, width: 300, height: 300, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
+          <div style={{ position: 'absolute', bottom: -80, insetInlineStart: '20%', width: 240, height: 240, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
 
           <div style={{ position: 'relative', zIndex: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.5rem' }}>
             <div style={{ maxWidth: 680 }}>
@@ -96,12 +96,12 @@ export default function WishlistPage() {
                 Your personal{' '}
                 <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
                   learning wishlist.
-                  <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
+                  <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3" fill="none" />
                   </svg>
                 </span>
                 {!loading && courses.length > 0 && (
-                  <span style={{ fontSize: '1.1rem', color: '#fde047', fontWeight: 700, marginLeft: '0.75rem' }}>({courses.length})</span>
+                  <span style={{ fontSize: '1.1rem', color: '#fde047', fontWeight: 700, marginInlineStart: '0.75rem' }}>({courses.length})</span>
                 )}
               </h1>
 
@@ -163,7 +163,7 @@ export default function WishlistPage() {
                       disabled={isRemoving}
                       title="Remove from wishlist"
                       style={{
-                        position: 'absolute', top: '0.65rem', right: '0.65rem',
+                        position: 'absolute', top: '0.65rem', insetInlineEnd: '0.65rem',
                         background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(8px)',
                         border: '1px solid rgba(239,68,68,0.4)',
                         borderRadius: '50%', width: 32, height: 32,
@@ -181,7 +181,7 @@ export default function WishlistPage() {
                     </button>
                     {/* Price badge */}
                     <div className="course-card-price" style={{
-                      position: 'absolute', bottom: '0.65rem', left: '0.65rem',
+                      position: 'absolute', bottom: '0.65rem', insetInlineStart: '0.65rem',
                       background: price === 0 ? 'rgba(16,185,129,0.92)' : 'var(--pine-deep)',
                       color: '#fff', borderRadius: 999, padding: '0.25rem 0.75rem',
                       fontSize: '0.78rem', fontWeight: 700, backdropFilter: 'blur(8px)',
@@ -248,7 +248,7 @@ export default function WishlistPage() {
               Explore our catalog of courses and click the heart icon to save items for later.
             </p>
             <Link href="/courses" className="btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.5rem', borderRadius: 12, fontWeight: 700, textDecoration: 'none' }}>
-              <BookOpen size={16} /> Explore Catalog <ArrowRight size={16} />
+              <BookOpen size={16} /> Explore Catalog <ArrowRight className="flip-rtl" size={16} />
             </Link>
           </div>
         )}

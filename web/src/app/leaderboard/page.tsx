@@ -107,8 +107,8 @@ export default function LeaderboardPage() {
             boxShadow: '0 20px 50px rgba(12, 59, 46, 0.25)',
             marginBottom: '2.5rem',
           }}>
-            <div style={{ position: 'absolute', top: -70, right: -40, width: 320, height: 320, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.1)', pointerEvents: 'none' }} />
-            <div style={{ position: 'absolute', bottom: -60, left: '18%', width: 220, height: 220, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', top: -70, insetInlineEnd: -40, width: 320, height: 320, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.1)', pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', bottom: -60, insetInlineStart: '18%', width: 220, height: 220, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
 
             <div style={{ position: 'relative', zIndex: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '2rem' }}>
               <div style={{ maxWidth: 680 }}>
@@ -250,7 +250,7 @@ export default function LeaderboardPage() {
                 </div>
 
                 <h3 style={{ fontSize: '1.35rem', fontWeight: 900, margin: '0 0 0.35rem', color: 'var(--text-primary)' }}>{top1.name}</h3>
-                <div style={{ fontSize: '0.85rem', color: 'var(--accent)', fontWeight: 700, marginBottom: '1rem' }}>
+                <div style={{ fontSize: '0.85rem', color: 'var(--accent-text)', fontWeight: 700, marginBottom: '1rem' }}>
                   Level {top1.level} · {LEVEL_NAMES[top1.level - 1] ?? 'Grand Champion'}
                 </div>
 
@@ -411,7 +411,7 @@ export default function LeaderboardPage() {
               <div>Scholar</div>
               <div>Tier &amp; Level</div>
               <div style={{ textAlign: 'center' }}>Daily Streak</div>
-              <div style={{ textAlign: 'right' }}>Total XP</div>
+              <div style={{ textAlign: 'end' }}>Total XP</div>
             </div>
 
             {loading ? (
@@ -494,7 +494,7 @@ export default function LeaderboardPage() {
                           <span style={{
                             fontFamily: 'Outfit, sans-serif', fontWeight: 800,
                             fontSize: '1rem', color: 'var(--text-muted)',
-                            paddingLeft: 6,
+                            paddingInlineStart: 6,
                           }}>
                             #{entry.rank}
                           </span>
@@ -502,7 +502,7 @@ export default function LeaderboardPage() {
                       </div>
 
                       {/* Scholar Info */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: 0, paddingRight: '1rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: 0, paddingInlineEnd: '1rem' }}>
                         {entry.avatar ? (
                           <img
                             src={getFullUrl(entry.avatar) || ''}
@@ -540,9 +540,9 @@ export default function LeaderboardPage() {
                           borderRadius: 999, padding: '0.2rem 0.65rem', fontSize: '0.75rem',
                           fontWeight: 700, color: 'var(--text-primary)',
                         }}>
-                          <Shield size={12} style={{ color: 'var(--accent)' }} /> Level {entry.level}
+                          <Shield size={12} style={{ color: 'var(--accent-text)' }} /> Level {entry.level}
                         </div>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 2, paddingLeft: 4 }}>
+                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 2, paddingInlineStart: 4 }}>
                           {levelName}
                         </div>
                       </div>
@@ -564,7 +564,7 @@ export default function LeaderboardPage() {
                       </div>
 
                       {/* Total XP */}
-                      <div style={{ textAlign: 'right' }}>
+                      <div style={{ textAlign: 'end' }}>
                         <div style={{
                           fontFamily: 'Outfit, sans-serif', fontWeight: 900,
                           fontSize: '1.15rem', color: isTop1 ? '#eab308' : 'var(--text-primary)',

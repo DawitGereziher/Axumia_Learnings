@@ -319,7 +319,7 @@ export default function MyRequestsPage() {
                   <Link href="/help-requests" style={{ color: '#64748b', textDecoration: 'none', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                     <BookOpen size={14} /> Help Requests
                   </Link>
-                  <ChevronRight size={14} color="#334155" />
+                  <ChevronRight className="flip-rtl" size={14} color="#334155" />
                   <span style={{ color: '#94a3b8', fontSize: '0.85rem' }}>My Requests</span>
                 </div>
                 <h1 style={{ fontFamily: 'Outfit,sans-serif', fontWeight: 800, fontSize: '2.25rem', marginBottom: '0.35rem', letterSpacing: '-0.02em' }}>

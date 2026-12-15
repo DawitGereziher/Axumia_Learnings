@@ -40,13 +40,13 @@ export function FeaturedCoursesSection({ courses }: FeaturedCoursesSectionProps)
               Featured{' '}
               <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
                 Courses.
-                <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
+                <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                   <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
                 </svg>
               </span>
             </h2>
           </div>
-          <Link href="/courses" style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--accent)', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4 }}>
+          <Link href="/courses" style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--accent-text)', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4 }}>
             View all →
           </Link>
         </div>
