@@ -7,7 +7,22 @@
     "dashboard": "Dashboard",
     "signIn": "Sign In",
     "getStarted": "Get Started",
-    "logout": "Logout"
+    "logout": "Logout",
+    "helpRequests": "Help Requests",
+    "leaderboard": "Leaderboard",
+    "main": "Main",
+    "home": "AXumia Learnings home",
+    "searchLabel": "Search courses and instructors",
+    "searchPlaceholder": "Search courses, mentors...",
+    "myLearning": "My Learning",
+    "accountMenu": "Account menu",
+    "signedInAs": "Signed in as",
+    "signedInAsEmail": "Signed in as <strong>{email}</strong>",
+    "wishlist": "My Wishlist",
+    "settings": "Settings",
+    "earnings": "Earnings & Payouts",
+    "admin": "Admin Console",
+    "appearance": "Appearance"
   },
   "hero": {
     "badge": "🌍 The Premier Global & Ethiopian E-Learning Hub — AXumia Learnings",
@@ -129,7 +144,9 @@
     "privacy": "Privacy Policy",
     "terms": "Terms of Service",
     "contact": "Contact Support",
-    "copyright": "All rights reserved."
+    "copyright": "All rights reserved.",
+    "legal": "Legal",
+    "madeIn": "Made with ❤️ in Ethiopia"
   },
   "common": {
     "loading": "Loading…",
@@ -288,5 +305,10 @@
     "label": "Language",
     "choose": "Choose a language",
     "current": "Current language: {name}"
+  },
+  "errors": {
+    "title": "Something went wrong",
+    "body": "An unexpected error occurred. Our team has been notified.",
+    "reload": "Reload page"
   }
 }

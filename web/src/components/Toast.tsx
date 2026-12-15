@@ -1,5 +1,6 @@
 'use client';
 import React, { createContext, useContext, useState, useCallback, useId } from 'react';
+import { useTranslations } from 'next-intl';
 
 type ToastType = 'success' | 'error' | 'info' | 'warning';
 
@@ -52,7 +53,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   }, [remove]);
 
   const success = useCallback((m: string) => toast(m, 'success'), [toast]);
-  const error   = useCallback((m: string) => toast(m, 'error'),   [toast]);
+  // Errors stay longer, so there is time to read them (WCAG 2.2.1)
+  const error   = useCallback((m: string) => toast(m, 'error', 10000), [toast]);
   const info    = useCallback((m: string) => toast(m, 'info'),    [toast]);
 
   return (
@@ -60,7 +62,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {children}
 
       {/* Toast container */}
-      <div style={{
+      {/* Status messages are announced without moving focus (WCAG 4.1.3) */}
+      <div role="status" aria-live="polite" aria-atomic="false" style={{
         position: 'fixed', bottom: '1.5rem', insetInlineEnd: '1.5rem',
         zIndex: 9999, display: 'flex', flexDirection: 'column', gap: '0.6rem',
         maxWidth: '360px', width: 'calc(100vw - 3rem)',
@@ -68,7 +71,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map(t => {
           const c = colors[t.type];
           return (
-            <div key={t.id} style={{
+            <div key={t.id} role={t.type === 'error' ? 'alert' : undefined} style={{
               display: 'flex', alignItems: 'flex-start', gap: '0.75rem',
               padding: '0.875rem 1rem',
               background: c.bg,
@@ -76,17 +79,17 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               borderRadius: '12px',
               backdropFilter: 'blur(12px)',
               animation: 'fade-up 0.25s ease',
-              cursor: 'pointer',
-            }} onClick={() => remove(t.id)}>
-              <span style={{
+            }}>
+              <span aria-hidden="true" style={{
                 width: 22, height: 22, borderRadius: '50%',
                 background: c.border, color: c.icon,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 fontSize: '0.75rem', fontWeight: 700, flexShrink: 0,
               }}>{icons[t.type]}</span>
-              <span style={{ color: '#f1f5f9', fontSize: '0.875rem', lineHeight: 1.5 }}>
+              <span style={{ color: '#f1f5f9', fontSize: '0.875rem', lineHeight: 1.5, flex: 1 }}>
                 {t.message}
               </span>
+              <DismissButton onClick={() => remove(t.id)} />
             </div>
           );
         })}
@@ -96,3 +99,17 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 }
 
 export const useToast = () => useContext(ToastContext);
+
+function DismissButton({ onClick }: { onClick: () => void }) {
+  const t = useTranslations('a11y');
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={t('close')}
+      style={{ background: 'none', border: 'none', color: '#cbd5e1', cursor: 'pointer', fontSize: '1rem', lineHeight: 1, padding: '0 0.25rem' }}
+    >
+      ×
+    </button>
+  );
+}
