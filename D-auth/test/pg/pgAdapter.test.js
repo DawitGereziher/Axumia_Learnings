@@ -72,11 +72,14 @@ test('PgAdapter: sign-in flows against Postgres', { skip }, async (t) => {
         const auth = { Authorization: `Bearer ${login.body.accessToken}` };
         const { secret } = (await request(app).post('/auth/mfa/totp/setup').set(auth).expect(200)).body;
         const code = (o) => hotp(base32Decode(secret), timeStep() + o);
-        const confirm = await request(app).post('/auth/mfa/totp/confirm').set(auth).send({ code: code(0) });
+        // Keep the exact code used here: recomputing it later can land in the next 30-second
+        // window, which gives a fresh, valid code instead of a replay.
+        const usedCode = code(0);
+        const confirm = await request(app).post('/auth/mfa/totp/confirm').set(auth).send({ code: usedCode });
         assert.equal(confirm.status, 200, JSON.stringify(confirm.body));
         const challenge = await request(app).post('/auth/login').send({ email: 'pg.user@example.com', password: PASSWORD });
         assert.equal(challenge.body.mfaRequired, true);
-        await request(app).post('/auth/mfa/verify').send({ mfaToken: challenge.body.mfaToken, code: code(0) }).expect(401);
+        await request(app).post('/auth/mfa/verify').send({ mfaToken: challenge.body.mfaToken, code: usedCode }).expect(401);
         const ok = await request(app).post('/auth/mfa/verify').send({ mfaToken: challenge.body.mfaToken, recoveryCode: confirm.body.recoveryCodes[3] });
         assert.equal(ok.status, 200, JSON.stringify(ok.body));
         assert.equal(ok.body.recoveryCodesRemaining, 9);
@@ -86,7 +89,10 @@ test('PgAdapter: sign-in flows against Postgres', { skip }, async (t) => {
         await request(app).post('/auth/forgot-password').send({ email: 'pg.user@example.com' }).expect(200);
         const token = new URL(sent.at(-1).resetUrl).searchParams.get('token');
         await request(app).post('/auth/reset-password').send({ token, password: 'another long passphrase' }).expect(200);
-        const { rows } = await pool.query('SELECT count(*)::int AS n FROM refresh_tokens WHERE revoked_at IS NULL');
+        const { rows } = await pool.query(
+            'SELECT count(*)::int AS n FROM refresh_tokens t JOIN users u ON u.id = t.user_id WHERE u.email = $1 AND t.revoked_at IS NULL',
+            ['pg.user@example.com'],
+        );
         assert.equal(rows[0].n, 0);
     });
 
