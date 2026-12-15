@@ -3,8 +3,8 @@ name: Axumia Learnings CI
 on:
   push:
     branches: [main, master, develop]
+  # Every pull request, so stacked PRs (phase on phase) are checked too
   pull_request:
-    branches: [main, master]
 
 permissions:
   contents: read
