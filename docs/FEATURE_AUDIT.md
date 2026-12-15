@@ -61,7 +61,7 @@ Decisions taken without the owner (he asked for no questions) are marked **Defau
 - [x] **L-07 (L) Unlimited upvotes per user on Q&A questions.** Fix: one vote per user (toggle).
 - [x] **L-08 (M) Video "signed" links are never verified and leak the user id to YouTube.** `lessons.service.ts` appends a base64 token with user id and IP to third-party URLs. Fix: don't append it to third-party URLs.
 - [x] **L-09 (L) Quiz endpoint ignores the lesson gate.** `getQuizForLesson`. Fix: apply the same lock check as the lesson.
-- [ ] **L-10 (M) Mobile has no certificates screen.** Fix: "My certificates" (list, open/download PDF link, verify link). **Partly done:** list and verify work; the PDF download opens from a temporary file, which some Android versions refuse without a file-opener package, so it falls back to the web verification page.
+- [x] **L-10 (M) Mobile has no certificates screen.** Fix: "My certificates" (list, open/download PDF link, verify link). The PDF opens in the browser through a five-minute signed link (`GET /api/certificates/:number/download-link`).
 
 ## 5. Tutoring sessions (bookings)
 

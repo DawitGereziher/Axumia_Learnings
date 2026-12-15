@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/constants/api_constants.dart';
@@ -60,25 +59,26 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
     if (!ok && mounted) _show(AppLocalizations.of(context).couldNotOpenLink, error: true);
   }
 
-  /// Fetches the PDF with the learner's token, saves it and asks the phone to open it.
-  /// Where no app takes the file, the public verification page opens instead.
+  /// Asks the server for a five-minute link to the PDF and opens it in the browser,
+  /// which can show, save or share it. Where nothing opens it, the verification page opens.
   Future<void> _download(CertificateModel cert) async {
     final l10n = AppLocalizations.of(context);
     setState(() => _downloading = cert.id);
-    final res = await ApiClient.getRaw(ApiConstants.certificateDownload(cert.certificateNumber));
+    final res = await ApiClient.get(ApiConstants.certificateDownloadLink(cert.certificateNumber));
     if (!mounted) return;
-    if (res == null || res.statusCode != 200) {
+    final data = res.data;
+    final path = data is Map ? data['path'] : null;
+    if (!res.isSuccess || path is! String || path.isEmpty) {
       setState(() => _downloading = null);
-      final parsed = res == null ? null : ApiClient.handleResponse(res).errorMessage;
-      _show(parsed ?? l10n.genericError, error: true);
+      _show(res.errorMessage ?? l10n.genericError, error: true);
       return;
     }
     var opened = false;
     try {
-      final safeName = cert.certificateNumber.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
-      final file = File('${Directory.systemTemp.path}/certificate-$safeName.pdf');
-      await file.writeAsBytes(res.bodyBytes, flush: true);
-      opened = await launchUrl(Uri.file(file.path));
+      opened = await launchUrl(
+        Uri.parse('${ApiConstants.baseUrl}$path'),
+        mode: LaunchMode.externalApplication,
+      );
     } catch (_) {
       opened = false;
     }

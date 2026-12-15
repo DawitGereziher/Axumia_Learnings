@@ -343,6 +343,12 @@ export class CertificatesService {
     return certs.map((c) => this.present(c));
   }
 
+  async assertOwner(userId: string, number: string): Promise<void> {
+    const cert = await this.findByNumber(number);
+    if (!cert || cert.user_id !== userId)
+      throw new NotFoundException('Certificate not found');
+  }
+
   /** The PDF, for the owner only. */
   async pdfForOwner(userId: string, number: string) {
     const cert = await this.findByNumber(number);

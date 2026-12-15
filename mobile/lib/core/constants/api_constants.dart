@@ -86,6 +86,9 @@ class ApiConstants {
   static String certificateStatus(String courseId) => '/api/certificates/courses/$courseId';
   static String certificateDownload(String certNumber) =>
       '/api/certificates/${Uri.encodeComponent(certNumber)}/download';
+  /// A five-minute link to the PDF that a browser can open without the app's sign-in.
+  static String certificateDownloadLink(String certNumber) =>
+      '/api/certificates/${Uri.encodeComponent(certNumber)}/download-link';
   static String verifyCertificate(String certNumber) =>
       '/api/certificates/verify/${Uri.encodeComponent(certNumber)}';
 

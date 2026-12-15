@@ -13,6 +13,8 @@ const APPROVED_PUBLIC = [
   'GET /',
   'GET /certificates/verify/:number',
   'GET /certificates/:number/credential',
+  // Opens only with a five-minute signed link issued to the certificate's owner.
+  'GET /certificates/:number/pdf',
   'GET /credentials/issuer',
   'GET /credentials/jwks.json',
   'GET /credentials/achievements/:courseId',
