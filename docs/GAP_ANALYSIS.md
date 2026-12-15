@@ -170,6 +170,8 @@ interoperability, accessibility and privacy work that international buyers and r
 | D-06 | No privacy policy, terms, or records of processing in the product. | GDPR Art. 13, 30 | Medium | 7 |
 | D-07 | Public instructor and course endpoints return the whole instructor profile (KYC application, Fayda number, TIN, ID document keys) and the instructor's email. Found during phase 7. | GDPR Art. 5(1)(f), 25, 32 | Critical | 7 |
 
+> **Status:** D-01 … D-07 and the rest of P-09 are addressed on branch `phase-7/privacy-data-protection`, with the legal texts still drafts for a lawyer to finish; see [phases/PHASE_7.md](phases/PHASE_7.md#7-what-was-implemented).
+
 ### 3.9 Quality, testing and delivery
 
 | ID | Finding | Standard | Severity | Phase |

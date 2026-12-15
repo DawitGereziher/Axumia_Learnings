@@ -107,7 +107,7 @@ Settings gets "Download my data" (opens the web export while signed in) and "Del
 
 ## 4. Data model changes
 
-One migration, `20261215_phase7_privacy`:
+One migration, `20261219000000_phase7_privacy`:
 
 - `users`: `birth_date date`, `age_status varchar(20) default 'unknown'`, `deletion_requested_at`, `deletion_scheduled_for`, `deleted_at` (timestamptz).
 - New `instructor_kyc`, `consent_records` (with the append-only trigger), `guardian_consents`, `privacy_requests` (export and deletion requests, codes stored as hashes).
@@ -125,3 +125,39 @@ Rollback: the migration only adds; the old KYC columns stay until the backfill h
 ## 6. Out of scope (owner actions)
 
 The final legal texts, the registration and licence with the Ethiopian Communications Authority, naming a data protection contact, contracts with processors (Chapa, Cloudflare, email), and the choice of retention periods after legal advice.
+
+## 7. What was implemented
+
+**The leak (D-07).** Public instructor and course reads now use fixed field lists (`src/common/public-selects.ts`) with no KYC, ID numbers or emails. Prisma leaves the old KYC columns out of every read unless a query names them, so a new endpoint cannot leak them by returning a whole row. An integration test reads every public endpoint and fails on any private field.
+
+**Encrypted KYC (D-02).** The application lives in `instructor_kyc`, encrypted with `FieldCipher` (purpose `kyc`), with masked Fayda and TIN numbers for lists and HMAC fingerprints to spot the same number on two profiles. The admin queue shows only masked numbers and a warning when a number is shared; the full application, with short-lived links to the ID photos, comes from `GET /api/admin/kyc/:id/application`, which needs two-step sign-in and is written to the audit log. Instructors read their own application from `GET /api/users/me/kyc`. `npm run privacy:backfill-kyc` moves plain-text applications into the encrypted store. Payouts to an account that has never been paid now need a code emailed to the instructor (`428 DESTINATION_CONFIRMATION_REQUIRED`, then `confirmation_code`), which closes the rest of P-09.
+
+**Consent and legal texts (D-03, D-06).** Sign-up on the web and in the app asks for a birth date and agreement to the terms and privacy notice, with marketing off unless ticked. D-auth writes each agreement to `consent_records`, a table a database trigger keeps append-only (only clearing the IP and browser on deletion is allowed). `GET/PUT /api/privacy/consents` show and change the marketing choice. Changing `LEGAL_TERMS_VERSION` or `LEGAL_PRIVACY_VERSION` asks every user to agree again. The web app has `/privacy`, `/terms` and `/cookies`, read from `web/legal/*.en.md`; these are drafts with placeholders for a lawyer to finish.
+
+**Age and parents (D-05).** Under 13 (`PRIVACY_MIN_AGE`) sign-up is refused and no account is made. From 13 to 15 (`PRIVACY_CONSENT_AGE` 16) the account can learn free content, but buying, booking, posting and teaching wait until a parent approves from an emailed link (`/guardian-consent`); the parent's email is stored encrypted and the link as a hash. A refusal closes the account; no answer within `PRIVACY_GUARDIAN_WAIT_DAYS` closes it too. On their 16th birthday (Addis Ababa calendar) a learner becomes an adult. Existing accounts are asked for their age and the terms by a banner; `PRIVACY_PARTICIPATION_GATE=off` lets them keep buying and posting while they are asked.
+
+**Download and deletion (D-01).** `GET /api/privacy/export` returns one JSON file with every table about the person, secrets removed and ID numbers masked, three times a day at most. `POST /api/privacy/deletion` emails a code; confirming it signs the person out everywhere and schedules erasure in 14 days, which they can cancel. Deletion waits while money is owed or a session, booking, payout or refund is open, and says why. The nightly privacy job erases due accounts: sign-in data, tokens, wishlists, follows, LTI links, access logs and parent emails are deleted; reviews and Q&A stay as from a deleted user; finance records stay for tax law; KYC stays to its retention date only if a payout was paid. The mobile app can delete the account in the app, as the stores require.
+
+**Retention (D-04).** The same nightly job (03:00 Addis Ababa time) removes old access logs, rate-limit rows, expired sessions and codes, expired parent links, rejected KYC after `RETENTION_KYC_REJECTED_DAYS`, and KYC past its keep-until date. All periods are settings, checked at start-up.
+
+**Records.** `docs/privacy/DATA_MAP.md`, `docs/privacy/RECORDS_OF_PROCESSING.md`, `docs/operations/BREACH_RESPONSE.md`. New settings are listed in `backend/.env.example` and `D-auth/.env.example`. API contract version 1.2.0.
+
+**Tests.** Unit: age bands and birthdays (29 February), Addis Ababa day, newest consent, masking, export scrubbing, the participation switch, settings checks. Integration on Postgres (16): encrypted storage and masking, public reads leak nothing, backfill, shared-number warning, the append-only trigger, adult and minor flows, parent approval and refusal, under-13 refusal, 16th birthday, export limits, deletion with code, cancel and erasure, blocked deletion while earnings are owed, payout confirmation code, retention. D-auth: sign-up with birth date, consents, under-13 refusal, and the database columns. Web: the new public pages are in the accessibility checks.
+
+## 8. Still open
+
+- **Mobile download.** "Download my data" in the app opens the web page, where the person signs in again; a native download needs a file-saving package, to be added only with the owner's yes.
+- **Mobile checks.** Flutter is not installed where this was built; `flutter analyze` runs in CI.
+- **Translations.** The new web and app texts are in English; other languages show English until translated.
+- **Key rotation.** There is no tool yet to re-encrypt with a new `ENCRYPTION_KEY`.
+- **Old KYC columns.** They stay until the backfill has run in production; a later migration drops them.
+- **Cookie banner.** Only strictly necessary cookies are used, so no banner is needed today; one is needed before any analytics or advertising cookie is added.
+
+## 9. Owner actions
+
+1. Have a lawyer finish the privacy notice, terms and cookie notice (`web/legal/`), and set `LEGAL_*_VERSION` to the publication date.
+2. Register with the Ethiopian Communications Authority and name a data protection contact; fill in the bracketed parts of the records of processing and the breach plan.
+3. Sign data processing agreements with Chapa, Cloudflare, the email provider and Google, and decide the safeguard for transfers abroad.
+4. Confirm the retention periods with legal advice.
+5. Before deploying: run the migration, then `npm run privacy:backfill-kyc`; decide whether to start with `PRIVACY_PARTICIPATION_GATE=off` while existing users are asked for their age.
+
