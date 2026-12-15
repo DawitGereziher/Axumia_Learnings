@@ -108,6 +108,10 @@ export default function InstructorPayoutsPage() {
 
   useEffect(() => { fetchData(); }, []);
 
+  // A payout to a destination you haven't used before needs the code we email you.
+  const [needsCode, setNeedsCode] = useState(false);
+  const [confirmCode, setConfirmCode] = useState('');
+
   const handleRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
@@ -126,9 +130,19 @@ export default function InstructorPayoutsPage() {
       const res = await authFetch(`${API}/api/payments/instructor/request-payout`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount: reqAmount, method, account_details: accountDetails.trim() }),
+        body: JSON.stringify({
+          amount: reqAmount,
+          method,
+          account_details: accountDetails.trim(),
+          ...(needsCode && confirmCode.trim() ? { confirmation_code: confirmCode.trim() } : {}),
+        }),
       });
       const data = await res.json();
+      if (res.status === 428 && data.code === 'DESTINATION_CONFIRMATION_REQUIRED') {
+        setNeedsCode(true);
+        setFormError(t('newDestinationCodeSent'));
+        return;
+      }
       if (!res.ok) {
         throw new Error(
           data.code === 'MFA_REQUIRED'
@@ -140,6 +154,8 @@ export default function InstructorPayoutsPage() {
       setSuccessMsg(t('withdrawalRequestOfEtb', { reqAmount: Number(reqAmount) }));
       setAmount('');
       setAccountDetails('');
+      setNeedsCode(false);
+      setConfirmCode('');
       setShowForm(false);
       fetchData(true);
     } catch (err: any) {
@@ -625,7 +641,7 @@ export default function InstructorPayoutsPage() {
                   type="text"
                   placeholder={METHOD_META[method].placeholder}
                   value={accountDetails}
-                  onChange={e => setAccountDetails(e.target.value)}
+                  onChange={e => { setAccountDetails(e.target.value); setNeedsCode(false); setConfirmCode(''); }}
                   required
                   style={{
                     width: '100%', padding: '0.85rem 1rem',
@@ -634,6 +650,31 @@ export default function InstructorPayoutsPage() {
                   }}
                 />
               </div>
+
+              {needsCode && (
+                <div>
+                  <label htmlFor="instructor-payouts-confirmation-code" style={{ display: 'block', fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-secondary)', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                    {t('confirmationCode')}
+                  </label>
+                  <input id="instructor-payouts-confirmation-code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    value={confirmCode}
+                    onChange={e => setConfirmCode(e.target.value)}
+                    required
+                    aria-describedby="instructor-payouts-confirmation-hint"
+                    style={{
+                      width: '100%', padding: '0.85rem 1rem',
+                      background: 'var(--bg-secondary)', border: '1px solid var(--card-border)',
+                      borderRadius: 12, color: 'var(--text-primary)', fontSize: '0.95rem', outline: 'none',
+                    }}
+                  />
+                  <p id="instructor-payouts-confirmation-hint" style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: '0.4rem 0 0' }}>
+                    {t('confirmationCodeHint')}
+                  </p>
+                </div>
+              )}
 
               {/* Actions */}
               <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem' }}>

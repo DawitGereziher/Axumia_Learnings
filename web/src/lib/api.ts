@@ -786,3 +786,76 @@ export async function downloadCertificatePdf(cert: Pick<Certificate, 'certificat
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
+
+// ── Privacy API (phase 7) ─────────────────────────────────────────────────────
+
+export type AgeStatus = 'unknown' | 'adult' | 'minor_pending' | 'minor_consented' | 'minor_refused';
+
+export interface PrivacyStatus {
+  age_status: AgeStatus;
+  needs_age: boolean;
+  needs_terms: boolean;
+  needs_guardian: boolean;
+  guardian_request: { email_masked: string; status: string; expires_at: string } | null;
+  may_participate: boolean;
+  terms_version: string;
+  privacy_version: string;
+  marketing_email: boolean;
+  deletion_scheduled_for: string | null;
+  limits: { min_age: number; consent_age: number };
+}
+
+export interface DeletionBlocker {
+  code: string;
+  message: string;
+}
+
+export interface GuardianRequestView {
+  learner_first_name: string | null;
+  status: 'pending' | 'approved' | 'refused' | 'expired' | 'superseded';
+  expires_at: string;
+  consent_age: number;
+  privacy_version: string;
+}
+
+export const privacyApi = {
+  status: () => apiFetch<PrivacyStatus>('/api/privacy/status'),
+
+  onboarding: (data: { birth_date?: string; accept_terms?: boolean; marketing_email?: boolean }) =>
+    apiFetch<PrivacyStatus>('/api/privacy/onboarding', { method: 'POST', body: JSON.stringify(data) }),
+
+  requestGuardian: (guardian_email: string) =>
+    apiFetch<{ email_masked: string; expires_at: string }>('/api/privacy/guardian', {
+      method: 'POST',
+      body: JSON.stringify({ guardian_email }),
+    }),
+
+  describeGuardian: (token: string) =>
+    apiFetch<GuardianRequestView>(`/api/privacy/guardian/${encodeURIComponent(token)}`),
+
+  decideGuardian: (token: string, decision: 'approve' | 'refuse') =>
+    apiFetch<{ status: string }>(`/api/privacy/guardian/${encodeURIComponent(token)}`, {
+      method: 'POST',
+      body: JSON.stringify({ decision }),
+    }),
+
+  setMarketing: (marketing_email: boolean) =>
+    apiFetch<Record<string, unknown>>('/api/privacy/consents', {
+      method: 'PUT',
+      body: JSON.stringify({ marketing_email }),
+    }),
+
+  exportData: () => apiFetch<Record<string, unknown> & { generated_at: string }>('/api/privacy/export'),
+
+  deletionBlockers: () => apiFetch<{ blockers: DeletionBlocker[] }>('/api/privacy/deletion/blockers'),
+
+  requestDeletion: () => apiFetch<{ expires_at: string }>('/api/privacy/deletion', { method: 'POST' }),
+
+  confirmDeletion: (code: string) =>
+    apiFetch<{ scheduled_for: string }>('/api/privacy/deletion/confirm', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    }),
+
+  cancelDeletion: () => apiFetch<{ cancelled: boolean }>('/api/privacy/deletion', { method: 'DELETE' }),
+};

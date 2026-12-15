@@ -15,6 +15,14 @@ const routes = [
   [/^\/api\/categories/, () => []],
   [/^\/api\/leaderboard/, () => []],
   [/^\/health/, () => ({ status: 'ok' })],
+  // Phase 7: a parent's consent link that is still waiting for an answer
+  [/^\/api\/privacy\/guardian\/[^/]+$/, () => ({
+    learner_first_name: 'Abel',
+    status: 'pending',
+    expires_at: '2030-01-01T00:00:00.000Z',
+    consent_age: 16,
+    privacy_version: '2026-12-15',
+  })],
 ];
 
 http

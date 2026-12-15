@@ -217,6 +217,10 @@ export async function resetPassword(token: string, password: string): Promise<vo
 
 export async function register(payload: {
   email: string; password: string; first_name: string; last_name: string; role?: string;
+  /** YYYY-MM-DD (phase 7) */
+  birth_date?: string;
+  accept_terms?: boolean;
+  marketing_opt_in?: boolean;
 }) {
   const { res, body } = await authCall('/auth/register', { method: 'POST', json: payload });
   if (!res.ok) throw errorFrom(res, body, 'Registration failed');

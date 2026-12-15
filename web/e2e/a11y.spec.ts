@@ -15,6 +15,11 @@ const PUBLIC_PAGES = [
   '/am',
   '/am/courses',
   '/ar/login',
+  // Phase 7: legal texts and the parent's consent page
+  '/privacy',
+  '/terms',
+  '/cookies',
+  '/guardian-consent?token=fixture-token',
 ];
 
 async function audit(page: Page) {
