@@ -8,6 +8,7 @@ import { authFetch } from '@/lib/auth';
 import { useRouter } from 'next/navigation';
 import { useTranslations, useFormatter } from 'next-intl';
 import AvatarUploader from '@/components/settings/AvatarUploader';
+import RegionSettings from '@/components/settings/RegionSettings';
 import SecurityPanel from '@/components/settings/SecurityPanel';
 import VideoIntegrationPanel from '@/components/settings/VideoIntegrationPanel';
 import DocumentUploader from '@/components/DocumentUploader';
@@ -46,11 +47,12 @@ import {
   ArrowRight,
   TrendingUp,
   Percent,
+  Languages,
 } from 'lucide-react';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
-type Tab = 'profile' | 'skills' | 'rates' | 'social' | 'video' | 'kyc' | 'security';
+type Tab = 'profile' | 'skills' | 'rates' | 'social' | 'video' | 'kyc' | 'region' | 'security';
 
 const LANGUAGE_OPTIONS = ['Amharic', 'English', 'Afaan Oromo', 'Tigrinya', 'Somali', 'Arabic', 'French'];
 const ETHIOPIAN_REGIONS = [
@@ -96,7 +98,8 @@ export default function InstructorSettingsPage() {
     { id: 'rates',     label: t('settings.tabRates'),    icon: <DollarSign size={16} /> },
     { id: 'social',    label: t('settings.tabSocial'),        icon: <Globe size={16} /> },
     { id: 'video',     label: t('settings.tabVideo'),   icon: <Link2 size={16} /> },
-    { id: 'kyc',       label: 'KYC & Fayda ID',                                icon: <ShieldCheck size={16} />, badge: 'REQUIRED' },
+    { id: 'kyc',       label: t('settings.tabKyc'),                                icon: <ShieldCheck size={16} />, badge: t('settings.required') },
+    { id: 'region',    label: t('settings.tabRegion'),   icon: <Languages size={16} /> },
     { id: 'security',  label: t('settings.tabSecurity'),      icon: <Lock size={16} /> },
   ];
 
@@ -1470,6 +1473,7 @@ export default function InstructorSettingsPage() {
               {/* ════════════════════════════════════════════════════════════
                   TAB 7: Security & 2FA
                  ════════════════════════════════════════════════════════════ */}
+              {tab === 'region' && <RegionSettings />}
               {tab === 'security' && <SecurityPanel />}
             </div>
           </div>

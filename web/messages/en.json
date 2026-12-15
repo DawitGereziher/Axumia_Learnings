@@ -126,7 +126,12 @@
     "linkedin": "LinkedIn",
     "twitter": "Twitter / X",
     "youtube": "YouTube",
-    "tabVideo": "Virtual Classroom"
+    "tabVideo": "Virtual Classroom",
+    "tabRegion": "Language and region",
+    "tabLearning": "Learning preferences",
+    "tabBilling": "Orders and enrolments",
+    "tabKyc": "KYC and Fayda ID",
+    "required": "Required"
   },
   "meta": {
     "siteName": "AXumia Learnings",
@@ -1016,6 +1021,17 @@
       "saveFailed": "The track could not be saved. Please check the file and try again.",
       "chooseFile": "Choose a .vtt or .srt file.",
       "chooseFileOrPaste": "Choose a file or paste the transcript."
+    },
+    "settingsRegion": {
+      "heading": "Language and region",
+      "intro": "Choose how Axumia shows text, dates and times. When you're signed in, your choice is saved to your account.",
+      "language": "Language",
+      "timeZone": "Time zone",
+      "deviceZone": "Use this device's time zone ({zone})",
+      "timeZoneHint": "Session times, deadlines and receipts are shown in this time zone.",
+      "calendar": "Calendar for dates",
+      "calendarName": "{calendar, select, ethiopic {Ethiopian calendar} other {Gregorian calendar}}",
+      "preview": "Today shows as: {date}"
     }
   },
   "pages": {

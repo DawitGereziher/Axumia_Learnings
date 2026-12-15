@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { authFetch } from '@/lib/auth';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import RegionSettings from '@/components/settings/RegionSettings';
 import AvatarUploader from '@/components/settings/AvatarUploader';
 import SecurityPanel from '@/components/settings/SecurityPanel';
 import Link from 'next/link';
@@ -28,11 +29,12 @@ import {
   X,
   Target,
   ArrowRight,
+  Languages,
 } from 'lucide-react';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
-type Tab = 'account' | 'learning' | 'security' | 'billing';
+type Tab = 'account' | 'learning' | 'region' | 'security' | 'billing';
 
 const LANGUAGES = ['Amharic', 'English', 'Afaan Oromo', 'Tigrinya', 'Somali', 'Arabic', 'French'];
 const INTEREST_SUGGESTIONS = [
@@ -53,8 +55,9 @@ export default function StudentSettingsPage() {
 
   const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: 'account',  label: t('settings.tabAccount'),  icon: <User size={16} /> },
-    { id: 'learning', label: 'Learning Preferences',                         icon: <BookOpen size={16} /> },
-    { id: 'billing',  label: 'Orders & Enrollments',                         icon: <CreditCard size={16} /> },
+    { id: 'learning', label: t('settings.tabLearning'),                         icon: <BookOpen size={16} /> },
+    { id: 'billing',  label: t('settings.tabBilling'),                         icon: <CreditCard size={16} /> },
+    { id: 'region',    label: t('settings.tabRegion'),   icon: <Languages size={16} /> },
     { id: 'security', label: t('settings.tabSecurity'),     icon: <Lock size={16} /> },
   ];
 
@@ -771,6 +774,7 @@ export default function StudentSettingsPage() {
               {/* ════════════════════════════════════════════════════════════
                   TAB 4: Security & 2FA
                  ════════════════════════════════════════════════════════════ */}
+              {tab === 'region' && <RegionSettings />}
               {tab === 'security' && <SecurityPanel />}
             </div>
           </div>
