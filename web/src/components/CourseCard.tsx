@@ -2,10 +2,9 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Heart, Star, BookOpen, Clock, User } from 'lucide-react';
+import { useFormatter, useTranslations } from 'next-intl';
+import { Heart, Star, User } from 'lucide-react';
 import { authFetch, hasSession } from '@/lib/auth';
-
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
 interface CourseCardProps {
   course: {
@@ -33,6 +32,8 @@ interface CourseCardProps {
 export default function CourseCard({ course, initialWishlisted = false }: CourseCardProps) {
   const [wishlisted, setWishlisted] = useState(initialWishlisted);
   const [toggling, setToggling] = useState(false);
+  const t = useTranslations('courseCard');
+  const format = useFormatter();
 
   const handleToggleWishlist = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -59,18 +60,22 @@ export default function CourseCard({ course, initialWishlisted = false }: Course
     }
   };
 
-  const instructorName = `${course.instructor?.user?.first_name || ''} ${course.instructor?.user?.last_name || ''}`.trim() || 'Instructor';
-  const formattedPrice = Number(course.price) === 0 ? 'Free' : `${Number(course.price).toLocaleString()} ${course.currency || 'ETB'}`;
+  const instructorName = `${course.instructor?.user?.first_name || ''} ${course.instructor?.user?.last_name || ''}`.trim() || t('defaultInstructor');
+  const price = Number(course.price);
+  const formattedPrice = price === 0
+    ? t('free')
+    : format.number(price, { style: 'currency', currency: course.currency || 'ETB', minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const rating = Number(course.avgRating || 0);
+  const reviews = course._count?.reviews ?? 0;
 
   return (
-    <Link href={`/courses/${course.slug}`} style={{ textDecoration: 'none', color: 'inherit' }}>
-      <div className="course-card-lms">
+    <article className="course-card-lms" style={{ position: 'relative' }}>
         {/* Thumbnail & Badges */}
         <div className="course-thumb-wrap" style={{ aspectRatio: '16/9', height: 'auto' }}>
           <img
             className="course-thumb-img"
             src={course.thumbnail || '/assets/course-icon.png'}
-            alt={course.title}
+            alt=""
             onError={(e) => {
               e.currentTarget.onerror = null;
               e.currentTarget.src = '/assets/course-icon.png';
@@ -92,9 +97,12 @@ export default function CourseCard({ course, initialWishlisted = false }: Course
 
           {/* Wishlist Heart Button */}
           <button
+            type="button"
             onClick={handleToggleWishlist}
             disabled={toggling}
-            title={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+            aria-pressed={wishlisted}
+            aria-label={t('wishlist', { title: course.title })}
+            title={wishlisted ? t('removeFromWishlist') : t('saveToWishlist')}
             style={{
               position: 'absolute', top: 10, insetInlineEnd: 10,
               width: 32, height: 32, borderRadius: '50%',
@@ -102,10 +110,10 @@ export default function CourseCard({ course, initialWishlisted = false }: Course
               backdropFilter: 'blur(8px)', border: '1px solid rgba(255, 255, 255, 0.12)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               cursor: 'pointer', transition: 'all 0.15s ease', color: wishlisted ? '#ffffff' : '#f87171',
-              zIndex: 2,
+              zIndex: 3,
             }}
           >
-            <Heart size={15} fill={wishlisted ? '#ffffff' : 'transparent'} />
+            <Heart size={15} fill={wishlisted ? '#ffffff' : 'transparent'} aria-hidden="true" />
           </button>
         </div>
 
@@ -117,27 +125,31 @@ export default function CourseCard({ course, initialWishlisted = false }: Course
               lineClamp: 2, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
               lineHeight: 1.35,
             }}>
-              {course.title}
+              <Link href={`/courses/${course.slug}`} className="stretched-link" style={{ textDecoration: 'none', color: 'inherit' }}>
+                {course.title}
+              </Link>
             </h3>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '0.65rem' }}>
-              <User size={13} color="var(--accent)" /> {instructorName}
+              <User size={13} color="var(--accent)" aria-hidden="true" /> {instructorName}
             </div>
           </div>
 
           <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: '0.65rem', marginTop: '0.4rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#f59e0b', fontSize: '0.82rem', fontWeight: 700 }}>
-              {course.avgRating && Number(course.avgRating) > 0 ? (
+              {rating > 0 ? (
                 <>
-                  <Star size={14} fill="#f59e0b" /> {Number(course.avgRating).toFixed(1)}
-                  {course._count?.reviews !== undefined && course._count.reviews > 0 && (
-                    <span style={{ color: 'var(--text-muted)', fontWeight: 500, fontSize: '0.75rem' }}>
-                      ({course._count.reviews})
+                  <Star size={14} fill="#f59e0b" aria-hidden="true" />
+                  <span className="sr-only">{t('ratingLabel', { rating, reviews })}</span>
+                  <span aria-hidden="true">{format.number(rating, { maximumFractionDigits: 1, minimumFractionDigits: 1 })}</span>
+                  {reviews > 0 && (
+                    <span aria-hidden="true" style={{ color: 'var(--text-muted)', fontWeight: 500, fontSize: '0.75rem' }}>
+                      ({format.number(reviews)})
                     </span>
                   )}
                 </>
               ) : (
-                <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>New</span>
+                <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>{t('new')}</span>
               )}
             </div>
 
@@ -151,7 +163,6 @@ export default function CourseCard({ course, initialWishlisted = false }: Course
             </div>
           </div>
         </div>
-      </div>
-    </Link>
+    </article>
   );
 }

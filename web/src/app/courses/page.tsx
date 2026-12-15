@@ -4,9 +4,10 @@ import React, { useEffect, useState, useCallback, Suspense } from 'react';
 import PageTemplate from '@/components/PageTemplate';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
+import Highlight from '@/components/Highlight';
 import {
-  Search, SlidersHorizontal, BookOpen, Star, Users, X, ArrowUpDown, ChevronDown, Check, Sparkles, Filter,
+  Search, BookOpen, Star, X, Sparkles, Filter,
 } from 'lucide-react';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
@@ -19,38 +20,46 @@ interface Category {
   _count?: { courses: number };
 }
 
+/** Message key for a course level; unknown levels read as "all levels". */
+function levelKey(level?: string): string {
+  return level === 'beginner' || level === 'intermediate' || level === 'advanced'
+    ? `level${level[0].toUpperCase()}${level.slice(1)}`
+    : 'levelAll';
+}
+
 const LEVELS = [
-  { id: 'all', label: 'All Levels' },
-  { id: 'beginner', label: 'Beginner' },
-  { id: 'intermediate', label: 'Intermediate' },
-  { id: 'advanced', label: 'Advanced' },
+  { id: 'all', label: 'levelAll' },
+  { id: 'beginner', label: 'levelBeginner' },
+  { id: 'intermediate', label: 'levelIntermediate' },
+  { id: 'advanced', label: 'levelAdvanced' },
 ];
 
 const LANGUAGES = [
-  { id: 'all', label: 'All Languages' },
-  { id: 'am', label: 'Amharic (አማርኛ)' },
-  { id: 'en', label: 'English' },
+  { id: 'all', label: 'languageAll' },
+  { id: 'am', label: 'languageAm' },
+  { id: 'en', label: 'languageEn' },
 ];
 
 const PRICE_RANGES = [
-  { id: 'all', label: 'All Prices' },
-  { id: 'free', label: 'Free Only' },
-  { id: 'under500', label: 'Under 500 ETB' },
-  { id: '500to2000', label: '500 - 2,000 ETB' },
-  { id: 'over2000', label: 'Over 2,000 ETB' },
+  { id: 'all', label: 'priceAll' },
+  { id: 'free', label: 'priceFree' },
+  { id: 'under500', label: 'priceUnder500' },
+  { id: '500to2000', label: 'price500to2000' },
+  { id: 'over2000', label: 'priceOver2000' },
 ];
 
 const SORT_OPTIONS = [
-  { id: 'newest', label: 'Newest Arrivals' },
-  { id: 'popular', label: 'Most Popular' },
-  { id: 'price_asc', label: 'Price: Low to High' },
-  { id: 'price_desc', label: 'Price: High to Low' },
+  { id: 'newest', label: 'sortNewest' },
+  { id: 'popular', label: 'sortPopular' },
+  { id: 'price_asc', label: 'sortPriceAsc' },
+  { id: 'price_desc', label: 'sortPriceDesc' },
 ];
 
 function CatalogContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const t = useTranslations();
+  const t = useTranslations('catalog');
+  const format = useFormatter();
 
   // State from URL
   const [search, setSearch] = useState(searchParams.get('search') || '');
@@ -190,7 +199,7 @@ function CatalogContent() {
               fontWeight: 800, letterSpacing: '0.2em', textTransform: 'uppercase',
               color: '#fde047', marginBottom: '1.25rem',
             }}>
-              <Sparkles size={14} /> E X P L O R E  C A T A L O G
+              <Sparkles size={14} aria-hidden="true" /> {t('eyebrow')}
             </div>
 
             <h1 style={{
@@ -198,33 +207,28 @@ function CatalogContent() {
               fontSize: 'clamp(2rem, 4vw, 3.2rem)', lineHeight: 1.15,
               color: '#ffffff', marginBottom: '1rem', letterSpacing: '-0.02em',
             }}>
-              Master new skills. Elevate{' '}
-              <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
-                your career.
-                <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
-                  <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3" fill="none" />
-                </svg>
-              </span>
+              {t.rich('title', { hl: (chunks) => <Highlight color="#fde047">{chunks}</Highlight> })}
             </h1>
 
             <p style={{
               color: 'rgba(255, 255, 255, 0.85)', fontSize: 'clamp(0.95rem, 1.5vw, 1.1rem)',
               lineHeight: 1.6, marginBottom: '2rem', maxWidth: 680,
             }}>
-              Discover hand-crafted certification courses and career tracks created by industry experts across Ethiopia. Enroll seamlessly with Telebirr & CBE.
+              {t('intro')}
             </p>
 
             {/* Pill Search Capsule */}
-            <div style={{
+            <div role="search" aria-label={t('searchLabel')} style={{
               display: 'flex', alignItems: 'center', background: '#ffffff',
               borderRadius: 999, padding: '0.4rem 0.5rem 0.4rem 1.4rem',
               boxShadow: '0 8px 30px rgba(0,0,0,0.18)', maxWidth: 600,
             }}>
-              <Search size={18} color="#0c3b2e" style={{ flexShrink: 0, marginInlineEnd: '0.75rem' }} />
+              <Search size={18} color="#0c3b2e" aria-hidden="true" style={{ flexShrink: 0, marginInlineEnd: '0.75rem' }} />
               <input
                 id="catalog-search-input"
                 type="search"
-                placeholder="What skill or course do you want to learn today?"
+                aria-label={t('searchLabel')}
+                placeholder={t('searchPlaceholder')}
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                 style={{
@@ -234,10 +238,12 @@ function CatalogContent() {
               />
               {search && (
                 <button
+                  type="button"
+                  aria-label={t('clearSearch')}
                   onClick={() => { setSearch(''); setDebouncedSearch(''); setPage(1); }}
                   style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', padding: '0.4rem' }}
                 >
-                  <X size={16} />
+                  <X size={16} aria-hidden="true" />
                 </button>
               )}
               <button
@@ -248,7 +254,7 @@ function CatalogContent() {
                   border: 'none', cursor: 'pointer', flexShrink: 0,
                 }}
               >
-                Search
+                {t('search')}
               </button>
             </div>
           </div>
@@ -260,6 +266,8 @@ function CatalogContent() {
         <div className="container" style={{ paddingBottom: '1.5rem' }}>
           <div style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto', paddingBottom: '0.5rem', scrollbarWidth: 'none' }}>
             <button
+              type="button"
+              aria-pressed={!selectedCategory}
               id="cat-chip-all"
               onClick={() => { setSelectedCategory(''); setPage(1); }}
               style={{
@@ -272,11 +280,13 @@ function CatalogContent() {
                 transition: 'all 0.15s ease',
               }}
             >
-              All Categories
+              {t('allCategories')}
             </button>
             {categories.map((c) => (
               <button
                 key={c.id}
+                type="button"
+                aria-pressed={c.slug === selectedCategory}
                 id={`cat-chip-${c.slug}`}
                 onClick={() => { setSelectedCategory(c.slug === selectedCategory ? '' : c.slug); setPage(1); }}
                 style={{
@@ -307,10 +317,10 @@ function CatalogContent() {
               fontSize: 'clamp(1.6rem, 3vw, 2.3rem)', color: 'var(--text-primary)',
               lineHeight: 1.2, letterSpacing: '-0.02em',
             }}>
-              Launch a new career in as little as 6 months
+              {t('tracksTitle')}
             </h2>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', marginTop: '0.4rem' }}>
-              Hand-picked career tracks and verified certifications to take you from beginner to professional.
+              {t('tracksBody')}
             </p>
           </div>
           {/* Decorative sage quadrant shape from Figma */}
@@ -329,6 +339,8 @@ function CatalogContent() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <button
               id="toggle-mobile-filters"
+              type="button"
+              aria-expanded={showMobileFilters}
               onClick={() => setShowMobileFilters(!showMobileFilters)}
               style={{
                 display: 'flex', alignItems: 'center', gap: '0.45rem',
@@ -338,23 +350,24 @@ function CatalogContent() {
                 boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
               }}
             >
-              <Filter size={15} /> Filters {hasActiveFilters && <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent)' }} />}
+              <Filter size={15} aria-hidden="true" /> {t('filters')} {hasActiveFilters && <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent)' }} />}{hasActiveFilters && <span className="sr-only">{t('filtersActive')}</span>}
             </button>
 
             {hasActiveFilters && (
               <button
                 id="clear-all-filters-btn"
+                type="button"
                 onClick={clearAllFilters}
                 style={{ background: 'none', border: 'none', color: '#ef4444', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer' }}
               >
-                Reset Filters
+                {t('resetFilters')}
               </button>
             )}
           </div>
 
           {/* Sort Dropdown */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontWeight: 500 }}>Sort by:</span>
+            <label htmlFor="sort-select" style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontWeight: 500 }}>{t('sortBy')}</label>
             <select
               id="sort-select"
               value={selectedSort}
@@ -367,7 +380,7 @@ function CatalogContent() {
               }}
             >
               {SORT_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id}>{opt.label}</option>
+                <option key={opt.id} value={opt.id}>{t(opt.label)}</option>
               ))}
             </select>
           </div>
@@ -386,9 +399,9 @@ function CatalogContent() {
             {/* Level Filter */}
             <div>
               <div style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--text-primary)', marginBottom: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                Course Level
+                <span id="filter-level">{t('filterLevel')}</span>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+              <div role="radiogroup" aria-labelledby="filter-level" style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
                 {LEVELS.map((lvl) => (
                   <label key={lvl.id} style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.88rem', color: selectedLevel === lvl.id ? 'var(--accent)' : 'var(--text-secondary)', cursor: 'pointer', fontWeight: selectedLevel === lvl.id ? 700 : 400 }}>
                     <input
@@ -398,7 +411,7 @@ function CatalogContent() {
                       onChange={() => { setSelectedLevel(lvl.id); setPage(1); }}
                       style={{ accentColor: 'var(--accent)', cursor: 'pointer' }}
                     />
-                    {lvl.label}
+                    {t(lvl.label)}
                   </label>
                 ))}
               </div>
@@ -407,9 +420,9 @@ function CatalogContent() {
             {/* Language Filter */}
             <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: '1.25rem' }}>
               <div style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--text-primary)', marginBottom: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                Language
+                <span id="filter-language">{t('filterLanguage')}</span>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+              <div role="radiogroup" aria-labelledby="filter-language" style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
                 {LANGUAGES.map((lang) => (
                   <label key={lang.id} style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.88rem', color: selectedLanguage === lang.id ? 'var(--accent)' : 'var(--text-secondary)', cursor: 'pointer', fontWeight: selectedLanguage === lang.id ? 700 : 400 }}>
                     <input
@@ -419,7 +432,7 @@ function CatalogContent() {
                       onChange={() => { setSelectedLanguage(lang.id); setPage(1); }}
                       style={{ accentColor: 'var(--accent)', cursor: 'pointer' }}
                     />
-                    {lang.label}
+                    {t(lang.label)}
                   </label>
                 ))}
               </div>
@@ -428,9 +441,9 @@ function CatalogContent() {
             {/* Price Filter */}
             <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: '1.25rem' }}>
               <div style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--text-primary)', marginBottom: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                Price Range
+                <span id="filter-price">{t('filterPrice')}</span>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+              <div role="radiogroup" aria-labelledby="filter-price" style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
                 {PRICE_RANGES.map((pr) => (
                   <label key={pr.id} style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.88rem', color: selectedPrice === pr.id ? 'var(--accent)' : 'var(--text-secondary)', cursor: 'pointer', fontWeight: selectedPrice === pr.id ? 700 : 400 }}>
                     <input
@@ -440,7 +453,7 @@ function CatalogContent() {
                       onChange={() => { setSelectedPrice(pr.id); setPage(1); }}
                       style={{ accentColor: 'var(--accent)', cursor: 'pointer' }}
                     />
-                    {pr.label}
+                    {t(pr.label, { low: format.number(500, 'etb'), high: format.number(2000, 'etb') })}
                   </label>
                 ))}
               </div>
@@ -449,14 +462,14 @@ function CatalogContent() {
             {/* Rating Filter */}
             <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: '1.25rem' }}>
               <div style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--text-primary)', marginBottom: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                Minimum Rating
+                <span id="filter-rating">{t('filterRating')}</span>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+              <div role="radiogroup" aria-labelledby="filter-rating" style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
                 {[
-                  { id: 'all', label: 'All Ratings' },
-                  { id: '4.5', label: '★ 4.5 & Up' },
-                  { id: '4', label: '★ 4.0 & Up' },
-                  { id: '3', label: '★ 3.0 & Up' },
+                  { id: 'all', label: t('ratingAll') },
+                  { id: '4.5', label: t('ratingAtLeast', { rating: 4.5 }) },
+                  { id: '4', label: t('ratingAtLeast', { rating: 4 }) },
+                  { id: '3', label: t('ratingAtLeast', { rating: 3 }) },
                 ].map((r) => (
                   <label key={r.id} style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.88rem', color: selectedRating === r.id ? '#f59e0b' : 'var(--text-secondary)', cursor: 'pointer', fontWeight: selectedRating === r.id ? 700 : 400 }}>
                     <input
@@ -475,6 +488,9 @@ function CatalogContent() {
 
           {/* ── Course Grid (Figma LMS 4-column card design) ────────────────── */}
           <div>
+            <p className="sr-only" role="status" aria-live="polite">
+              {loading ? t('loading') : t('resultCount', { count: total })}
+            </p>
             {loading ? (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '1.5rem' }}>
                 {Array.from({ length: 8 }).map((_, i) => (
@@ -486,14 +502,15 @@ function CatalogContent() {
                 textAlign: 'center', padding: '5rem 2rem',
                 background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 20,
               }}>
-                <BookOpen size={48} color="var(--text-muted)" style={{ margin: '0 auto 1rem' }} />
+                <BookOpen size={48} color="var(--text-muted)" aria-hidden="true" style={{ margin: '0 auto 1rem' }} />
                 <p style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
-                  No courses found
+                  {t('noResults')}
                 </p>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
-                  Try adjusting your search criteria or clearing filters.
+                  {t('noResultsHint')}
                 </p>
                 <button
+                  type="button"
                   onClick={clearAllFilters}
                   style={{
                     padding: '0.65rem 1.6rem', borderRadius: 999,
@@ -502,7 +519,7 @@ function CatalogContent() {
                     boxShadow: '0 4px 14px rgba(12, 59, 46, 0.2)',
                   }}
                 >
-                  Clear All Filters
+                  {t('clearFilters')}
                 </button>
               </div>
             ) : (
@@ -512,19 +529,18 @@ function CatalogContent() {
                     const imgUrl = getFullUrl(c.cover_image || c.thumbnail);
                     const instructorName = c.instructor?.user
                       ? `${c.instructor.user.first_name || ''} ${c.instructor.user.last_name || ''}`.trim()
-                      : 'AXumia Instructor';
+                      : t('defaultInstructor');
                     const instructorAvatar = getFullUrl(c.instructor?.profile_image || c.instructor?.user?.image);
                     const isFree = Number(c.price) === 0;
 
                     return (
-                      <Link key={c.id} href={`/courses/${c.slug}`} style={{ textDecoration: 'none', color: 'inherit' }}>
-                        <div className="course-card-lms">
+                      <article key={c.id} className="course-card-lms" style={{ position: 'relative' }}>
                           {/* Thumbnail with Zoom & Gleam on Hover */}
                           <div className="course-thumb-wrap">
                             <img
                               className="course-thumb-img"
                               src={imgUrl || '/assets/course-icon.png'}
-                              alt={c.title}
+                              alt=""
                               onError={(e) => {
                                 e.currentTarget.onerror = null;
                                 e.currentTarget.src = '/assets/course-icon.png';
@@ -550,7 +566,7 @@ function CatalogContent() {
                               padding: '2px 8px', borderRadius: 999, textTransform: 'capitalize',
                               zIndex: 2,
                             }}>
-                              {c.level || 'All Levels'}
+                              {t(levelKey(c.level))}
                             </div>
                           </div>
 
@@ -566,9 +582,9 @@ function CatalogContent() {
                                 fontSize: '0.75rem', fontWeight: 700, overflow: 'hidden', flexShrink: 0,
                               }}>
                                 {instructorAvatar ? (
-                                  <img src={instructorAvatar} alt={instructorName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                  <img src={instructorAvatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                 ) : (
-                                  instructorName[0]
+                                  <span aria-hidden="true">{instructorName[0]}</span>
                                 )}
                               </div>
                               <div style={{ overflow: 'hidden' }}>
@@ -576,7 +592,7 @@ function CatalogContent() {
                                   {instructorName}
                                 </div>
                                 <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                  {c.instructor?.headline || 'Verified Instructor'}
+                                  {c.instructor?.headline || t('verifiedInstructor')}
                                 </div>
                               </div>
                             </div>
@@ -587,7 +603,9 @@ function CatalogContent() {
                               lineHeight: 1.35, marginBottom: '0.4rem',
                               display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
                             }}>
-                              {c.title}
+                              <Link href={`/courses/${c.slug}`} className="stretched-link" style={{ textDecoration: 'none', color: 'inherit' }}>
+                                {c.title}
+                              </Link>
                             </h3>
 
                             {/* Course Snippet */}
@@ -596,18 +614,21 @@ function CatalogContent() {
                               marginBottom: '1rem',
                               display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
                             }}>
-                              {c.description || 'Master modern skills with hands-on practice, quizzes, and mentor support.'}
+                              {c.description || t('defaultDescription')}
                             </p>
 
                             {/* Bottom Meta: Rating & Price */}
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto', paddingTop: '0.75rem', borderTop: '1px solid var(--card-border)' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: '0.8rem', color: '#f59e0b', fontWeight: 700 }}>
-                                <Star size={14} fill={c.avgRating && c.avgRating > 0 ? '#f59e0b' : 'none'} color="#f59e0b" />
-                                <span>{c.avgRating && c.avgRating > 0 ? Number(c.avgRating).toFixed(1) : 'New'}</span>
-                                {c._count?.reviews !== undefined && c._count.reviews > 0 ? (
-                                  <span style={{ color: 'var(--text-muted)', fontWeight: 500, fontSize: '0.75rem' }}>({c._count.reviews})</span>
+                                <Star size={14} fill={c.avgRating && c.avgRating > 0 ? '#f59e0b' : 'none'} color="#f59e0b" aria-hidden="true" />
+                                {c.avgRating && c.avgRating > 0 ? (
+                                  <>
+                                    <span className="sr-only">{t('ratingLabel', { rating: Number(c.avgRating), reviews: c._count?.reviews ?? 0 })}</span>
+                                    <span aria-hidden="true">{format.number(Number(c.avgRating), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>
+                                    <span aria-hidden="true" style={{ color: 'var(--text-muted)', fontWeight: 500, fontSize: '0.75rem' }}>({format.number(c._count?.reviews ?? 0)})</span>
+                                  </>
                                 ) : (
-                                  <span style={{ color: 'var(--text-muted)', fontWeight: 500, fontSize: '0.75rem' }}>(0)</span>
+                                  <span>{t('new')}</span>
                                 )}
                               </div>
 
@@ -617,13 +638,12 @@ function CatalogContent() {
                                 background: isFree ? 'rgba(16,185,129,0.1)' : 'var(--pine-light)',
                                 padding: '4px 12px', borderRadius: 999,
                               }}>
-                                {isFree ? 'FREE' : `${Number(c.price).toLocaleString()} ETB`}
+                                {isFree ? t('free') : format.number(Number(c.price), 'etb')}
                               </div>
                             </div>
 
                           </div>
-                        </div>
-                      </Link>
+                      </article>
                     );
                   })}
                 </div>
@@ -632,9 +652,11 @@ function CatalogContent() {
                 {totalPages > 1 && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: '3.5rem' }}>
                     <button
+                      type="button"
                       onClick={() => setPage(Math.max(1, page - 1))}
                       disabled={page === 1}
-                      title="Previous Page"
+                      aria-label={t('previousPage')}
+                      title={t('previousPage')}
                       style={{
                         width: 44, height: 44, borderRadius: '50%',
                         background: 'var(--card-bg)', border: '1px solid var(--card-border)',
@@ -644,12 +666,14 @@ function CatalogContent() {
                         boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
                       }}
                     >
-                      ‹
+                      <span aria-hidden="true" className="flip-rtl" style={{ display: 'inline-block' }}>‹</span>
                     </button>
                     <button
+                      type="button"
                       onClick={() => setPage(Math.min(totalPages, page + 1))}
                       disabled={page === totalPages}
-                      title="Next Page"
+                      aria-label={t('nextPage')}
+                      title={t('nextPage')}
                       style={{
                         width: 44, height: 44, borderRadius: '50%',
                         background: 'var(--card-bg)', border: '1px solid var(--card-border)',
@@ -659,10 +683,10 @@ function CatalogContent() {
                         boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
                       }}
                     >
-                      ›
+                      <span aria-hidden="true" className="flip-rtl" style={{ display: 'inline-block' }}>›</span>
                     </button>
                     <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginInlineStart: '0.5rem', fontWeight: 600 }}>
-                      Page {page} of {totalPages}
+                      {t('pageOf', { page, total: totalPages })}
                     </span>
                   </div>
                 )}
@@ -677,7 +701,7 @@ function CatalogContent() {
 
 export default function CoursesPage() {
   return (
-    <Suspense fallback={<div style={{ minHeight: '100vh', background: '#080a0f' }} />}>
+    <Suspense fallback={<div style={{ minHeight: '100vh', background: 'var(--bg-primary)' }} />}>
       <CatalogContent />
     </Suspense>
   );

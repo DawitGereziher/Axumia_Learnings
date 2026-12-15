@@ -296,5 +296,17 @@
     "iAmInstructor": "አስተማሪ ነኝ",
     "firstName": "ስም",
     "lastName": "የአባት ስም"
+  },
+  "courseCard": {
+    "free": "ነፃ",
+    "new": "አዲስ"
+  },
+  "catalog": {
+    "search": "ፈልግ",
+    "free": "ነፃ",
+    "new": "አዲስ",
+    "filters": "ማጣሪያዎች",
+    "languageAm": "አማርኛ",
+    "languageEn": "እንግሊዝኛ"
   }
 }

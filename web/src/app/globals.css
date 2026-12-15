@@ -1058,3 +1058,19 @@ h1:focus:not(:focus-visible) { outline: none; }
 
 /* Right-to-left: icons that point a way follow the reading direction */
 [dir="rtl"] .flip-rtl { transform: scaleX(-1); }
+
+/* A card that is one link: the link's hit area covers the card, other controls stay on top. */
+.stretched-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.stretched-link:focus-visible {
+  outline: none;
+}
+.stretched-link:focus-visible::after {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: inherit;
+}
