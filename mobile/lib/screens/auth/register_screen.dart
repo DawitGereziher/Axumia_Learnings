@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_colors.dart';
 import '../../providers/auth_provider.dart';
 import '../../l10n/app_localizations.dart';
@@ -18,6 +20,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _passwordController = TextEditingController();
   String _selectedRole = 'student';
   bool _obscurePassword = true;
+  DateTime? _birthDate;
+  bool _acceptTerms = false;
+  bool _marketingOptIn = false;
+
+  String get _birthDateIso => _birthDate == null
+      ? ''
+      : '${_birthDate!.year.toString().padLeft(4, '0')}-${_birthDate!.month.toString().padLeft(2, '0')}-${_birthDate!.day.toString().padLeft(2, '0')}';
+
+  Future<void> _pickBirthDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _birthDate ?? DateTime(now.year - 18, now.month, now.day),
+      firstDate: DateTime(now.year - 110),
+      lastDate: now,
+      helpText: AppLocalizations.of(context).birthDateLabel,
+    );
+    if (picked != null) setState(() => _birthDate = picked);
+  }
+
+  Future<void> _openWeb(String path) async {
+    await launchUrl(Uri.parse('${ApiConstants.webBaseUrl}$path'), mode: LaunchMode.externalApplication);
+  }
 
   @override
   void dispose() {
@@ -48,21 +73,45 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
+    final l10n = AppLocalizations.of(context);
+    if (_birthDate == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.birthDateRequired)));
+      return;
+    }
+    if (!_acceptTerms) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.termsRequired)));
+      return;
+    }
+
     final auth = context.read<AuthProvider>();
     final success = await auth.register(
       email: email,
       password: pass,
       firstName: first,
       lastName: last,
+      birthDate: _birthDateIso,
+      acceptTerms: _acceptTerms,
+      marketingOptIn: _marketingOptIn,
       role: _selectedRole,
     );
 
     if (success && mounted) {
+      if (auth.needsGuardian) {
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(l10n.guardianNeededTitle),
+            content: Text(l10n.guardianNeededBody),
+            actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(l10n.ok))],
+          ),
+        );
+        if (!mounted) return;
+      }
       Navigator.of(context).pop(); // Back to main wrapper which will route to MainNav
     } else if (mounted && auth.errorMessage != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(auth.errorMessage!),
+          content: Text(auth.errorCode == 'TOO_YOUNG' ? l10n.tooYoung : auth.errorMessage!),
           backgroundColor: AppColors.error,
         ),
       );
@@ -178,7 +227,46 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 16),
+
+              // Date of birth (phase 7: age check)
+              Text(AppLocalizations.of(context).birthDateLabel, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+              const SizedBox(height: 6),
+              OutlinedButton.icon(
+                onPressed: _pickBirthDate,
+                icon: const Icon(Icons.cake_outlined, size: 20),
+                label: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(_birthDate == null ? AppLocalizations.of(context).birthDateHint : _birthDateIso),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(AppLocalizations.of(context).birthDateWhy, style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+              const SizedBox(height: 12),
+
+              // Terms (required) and marketing (optional, off by default)
+              CheckboxListTile(
+                value: _acceptTerms,
+                onChanged: (v) => setState(() => _acceptTerms = v ?? false),
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+                title: Text(AppLocalizations.of(context).acceptTermsLabel, style: const TextStyle(fontSize: 13)),
+              ),
+              Wrap(
+                spacing: 8,
+                children: [
+                  TextButton(onPressed: () => _openWeb('/terms'), child: Text(AppLocalizations.of(context).readTerms)),
+                  TextButton(onPressed: () => _openWeb('/privacy'), child: Text(AppLocalizations.of(context).readPrivacy)),
+                ],
+              ),
+              CheckboxListTile(
+                value: _marketingOptIn,
+                onChanged: (v) => setState(() => _marketingOptIn = v ?? false),
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+                title: Text(AppLocalizations.of(context).marketingOptInLabel, style: const TextStyle(fontSize: 13)),
+              ),
+              const SizedBox(height: 20),
 
               // Submit Button
               ElevatedButton(

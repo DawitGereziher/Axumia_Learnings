@@ -65,6 +65,40 @@ class AppLocalizations {
     'leaderboard': 'Leaderboard',
     'savedCourses': 'Saved courses',
     'removeFromWishlist': 'Remove from wishlist',
+    'birthDateLabel': 'Date of birth',
+    'birthDateHint': 'Pick your date of birth',
+    'birthDateWhy': 'We ask so we can keep younger learners safe. Under 16, a parent has to agree.',
+    'acceptTermsLabel': 'I agree to the Terms of Service and the Privacy Notice',
+    'readTerms': 'Read the terms',
+    'readPrivacy': 'Read the privacy notice',
+    'marketingOptInLabel': 'Email me news and offers (you can stop any time)',
+    'termsRequired': 'Please agree to the terms to create an account',
+    'birthDateRequired': 'Please add your date of birth',
+    'tooYoung': 'Sorry, you need to be at least 13 to use AXumia.',
+    'guardianNeededTitle': 'A parent needs to agree',
+    'guardianNeededBody': 'Because you are under 16, a parent or guardian has to agree before you can buy, book or post. Open Privacy and your data to send them a request.',
+    'ok': 'OK',
+    'privacyTitle': 'Privacy and your data',
+    'privacySubtitle': 'Download your data, consent and account deletion',
+    'privacyManageOnWeb': 'Manage privacy on the web',
+    'privacyManageOnWebHelp': 'Age check, parent consent, marketing choices and downloading your data',
+    'privacyDownloadData': 'Download my data',
+    'privacyDownloadDataHelp': 'Opens the web page where you can download a copy of everything we hold about you',
+    'privacyStatusNeedsGuardian': 'Waiting for a parent to agree',
+    'privacyStatusOk': 'Your account can use every feature',
+    'privacyStatusNeedsAge': 'Please confirm your date of birth',
+    'deleteAccount': 'Delete my account',
+    'deleteAccountHelp': 'We delete your account 14 days after you confirm. You can cancel until then.',
+    'deleteBlocked': 'You can\'t delete your account yet:',
+    'deleteSendCode': 'Email me a code',
+    'deleteCodeSent': 'We emailed you a code. Enter it to confirm.',
+    'deleteCodeLabel': 'Code from the email',
+    'deleteConfirm': 'Delete my account',
+    'deleteScheduled': 'Your account will be deleted on {date}. You have been signed out.',
+    'deleteScheduledShort': 'Deletion scheduled',
+    'deleteCancel': 'Keep my account',
+    'deleteCancelled': 'Deletion cancelled. Your account stays.',
+    'genericError': 'Something went wrong. Please try again.',
   };
 
   static const Map<String, String> _am = {
@@ -140,6 +174,40 @@ class AppLocalizations {
   String get leaderboard => _t('leaderboard');
   String get savedCourses => _t('savedCourses');
   String get removeFromWishlist => _t('removeFromWishlist');
+  String get birthDateLabel => _t('birthDateLabel');
+  String get birthDateHint => _t('birthDateHint');
+  String get birthDateWhy => _t('birthDateWhy');
+  String get acceptTermsLabel => _t('acceptTermsLabel');
+  String get readTerms => _t('readTerms');
+  String get readPrivacy => _t('readPrivacy');
+  String get marketingOptInLabel => _t('marketingOptInLabel');
+  String get termsRequired => _t('termsRequired');
+  String get birthDateRequired => _t('birthDateRequired');
+  String get tooYoung => _t('tooYoung');
+  String get guardianNeededTitle => _t('guardianNeededTitle');
+  String get guardianNeededBody => _t('guardianNeededBody');
+  String get ok => _t('ok');
+  String get privacyTitle => _t('privacyTitle');
+  String get privacySubtitle => _t('privacySubtitle');
+  String get privacyManageOnWeb => _t('privacyManageOnWeb');
+  String get privacyManageOnWebHelp => _t('privacyManageOnWebHelp');
+  String get privacyDownloadData => _t('privacyDownloadData');
+  String get privacyDownloadDataHelp => _t('privacyDownloadDataHelp');
+  String get privacyStatusNeedsGuardian => _t('privacyStatusNeedsGuardian');
+  String get privacyStatusOk => _t('privacyStatusOk');
+  String get privacyStatusNeedsAge => _t('privacyStatusNeedsAge');
+  String get deleteAccount => _t('deleteAccount');
+  String get deleteAccountHelp => _t('deleteAccountHelp');
+  String get deleteBlocked => _t('deleteBlocked');
+  String get deleteSendCode => _t('deleteSendCode');
+  String get deleteCodeSent => _t('deleteCodeSent');
+  String get deleteCodeLabel => _t('deleteCodeLabel');
+  String get deleteConfirm => _t('deleteConfirm');
+  String get deleteScheduled => _t('deleteScheduled');
+  String get deleteScheduledShort => _t('deleteScheduledShort');
+  String get deleteCancel => _t('deleteCancel');
+  String get deleteCancelled => _t('deleteCancelled');
+  String get genericError => _t('genericError');
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
