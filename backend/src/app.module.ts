@@ -21,6 +21,8 @@ import { IdentityModule } from './identity/identity.module';
 import { CertificatesModule } from './certificates/certificates.module';
 import { QuizModule } from './quiz/quiz.module';
 import { GamificationModule } from './gamification/gamification.module';
+import { LtiModule } from './lti/lti.module';
+import { IntegrationsModule } from './integrations/integrations.module';
 import { validateEnv } from './config/env.validation';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
@@ -70,6 +72,9 @@ import { CustomThrottlerGuard } from './common/guards/custom-throttler.guard';
     HealthModule,
     QuizModule,
     GamificationModule,
+    // Interoperability (phase 5)
+    LtiModule,
+    IntegrationsModule,
   ],
   providers: [
     {

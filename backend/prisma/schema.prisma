@@ -40,6 +40,14 @@ model User {
   // Business relations
   instructorProfile         InstructorProfile?
   coursePurchases           CoursePurchase[]
+  ltiUserLinks              LtiUserLink[]
+  ltiLaunchCodes            LtiLaunchCode[]
+  ltiGradeLinks             LtiGradeLink[]
+  ltiDeepLinks              LtiDeepLinkRequest[]
+  ltiEnrollments            LtiEnrollment[]
+  xapiStatements            XapiStatement[]
+  packageLaunches           PackageLaunch[]
+  packageAttempts           PackageAttempt[]
   bookingsAsStudent         Booking[]                  @relation("StudentBookings")
   sessionReviews            SessionReview[]            @relation("StudentSessionReviews")
   transactions              Transaction[]
@@ -332,12 +340,16 @@ model Course {
   version           Int       @default(1)
   last_published_at DateTime?
 
-  sections      CourseSection[]
-  lessons       CourseLesson[]
-  versions      CourseVersion[]
-  purchases     CoursePurchase[]
-  courseReviews CourseReview[]
-  wishlists     Wishlist[]
+  sections           CourseSection[]
+  lessons            CourseLesson[]
+  versions           CourseVersion[]
+  ltiPlatformCourses LtiPlatformCourse[]
+  ltiResourceLinks   LtiResourceLink[]
+  ltiEnrollments     LtiEnrollment[]
+  contentPackages    ContentPackage[]
+  purchases          CoursePurchase[]
+  courseReviews      CourseReview[]
+  wishlists          Wishlist[]
 
   @@map("courses")
 }
@@ -365,6 +377,9 @@ model CourseLesson {
   // External content fields
   external_url String? // For PDFs, materials, external videos
   embed_code   String? // For embedded content (Vimeo, etc.)
+  // Imported SCORM/cmi5 package (content_type = package, phase 5)
+  package_id   String?         @db.Uuid
+  package      ContentPackage? @relation(fields: [package_id], references: [id], onDelete: SetNull)
 
   // Content security
   is_encrypted Boolean @default(false) // For sensitive content
@@ -382,10 +397,13 @@ model CourseLesson {
   created_at        DateTime @default(now()) @db.Timestamptz
   updated_at        DateTime @default(now()) @updatedAt @db.Timestamptz
 
-  progress  LessonProgress[]
-  materials LessonMaterial[]
-  questions LessonQuestion[]
-  quiz      Quiz? // one optional quiz per lesson
+  progress         LessonProgress[]
+  materials        LessonMaterial[]
+  questions        LessonQuestion[]
+  quiz             Quiz? // one optional quiz per lesson
+  ltiResourceLinks LtiResourceLink[]
+  packageLaunches  PackageLaunch[]
+  packageAttempts  PackageAttempt[]
 
   @@map("course_lessons")
 }
@@ -484,6 +502,7 @@ model CoursePurchase {
 
   transaction    Transaction?
   lessonProgress LessonProgress[]
+  ltiEnrollments LtiEnrollment[]
 
   @@unique([user_id, course_id])
   @@map("course_purchases")
@@ -1364,4 +1383,332 @@ model UserBadge {
 
   @@unique([user_id, badge_id]) // earn each badge only once
   @@map("user_badges")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Phase 5: interoperability (LTI 1.3, xAPI, cmi5/SCORM, QTI). See docs/phases/PHASE_5.md
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// An LMS registered to launch Axumia as an LTI 1.3 tool.
+model LtiPlatform {
+  id             String   @id @default(uuid()) @db.Uuid
+  name           String
+  issuer         String
+  client_id      String
+  auth_login_url String
+  auth_token_url String
+  jwks_url       String
+  /// `aud` of client assertions when the platform wants something other than the token URL
+  token_audience String?
+  is_active      Boolean  @default(true)
+  created_by     String?  @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz
+  updated_at     DateTime @default(now()) @updatedAt @db.Timestamptz
+
+  deployments   LtiDeployment[]
+  courses       LtiPlatformCourse[]
+  loginStates   LtiLoginState[]
+  userLinks     LtiUserLink[]
+  contexts      LtiContext[]
+  resourceLinks LtiResourceLink[]
+  enrollments   LtiEnrollment[]
+  deepLinks     LtiDeepLinkRequest[]
+
+  @@unique([issuer, client_id])
+  @@map("lti_platforms")
+}
+
+model LtiDeployment {
+  id            String      @id @default(uuid()) @db.Uuid
+  platform_id   String      @db.Uuid
+  platform      LtiPlatform @relation(fields: [platform_id], references: [id], onDelete: Cascade)
+  deployment_id String
+  created_at    DateTime    @default(now()) @db.Timestamptz
+
+  @@unique([platform_id, deployment_id])
+  @@map("lti_deployments")
+}
+
+/// Courses an institution has licensed; only these can be launched from its LMS.
+model LtiPlatformCourse {
+  platform_id String      @db.Uuid
+  platform    LtiPlatform @relation(fields: [platform_id], references: [id], onDelete: Cascade)
+  course_id   String      @db.Uuid
+  course      Course      @relation(fields: [course_id], references: [id], onDelete: Cascade)
+  created_at  DateTime    @default(now()) @db.Timestamptz
+
+  @@id([platform_id, course_id])
+  @@map("lti_platform_courses")
+}
+
+/// OIDC login `state` and `nonce`, single use, stored as hashes.
+model LtiLoginState {
+  id              String      @id @default(uuid()) @db.Uuid
+  state_hash      String      @unique
+  nonce_hash      String
+  platform_id     String      @db.Uuid
+  platform        LtiPlatform @relation(fields: [platform_id], references: [id], onDelete: Cascade)
+  target_link_uri String
+  created_at      DateTime    @default(now()) @db.Timestamptz
+  expires_at      DateTime    @db.Timestamptz
+  used_at         DateTime?   @db.Timestamptz
+
+  @@index([expires_at])
+  @@map("lti_login_states")
+}
+
+/// The LMS user (`iss` + `sub`) behind an Axumia account. Never matched by email.
+model LtiUserLink {
+  id             String      @id @default(uuid()) @db.Uuid
+  platform_id    String      @db.Uuid
+  platform       LtiPlatform @relation(fields: [platform_id], references: [id], onDelete: Cascade)
+  sub            String
+  user_id        String      @db.Uuid
+  user           User        @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  created_at     DateTime    @default(now()) @db.Timestamptz
+  last_launch_at DateTime    @default(now()) @db.Timestamptz
+
+  @@unique([platform_id, sub])
+  @@index([user_id])
+  @@map("lti_user_links")
+}
+
+/// An LMS course (context) and its service endpoints.
+model LtiContext {
+  id                String      @id @default(uuid()) @db.Uuid
+  platform_id       String      @db.Uuid
+  platform          LtiPlatform @relation(fields: [platform_id], references: [id], onDelete: Cascade)
+  context_id        String
+  deployment_id     String
+  title             String?
+  label             String?
+  nrps_url          String?
+  ags_lineitems_url String?
+  ags_scopes        String[]    @default([])
+  created_at        DateTime    @default(now()) @db.Timestamptz
+  updated_at        DateTime    @default(now()) @updatedAt @db.Timestamptz
+
+  resourceLinks LtiResourceLink[]
+
+  @@unique([platform_id, context_id])
+  @@map("lti_contexts")
+}
+
+/// A placement of an Axumia course (or one lesson) in an LMS course.
+model LtiResourceLink {
+  id               String        @id @default(uuid()) @db.Uuid
+  platform_id      String        @db.Uuid
+  platform         LtiPlatform   @relation(fields: [platform_id], references: [id], onDelete: Cascade)
+  context_id       String?       @db.Uuid
+  context          LtiContext?   @relation(fields: [context_id], references: [id], onDelete: SetNull)
+  resource_link_id String
+  course_id        String        @db.Uuid
+  course           Course        @relation(fields: [course_id], references: [id], onDelete: Cascade)
+  lesson_id        String?       @db.Uuid
+  lesson           CourseLesson? @relation(fields: [lesson_id], references: [id], onDelete: SetNull)
+  title            String?
+  lineitem_url     String?
+  ags_scopes       String[]      @default([])
+  created_at       DateTime      @default(now()) @db.Timestamptz
+  updated_at       DateTime      @default(now()) @updatedAt @db.Timestamptz
+
+  launchCodes LtiLaunchCode[]
+  gradeLinks  LtiGradeLink[]
+
+  @@unique([platform_id, resource_link_id])
+  @@index([course_id])
+  @@map("lti_resource_links")
+}
+
+/// One-time code that turns a verified launch into a session in the web app (2 minutes, single use).
+model LtiLaunchCode {
+  code_hash        String              @id
+  user_id          String              @db.Uuid
+  user             User                @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  resource_link_id String?             @db.Uuid
+  resourceLink     LtiResourceLink?    @relation(fields: [resource_link_id], references: [id], onDelete: Cascade)
+  deep_link_id     String?             @db.Uuid
+  deepLink         LtiDeepLinkRequest? @relation(fields: [deep_link_id], references: [id], onDelete: Cascade)
+  cookieless       Boolean             @default(false)
+  created_at       DateTime            @default(now()) @db.Timestamptz
+  expires_at       DateTime            @db.Timestamptz
+  used_at          DateTime?           @db.Timestamptz
+
+  @@index([expires_at])
+  @@map("lti_launch_codes")
+}
+
+/// An instructor's Deep Linking request: the LMS waits for the items they pick (1 hour).
+model LtiDeepLinkRequest {
+  id               String      @id @default(uuid()) @db.Uuid
+  platform_id      String      @db.Uuid
+  platform         LtiPlatform @relation(fields: [platform_id], references: [id], onDelete: Cascade)
+  user_id          String      @db.Uuid
+  user             User        @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  deployment_id    String
+  return_url       String
+  /// Opaque `data` from the platform, echoed back unchanged
+  data             String?
+  accept_multiple  Boolean     @default(false)
+  accept_line_item Boolean     @default(false)
+  created_at       DateTime    @default(now()) @db.Timestamptz
+  expires_at       DateTime    @db.Timestamptz
+  used_at          DateTime?   @db.Timestamptz
+
+  launchCodes LtiLaunchCode[]
+
+  @@map("lti_deep_link_requests")
+}
+
+/// A learner launched from a resource link that has a gradebook column; their scores go back to it.
+model LtiGradeLink {
+  id               String          @id @default(uuid()) @db.Uuid
+  resource_link_id String          @db.Uuid
+  resourceLink     LtiResourceLink @relation(fields: [resource_link_id], references: [id], onDelete: Cascade)
+  user_id          String          @db.Uuid
+  user             User            @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  platform_sub     String
+  created_at       DateTime        @default(now()) @db.Timestamptz
+
+  scores LtiScoreOutbox[]
+
+  @@unique([resource_link_id, user_id])
+  @@index([user_id])
+  @@map("lti_grade_links")
+}
+
+/// Scores waiting to be posted to an LMS gradebook (AGS). pending | sent | failed
+model LtiScoreOutbox {
+  id              String       @id @default(uuid()) @db.Uuid
+  grade_link_id   String       @db.Uuid
+  gradeLink       LtiGradeLink @relation(fields: [grade_link_id], references: [id], onDelete: Cascade)
+  payload         Json
+  status          String       @default("pending")
+  attempts        Int          @default(0)
+  next_attempt_at DateTime     @default(now()) @db.Timestamptz
+  last_error      String?
+  created_at      DateTime     @default(now()) @db.Timestamptz
+  sent_at         DateTime?    @db.Timestamptz
+
+  @@index([status, next_attempt_at])
+  @@map("lti_score_outbox")
+}
+
+/// Course access granted by an institution's licence; removed with the licence.
+model LtiEnrollment {
+  platform_id String         @db.Uuid
+  platform    LtiPlatform    @relation(fields: [platform_id], references: [id], onDelete: Cascade)
+  user_id     String         @db.Uuid
+  user        User           @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  course_id   String         @db.Uuid
+  course      Course         @relation(fields: [course_id], references: [id], onDelete: Cascade)
+  purchase_id String         @db.Uuid
+  purchase    CoursePurchase @relation(fields: [purchase_id], references: [id], onDelete: Cascade)
+  created_at  DateTime       @default(now()) @db.Timestamptz
+
+  @@id([platform_id, user_id, course_id])
+  @@map("lti_enrollments")
+}
+
+/// Every xAPI 2.0 statement Axumia made or accepted (from cmi5 content). Statement id is the key.
+model XapiStatement {
+  id               String    @id @db.Uuid
+  user_id          String?   @db.Uuid
+  user             User?     @relation(fields: [user_id], references: [id], onDelete: SetNull)
+  course_id        String?   @db.Uuid
+  verb_id          String
+  object_id        String
+  registration     String?   @db.Uuid
+  /// axumia | cmi5
+  source           String    @default("axumia")
+  statement        Json
+  stored_at        DateTime  @default(now()) @db.Timestamptz
+  forwarded_at     DateTime? @db.Timestamptz
+  forward_attempts Int       @default(0)
+  next_attempt_at  DateTime  @default(now()) @db.Timestamptz
+  last_error       String?
+
+  @@index([user_id, stored_at])
+  @@index([course_id, stored_at])
+  @@index([registration])
+  @@index([forwarded_at, next_attempt_at])
+  @@map("xapi_statements")
+}
+
+/// An imported SCORM 1.2, SCORM 2004 or cmi5 package.
+model ContentPackage {
+  id                String   @id @default(uuid()) @db.Uuid
+  course_id         String   @db.Uuid
+  course            Course   @relation(fields: [course_id], references: [id], onDelete: Cascade)
+  /// scorm12 | scorm2004 | cmi5
+  kind              String
+  title             String
+  storage_prefix    String
+  launch_path       String
+  /// cmi5: the AU's activity id (IRI); SCORM: the item identifier
+  activity_id       String?
+  launch_parameters String?
+  /// cmi5 moveOn: Completed | Passed | CompletedAndPassed | CompletedOrPassed | NotApplicable
+  move_on           String?
+  mastery_score     Decimal? @db.Decimal(5, 4)
+  file_count        Int
+  total_bytes       BigInt
+  manifest          Json
+  created_by        String?  @db.Uuid
+  created_at        DateTime @default(now()) @db.Timestamptz
+
+  lessons  CourseLesson[]
+  launches PackageLaunch[]
+  attempts PackageAttempt[]
+
+  @@index([course_id])
+  @@map("content_packages")
+}
+
+/// A token that opens one package for one learner on the content origin.
+model PackageLaunch {
+  token_hash      String         @id
+  user_id         String         @db.Uuid
+  user            User           @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  lesson_id       String         @db.Uuid
+  lesson          CourseLesson   @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
+  package_id      String         @db.Uuid
+  package         ContentPackage @relation(fields: [package_id], references: [id], onDelete: Cascade)
+  attempt_id      String         @db.Uuid
+  attempt         PackageAttempt @relation(fields: [attempt_id], references: [id], onDelete: Cascade)
+  /// cmi5: hash of the Basic token the fetch URL handed out (single use)
+  auth_token_hash String?        @unique
+  fetched_at      DateTime?      @db.Timestamptz
+  created_at      DateTime       @default(now()) @db.Timestamptz
+  expires_at      DateTime       @db.Timestamptz
+
+  @@index([expires_at])
+  @@map("package_launches")
+}
+
+/// A learner's run-time data for a package: SCORM CMI values or cmi5 state documents.
+model PackageAttempt {
+  id                String         @id @default(uuid()) @db.Uuid
+  user_id           String         @db.Uuid
+  user              User           @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  lesson_id         String         @db.Uuid
+  lesson            CourseLesson   @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
+  package_id        String         @db.Uuid
+  package           ContentPackage @relation(fields: [package_id], references: [id], onDelete: Cascade)
+  registration      String         @unique @db.Uuid
+  cmi               Json           @default("{}")
+  state_documents   Json           @default("{}")
+  completion_status String         @default("not attempted")
+  success_status    String         @default("unknown")
+  score_scaled      Decimal?       @db.Decimal(5, 4)
+  total_time_s      Int            @default(0)
+  completed_at      DateTime?      @db.Timestamptz
+  satisfied_at      DateTime?      @db.Timestamptz
+  created_at        DateTime       @default(now()) @db.Timestamptz
+  updated_at        DateTime       @default(now()) @updatedAt @db.Timestamptz
+
+  launches PackageLaunch[]
+
+  @@unique([user_id, package_id])
+  @@map("package_attempts")
 }

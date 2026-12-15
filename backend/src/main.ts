@@ -14,6 +14,7 @@ import { ConfigService } from '@nestjs/config';
 import IORedis from 'ioredis';
 import { buildRedisConnection } from './config/redis.config';
 import { parseTrustProxy } from './config/env.validation';
+import { ExternalSessionBridge } from './identity/external-session.bridge';
 
 // D-auth module
 import {
@@ -133,7 +134,18 @@ async function bootstrap() {
 
   // ── Validation & Global Prefix ──────────────────────────────────────────────
   app.setGlobalPrefix('api', {
-    exclude: ['auth', 'auth/{*path}', 'health', 'health/live', 'health/ready'],
+    exclude: [
+      'auth',
+      'auth/{*path}',
+      'health',
+      'health/live',
+      'health/ready',
+      'lti/login',
+      'lti/launch',
+      'lti/jwks',
+      'lti/session',
+      'pkg/{*path}',
+    ],
   });
   app.useGlobalFilters(new AllExceptionsFilter());
   app.useGlobalPipes(
@@ -216,6 +228,11 @@ async function bootstrap() {
 
   // Mount D-auth router — handles all /auth/* endpoints
   app.use('/auth', dAuth.router);
+  app
+    .get(ExternalSessionBridge)
+    .bind((req, res, userId, opts) =>
+      dAuth.issueExternalSession(req, res, userId, opts),
+    );
 
   // ── Swagger API Docs ────────────────────────────────────────────────────────
   if (process.env.NODE_ENV !== 'production') {

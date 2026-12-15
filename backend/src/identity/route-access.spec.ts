@@ -26,6 +26,11 @@ const APPROVED_PUBLIC = [
   'GET /health/live',
   'GET /health/ready',
   'GET /help-requests',
+  // LTI 1.3: the platform's browser calls these before any Axumia session exists (phase 5)
+  'ALL /lti/login',
+  'POST /lti/launch',
+  'GET /lti/jwks',
+  'POST /lti/session',
   'POST /payments/webhook/chapa',
   'GET /resources',
   'GET /reviews/sessions/booking/:bookingId',
