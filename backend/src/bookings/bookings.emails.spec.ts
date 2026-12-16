@@ -32,6 +32,7 @@ function build(status: string, add: jest.Mock) {
     {} as never,
     {} as never,
     queue as never,
+    { awardFromServer: jest.fn().mockResolvedValue(undefined) } as never,
   );
 }
 

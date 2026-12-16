@@ -1,5 +1,6 @@
 import {
   learningDayNumber,
+  liveStreak,
   nextStreak,
   startOfLearningDay,
 } from './learning-day';
@@ -80,8 +81,22 @@ describe('leaderboard', () => {
     const svc = new GamificationService(prisma as never);
     const board = await svc.getLeaderboard();
     expect(board).toEqual([
-      { rank: 1, name: 'Abebe K.', avatar: null, total_xp: 500, level: 4 },
-      { rank: 2, name: 'Sara T.', avatar: 'a.png', total_xp: 100, level: 2 },
+      {
+        rank: 1,
+        name: 'Abebe K.',
+        avatar: null,
+        total_xp: 500,
+        level: 4,
+        current_streak: 0,
+      },
+      {
+        rank: 2,
+        name: 'Sara T.',
+        avatar: 'a.png',
+        total_xp: 100,
+        level: 2,
+        current_streak: 0,
+      },
     ]);
     expect(prisma.user.findMany.mock.calls[0][0].where.status).toBe('active');
     expect(JSON.stringify(board)).not.toMatch(/u1|email/);
@@ -125,5 +140,88 @@ describe('speed_learner badge', () => {
     const { check } = build(2);
     const awarded = await check('u1', { reason: 'lesson_complete' }, {}, 1);
     expect(awarded).not.toContain('speed_learner');
+  });
+});
+
+describe('live streak', () => {
+  const now = new Date('2026-12-16T09:00:00Z');
+  it('keeps the streak through yesterday and drops it after a missed day', () => {
+    expect(liveStreak(5, new Date('2026-12-16T05:00:00Z'), now)).toBe(5);
+    expect(liveStreak(5, new Date('2026-12-15T10:00:00Z'), now)).toBe(5);
+    expect(liveStreak(5, new Date('2026-12-14T10:00:00Z'), now)).toBe(0);
+    expect(liveStreak(5, null, now)).toBe(0);
+  });
+});
+
+describe('server XP awards', () => {
+  function build(duplicateInsideLock: boolean) {
+    const create = jest.fn();
+    const tx = {
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      xPLog: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue(duplicateInsideLock ? { id: 'x' } : null),
+        create,
+      },
+      userStats: {
+        upsert: jest.fn().mockResolvedValue({
+          total_xp: 0,
+          level: 1,
+          current_streak: 0,
+          longest_streak: 0,
+          last_active: null,
+        }),
+        update: jest.fn(({ data }) => Promise.resolve({ ...data })),
+      },
+    };
+    const prisma = {
+      lessonProgress: { findFirst: jest.fn().mockResolvedValue({ id: 'p' }) },
+      xPLog: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        count: jest.fn().mockResolvedValue(0),
+      },
+      userBadge: {
+        findMany: jest.fn().mockResolvedValue([]),
+        createMany: jest.fn(),
+      },
+      $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
+    };
+    return { svc: new GamificationService(prisma as never), tx, create };
+  }
+
+  it('awards a finished lesson once, under a per-learner lock', async () => {
+    const { svc, tx, create } = build(false);
+    const res = await svc.awardXP('u1', {
+      reason: 'lesson_complete',
+      metadata: { lesson_id: 'l1' },
+    });
+    expect(tx.$executeRaw).toHaveBeenCalled();
+    expect(create).toHaveBeenCalled();
+    expect(res.awarded).toBeGreaterThan(0);
+  });
+
+  it('awards nothing when a parallel request got there first', async () => {
+    const { svc, create } = build(true);
+    const res = await svc.awardXP('u1', {
+      reason: 'lesson_complete',
+      metadata: { lesson_id: 'l1' },
+    });
+    expect(res.awarded).toBe(0);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('never throws from the server-side award', async () => {
+    const svc = new GamificationService({
+      lessonProgress: {
+        findFirst: jest.fn().mockRejectedValue(new Error('db')),
+      },
+    } as never);
+    await expect(
+      svc.awardFromServer('u1', {
+        reason: 'lesson_complete',
+        metadata: { lesson_id: 'l1' },
+      }),
+    ).resolves.toBeUndefined();
   });
 });

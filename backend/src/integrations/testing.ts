@@ -6,6 +6,7 @@ import { LtiServicesClient } from '../lti/lti-services.service';
 import { LtiScoresService } from '../lti/lti-scores.service';
 import { LearningEventsService } from './learning-events.service';
 import { XapiService } from './xapi.service';
+import { GamificationService } from '../gamification/gamification.service';
 
 /** Learning events wired to a real database and a queue that does nothing (for database tests). */
 export function learningEventsForTests(
@@ -19,7 +20,13 @@ export function learningEventsForTests(
   );
   const queue = { add: () => Promise.resolve({}) } as unknown as Queue;
   return {
-    events: new LearningEventsService(prisma, xapi, scores, queue),
+    events: new LearningEventsService(
+      prisma,
+      xapi,
+      scores,
+      queue,
+      new GamificationService(prisma),
+    ),
     xapi,
     scores,
   };

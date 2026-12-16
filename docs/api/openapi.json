@@ -4535,6 +4535,36 @@
       }
     },
     "/api/payments/webhook/chapa": {
+      "get": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "Payments_chapaCallback",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "trx_ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tx_ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "[Webhook] Chapa callback (GET) — confirms with Chapa, always 200"
+      },
       "post": {
         "tags": [
           "Payments"

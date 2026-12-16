@@ -80,3 +80,16 @@ export function nextStreak(
 
 /** Lessons needed in one learning day for the speed_learner badge. */
 export const SPEED_LEARNER_LESSONS_PER_DAY = 3;
+
+/** The streak as it stands now: kept through today and yesterday, 0 once a whole day was missed. */
+export function liveStreak(
+  current: number,
+  lastActive: Date | null | undefined,
+  now: Date = new Date(),
+  timeZone: string = LEARNING_TIME_ZONE,
+): number {
+  if (!lastActive) return 0;
+  const diff =
+    learningDayNumber(now, timeZone) - learningDayNumber(lastActive, timeZone);
+  return diff <= 1 ? current : 0;
+}

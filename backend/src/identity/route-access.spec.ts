@@ -13,6 +13,8 @@ const APPROVED_PUBLIC = [
   'GET /',
   'GET /certificates/verify/:number',
   'GET /certificates/:number/credential',
+  // Chapa's GET callback; it only makes the server ask Chapa for the real status.
+  'GET /payments/webhook/chapa',
   // Opens only with a five-minute signed link issued to the certificate's owner.
   'GET /certificates/:number/pdf',
   'GET /credentials/issuer',

@@ -35,6 +35,7 @@ import {
   JOB_BOOKING_REJECTED,
   JOB_BOOKING_CANCELLED,
 } from '../queue/queue.constants';
+import { GamificationService } from '../gamification/gamification.service';
 
 /** Fixed ids, so a reminder can be removed when the booking is cancelled. */
 export function reminderJobId(bookingId: string, when: '24h' | '1h') {
@@ -55,6 +56,7 @@ export class BookingsService {
     private payments: PaymentsService,
     private settlement: SettlementService,
     @InjectQueue(QUEUE_NOTIFICATIONS) private notificationsQueue: Queue,
+    private gamification: GamificationService,
   ) {}
 
   // ── Slot management ──────────────────────────────────────────────────────────
@@ -401,6 +403,12 @@ export class BookingsService {
           ),
         );
     }
+
+    // The student earns XP for a session once the instructor confirms it.
+    await this.gamification.awardFromServer(booking.student_id, {
+      reason: 'session_booked',
+      metadata: { booking_id: bookingId },
+    });
 
     return updated;
   }

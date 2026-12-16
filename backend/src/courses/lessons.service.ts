@@ -482,7 +482,11 @@ export class LessonsService {
     });
 
     try {
-      if (!lesson.is_free_preview) {
+      const isPublicPreview =
+        lesson.is_free_preview &&
+        lesson.is_published &&
+        lesson.course?.status === 'published';
+      if (!isPublicPreview) {
         const isInstructor =
           lesson.course?.instructor_id &&
           (

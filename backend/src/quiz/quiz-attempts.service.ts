@@ -406,7 +406,15 @@ export class QuizAttemptsService {
       };
     });
 
-    if (!outcome.expired) this.events.nudge();
+    if (!outcome.expired) {
+      this.events.nudge();
+      await this.events.quizGraded({
+        userId,
+        quizId: quiz.id,
+        scorePercent: outcome.score,
+        passed: outcome.passed,
+      });
+    }
     const used = await this.prisma.quizAttempt.count({
       where: { quiz_id: quiz.id, user_id: userId },
     });

@@ -6,6 +6,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
 import { SessionMonitoringModule } from '../session-monitoring/session-monitoring.module';
 import { PaymentsModule } from '../payments/payments.module';
 import { FinanceModule } from '../finance/finance.module';
+import { GamificationModule } from '../gamification/gamification.module';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { FinanceModule } from '../finance/finance.module';
     forwardRef(() => SessionMonitoringModule),
     forwardRef(() => PaymentsModule),
     FinanceModule,
+    GamificationModule,
   ],
   controllers: [BookingsController],
   providers: [BookingsService, BookingsProcessor, BookingsScheduler],

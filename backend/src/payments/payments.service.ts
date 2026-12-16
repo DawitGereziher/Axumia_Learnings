@@ -543,6 +543,21 @@ export class PaymentsService {
     };
   }
 
+  /** Chapa's GET callback: look the payment up by its reference and confirm it with Chapa. */
+  async confirmByReference(txRef: string) {
+    const ref = (txRef ?? '').trim();
+    if (!ref || ref.length > 100) return { received: true, status: 'ignored' };
+    const transaction = await this.prisma.transaction.findFirst({
+      where: { provider_tx_ref: ref, provider: 'chapa' },
+      select: { id: true, status: true },
+    });
+    if (!transaction) return { received: true, status: 'ignored' };
+    const status = FINAL_STATUSES.includes(transaction.status)
+      ? transaction.status
+      : await this.confirmWithGateway(transaction.id);
+    return { received: true, status };
+  }
+
   /** Ask Chapa what happened to a payment and act on the answer. Returns the new status. */
   async confirmWithGateway(transactionId: string): Promise<string> {
     const t = await this.prisma.transaction.findUniqueOrThrow({
