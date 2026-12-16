@@ -7,10 +7,11 @@ import { useAuth } from '@/context/AuthContext';
 import { useTranslations } from 'next-intl';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import ThemeToggle from '@/components/ThemeToggle';
+import NotificationBell from '@/components/NotificationBell';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 
-import { Settings, LogOut, ShieldCheck, Wallet, Search, Heart, Trophy, BookOpen, LifeBuoy, Gavel } from 'lucide-react';
+import { Settings, LogOut, ShieldCheck, Wallet, Search, Heart, Trophy, BookOpen, LifeBuoy, Gavel, Bell } from 'lucide-react';
 
 const getFullUrl = (url?: string | null) => {
   if (!url) return null;
@@ -170,6 +171,7 @@ export default function Navbar() {
 
             {user ? (
               <>
+                <NotificationBell />
                 <Link href="/my-courses" className="btn-ghost" style={{ padding: '0.45rem 1rem', fontSize: '0.85rem', fontWeight: 600, borderRadius: 999 }}>
                   {t('nav.myLearning')}
                 </Link>
@@ -417,6 +419,9 @@ export default function Navbar() {
                   {t('nav.myBids')}
                 </Link>
               )}
+              <Link id="mobile-notifications-link" href="/notifications" className="btn-ghost" style={{ textAlign: 'center', padding: '0.65rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+                <Bell size={15} aria-hidden="true" /> {t('nav.notifications')}
+              </Link>
               <Link id="mobile-settings-link" href={settingsPath} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', background: 'rgba(255,255,255,0.04)', border: '1px solid var(--card-border)', borderRadius: 10, padding: '0.65rem 1rem', color: 'var(--text-secondary)', textDecoration: 'none', textAlign: 'center', fontSize: '0.88rem' }}>
                 <Settings size={15} aria-hidden="true" /> {t('nav.settings')}
               </Link>

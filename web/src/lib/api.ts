@@ -172,7 +172,10 @@ export interface LessonProgress {
 }
 
 export interface CourseProgress {
-  purchaseId: string;
+  /** Null during a staff preview (the course's instructor or an admin): nothing is recorded. */
+  purchaseId: string | null;
+  owned?: boolean;
+  staffPreview?: boolean;
   completionPct: number;
   completedLessons: number;
   totalLessons: number;

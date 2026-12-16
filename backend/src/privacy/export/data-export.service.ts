@@ -99,6 +99,7 @@ export const EXPORT_SOURCES: Source[] = [
   u('consent_history', 'consentRecord'),
   u('guardian_requests', 'guardianConsent'),
   u('privacy_requests', 'privacyRequest'),
+  u('notifications', 'notification'),
   u('account_activity', 'auditLog', 'actor_id'),
   // As an instructor
   p('instructor_courses', 'course'),
@@ -215,6 +216,19 @@ export class DataExportService {
       take: ROW_CAP,
     });
     if (progress.length) data.lesson_progress = progress.map(scrubRow);
+
+    // The newsletter list is keyed by email address, not by account (the token is left out).
+    const newsletter = await this.prisma.newsletterSubscriber.findUnique({
+      where: { email: user.email.trim().toLowerCase() },
+      select: {
+        email: true,
+        consent_at: true,
+        unsubscribed_at: true,
+        source: true,
+        created_at: true,
+      },
+    });
+    if (newsletter) data.newsletter = [newsletter];
 
     const consents = await this.consents.current(userId);
     const kyc = profile

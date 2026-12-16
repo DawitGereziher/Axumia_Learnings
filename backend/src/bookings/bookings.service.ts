@@ -4,6 +4,7 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  Optional,
 } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
@@ -36,6 +37,7 @@ import {
   JOB_BOOKING_CANCELLED,
 } from '../queue/queue.constants';
 import { GamificationService } from '../gamification/gamification.service';
+import { NotificationsInboxService } from '../notifications/inbox/notifications-inbox.service';
 
 /** Fixed ids, so a reminder can be removed when the booking is cancelled. */
 export function reminderJobId(bookingId: string, when: '24h' | '1h') {
@@ -57,6 +59,7 @@ export class BookingsService {
     private settlement: SettlementService,
     @InjectQueue(QUEUE_NOTIFICATIONS) private notificationsQueue: Queue,
     private gamification: GamificationService,
+    @Optional() private inbox?: NotificationsInboxService,
   ) {}
 
   // ── Slot management ──────────────────────────────────────────────────────────
@@ -404,6 +407,15 @@ export class BookingsService {
         );
     }
 
+    await this.inbox?.notify(booking.student_id, {
+      type: 'booking_confirmed',
+      title: 'Your session is confirmed',
+      body: slotTime
+        ? `Your tutoring session on ${slotTime} is confirmed. The meeting link is on your bookings page.`
+        : 'Your tutoring session is confirmed. The meeting link is on your bookings page.',
+      link: '/my-courses',
+    });
+
     // The student earns XP for a session once the instructor confirms it.
     await this.gamification.awardFromServer(booking.student_id, {
       reason: 'session_booked',
@@ -462,6 +474,12 @@ export class BookingsService {
       reason: reason || undefined,
       refunded: Boolean(refund),
     });
+    await this.inbox?.notify(booking.student_id, {
+      type: 'booking_rejected',
+      title: 'Your session request was declined',
+      body: `The instructor declined your session request${reason ? `: ${reason}` : '.'}${refund ? ' Your payment is being refunded.' : ''}`,
+      link: '/my-courses',
+    });
     return {
       message: refund
         ? 'Booking rejected. The payment is being refunded.'
@@ -477,7 +495,9 @@ export class BookingsService {
       include: {
         slot: true,
         student: { select: { email: true } },
-        instructor: { select: { user: { select: { email: true } } } },
+        instructor: {
+          select: { user_id: true, user: { select: { email: true } } },
+        },
       },
     });
     if (!booking) throw new NotFoundException('Booking not found');
@@ -523,12 +543,26 @@ export class BookingsService {
       audience: 'student',
       refunded: Boolean(refund),
     });
+    await this.inbox?.notify(booking.student_id, {
+      type: 'booking_cancelled',
+      title: 'Your session booking is cancelled',
+      body: refund
+        ? 'You cancelled your session booking. Your payment is being refunded.'
+        : 'You cancelled your session booking.',
+      link: '/my-courses',
+    });
     if (booking.status === BookingStatus.PENDING) {
       await this.queueEmail(JOB_BOOKING_CANCELLED, {
         email: booking.instructor?.user?.email,
         bookingId,
         slotTime,
         audience: 'instructor',
+      });
+      await this.inbox?.notify(booking.instructor?.user_id, {
+        type: 'booking_cancelled',
+        title: 'A student cancelled a session request',
+        body: 'A student cancelled their session request before you confirmed it. The slot is open again.',
+        link: '/instructor/bookings',
       });
     }
 

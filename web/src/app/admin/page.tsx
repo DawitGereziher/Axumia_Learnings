@@ -522,6 +522,16 @@ export default function AdminPage() {
     } catch (e) { showToast(errMsg(e), false); }
   };
 
+  const handleExportNewsletter = async () => {
+    try {
+      const r = await authFetch(`${API}/api/admin/newsletter/export`);
+      if (!r.ok) throw await apiError(r);
+      const csv = await r.text();
+      downloadText(csv, `axumia_newsletter_${new Date().toISOString().slice(0, 10)}.csv`);
+      showToast(tr('exportedNewsletter'));
+    } catch (e) { showToast(errMsg(e), false); }
+  };
+
   const handleExportCsv = async () => {
     try {
       const r = await authFetch(`${API}/api/admin/transactions/export-csv`);
@@ -1336,6 +1346,13 @@ export default function AdminPage() {
                   <option value="instructor">{tr('instructor')}</option>
                   <option value="admin">{tr('admin')}</option>
                 </select>
+                <button
+                  type="button"
+                  onClick={handleExportNewsletter}
+                  style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.25rem', borderRadius: 10, background: '#818cf8', border: 'none', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  <Download size={16} aria-hidden="true" />{' '}{tr('exportNewsletter')}
+                </button>
               </div>
 
               <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, overflow: 'hidden' }}>

@@ -1009,6 +1009,21 @@
         "summary": "Values an LMS administrator needs to add Axumia"
       }
     },
+    "/api/admin/newsletter/export": {
+      "get": {
+        "tags": [
+          "Admin — Newsletter"
+        ],
+        "operationId": "NewsletterAdmin_exportCsv",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Current newsletter subscribers as CSV"
+      }
+    },
     "/api/admin/payouts/all": {
       "get": {
         "tags": [
@@ -4216,6 +4231,133 @@
           }
         ],
         "summary": "Signed Deep Linking response to post back to the LMS"
+      }
+    },
+    "/api/newsletter/subscribe": {
+      "post": {
+        "tags": [
+          "Newsletter"
+        ],
+        "operationId": "Newsletter_subscribe",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscribeNewsletterDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Join the newsletter (same answer whether or not the address is already on the list)"
+      }
+    },
+    "/api/newsletter/unsubscribe": {
+      "post": {
+        "tags": [
+          "Newsletter"
+        ],
+        "operationId": "Newsletter_unsubscribe",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Leave the newsletter with the emailed token"
+      }
+    },
+    "/api/notifications": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "NotificationsInbox_list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "My notifications, newest first (30 a page)"
+      }
+    },
+    "/api/notifications/read-all": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "NotificationsInbox_markAllRead",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Mark all my notifications read"
+      }
+    },
+    "/api/notifications/unread-count": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "NotificationsInbox_unreadCount",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "How many of my notifications are unread"
+      }
+    },
+    "/api/notifications/{id}/read": {
+      "patch": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "NotificationsInbox_markRead",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Mark one of my notifications read"
       }
     },
     "/api/payments/admin/cleanup-abandoned": {
@@ -8009,6 +8151,24 @@
         "required": [
           "question_id",
           "answer"
+        ],
+        "type": "object"
+      },
+      "SubscribeNewsletterDto": {
+        "properties": {
+          "email": {
+            "examples": [
+              "learner@example.com"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "description": "Where the form was, e.g. web_footer or mobile_settings",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
         ],
         "type": "object"
       },

@@ -29,6 +29,8 @@ import {
   PgAdapter,
   GooglePlugin,
   FacebookPlugin,
+  MicrosoftPlugin,
+  ApplePlugin,
   RedisOAuthCodeStore,
 } from '../../D-auth';
 import { createRateLimitBypass } from '../../D-auth/utils/rateLimitBypass';
@@ -183,6 +185,15 @@ async function bootstrap() {
   process.on('SIGINT', () => void closePool());
   process.on('SIGTERM', () => void closePool());
 
+  // Social sign-in: each provider is mounted only when its settings exist (docs/SIGN_IN_SETUP.md).
+  // The address the provider sends people back to is <PROVIDER>_CALLBACK_URL, otherwise
+  // API_PUBLIC_URL (or localhost in development) + /auth/<provider>/callback.
+  const callbackUrl = (provider: string) =>
+    process.env[`${provider.toUpperCase()}_CALLBACK_URL`] ||
+    `${(
+      process.env.API_PUBLIC_URL ||
+      `http://localhost:${process.env.PORT || 3000}`
+    ).replace(/\/+$/, '')}/auth/${provider}/callback`;
   const plugins: any[] = [];
   const googleClientId = process.env.GOOGLE_CLIENT_ID;
   if (googleClientId && !googleClientId.includes('mock')) {
@@ -190,9 +201,7 @@ async function bootstrap() {
       new GooglePlugin({
         clientID: googleClientId,
         clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
-        callbackURL:
-          process.env.GOOGLE_CALLBACK_URL ||
-          `http://localhost:${process.env.PORT || 3000}/auth/google/callback`,
+        callbackURL: callbackUrl('google'),
       }),
     );
   }
@@ -203,10 +212,43 @@ async function bootstrap() {
       new FacebookPlugin({
         clientID: fbClientId,
         clientSecret: process.env.FACEBOOK_CLIENT_SECRET || '',
-        callbackURL:
-          process.env.FACEBOOK_CALLBACK_URL ||
-          `http://localhost:${process.env.PORT || 3000}/auth/facebook/callback`,
+        callbackURL: callbackUrl('facebook'),
       }),
+    );
+  }
+
+  const msClientId = process.env.MICROSOFT_CLIENT_ID;
+  if (msClientId && process.env.MICROSOFT_CLIENT_SECRET) {
+    plugins.push(
+      new MicrosoftPlugin({
+        clientID: msClientId,
+        clientSecret: process.env.MICROSOFT_CLIENT_SECRET,
+        tenant: process.env.MICROSOFT_TENANT_ID || 'common',
+        callbackURL: callbackUrl('microsoft'),
+      }),
+    );
+  }
+
+  // Apple: the Services ID, team ID, key ID and the .p8 key (PEM, \n escapes allowed).
+  const appleSettings = [
+    'APPLE_CLIENT_ID',
+    'APPLE_TEAM_ID',
+    'APPLE_KEY_ID',
+    'APPLE_PRIVATE_KEY',
+  ];
+  if (appleSettings.every((key) => process.env[key])) {
+    plugins.push(
+      new ApplePlugin({
+        clientID: process.env.APPLE_CLIENT_ID,
+        teamID: process.env.APPLE_TEAM_ID,
+        keyID: process.env.APPLE_KEY_ID,
+        privateKey: process.env.APPLE_PRIVATE_KEY,
+        callbackURL: callbackUrl('apple'),
+      }),
+    );
+  } else if (appleSettings.some((key) => process.env[key])) {
+    new Logger('SocialSignIn').warn(
+      `Apple sign-in is off: set all of ${appleSettings.join(', ')}`,
     );
   }
 

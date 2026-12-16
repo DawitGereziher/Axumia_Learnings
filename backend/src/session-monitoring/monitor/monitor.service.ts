@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from '../../notifications/notifications.service';
+import { AdminAlertsService } from '../../notifications/admin-alerts.service';
 import { SettlementService } from '../../finance/settlement/settlement.service';
 
 /** Session health flag thresholds (percentage of booked duration that was fulfilled) */
@@ -19,6 +20,7 @@ export class MonitorService {
     private prisma: PrismaService,
     private notifications: NotificationsService,
     private settlement: SettlementService,
+    private adminAlerts: AdminAlertsService,
   ) {}
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -243,7 +245,7 @@ export class MonitorService {
       },
     });
 
-    if (flag && flag !== 'short_session') {
+    if (flag === 'early_end' || flag === 'no_start') {
       // Notify admin for flags that need review
       await this.notifyAdminFlag(
         bookingId,
@@ -271,7 +273,7 @@ export class MonitorService {
       where: { id: bookingId },
       data: { session_flag: flag },
     });
-    if (flag && flag !== 'short_session') {
+    if (flag === 'early_end' || flag === 'no_start') {
       await this.notifyAdminFlag(bookingId, flag, 0, 0);
     }
   }
@@ -438,16 +440,36 @@ export class MonitorService {
     return { total, byFlag, byPlatform };
   }
 
+  /**
+   * Tells the admins that a session needs review: an email (ADMIN_ALERT_EMAIL, or every active
+   * admin when it is unset) and an entry in each admin's inbox. Never throws.
+   */
   private async notifyAdminFlag(
     bookingId: string,
     flag: string,
     actualMin: number,
     bookedMin: number,
   ) {
-    // Reuse the notifications service — add a new method or repurpose an existing one
-    // For now, we log. When NotificationsService grows, wire in an admin email alert.
     this.logger.warn(
       `[ADMIN ALERT] Booking ${bookingId} flagged as "${flag}". Actual: ${actualMin}m / Booked: ${bookedMin}m`,
     );
+    try {
+      const reason =
+        flag === 'no_start'
+          ? 'the session never started'
+          : flag === 'early_end'
+            ? `the session ended early (${actualMin} of ${bookedMin} minutes)`
+            : `it was flagged "${flag}"`;
+      await this.adminAlerts.alert({
+        type: 'admin_session_flag',
+        title: 'Tutoring session needs review',
+        body: `Booking ${bookingId} needs review: ${reason}. The instructor's payout is held until an admin clears the flag.`,
+        link: '/admin',
+      });
+    } catch (err) {
+      this.logger.error(
+        `Could not send the admin alert for booking ${bookingId}: ${(err as Error).message}`,
+      );
+    }
   }
 }

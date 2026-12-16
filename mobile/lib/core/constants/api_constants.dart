@@ -41,6 +41,13 @@ class ApiConstants {
   static const String resendVerification = '/auth/resend-verification';
   static const String forgotPassword = '/auth/forgot-password';
   static const String changePassword = '/auth/change-password';
+  /// Which social sign-ins the server has switched on: {google, facebook, microsoft, apple}.
+  static const String authProviders = '/auth/providers';
+  /// Redeems the one-time code of a social sign-in for a session.
+  static const String oauthExchange = '/auth/oauth/exchange';
+  /// Starts a social sign-in in a web view, bound to this app's random [verifier].
+  static String oauthStart(String provider, String verifier) =>
+      '/auth/$provider?app_verifier=${Uri.encodeQueryComponent(verifier)}';
 
   // ── Privacy Endpoints (phase 7) ─────────────────────────────────────────────
   static const String privacyStatus = '/api/privacy/status';
@@ -80,6 +87,12 @@ class ApiConstants {
   /// Starts a SCORM or cmi5 lesson and returns the address to open (phase 5).
   static String packageLaunch(String lessonId) => '/api/lessons/$lessonId/package/launch';
   static String materialDownload(String materialId) => '/api/courses/materials/$materialId/download-url';
+
+  // ── In-app notifications inbox ──────────────────────────────────────────────
+  static const String notifications = '/api/notifications';
+  static const String notificationsUnreadCount = '/api/notifications/unread-count';
+  static const String notificationsReadAll = '/api/notifications/read-all';
+  static String notificationRead(String id) => '/api/notifications/${Uri.encodeComponent(id)}/read';
 
   // ── Certificate Endpoints ───────────────────────────────────────────────────
   static const String myCertificates = '/api/certificates';

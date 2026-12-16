@@ -55,6 +55,13 @@ class AppLocalizations {
     'mfaUseAuthenticator': 'Use authenticator app',
     'mfaUseRecovery': 'Use a recovery code',
     'startOver': 'Start over',
+    'orContinueWith': 'or continue with',
+    'continueWithMicrosoft': 'Continue with Microsoft',
+    'continueWithApple': 'Continue with Apple',
+    'socialSignInFailed': 'Sign-in with that provider did not work. Please try again or use your email and password.',
+    'socialNoEmail': 'The provider did not share your email address, so we could not sign you in.',
+    'socialEmailUnverified': 'Your email address is not verified with that provider. Verify it there, then try again.',
+    'socialAccountDisabled': 'This account is suspended or closed. Contact support if you think this is a mistake.',
     'close': 'Close',
     'refresh': 'Refresh',
     'clearSearch': 'Clear search',
@@ -213,6 +220,13 @@ class AppLocalizations {
     'unlimitedAttempts': 'Unlimited attempts',
     'attemptsAllowed': '{max} allowed ({used} used)',
     'quizAttemptsExhausted': 'You have used all the attempts this quiz allows.',
+    'notificationsTitle': 'Notifications',
+    'notificationsHelp': 'Bookings, courses, payments and payouts',
+    'notificationsEmpty': 'You have no notifications yet.',
+    'notificationsUnread': '{count} unread',
+    'markAsRead': 'Mark as read',
+    'markAllRead': 'Mark all as read',
+    'loadMore': 'Load more',
   };
 
   static const Map<String, String> _am = {
@@ -392,6 +406,13 @@ class AppLocalizations {
   String get mfaUseAuthenticator => _t('mfaUseAuthenticator');
   String get mfaUseRecovery => _t('mfaUseRecovery');
   String get startOver => _t('startOver');
+  String get orContinueWith => _t('orContinueWith');
+  String get continueWithMicrosoft => _t('continueWithMicrosoft');
+  String get continueWithApple => _t('continueWithApple');
+  String get socialSignInFailed => _t('socialSignInFailed');
+  String get socialNoEmail => _t('socialNoEmail');
+  String get socialEmailUnverified => _t('socialEmailUnverified');
+  String get socialAccountDisabled => _t('socialAccountDisabled');
   String get close => _t('close');
   String get refresh => _t('refresh');
   String get clearSearch => _t('clearSearch');
@@ -550,6 +571,13 @@ class AppLocalizations {
   String get unlimitedAttempts => _t('unlimitedAttempts');
   String get attemptsAllowed => _t('attemptsAllowed');
   String get quizAttemptsExhausted => _t('quizAttemptsExhausted');
+  String get notificationsTitle => _t('notificationsTitle');
+  String get notificationsHelp => _t('notificationsHelp');
+  String get notificationsEmpty => _t('notificationsEmpty');
+  String get notificationsUnread => _t('notificationsUnread');
+  String get markAsRead => _t('markAsRead');
+  String get markAllRead => _t('markAllRead');
+  String get loadMore => _t('loadMore');
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

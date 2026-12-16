@@ -25,7 +25,9 @@
     "appearance": "Appearance",
     "myTeachingCourses": "My courses (teaching)",
     "myHelpRequests": "My help requests",
-    "myBids": "My bids"
+    "myBids": "My bids",
+    "notifications": "Notifications",
+    "notificationsUnread": "Notifications, {count, plural, one {# unread} other {# unread}}"
   },
   "hero": {
     "badge": "🌍 The Premier Global & Ethiopian E-Learning Hub — AXumia Learnings",
@@ -585,7 +587,9 @@
   "ui": {
     "ssoButtons": {
       "google": "Google",
-      "facebook": "Facebook"
+      "facebook": "Facebook",
+      "microsoft": "Microsoft",
+      "apple": "Apple"
     },
     "protectedYouTubePlayer": {
       "windowNotAvailable": "Window not available",
@@ -1328,7 +1332,9 @@
         "refundStudentConfirm": "Refund the student for this session?",
         "disputeResolved": "Dispute resolved.",
         "noConfirmedBookings": "No confirmed bookings are waiting for an outcome."
-      }
+      },
+      "exportNewsletter": "Export newsletter list",
+      "exportedNewsletter": "Newsletter list downloaded"
     },
     "paymentFailure": {
       "paymentUnsuccessful": "Payment Unsuccessful",
@@ -2606,5 +2612,38 @@
     "guardianRefusedDone": "The account will be closed and its data deleted.",
     "legalDraftNotice": "Draft: this text has not been reviewed by a lawyer yet.",
     "legalLastUpdated": "Version {version}"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "subtitle": "Updates about your bookings, courses, payments and payouts.",
+    "empty": "You have no notifications yet.",
+    "unreadCount": "{count, plural, =0 {Everything is read} one {# unread} other {# unread}}",
+    "markRead": "Mark as read",
+    "markAllRead": "Mark all as read",
+    "open": "Open",
+    "loadMore": "Load more",
+    "loadError": "Could not load your notifications. Please try again.",
+    "actionError": "Could not update the notification. Please try again.",
+    "new": "New"
+  },
+  "newsletter": {
+    "title": "Get the AXumia newsletter",
+    "subtitle": "New courses, tutoring tips and platform news, about once a month.",
+    "emailLabel": "Email address",
+    "emailPlaceholder": "you@example.com",
+    "subscribe": "Subscribe",
+    "subscribing": "Subscribing…",
+    "consent": "By subscribing you agree to receive our newsletter by email. You can unsubscribe at any time with the link in every newsletter. See our <privacy>Privacy Policy</privacy>.",
+    "error": "Could not subscribe right now. Please try again later.",
+    "invalidEmail": "Please enter a valid email address.",
+    "unsubscribeTitle": "Unsubscribe from the newsletter",
+    "unsubscribeIntro": "Press the button to stop receiving the AXumia newsletter at this address.",
+    "unsubscribeButton": "Unsubscribe",
+    "unsubscribing": "Unsubscribing…",
+    "unsubscribeDone": "You are unsubscribed and will not get the newsletter any more.",
+    "unsubscribeInvalid": "This unsubscribe link is not valid. It may have been replaced by a newer one.",
+    "unsubscribeError": "Could not unsubscribe right now. Please try again later.",
+    "backHome": "Back to the home page",
+    "thanks": "Thank you. This address is on our newsletter list; every newsletter has a link to unsubscribe."
   }
 }

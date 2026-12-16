@@ -6,6 +6,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   UnauthorizedException,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -41,6 +42,7 @@ import { FinanceSettings } from '../finance/finance.settings';
 import { ACCOUNT } from '../finance/finance.constants';
 import { fromMinor, minorToNumber, percentOf, toMinor } from '../finance/money';
 import { frontendUrl } from '../config/frontend-url';
+import { NotificationsInboxService } from '../notifications/inbox/notifications-inbox.service';
 
 type EntityType = 'course' | 'booking' | 'help_session';
 
@@ -95,6 +97,7 @@ export class PaymentsService {
     private readonly config: ConfigService,
     @InjectQueue(QUEUE_NOTIFICATIONS)
     private readonly notificationsQueue: Queue,
+    @Optional() private readonly inbox?: NotificationsInboxService,
   ) {}
 
   // ── Checkout ────────────────────────────────────────────────────────────────
@@ -613,11 +616,18 @@ export class PaymentsService {
       });
       if (!t) return;
       const meta = (t.metadata ?? {}) as Record<string, unknown>;
+      const itemTitle = (meta.item_title as string) || 'Axumia purchase';
+      await this.inbox?.notify(t.user_id, {
+        type: 'payment_received',
+        title: 'Payment received',
+        body: `We received your payment of ${Number(t.amount)} ${t.currency} for ${itemTitle}.`,
+        link: '/dashboard',
+      });
       await this.notificationsQueue.add(JOB_PAYMENT_RECEIVED, {
         email: t.user.email,
         amount: Number(t.amount),
         currency: t.currency,
-        itemTitle: (meta.item_title as string) || 'Axumia purchase',
+        itemTitle,
       });
       if (result.refundedLatePayment || !result.entityId) return;
 
@@ -628,6 +638,12 @@ export class PaymentsService {
             instructor: { include: { user: { select: { email: true } } } },
             student: { select: { first_name: true, last_name: true } },
           },
+        });
+        await this.inbox?.notify(booking?.instructor.user_id, {
+          type: 'booking_requested',
+          title: 'New session request',
+          body: 'A student booked and paid for a session with you. Confirm it with a meeting link or decline it.',
+          link: '/instructor/bookings',
         });
         if (booking?.instructor.user.email) {
           await this.notificationsQueue.add(JOB_BOOKING_NEW, {
@@ -647,8 +663,16 @@ export class PaymentsService {
             request: { select: { title: true } },
           },
         });
+        // The helper learns the bid was accepted only once the student has paid.
+        await this.inbox?.notify(session?.helper.user_id, {
+          type: 'bid_accepted',
+          title: 'Your help bid was accepted',
+          body: session
+            ? `Your bid on "${session.request.title}" was accepted and paid for.`
+            : 'Your bid was accepted and paid for.',
+          link: '/help-requests/bids',
+        });
         if (session?.helper.user.email) {
-          // The helper learns the bid was accepted only once the student has paid.
           await this.notificationsQueue.add(JOB_BID_ACCEPTED, {
             email: session.helper.user.email,
             requestTitle: session.request.title,
@@ -687,6 +711,7 @@ export class PaymentsService {
       reason: reason || 'Customer requested refund',
       requestedBy: requestedByUserId,
     });
+    if (outcome.status !== 'failed') await this.notifyRefund(txRef, outcome);
     return {
       status: outcome.status === 'succeeded' ? 'success' : outcome.status,
       message: outcome.message,
@@ -695,6 +720,33 @@ export class PaymentsService {
       refundId: outcome.refundId,
       transactionStatus: outcome.transactionStatus,
     };
+  }
+
+  /** In-app entry for the buyer when an admin refunds a payment. Never throws. */
+  private async notifyRefund(
+    txRef: string,
+    outcome: { status: string; amount: number },
+  ) {
+    if (!this.inbox) return;
+    try {
+      const t = await this.prisma.transaction.findFirst({
+        where: { provider_tx_ref: txRef },
+        select: { user_id: true, currency: true },
+      });
+      await this.inbox.notify(t?.user_id, {
+        type: 'refund',
+        title:
+          outcome.status === 'succeeded'
+            ? 'Your refund was sent'
+            : 'Your refund is on its way',
+        body: `A refund of ${outcome.amount} ${t?.currency ?? 'ETB'} was ${outcome.status === 'succeeded' ? 'sent to your original payment method' : 'started; it can take a few days to arrive'}.`,
+        link: '/dashboard',
+      });
+    } catch (err) {
+      this.logger.warn(
+        `Could not write the refund inbox entry for ${txRef}: ${(err as Error).message}`,
+      );
+    }
   }
 
   // ── History ─────────────────────────────────────────────────────────────────

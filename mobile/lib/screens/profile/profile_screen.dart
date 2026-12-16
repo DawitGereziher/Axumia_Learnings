@@ -13,6 +13,7 @@ import '../course/wishlist_screen.dart';
 import '../gamification/leaderboard_screen.dart';
 import '../instructor/instructor_earnings_screen.dart';
 import '../../l10n/app_localizations.dart';
+import 'notifications_screen.dart';
 import 'privacy_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -27,6 +28,15 @@ class ProfileScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Account Profile'),
+        actions: [
+          IconButton(
+            tooltip: l10n.notificationsTitle,
+            icon: const Icon(Icons.notifications_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
+            ),
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -166,6 +176,14 @@ class ProfileScreen extends StatelessWidget {
                   MaterialPageRoute(builder: (_) => const PrivacyScreen()),
                 );
               },
+            ),
+            _SettingsTile(
+              icon: Icons.notifications_outlined,
+              title: l10n.notificationsTitle,
+              subtitle: l10n.notificationsHelp,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
+              ),
             ),
             _SettingsTile(
               icon: Icons.workspace_premium_outlined,

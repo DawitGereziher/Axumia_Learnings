@@ -31,6 +31,7 @@ import { normaliseDestination } from './payout-destination';
 import { Prisma } from '@prisma/client';
 import { EmailCodeService } from '../../privacy/codes/email-code.service';
 import { REQUEST_KIND } from '../../privacy/privacy.constants';
+import { NotificationsInboxService } from '../../notifications/inbox/notifications-inbox.service';
 
 export type PayoutDecision = 'processing' | 'paid' | 'failed' | 'rejected';
 
@@ -57,6 +58,8 @@ export class PayoutsService {
     @InjectQueue(QUEUE_NOTIFICATIONS) private readonly notifications: Queue,
     /** Absent only in command-line tools, which never request payouts */
     @Optional() private readonly codes?: EmailCodeService,
+    /** In-app inbox entries next to the payout emails; absent in command-line tools */
+    @Optional() private readonly inbox?: NotificationsInboxService,
   ) {
     this.cipher = new FieldCipher(
       resolveEncryptionKey({
@@ -342,6 +345,22 @@ export class PayoutsService {
             html: `<p>Your payout of <strong>${amount} ETB</strong> was ${decision}. The amount is back in your available balance.</p>${notes ? `<p>Reason: ${escapeHtml(notes)}</p>` : ''}`,
           });
         }
+        await this.inbox?.notify(
+          user.id,
+          decision === 'paid'
+            ? {
+                type: 'payout_processed',
+                title: 'Payout sent',
+                body: `Your payout of ${amount} ETB has been sent.`,
+                link: '/instructor/payouts',
+              }
+            : {
+                type: 'payout_failed',
+                title: 'Your payout could not be sent',
+                body: `Your payout of ${amount} ETB was ${decision}. The amount is back in your available balance.${notes ? ` Reason: ${notes.slice(0, 500)}` : ''}`,
+                link: '/instructor/payouts',
+              },
+        );
       }
     }
     return this.present(result);
@@ -440,7 +459,7 @@ export class PayoutsService {
   private async instructorUser(instructorId: string) {
     const profile = await this.prisma.instructorProfile.findUnique({
       where: { id: instructorId },
-      select: { user: { select: { email: true } } },
+      select: { user: { select: { id: true, email: true } } },
     });
     return profile?.user ?? null;
   }

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 
 import { HeroSection } from './_components/home/HeroSection';
+import { NewsletterSection } from './_components/home/NewsletterSection';
 import { FeaturedCoursesSection, FeaturedCoursesSkeleton } from './_components/home/FeaturedCoursesSection';
 
 // ── SEO metadata ──────────────────────────────────────────────────────────────
@@ -282,7 +283,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-
+      <NewsletterSection />
     </PageTemplate>
   );
 }
