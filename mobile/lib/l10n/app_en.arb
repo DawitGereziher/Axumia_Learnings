@@ -173,5 +173,15 @@
   "actualHoursLabel": "Hours worked",
   "sessionMarkedComplete": "Reported. The student now confirms the session.",
   "payoutCodeLabel": "6-digit code from the email",
-  "payoutNeedsMfa": "Payouts need two-step sign-in. Turn it on in your account settings on the website, sign in again with it, then try again."
+  "payoutNeedsMfa": "Payouts need two-step sign-in. Turn it on in your account settings on the website, sign in again with it, then try again.",
+  "cancel": "Cancel",
+  "couponCode": "Coupon code",
+  "haveCoupon": "Have a coupon code?",
+  "applyCoupon": "Apply",
+  "couponApplied": "Coupon {code} applied: {discount} ETB off",
+  "couponInvalid": "This coupon can't be used.",
+  "removeCoupon": "Remove coupon",
+  "unlimitedAttempts": "Unlimited attempts",
+  "attemptsAllowed": "{max} allowed ({used} used)",
+  "quizAttemptsExhausted": "You have used all the attempts this quiz allows."
 }

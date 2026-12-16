@@ -113,8 +113,8 @@ void main() {
       'totalLessons': 2,
       'courseCompleted': false,
       'progressMap': {
-        'a': {'completed': true},
-        'b': {'completed': false},
+        'a': {'completed': true, 'pct': 100, 'watchedS': 300},
+        'b': {'completed': false, 'pct': 0, 'watchedS': 42},
       },
       'sections': [
         {'id': 's1', 'title': 'One', 'position': 0},
@@ -130,6 +130,63 @@ void main() {
     expect(progress.lockedLessonIds, {'b'});
     expect(progress.sections.single.lessons, hasLength(2));
     expect(progress.courseCompleted, isFalse);
+    expect(progress.watchedSeconds, {'a': 300, 'b': 42});
+  });
+
+  test('CourseProgressModel.fromJson tolerates a missing or odd progressMap', () {
+    final progress = CourseProgressModel.fromJson({
+      'purchaseId': 'p1',
+      'completionPct': '33',
+      'progressMap': {'a': 'oops', 'b': {'completed': false}},
+    });
+    expect(progress.completionPct, 33);
+    expect(progress.watchedSeconds, isEmpty);
+    expect(progress.completedLessonIds, isEmpty);
+  });
+
+  group('CourseProgressModel.resumePosition', () {
+    test('resumes where the learner stopped', () {
+      expect(
+        CourseProgressModel.resumePosition(watchedSeconds: 120, completed: false, durationSeconds: 600),
+        120,
+      );
+    });
+
+    test('starts over for finished, barely started or nearly finished lessons', () {
+      expect(CourseProgressModel.resumePosition(watchedSeconds: 120, completed: true), 0);
+      expect(CourseProgressModel.resumePosition(watchedSeconds: 3, completed: false), 0);
+      expect(
+        CourseProgressModel.resumePosition(watchedSeconds: 595, completed: false, durationSeconds: 600),
+        0,
+      );
+    });
+
+    test('resumes when the duration is unknown', () {
+      expect(CourseProgressModel.resumePosition(watchedSeconds: 90, completed: false), 90);
+    });
+  });
+
+  group('CourseProgressModel.resumeLesson', () {
+    final lessons = [
+      LessonModel(id: 'a', title: 'A'),
+      LessonModel(id: 'b', title: 'B'),
+      LessonModel(id: 'c', title: 'C', isLocked: true),
+    ];
+
+    test('opens the first lesson that is neither done nor locked', () {
+      final l = CourseProgressModel.resumeLesson(lessons, completedIds: {'a'});
+      expect(l?.id, 'b');
+    });
+
+    test('skips lessons locked by the progress response', () {
+      final l = CourseProgressModel.resumeLesson(lessons, completedIds: {'a'}, lockedIds: {'b'});
+      // Every open lesson is done or locked: fall back to the first unlocked one.
+      expect(l?.id, 'a');
+    });
+
+    test('returns null for a course without lessons', () {
+      expect(CourseProgressModel.resumeLesson(const []), isNull);
+    });
   });
 
   group('EnrolledCourseModel.fromJson', () {

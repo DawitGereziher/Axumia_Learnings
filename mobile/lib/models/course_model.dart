@@ -329,6 +329,9 @@ class CourseProgressModel {
   final bool courseCompleted;
   final Set<String> completedLessonIds;
   final Set<String> lockedLessonIds;
+
+  /// Seconds watched per lesson (progressMap[lessonId].watchedS), to resume playback.
+  final Map<String, int> watchedSeconds;
   final List<CourseSectionModel> sections;
 
   CourseProgressModel({
@@ -339,17 +342,20 @@ class CourseProgressModel {
     this.courseCompleted = false,
     this.completedLessonIds = const {},
     this.lockedLessonIds = const {},
+    this.watchedSeconds = const {},
     this.sections = const [],
   });
 
   factory CourseProgressModel.fromJson(Map<String, dynamic> json) {
     final completed = <String>{};
+    final watched = <String, int>{};
     final map = json['progressMap'];
     if (map is Map) {
       map.forEach((id, value) {
-        if (value is Map && value['completed'] == true) {
-          completed.add(id.toString());
-        }
+        if (value is! Map) return;
+        if (value['completed'] == true) completed.add(id.toString());
+        final seconds = _toInt(value['watchedS']);
+        if (seconds > 0) watched[id.toString()] = seconds;
       });
     }
     final locked = <String>{};
@@ -369,8 +375,39 @@ class CourseProgressModel {
       courseCompleted: json['courseCompleted'] == true,
       completedLessonIds: completed,
       lockedLessonIds: locked,
+      watchedSeconds: watched,
       sections: CourseModel.buildSections(json['sections'], json['lessons']),
     );
+  }
+
+  /// Where to resume a lesson, in seconds: 0 when it is finished, barely started or watched to
+  /// within 10 seconds of its end (the same rule as the web player).
+  static int resumePosition({
+    required int watchedSeconds,
+    required bool completed,
+    int durationSeconds = 0,
+  }) {
+    if (completed || watchedSeconds < 5) return 0;
+    if (durationSeconds > 0 && watchedSeconds >= durationSeconds - 10) return 0;
+    return watchedSeconds;
+  }
+
+  /// The lesson to open when a learner comes back: the first one that is neither done nor
+  /// locked, else the first unlocked one, else the first one. Null for a course with no lessons.
+  static LessonModel? resumeLesson(
+    List<LessonModel> lessons, {
+    Set<String> completedIds = const {},
+    Set<String> lockedIds = const {},
+  }) {
+    if (lessons.isEmpty) return null;
+    bool locked(LessonModel l) => l.isLocked || lockedIds.contains(l.id);
+    for (final l in lessons) {
+      if (!completedIds.contains(l.id) && !locked(l)) return l;
+    }
+    for (final l in lessons) {
+      if (!locked(l)) return l;
+    }
+    return lessons.first;
   }
 }
 
@@ -379,14 +416,12 @@ class EnrolledCourseModel {
   final CourseModel course;
   final double progressPct;
   final bool completed;
-  final String? lastLessonId;
 
   EnrolledCourseModel({
     required this.purchaseId,
     required this.course,
     required this.progressPct,
     required this.completed,
-    this.lastLessonId,
   });
 
   factory EnrolledCourseModel.fromJson(Map<String, dynamic> json) {
@@ -397,7 +432,6 @@ class EnrolledCourseModel {
       course: CourseModel.fromJson(_asMap(json['course'])),
       progressPct: pct,
       completed: json['completed_at'] != null || pct >= 100,
-      lastLessonId: json['last_lesson_id']?.toString(),
     );
   }
 }

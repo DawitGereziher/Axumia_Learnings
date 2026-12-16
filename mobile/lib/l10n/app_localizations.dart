@@ -203,6 +203,16 @@ class AppLocalizations {
     'sessionMarkedComplete': 'Reported. The student now confirms the session.',
     'payoutCodeLabel': '6-digit code from the email',
     'payoutNeedsMfa': 'Payouts need two-step sign-in. Turn it on in your account settings on the website, sign in again with it, then try again.',
+    'cancel': 'Cancel',
+    'couponCode': 'Coupon code',
+    'haveCoupon': 'Have a coupon code?',
+    'applyCoupon': 'Apply',
+    'couponApplied': 'Coupon {code} applied: {discount} ETB off',
+    'couponInvalid': 'This coupon can\'t be used.',
+    'removeCoupon': 'Remove coupon',
+    'unlimitedAttempts': 'Unlimited attempts',
+    'attemptsAllowed': '{max} allowed ({used} used)',
+    'quizAttemptsExhausted': 'You have used all the attempts this quiz allows.',
   };
 
   static const Map<String, String> _am = {
@@ -337,6 +347,16 @@ class AppLocalizations {
     'sessionMarkedComplete': 'ሪፖርት ተደርጓል። አሁን ተማሪው ክፍለ ጊዜውን ያረጋግጣል።',
     'payoutCodeLabel': 'ከኢሜይሉ ባለ 6 አሃዝ ኮድ',
     'payoutNeedsMfa': 'ክፍያ ለማውጣት ባለ ሁለት ደረጃ መግቢያ ያስፈልጋል። በድረ-ገጹ የመለያ ቅንብሮች ውስጥ ያብሩት፣ በእሱ እንደገና ይግቡ፣ ከዚያ እንደገና ይሞክሩ።',
+    'cancel': 'ይቅር',
+    'couponCode': 'የኩፖን ኮድ',
+    'haveCoupon': 'የኩፖን ኮድ አለዎት?',
+    'applyCoupon': 'ተግብር',
+    'couponApplied': 'ኩፖን {code} ተተግብሯል፦ {discount} ብር ቅናሽ',
+    'couponInvalid': 'ይህን ኩፖን መጠቀም አይቻልም።',
+    'removeCoupon': 'ኩፖኑን አስወግድ',
+    'unlimitedAttempts': 'ያልተገደበ ሙከራ',
+    'attemptsAllowed': '{max} ይፈቀዳል ({used} ጥቅም ላይ ውሏል)',
+    'quizAttemptsExhausted': 'ይህ ፈተና የሚፈቅዳቸውን ሙከራዎች በሙሉ ተጠቅመዋል።',
   };
 
   static const Map<String, Map<String, String>> _all = {
@@ -520,6 +540,16 @@ class AppLocalizations {
   String get sessionMarkedComplete => _t('sessionMarkedComplete');
   String get payoutCodeLabel => _t('payoutCodeLabel');
   String get payoutNeedsMfa => _t('payoutNeedsMfa');
+  String get cancel => _t('cancel');
+  String get couponCode => _t('couponCode');
+  String get haveCoupon => _t('haveCoupon');
+  String get applyCoupon => _t('applyCoupon');
+  String get couponApplied => _t('couponApplied');
+  String get couponInvalid => _t('couponInvalid');
+  String get removeCoupon => _t('removeCoupon');
+  String get unlimitedAttempts => _t('unlimitedAttempts');
+  String get attemptsAllowed => _t('attemptsAllowed');
+  String get quizAttemptsExhausted => _t('quizAttemptsExhausted');
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -47,6 +47,23 @@ void main() {
     });
   });
 
+  test('CouponQuote.fromJson reads a course quote', () {
+    final q = CouponQuote.fromJson({
+      'code': 'SAVE20',
+      'discount_type': 'percent',
+      'discount_value': 20,
+      'list_price': 500,
+      'discount': 100,
+      'amount': '400',
+      'valid': true,
+    });
+    expect(q.code, 'SAVE20');
+    expect(q.discountType, 'percent');
+    expect(q.discountValue, 20);
+    expect(q.discount, 100);
+    expect(q.amount, 400);
+  });
+
   group('AuthProvider.isSessionInvalid', () {
     test('ends the session for a disabled or locked account', () {
       expect(AuthProvider.isSessionInvalid(statusCode: 403, code: 'ACCOUNT_DISABLED', hasRefreshToken: true), isTrue);

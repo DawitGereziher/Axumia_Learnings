@@ -38,6 +38,8 @@ class QuizModel {
   final String? description;
   final int passScore;
   final int? timeLimit; // minutes
+
+  /// 0 means unlimited attempts.
   final int maxAttempts;
   final bool isGating;
   final List<QuizQuestionModel> questions;
@@ -153,6 +155,9 @@ class QuizAttemptResultModel {
   final bool reviewAvailable;
   final String? message;
 
+  /// Attempts still allowed after this one; null when the quiz allows unlimited attempts.
+  final int? attemptsLeft;
+
   QuizAttemptResultModel({
     required this.attemptId,
     required this.score,
@@ -165,6 +170,7 @@ class QuizAttemptResultModel {
     this.expired = false,
     this.reviewAvailable = true,
     this.message,
+    this.attemptsLeft,
   });
 
   factory QuizAttemptResultModel.fromJson(Map<String, dynamic> json) {
@@ -185,6 +191,7 @@ class QuizAttemptResultModel {
       expired: json['expired'] == true || json['status'] == 'expired',
       reviewAvailable: json['review_available'] != false,
       message: json['message']?.toString(),
+      attemptsLeft: json['attempts_left'] != null ? int.tryParse(json['attempts_left'].toString()) : null,
     );
   }
 }
@@ -215,4 +222,12 @@ class PastQuizAttemptModel {
       status: json['status']?.toString() ?? 'submitted',
     );
   }
+}
+
+/// Whether a learner has used every attempt a quiz allows. 0 attempts means unlimited, and an
+/// attempt still in progress can always be resumed.
+bool quizAttemptsExhausted(int maxAttempts, List<PastQuizAttemptModel> attempts) {
+  if (maxAttempts <= 0) return false;
+  if (attempts.any((a) => a.status == 'in_progress')) return false;
+  return attempts.length >= maxAttempts;
 }

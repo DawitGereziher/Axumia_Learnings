@@ -67,6 +67,8 @@ class ApiConstants {
   static String lessonProgress(String lessonId) => '/api/courses/lessons/$lessonId/progress';
   static String courseProgress(String courseId) => '/api/courses/$courseId/progress';
   static String checkPurchase(String courseId) => '/api/courses/$courseId/check-purchase';
+  /// Prices a coupon for a course before checkout (the code is reserved only at checkout).
+  static const String validateCoupon = '/api/courses/coupons/validate';
   /// Marks a reading or PDF lesson done (video and audio complete by being watched).
   static String toggleLessonComplete(String lessonId) => '/api/courses/lessons/$lessonId/toggle-complete';
   /// The address to play or open a lesson (signed for uploaded files).
@@ -95,7 +97,6 @@ class ApiConstants {
   // ── Gamification Endpoints ──────────────────────────────────────────────────
   static const String myGamificationStats = '/api/gamification/me';
   static const String leaderboard = '/api/gamification/leaderboard';
-  static const String awardXp = '/api/gamification/award';
   static String courseWishlist(String courseId) => '/api/courses/$courseId/wishlist';
 
   // ── Quiz Endpoints ──────────────────────────────────────────────────────────

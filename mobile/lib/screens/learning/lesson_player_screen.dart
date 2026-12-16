@@ -46,8 +46,14 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
   String? _purchaseId;
   bool _loadingProgress = true;
   bool _courseCompleted = false;
+
+  /// The server's completion share (completionPct), over the lessons this learner must do.
+  int _completionPct = 0;
   final Set<String> _completedLessonIds = {};
   final Set<String> _lockedLessonIds = {};
+
+  /// Seconds watched per lesson as the server last reported them (progressMap watchedS).
+  final Map<String, int> _serverWatched = {};
 
   // Media for the active lesson
   _LessonMedia? _media;
@@ -124,6 +130,10 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
           ..clear()
           ..addAll(progress.lockedLessonIds);
         _courseCompleted = progress.courseCompleted;
+        _completionPct = progress.completionPct;
+        _serverWatched
+          ..clear()
+          ..addAll(progress.watchedSeconds);
       }
     });
 
@@ -150,6 +160,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
     }
   }
 
+  /// The lesson asked for, or for an owner the first lesson that is neither done nor locked.
   LessonModel? _pickStartLesson() {
     final lessons = _allLessons;
     if (lessons.isEmpty) return null;
@@ -162,8 +173,22 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
       final previews = lessons.where((l) => l.isPreview);
       return previews.isNotEmpty ? previews.first : null;
     }
-    final next = lessons.where((l) => !_completedLessonIds.contains(l.id) && !_isLocked(l));
-    return next.isNotEmpty ? next.first : lessons.first;
+    return CourseProgressModel.resumeLesson(
+      lessons,
+      completedIds: _completedLessonIds,
+      lockedIds: _lockedLessonIds,
+    );
+  }
+
+  /// Where to start playing [lesson]: where the learner stopped, unless it is finished.
+  int _resumeSecondsFor(LessonModel lesson) {
+    if (!_isOwner) return 0;
+    final watched = math.max(_serverWatched[lesson.id] ?? 0, _maxWatched[lesson.id] ?? 0);
+    return CourseProgressModel.resumePosition(
+      watchedSeconds: watched,
+      completed: _completedLessonIds.contains(lesson.id),
+      durationSeconds: lesson.durationSeconds,
+    );
   }
 
   bool _isLocked(LessonModel lesson) => _lockedLessonIds.contains(lesson.id) || lesson.isLocked;
@@ -237,14 +262,16 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
     });
 
     final videoId = media.contentType == 'youtube' ? extractYoutubeVideoId(media.url) : null;
-    if (videoId != null) _startYoutube(videoId);
+    if (videoId != null) _startYoutube(videoId, _resumeSecondsFor(lesson));
   }
 
-  void _startYoutube(String videoId) {
+  void _startYoutube(String videoId, int startAt) {
+    final startSeconds = startAt > 0 ? startAt.toDouble() : null;
     if (_youtubeController == null) {
       _youtubeController = YoutubePlayerController.fromVideoId(
         videoId: videoId,
         autoPlay: true,
+        startSeconds: startSeconds,
         params: const YoutubePlayerParams(
           showControls: true,
           showFullscreenButton: true,
@@ -254,7 +281,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
       _playerSub = _youtubeController!.stream.listen(_onPlayerStateChange);
       setState(() {});
     } else {
-      _youtubeController!.loadVideoById(videoId: videoId);
+      _youtubeController!.loadVideoById(videoId: videoId, startSeconds: startSeconds);
     }
     _heartbeatTimer?.cancel();
     _heartbeatTimer = Timer.periodic(const Duration(seconds: 15), (_) => _reportYoutubePosition());
@@ -391,12 +418,6 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
       return;
     }
     await _loadProgress();
-  }
-
-  double _calculateCompletionPct() {
-    final total = _allLessons.length;
-    if (total == 0) return 0.0;
-    return (_completedLessonIds.length / total) * 100.0;
   }
 
   Future<void> _downloadMaterial(LessonMaterialModel material) async {
@@ -627,6 +648,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
           key: ValueKey(url),
           url: url,
           audio: media.contentType == 'audio',
+          startAt: _resumeSecondsFor(lesson),
           onProgress: (current, total) => _reportProgress(current, total),
           onEnded: (total) {
             _reportProgress(total, total, force: true);
@@ -653,7 +675,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final completionPct = _calculateCompletionPct();
+    final completionPct = _completionPct.clamp(0, 100).toInt();
     final appBar = AppBar(
       title: Text(widget.course.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15)),
       actions: [
@@ -669,7 +691,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
                   border: Border.all(color: completionPct >= 100 ? AppColors.accentGreen : AppColors.cardBorder),
                 ),
                 child: Text(
-                  '${completionPct.toInt()}% Complete',
+                  '$completionPct% Complete',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -1017,6 +1039,9 @@ class _WebMediaPlayer extends StatefulWidget {
   final String url;
   final bool audio;
 
+  /// Seconds to start from, to resume where the learner stopped; 0 starts at the beginning.
+  final int startAt;
+
   /// When set, this HTML is shown as is (an embedded lesson) and nothing is reported.
   final String? embedHtml;
   final void Function(int current, int total)? onProgress;
@@ -1026,6 +1051,7 @@ class _WebMediaPlayer extends StatefulWidget {
     super.key,
     required this.url,
     this.audio = false,
+    this.startAt = 0,
     this.embedHtml,
     this.onProgress,
     this.onEnded,
@@ -1074,6 +1100,9 @@ class _WebMediaPlayerState extends State<_WebMediaPlayer> {
     return '$head<$tag id="m" src="$src" controls playsinline preload="metadata"></$tag>'
         '<script>'
         'var m=document.getElementById("m");'
+        'var s=${widget.startAt < 0 ? 0 : widget.startAt};'
+        'function go(){if(s>0&&(!(m.duration>0)||s<m.duration)){m.currentTime=s;}s=0;}'
+        'if(m.readyState>=1){go();}else{m.addEventListener("loadedmetadata",go,{once:true});}'
         'function pos(k){if(m.duration>0){Progress.postMessage(k+","+Math.floor(m.currentTime)+","+Math.floor(m.duration));}}'
         'setInterval(function(){if(!m.paused){pos("tick");}},5000);'
         'm.addEventListener("pause",function(){pos("tick");});'
