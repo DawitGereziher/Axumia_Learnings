@@ -133,6 +133,18 @@ Decisions taken without the owner (he asked for no questions) are marked **Defau
 - [x] **X-11 (L) Default `FRONTEND_URL` differs across files.** Fix: one default.
 - [x] **X-12 (M) Mobile tests are a smoke test only.** Fix: unit tests for JSON mapping and the new flows.
 
+## 11. Follow-up check: buying, access, progress, quizzes, leaderboard
+
+- [x] **F-01 (M) Buyers of an archived course got a 404 on web.** Course and learn pages now load with the signed-in session.
+- [x] **F-02 (M) Reading lessons with no link never completed on web; "Mark complete" showed on video lessons and failed silently.** Fixed; errors show.
+- [x] **F-03 (L) No resume position on web or mobile.** Video lessons start where the learner stopped.
+- [x] **F-04 (L) Web lock icons stayed stale after passing a gating quiz.** Progress reloads after each graded attempt.
+- [x] **F-05 (H) XP depended on the apps calling the award route; mobile never did, and course, check-in and session XP were never sent.** The server now awards XP for lessons, courses, quizzes, confirmed sessions and the daily check-in, under a per-learner lock so nothing is awarded twice.
+- [x] **F-06 (L) Streaks showed old values after a missed day; the web leaderboard read fields the server doesn't send.** Live streak in stats and leaderboard; leaderboard uses `rank`.
+- [x] **F-07 (M) Free-preview lessons opened even when unpublished or in a draft course.** Previews need a published lesson in a published course.
+- [x] **F-08 (M) Chapa's GET callback hit a POST-only route.** A GET handler now asks Chapa for the payment's real status.
+- [x] **F-09 (M) Mobile: no coupon field, own progress percentage, "0 allowed" for unlimited quiz attempts, wrong level bar.** Fixed.
+
 ## Needs Dawit
 
 Things this audit found that need a decision, credentials or a legal step from you. Nothing here blocks the rest.
