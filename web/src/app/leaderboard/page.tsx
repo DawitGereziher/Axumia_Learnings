@@ -25,7 +25,6 @@ import { useTranslations, useFormatter } from 'next-intl';
 
 interface LeaderboardEntry {
   rank:           number;
-  user_id:        string;
   name:           string;
   avatar:         string | null;
   total_xp:       number;
@@ -450,7 +449,7 @@ export default function LeaderboardPage() {
 
                   return (
                     <div
-                      key={entry.user_id}
+                      key={entry.rank}
                       style={{
                         display: 'grid',
                         gridTemplateColumns: 'clamp(60px, 8vw, 90px) minmax(200px, 1.8fr) clamp(120px, 14vw, 180px) clamp(100px, 12vw, 150px) clamp(110px, 12vw, 140px)',

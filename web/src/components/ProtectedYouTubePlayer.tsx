@@ -21,6 +21,8 @@ export interface ProtectedYouTubePlayerProps {
   onPause?: () => void;
   /** Called about four times a second while playing, for captions kept in step with the video. */
   onTimeUpdate?: (currentTime: number) => void;
+  /** Second to start playback at, e.g. where the learner stopped last time. */
+  startSeconds?: number;
 }
 
 /**
@@ -90,7 +92,7 @@ export function extractYouTubeId(url: string): string | null {
 /**
  * Build privacy-enhanced, sandbox-safe YouTube embed URL with API enabled.
  */
-function buildEmbedUrl(url: string, autoplay = false, origin = ''): string {
+function buildEmbedUrl(url: string, autoplay = false, origin = '', startSeconds = 0): string {
   const id = extractYouTubeId(url);
   if (!id) return url;
   const params = new URLSearchParams({
@@ -101,6 +103,7 @@ function buildEmbedUrl(url: string, autoplay = false, origin = ''): string {
     playsinline: '1',      // mobile plays inline
     ...(autoplay ? { autoplay: '1' } : {}),
     ...(origin ? { origin } : {}),
+    ...(startSeconds > 0 ? { start: String(Math.floor(startSeconds)) } : {}),
   });
   return `https://www.youtube-nocookie.com/embed/${id}?${params.toString()}`;
 }
@@ -125,6 +128,7 @@ export default function ProtectedYouTubePlayer({
   onPlay,
   onPause,
   onTimeUpdate,
+  startSeconds = 0,
 }: ProtectedYouTubePlayerProps) {
   const t = useTranslations('ui.protectedYouTubePlayer');
   const reactId = useId();
@@ -163,7 +167,9 @@ export default function ProtectedYouTubePlayer({
   }, []);
 
   const videoId = extractYouTubeId(videoUrl);
-  const embedUrl = buildEmbedUrl(videoUrl, autoplay, origin);
+  const embedUrl = buildEmbedUrl(videoUrl, autoplay, origin, startSeconds);
+  const startSecondsRef = useRef(startSeconds);
+  useEffect(() => { startSecondsRef.current = startSeconds; }, [startSeconds]);
 
   // Helpers to poll and emit current progress
   const emitProgressNow = () => {
@@ -294,7 +300,7 @@ export default function ProtectedYouTubePlayer({
         try {
           p.loadVideoById({
             videoId,
-            startSeconds: 0,
+            startSeconds: Math.max(0, Math.floor(startSecondsRef.current || 0)),
           });
         } catch {
           // If loadVideoById fails, fallback to letting iframe src update

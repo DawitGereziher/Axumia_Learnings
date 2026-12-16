@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState, useRef } from 'react';
 import { authFetch } from '@/lib/auth';
-import { awardXP } from '@/components/gamification/GamificationWidget';
 import { useTranslations } from 'next-intl';
 
 
@@ -112,9 +111,11 @@ function ScoreRing({ score, passed }: { score: number; passed: boolean }) {
 
 interface QuizPlayerProps {
   lessonId: string;
+  /** Called after an attempt is graded, e.g. so the course page can re-read its lesson locks. */
+  onSubmitted?: (result: { passed: boolean; score: number }) => void;
 }
 
-export default function QuizPlayer({ lessonId }: QuizPlayerProps) {
+export default function QuizPlayer({ lessonId, onSubmitted }: QuizPlayerProps) {
   const t = useTranslations('ui.quizQuizPlayer');
   const [quiz, setQuiz]               = useState<Quiz | null>(null);
   const [loading, setLoading]         = useState(true);
@@ -237,11 +238,8 @@ export default function QuizPlayer({ lessonId }: QuizPlayerProps) {
       setResult(data);
       setStarted(false);
       setTimeLeft(null);
-      // Award XP if the attempt was passed (fire-and-forget, non-blocking)
-      if (data.passed) {
-        const reason = data.score === 100 ? 'quiz_perfect' : 'quiz_passed';
-        awardXP(reason, { quiz_id: quiz.id, score: data.score });
-      }
+      // XP for a passed quiz is awarded by the server when it grades the attempt.
+      onSubmitted?.({ passed: Boolean(data.passed), score: data.score ?? 0 });
       refreshAttempts(quiz.id);
     } catch (e: any) {
       setError(e.message);

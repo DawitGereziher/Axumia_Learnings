@@ -557,6 +557,7 @@
     "lessonCompleted": "“{title}” completed",
     "lessonMarkedComplete": "“{title}” marked complete",
     "lessonMarkedIncomplete": "“{title}” marked not complete",
+    "completeFailed": "This lesson could not be updated. Please try again.",
     "tabQa": "Q&A",
     "qa": {
       "askTitle": "Ask a question about this lesson",

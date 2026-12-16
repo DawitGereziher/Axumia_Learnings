@@ -132,6 +132,8 @@ export interface CourseLesson {
   is_locked?: boolean;
   /** From the progress endpoint: counts toward completion for this learner's course version */
   is_required?: boolean;
+  /** False for reading lessons, which complete when opened; video and audio complete by watching */
+  requires_progress?: boolean;
 }
 
 export interface Course {

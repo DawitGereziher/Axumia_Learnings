@@ -39,7 +39,6 @@ import {
   Heart,
 } from 'lucide-react';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
 function uuidToString(uuid: any): string {
   if (!uuid) return '';
@@ -113,7 +112,8 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
 
   const fetchCourse = async () => {
     try {
-      const res = await fetch(`${API}/api/courses/${slug}`);
+      // authFetch sends the session when there is one, so buyers can still open an archived course.
+      const res = await authFetch(`/api/courses/${slug}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || t('notFound'));
       setCourse(data);
