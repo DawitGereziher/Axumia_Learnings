@@ -163,11 +163,12 @@ class CourseProvider extends ChangeNotifier {
     return null;
   }
 
-  /// The purchase id when the signed-in user owns the course, otherwise null.
+  /// The purchase id when the signed-in user owns the course, otherwise null. A staff preview
+  /// (the course's instructor or an admin) owns the course without a purchase: an empty string.
   Future<String?> checkPurchase(String courseId) async {
     final res = await ApiClient.get(ApiConstants.checkPurchase(courseId));
     if (res.isSuccess && res.data is Map && res.data['purchased'] == true) {
-      return res.data['purchaseId']?.toString();
+      return res.data['purchaseId']?.toString() ?? '';
     }
     return null;
   }

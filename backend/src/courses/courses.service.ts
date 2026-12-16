@@ -4,6 +4,7 @@ import {
   NotFoundException,
   ForbiddenException,
   BadRequestException,
+  Optional,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -32,6 +33,7 @@ import {
   QUEUE_NOTIFICATIONS,
   JOB_COURSE_PUBLISHED,
 } from '../queue/queue.constants';
+import { NotificationsInboxService } from '../notifications/inbox/notifications-inbox.service';
 @Injectable()
 export class CoursesService {
   private readonly logger = new Logger(CoursesService.name);
@@ -42,6 +44,7 @@ export class CoursesService {
     private storage: StorageService,
     private versions: CourseVersionsService,
     @InjectQueue(QUEUE_NOTIFICATIONS) private notifications: Queue,
+    @Optional() private inbox?: NotificationsInboxService,
   ) {}
 
   // ── Create ───────────────────────────────────────────────────────────────────
@@ -544,8 +547,16 @@ export class CoursesService {
       const owner = await this.prisma.course.findUnique({
         where: { id: courseId },
         select: {
-          instructor: { select: { user: { select: { email: true } } } },
+          instructor: {
+            select: { user_id: true, user: { select: { email: true } } },
+          },
         },
+      });
+      await this.inbox?.notify(owner?.instructor.user_id, {
+        type: 'course_published',
+        title: 'Your course is live',
+        body: `"${title}" is published and in the catalogue.`,
+        link: '/instructor/courses',
       });
       const email = owner?.instructor.user.email;
       if (!email) return;

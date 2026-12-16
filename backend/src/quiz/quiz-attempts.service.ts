@@ -100,6 +100,20 @@ export class QuizAttemptsService {
     return quiz;
   }
 
+  private async hasActivePurchase(
+    userId: string,
+    courseId: string,
+  ): Promise<boolean> {
+    const purchase = await this.prisma.coursePurchase.findUnique({
+      where: {
+        access_revoked_at: null,
+        user_id_course_id: { user_id: userId, course_id: courseId },
+      },
+      select: { id: true },
+    });
+    return !!purchase;
+  }
+
   /** Enrolment (or staff) check plus the lesson gate. Returns whether the caller is staff. */
   private async assertMayAttempt(
     userId: string,
@@ -283,7 +297,7 @@ export class QuizAttemptsService {
 
   async submit(userId: string, quizId: string, dto: SubmitAttemptDto) {
     const quiz = await this.loadQuiz(quizId);
-    await this.assertMayAttempt(userId, quiz);
+    const isStaff = await this.assertMayAttempt(userId, quiz);
     const now = new Date();
 
     const outcome = await this.prisma.$transaction(async (tx) => {
@@ -406,8 +420,13 @@ export class QuizAttemptsService {
       };
     });
 
+    // A staff preview (instructor or admin without a purchase of their own) earns no XP (C-12).
+    const staffPreview =
+      isStaff && !(await this.hasActivePurchase(userId, quiz.lesson.course_id));
     if (!outcome.expired) {
       this.events.nudge();
+    }
+    if (!outcome.expired && !staffPreview) {
       await this.events.quizGraded({
         userId,
         quizId: quiz.id,

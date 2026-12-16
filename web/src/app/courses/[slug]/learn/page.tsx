@@ -176,7 +176,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
           const matchingLesson = targetLessonId ? prog.lessons?.find(l => l.id === targetLessonId) : null;
           const firstUnfinished = prog.lessons?.find(l => !prog.progressMap[l.id]?.completed);
           const defaultLesson   = matchingLesson || firstUnfinished || prog.lessons?.[0];
-          if (defaultLesson) doLoadLesson(defaultLesson, courseId, prog.purchaseId);
+          if (defaultLesson) doLoadLesson(defaultLesson, courseId, prog.purchaseId ?? undefined);
         }
       } catch (e: any) {
         setPageError(e.message);
@@ -853,8 +853,9 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
               </div>
             </div>
 
-            {/* Toggle Completion Button: reading lessons only; video and audio complete by being watched */}
-            {activeLesson?.requires_progress === false ? (
+            {/* Toggle Completion Button: reading lessons only; video and audio complete by being watched.
+                A staff preview records no progress, so it has no button. */}
+            {activeLesson?.requires_progress === false && !progress?.staffPreview ? (
             <button
               type="button"
               aria-pressed={isCurrentCompleted}

@@ -144,6 +144,25 @@ void main() {
     expect(progress.completedLessonIds, isEmpty);
   });
 
+  test('CourseProgressModel.fromJson reads a staff preview without a purchase', () {
+    final preview = CourseProgressModel.fromJson({
+      'purchaseId': null,
+      'owned': true,
+      'staffPreview': true,
+      'completionPct': 0,
+      'progressMap': <String, dynamic>{},
+    });
+    expect(preview.purchaseId, isEmpty);
+    expect(preview.staffPreview, isTrue);
+    expect(preview.owned, isTrue);
+
+    final learner = CourseProgressModel.fromJson({'purchaseId': 'p1'});
+    expect(learner.staffPreview, isFalse);
+    expect(learner.owned, isTrue);
+
+    expect(CourseProgressModel.fromJson({'purchaseId': null}).owned, isFalse);
+  });
+
   group('CourseProgressModel.resumePosition', () {
     test('resumes where the learner stopped', () {
       expect(

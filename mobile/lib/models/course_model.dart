@@ -322,7 +322,11 @@ class LessonModel {
 
 /// GET /api/courses/:id/progress for a learner who owns the course.
 class CourseProgressModel {
+  /// Empty during a staff preview (the course's instructor or an admin), which has no purchase.
   final String purchaseId;
+
+  /// The course's instructor or an admin opening it: the lessons are open, nothing is recorded.
+  final bool staffPreview;
   final int completionPct;
   final int completedLessons;
   final int totalLessons;
@@ -334,8 +338,12 @@ class CourseProgressModel {
   final Map<String, int> watchedSeconds;
   final List<CourseSectionModel> sections;
 
+  /// Whether the course is open to this user: a purchase, or a staff preview.
+  bool get owned => purchaseId.isNotEmpty || staffPreview;
+
   CourseProgressModel({
     required this.purchaseId,
+    this.staffPreview = false,
     this.completionPct = 0,
     this.completedLessons = 0,
     this.totalLessons = 0,
@@ -369,6 +377,7 @@ class CourseProgressModel {
     }
     return CourseProgressModel(
       purchaseId: json['purchaseId']?.toString() ?? '',
+      staffPreview: json['staffPreview'] == true,
       completionPct: _toInt(json['completionPct']),
       completedLessons: _toInt(json['completedLessons']),
       totalLessons: _toInt(json['totalLessons']),

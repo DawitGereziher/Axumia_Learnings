@@ -44,6 +44,9 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
   late List<CourseSectionModel> _sections;
   LessonModel? _activeLesson;
   String? _purchaseId;
+
+  /// The course's instructor or an admin: lessons open, but no progress is sent or shown.
+  bool _staffPreview = false;
   bool _loadingProgress = true;
   bool _courseCompleted = false;
 
@@ -82,7 +85,10 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
   late TabController _tabController;
   int _tabCount = 2;
 
-  bool get _isOwner => _purchaseId != null;
+  bool get _isOwner => _purchaseId != null || _staffPreview;
+
+  /// Progress is recorded only against a purchase; a staff preview records nothing.
+  bool get _tracksProgress => _purchaseId != null;
 
   List<LessonModel> get _allLessons => [for (final s in _sections) ...s.lessons];
 
@@ -120,8 +126,9 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
     final wasCompleted = _courseCompleted;
     setState(() {
       _loadingProgress = false;
-      if (progress != null && progress.purchaseId.isNotEmpty) {
-        _purchaseId = progress.purchaseId;
+      if (progress != null && progress.owned) {
+        _purchaseId = progress.purchaseId.isNotEmpty ? progress.purchaseId : null;
+        _staffPreview = progress.staffPreview;
         if (progress.sections.isNotEmpty) _sections = progress.sections;
         _completedLessonIds
           ..clear()
@@ -679,7 +686,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
     final appBar = AppBar(
       title: Text(widget.course.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15)),
       actions: [
-        if (_isOwner)
+        if (_tracksProgress)
           Padding(
             padding: const EdgeInsets.only(right: 14),
             child: Center(
@@ -809,7 +816,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
                     ],
                   ),
                 ),
-                if (_isOwner && lesson.completesByHand)
+                if (_tracksProgress && lesson.completesByHand)
                   OutlinedButton.icon(
                     onPressed: _isMarkingComplete ? null : _toggleCompletion,
                     icon: _isMarkingComplete
@@ -832,7 +839,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     ),
                   )
-                else if (_isOwner)
+                else if (_tracksProgress)
                   Tooltip(
                     message: isCompleted ? 'Done' : l10n.completesByWatching,
                     child: Icon(

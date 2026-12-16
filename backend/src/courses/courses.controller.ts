@@ -335,8 +335,15 @@ export class CoursesController {
     @Param('id') courseId: string,
     @CurrentUser() user: AuthUser,
   ) {
-    const p = await this.enrollment.checkOwnership(user.id, courseId);
-    return { purchased: !!p, purchaseId: p?.id ?? null };
+    // A staff preview (the course's instructor or an admin) is owned without a purchase:
+    // purchased and owned are true, purchaseId is null (C-12).
+    const access = await this.enrollment.checkOwnership(user.id, courseId);
+    return {
+      purchased: !!access,
+      owned: !!access,
+      purchaseId: access?.purchaseId ?? null,
+      staffPreview: access?.staffPreview ?? false,
+    };
   }
 
   @Post(':id/enroll-free')
