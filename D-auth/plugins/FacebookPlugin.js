@@ -4,6 +4,14 @@ const FacebookStrategy = require('passport-facebook').Strategy;
 class FacebookPlugin extends BasePlugin {
     get name() { return 'facebook'; }
 
+    /** True when sign-in works: real credentials, or the development mock (ALLOW_MOCK_AUTH). */
+    isEnabled() {
+        const id = this.options.clientID;
+        const placeholder = !id || id.includes('mock') || id.includes('change-me');
+        if (!placeholder && this.options.clientSecret) return true;
+        return placeholder && process.env.ALLOW_MOCK_AUTH === 'true' && process.env.NODE_ENV !== 'production';
+    }
+
     registerStrategy(passport) {
         const isConfigured = this.options.clientID && this.options.clientSecret && !this.options.clientID.includes('mock') && !this.options.clientID.includes('change-me');
         if (!isConfigured) return;

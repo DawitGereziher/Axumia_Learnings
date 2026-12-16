@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import '../core/constants/api_constants.dart';
 import '../core/network/api_client.dart';
@@ -260,6 +261,56 @@ class AuthProvider extends ChangeNotifier {
     } else {
       if (res.code == 'MFA_CHALLENGE_INVALID') _mfaToken = null;
       _errorMessage = res.errorMessage ?? 'That code did not work';
+    }
+    _setBusy(false);
+    return signedIn;
+  }
+
+  /// A random secret that binds a social sign-in to this app: 32 bytes, 43 URL-safe characters.
+  /// The web view starts the sign-in with it and only this app can then redeem the code.
+  static String newOAuthVerifier() {
+    final random = Random.secure();
+    final bytes = List<int>.generate(32, (_) => random.nextInt(256));
+    return base64Url.encode(bytes).replaceAll('=', '');
+  }
+
+  /// Which social sign-ins the server has switched on, e.g. {'microsoft': true, 'apple': false}.
+  /// Empty when the server cannot be reached, so no social buttons show.
+  Future<Map<String, bool>> loadSocialProviders() async {
+    final res = await ApiClient.get(ApiConstants.authProviders, requiresAuth: false);
+    final data = res.data;
+    if (!res.isSuccess || data is! Map) return const {};
+    return {
+      for (final entry in data.entries)
+        if (entry.key is String) entry.key as String: entry.value == true,
+    };
+  }
+
+  /// Finishes a social sign-in: redeems the one-time [code] from the web view with the [verifier]
+  /// the sign-in started with. Like [login], may leave [mfaPending] true for the code step.
+  Future<bool> completeSocialSignIn(String code, String verifier) async {
+    _errorMessage = null;
+    _mfaToken = null;
+    _setBusy(true);
+
+    final res = await ApiClient.post(
+      ApiConstants.oauthExchange,
+      body: {'code': code, 'verifier': verifier},
+      requiresAuth: false,
+    );
+
+    var signedIn = false;
+    if (res.isSuccess && res.data is Map) {
+      final data = Map<String, dynamic>.from(res.data as Map);
+      if (data['mfaRequired'] == true && data['mfaToken'] is String) {
+        _mfaToken = data['mfaToken'] as String;
+      } else {
+        signedIn = await _completeSignIn(data);
+      }
+    }
+    if (!signedIn && !mfaPending) {
+      _errorMessage = res.errorMessage ?? 'Sign-in did not work. Please try again.';
+      _status = AuthStatus.unauthenticated;
     }
     _setBusy(false);
     return signedIn;

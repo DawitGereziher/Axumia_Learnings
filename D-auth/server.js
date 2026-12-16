@@ -38,6 +38,7 @@ const dAuth = new AuthManager({
         new MicrosoftPlugin({
             clientID:    process.env.MICROSOFT_CLIENT_ID     || 'REPLACE_ME',
             clientSecret: process.env.MICROSOFT_CLIENT_SECRET || 'REPLACE_ME',
+            tenant:      process.env.MICROSOFT_TENANT_ID     || 'common',
             callbackURL: process.env.MICROSOFT_CALLBACK_URL  || 'http://localhost:3001/auth/microsoft/callback',
         }),
     ],

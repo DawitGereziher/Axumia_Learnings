@@ -4,6 +4,7 @@ import '../../core/constants/app_colors.dart';
 import '../../providers/auth_provider.dart';
 import 'forgot_password_screen.dart';
 import 'register_screen.dart';
+import 'social_sign_in_screen.dart';
 import '../../l10n/app_localizations.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -19,6 +20,103 @@ class _LoginScreenState extends State<LoginScreen> {
   final _codeController = TextEditingController();
   bool _obscurePassword = true;
   bool _useRecoveryCode = false;
+  /// Social sign-ins the server has switched on (only those this app offers).
+  List<String> _socialProviders = const [];
+
+  static const List<String> _appSocialProviders = ['microsoft', 'apple'];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSocialProviders();
+  }
+
+  Future<void> _loadSocialProviders() async {
+    final enabled = await context.read<AuthProvider>().loadSocialProviders();
+    if (!mounted) return;
+    setState(() {
+      _socialProviders = _appSocialProviders.where((p) => enabled[p] == true).toList();
+    });
+  }
+
+  String _socialError(AppLocalizations l10n, String? reason) {
+    switch (reason) {
+      case 'oauth_no_email':
+        return l10n.socialNoEmail;
+      case 'oauth_email_unverified':
+        return l10n.socialEmailUnverified;
+      case 'account_disabled':
+        return l10n.socialAccountDisabled;
+      default:
+        return l10n.socialSignInFailed;
+    }
+  }
+
+  /// Signs in with Microsoft or Apple in a web view, then redeems the code in the app.
+  Future<void> _handleSocial(String provider) async {
+    final l10n = AppLocalizations.of(context);
+    final auth = context.read<AuthProvider>();
+    final verifier = AuthProvider.newOAuthVerifier();
+    final result = await Navigator.of(context).push<SocialSignInResult>(
+      MaterialPageRoute(
+        builder: (_) => SocialSignInScreen(
+          provider: provider,
+          verifier: verifier,
+          title: provider == 'apple' ? l10n.continueWithApple : l10n.continueWithMicrosoft,
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    final code = result.code;
+    if (code == null) {
+      _showError(_socialError(l10n, result.error));
+      return;
+    }
+    final ok = await auth.completeSocialSignIn(code, verifier);
+    if (!ok && !auth.mfaPending && mounted) {
+      _showError(_socialError(l10n, null));
+    }
+  }
+
+  Widget _buildSocialButtons(AppLocalizations l10n, bool isLoading) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 24),
+        Row(
+          children: [
+            const Expanded(child: Divider(color: AppColors.cardBorder)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text(
+                l10n.orContinueWith,
+                style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+              ),
+            ),
+            const Expanded(child: Divider(color: AppColors.cardBorder)),
+          ],
+        ),
+        const SizedBox(height: 16),
+        for (final provider in _socialProviders)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: OutlinedButton.icon(
+              key: ValueKey('social-$provider'),
+              onPressed: isLoading ? null : () => _handleSocial(provider),
+              icon: provider == 'apple'
+                  ? const Icon(Icons.apple, size: 20, color: AppColors.textPrimary)
+                  : const _MicrosoftLogo(),
+              label: Text(provider == 'apple' ? l10n.continueWithApple : l10n.continueWithMicrosoft),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.textPrimary,
+                side: const BorderSide(color: AppColors.cardBorder),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 
   @override
   void dispose() {
@@ -278,6 +376,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             )
                           : Text(l10n.signIn),
                     ),
+                    if (_socialProviders.isNotEmpty) _buildSocialButtons(l10n, isLoading),
                     ],
                   ),
                 const SizedBox(height: 24),
@@ -311,6 +410,33 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Microsoft's four squares, drawn so no image asset is needed.
+class _MicrosoftLogo extends StatelessWidget {
+  const _MicrosoftLogo();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget square(Color color) => Container(width: 8, height: 8, color: color);
+    return SizedBox(
+      width: 18,
+      height: 18,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [square(const Color(0xFFF25022)), square(const Color(0xFF7FBA00))],
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [square(const Color(0xFF00A4EF)), square(const Color(0xFFFFB900))],
+          ),
+        ],
       ),
     );
   }
