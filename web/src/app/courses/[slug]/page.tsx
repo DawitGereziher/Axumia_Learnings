@@ -8,6 +8,7 @@ import { authFetch } from '@/lib/auth';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { initiateUnifiedCheckout } from '@/lib/checkout';
+import { paymentsApi, type CouponQuote } from '@/lib/api';
 import ReviewStats from '@/components/reviews/ReviewStats';
 import ReviewList from '@/components/reviews/ReviewList';
 import ReviewForm from '@/components/reviews/ReviewForm';
@@ -78,6 +79,10 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [buying, setBuying] = useState(false);
+  const [couponInput, setCouponInput] = useState('');
+  const [coupon, setCoupon] = useState<CouponQuote | null>(null);
+  const [couponError, setCouponError] = useState('');
+  const [checkingCoupon, setCheckingCoupon] = useState(false);
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [userHasReviewed, setUserHasReviewed] = useState(false);
   const [wishlisted, setWishlisted] = useState(false);
@@ -193,6 +198,7 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
         entityType: 'course',
         entityId: courseId,
         isFree,
+        couponCode: isFree ? undefined : coupon?.code,
         onSuccess: (res) => {
           if (res.enrolledDirectly) {
             setPurchased(true);
@@ -207,6 +213,22 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
     } catch (err: any) {
       setError(err.message || 'Payment initiation failed');
       setBuying(false);
+    }
+  };
+
+  const handleApplyCoupon = async () => {
+    const code = couponInput.trim();
+    if (!code) return;
+    setCheckingCoupon(true);
+    setCouponError('');
+    try {
+      const quote = await paymentsApi.quoteCoupon(code, uuidToString(course.id));
+      setCoupon(quote);
+    } catch (err: any) {
+      setCoupon(null);
+      setCouponError(err?.message || 'This coupon cannot be used');
+    } finally {
+      setCheckingCoupon(false);
     }
   };
 
@@ -839,11 +861,14 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                   {/* Price */}
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.75rem', marginBottom: '1.25rem' }}>
                     <span style={{ fontSize: '2.2rem', fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif' }}>
-                      {Number(course.price) === 0 ? 'Free' : `${Number(course.price).toLocaleString()} ETB`}
+                      {Number(course.price) === 0
+                        ? 'Free'
+                        : `${Number(coupon?.amount ?? course.price).toLocaleString()} ETB`}
                     </span>
-                    {Number(course.price) > 0 && (
+                    {/* Only a real, applied discount is shown as a struck-through price. */}
+                    {coupon && Number(coupon.discount ?? 0) > 0 && (
                       <span style={{ textDecoration: 'line-through', color: 'var(--text-secondary)', fontSize: '1rem' }}>
-                        {(Number(course.price) * 1.3).toFixed(0)} ETB
+                        {Number(course.price).toLocaleString()} ETB
                       </span>
                     )}
                   </div>
@@ -877,6 +902,56 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                     </div>
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.5rem' }}>
+                      {Number(course.price) > 0 && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                          <div style={{ display: 'flex', gap: '0.5rem' }}>
+                            <input
+                              aria-label="Coupon code"
+                              value={couponInput}
+                              onChange={(e) => {
+                                setCouponInput(e.target.value);
+                                setCoupon(null);
+                                setCouponError('');
+                              }}
+                              placeholder="Coupon code"
+                              maxLength={40}
+                              style={{
+                                flex: 1,
+                                padding: '0.6rem 0.8rem',
+                                borderRadius: 10,
+                                border: '1px solid var(--card-border)',
+                                background: 'var(--bg-secondary)',
+                                color: 'var(--text-primary)',
+                              }}
+                            />
+                            <button
+                              type="button"
+                              onClick={handleApplyCoupon}
+                              disabled={checkingCoupon || !couponInput.trim()}
+                              style={{
+                                padding: '0.6rem 0.9rem',
+                                borderRadius: 10,
+                                border: '1px solid var(--card-border)',
+                                background: 'transparent',
+                                color: 'var(--text-primary)',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {checkingCoupon ? 'Checking…' : 'Apply'}
+                            </button>
+                          </div>
+                          {coupon && (
+                            <span role="status" style={{ fontSize: '0.82rem', color: 'var(--accent)' }}>
+                              {coupon.code} applied: {Number(coupon.discount ?? 0).toLocaleString()} ETB off
+                            </span>
+                          )}
+                          {couponError && (
+                            <span role="alert" style={{ fontSize: '0.82rem', color: '#dc2626' }}>
+                              {couponError}
+                            </span>
+                          )}
+                        </div>
+                      )}
                       <button
                         onClick={handleEnroll}
                         disabled={buying}

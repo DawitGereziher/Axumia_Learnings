@@ -4,6 +4,7 @@ import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { StorageModule } from '../storage/storage.module';
+import { FinanceModule } from '../finance/finance.module';
 import {
   QUEUE_NOTIFICATIONS,
   QUEUE_TRANSCODING,
@@ -14,6 +15,7 @@ import {
   imports: [
     PrismaModule,
     StorageModule,
+    FinanceModule,
     BullModule.registerQueue(
       { name: QUEUE_NOTIFICATIONS },
       { name: QUEUE_TRANSCODING },

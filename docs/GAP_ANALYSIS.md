@@ -104,6 +104,8 @@ interoperability, accessibility and privacy work that international buyers and r
 | P-09 | Payout destination (`account_details`) stored in plain text and can be changed per request without re-authentication. | `Payout` model | Fraud controls, ASVS V6 | High | 3 / 7 |
 | P-10 | Tax: no VAT/withholding handling, no invoices or receipts with sequential numbers. | — | Ethiopian tax rules, international invoicing | Medium | 3 |
 
+> **Status:** P-01 … P-10 and Q-05 are addressed on branch `phase-3/money-integrity`; see [phases/PHASE_3.md](phases/PHASE_3.md#8-what-was-implemented).
+
 ### 3.4 Learning, assessment and credentials
 
 | ID | Finding | Evidence | Standard | Severity | Phase |

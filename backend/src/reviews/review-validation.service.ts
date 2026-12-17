@@ -21,6 +21,7 @@ export class ReviewValidationService {
       // Check if user has purchased or enrolled
       const purchase = await this.prisma.coursePurchase.findUnique({
         where: {
+          access_revoked_at: null,
           user_id_course_id: { user_id: userId, course_id: courseId },
         },
       });
@@ -153,6 +154,7 @@ export class ReviewValidationService {
       // Check 1: Review created too soon after purchase
       const purchase = await this.prisma.coursePurchase.findUnique({
         where: {
+          access_revoked_at: null,
           user_id_course_id: { user_id: userId, course_id: courseId },
         },
       });

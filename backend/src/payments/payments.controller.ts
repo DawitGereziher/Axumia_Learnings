@@ -10,6 +10,7 @@ import {
   Headers,
   HttpCode,
   HttpStatus,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -32,6 +33,11 @@ import {
   RequireMfa,
 } from '../identity/identity.decorators';
 import { Audited } from '../identity/audited.decorator';
+import {
+  CheckoutDto,
+  PayoutRequestDto,
+  RefundRequestDto,
+} from '../finance/dto/finance.dto';
 
 @ApiTags('Payments')
 @Controller('payments')
@@ -46,14 +52,20 @@ export class PaymentsController {
   @UseGuards(DAuthGuard)
   @ApiOperation({ summary: 'Initiate Chapa checkout for a course purchase' })
   initiateCoursePayment(
-    @Param('courseId') courseId: string,
+    @Param('courseId', ParseUUIDPipe) courseId: string,
     @CurrentUser() user: AuthUser,
+    @Body() body?: CheckoutDto,
+    @Headers('idempotency-key') idempotencyKey?: string,
   ) {
     return this.payments.initiateCoursePayment(
       user.id,
       courseId,
       user.email,
       user.name,
+      {
+        couponCode: body?.couponCode,
+        idempotencyKey,
+      },
     );
   }
 
@@ -63,14 +75,19 @@ export class PaymentsController {
   @UseGuards(DAuthGuard)
   @ApiOperation({ summary: 'Initiate Chapa checkout for a session booking' })
   initiateBookingPayment(
-    @Param('bookingId') bookingId: string,
+    @Param('bookingId', ParseUUIDPipe) bookingId: string,
     @CurrentUser() user: AuthUser,
+    @Body() body?: CheckoutDto,
+    @Headers('idempotency-key') idempotencyKey?: string,
   ) {
     return this.payments.initiateBookingPayment(
       user.id,
       bookingId,
       user.email,
       user.name,
+      {
+        idempotencyKey,
+      },
     );
   }
 
@@ -82,14 +99,19 @@ export class PaymentsController {
     summary: 'Initiate Chapa checkout for a help session (upfront escrow)',
   })
   initiateHelpSessionPayment(
-    @Param('sessionId') sessionId: string,
+    @Param('sessionId', ParseUUIDPipe) sessionId: string,
     @CurrentUser() user: AuthUser,
+    @Body() body?: CheckoutDto,
+    @Headers('idempotency-key') idempotencyKey?: string,
   ) {
     return this.payments.initiateHelpSessionPayment(
       user.id,
       sessionId,
       user.email,
       user.name,
+      {
+        idempotencyKey,
+      },
     );
   }
 
@@ -138,12 +160,8 @@ export class PaymentsController {
   ) {
     const rawBuffer = (req as any).rawBody as Buffer | undefined;
     const rawPayload = rawBuffer ?? JSON.stringify(req.body ?? {});
-    const signature =
-      xSignature ||
-      chapaSignature ||
-      (req.headers['x-chapa-signature'] as string) ||
-      (req.headers['chapa-signature'] as string) ||
-      '';
+    // Only an HMAC of the body is accepted; Chapa sends it as x-chapa-signature.
+    const signature = xSignature || chapaSignature || '';
     try {
       return await this.payments.handleChapaWebhook(rawPayload, signature);
     } catch (_err) {
@@ -177,7 +195,7 @@ export class PaymentsController {
   @UseGuards(DAuthGuard)
   @ApiOperation({
     summary:
-      '[Instructor] Get earnings summary and payout history (paid bookings only)',
+      '[Instructor] Earnings from the ledger: sold, refunded, commission, held, available, payouts',
   })
   getInstructorEarnings(@CurrentUser() user: AuthUser) {
     return this.payments.getInstructorEarnings(user.id);
@@ -193,7 +211,7 @@ export class PaymentsController {
   })
   requestInstructorPayout(
     @CurrentUser() user: AuthUser,
-    @Body() body: { amount: number; method: string; account_details: string },
+    @Body() body: PayoutRequestDto,
   ) {
     return this.payments.requestInstructorPayout(user.id, body);
   }
@@ -235,7 +253,7 @@ export class PaymentsController {
   refundTransaction(
     @Param('tx_ref') txRef: string,
     @CurrentUser() user: AuthUser,
-    @Body() body?: { amount?: number; reason?: string },
+    @Body() body?: RefundRequestDto,
   ) {
     return this.payments.refundTransaction(
       txRef,

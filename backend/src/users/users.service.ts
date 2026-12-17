@@ -500,7 +500,10 @@ export class UsersService {
 
   async getPurchases(userId: string) {
     return this.prisma.coursePurchase.findMany({
-      where: { user_id: userId },
+      where: {
+        user_id: userId,
+        access_revoked_at: null,
+      },
       include: {
         course: {
           include: { instructor: { include: { user: true } } },
@@ -530,7 +533,10 @@ export class UsersService {
 
         // Enrolled courses with inline completion percentage
         this.prisma.coursePurchase.findMany({
-          where: { user_id: userId },
+          where: {
+            user_id: userId,
+            access_revoked_at: null,
+          },
           select: {
             id: true,
             course_id: true,

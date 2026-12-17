@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from '../../notifications/notifications.service';
+import { SettlementService } from '../../finance/settlement/settlement.service';
 
 /** Session health flag thresholds (percentage of booked duration that was fulfilled) */
 const THRESHOLD_HEALTHY = 0.9; // >= 90%  → no flag, auto-payout after 24h
@@ -17,6 +18,7 @@ export class MonitorService {
   constructor(
     private prisma: PrismaService,
     private notifications: NotificationsService,
+    private settlement: SettlementService,
   ) {}
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -413,6 +415,8 @@ export class MonitorService {
       data: { session_flag: null },
     });
     this.logger.log(`Admin cleared session flag for booking ${bookingId}`);
+    // A completed booking that was held back by the flag can now be paid out.
+    await this.settlement.onBookingFlagCleared(bookingId);
   }
 
   async getPlatformStats() {

@@ -466,16 +466,18 @@ model ContentAccessLog {
 }
 
 model CoursePurchase {
-  id             String    @id @default(uuid()) @db.Uuid
-  user_id        String    @db.Uuid
-  user           User      @relation(fields: [user_id], references: [id])
-  course_id      String    @db.Uuid
-  course         Course    @relation(fields: [course_id], references: [id])
-  amount_paid    Decimal   @db.Decimal(10, 2)
-  currency       String    @default("ETB")
-  completion_pct Int       @default(0) // 0–100
-  completed_at   DateTime? @db.Timestamptz
-  created_at     DateTime  @default(now()) @db.Timestamptz
+  id                String    @id @default(uuid()) @db.Uuid
+  user_id           String    @db.Uuid
+  user              User      @relation(fields: [user_id], references: [id])
+  course_id         String    @db.Uuid
+  course            Course    @relation(fields: [course_id], references: [id])
+  amount_paid       Decimal   @db.Decimal(10, 2)
+  currency          String    @default("ETB")
+  completion_pct    Int       @default(0) // 0–100
+  completed_at      DateTime? @db.Timestamptz
+  // Set when the purchase is fully refunded; every access check ignores revoked purchases
+  access_revoked_at DateTime? @db.Timestamptz
+  created_at        DateTime  @default(now()) @db.Timestamptz
 
   transaction    Transaction?
   lessonProgress LessonProgress[]
@@ -553,48 +555,80 @@ model Booking {
 // Payments — single append-only transaction ledger
 // ─────────────────────────────────────────────────────────────────────────────
 model Transaction {
-  id              String          @id @default(uuid()) @db.Uuid
-  user_id         String          @db.Uuid
-  user            User            @relation(fields: [user_id], references: [id])
+  id                 String          @id @default(uuid()) @db.Uuid
+  user_id            String          @db.Uuid
+  user               User            @relation(fields: [user_id], references: [id])
   // One of: booking, course purchase, or help session
-  booking_id      String?         @db.Uuid
-  booking         Booking?        @relation(fields: [booking_id], references: [id])
-  purchase_id     String?         @db.Uuid
-  purchase        CoursePurchase? @relation(fields: [purchase_id], references: [id])
-  help_session_id String?         @db.Uuid
-  helpSession     HelpSession?    @relation(fields: [help_session_id], references: [id])
-  amount          Decimal         @db.Decimal(10, 2)
-  platform_fee    Decimal         @default(0) @db.Decimal(10, 2) // commission
-  currency        String          @default("ETB")
-  provider        String          @default("chapa") // chapa | manual
-  provider_tx_ref String?         @unique // Chapa reference
-  status          String          @default("pending") // pending | paid | failed | refunded
-  metadata        Json?
-  created_at      DateTime        @default(now()) @db.Timestamptz
-  updated_at      DateTime        @updatedAt @db.Timestamptz
+  booking_id         String?         @db.Uuid
+  booking            Booking?        @relation(fields: [booking_id], references: [id])
+  purchase_id        String?         @db.Uuid
+  purchase           CoursePurchase? @relation(fields: [purchase_id], references: [id])
+  help_session_id    String?         @db.Uuid
+  helpSession        HelpSession?    @relation(fields: [help_session_id], references: [id])
+  amount             Decimal         @db.Decimal(10, 2) // amount charged, after any discount
+  platform_fee       Decimal         @default(0) @db.Decimal(10, 2) // commission fixed at checkout
+  currency           String          @default("ETB")
+  provider           String          @default("chapa") // chapa | coupon | manual
+  provider_tx_ref    String?         @unique // our reference sent to Chapa (tx_ref)
+  // pending | paid | failed | abandoned | partially_refunded | refunded
+  status             String          @default("pending")
+  metadata           Json?
+  // ── Money integrity (phase 3) ─────────────────────────────────────────────
+  instructor_id      String?         @db.Uuid // who earns from this payment
+  list_price         Decimal?        @db.Decimal(10, 2) // price before discount
+  discount_amount    Decimal         @default(0) @db.Decimal(10, 2)
+  refunded_amount    Decimal         @default(0) @db.Decimal(10, 2)
+  paid_at            DateTime?       @db.Timestamptz
+  provider_reference String? // Chapa's own reference for the payment
+  checkout_url       String?
+  idempotency_key    String?
+  funds_release_at   DateTime?       @db.Timestamptz // when earnings become withdrawable
+  funds_released_at  DateTime?       @db.Timestamptz
+  created_at         DateTime        @default(now()) @db.Timestamptz
+  updated_at         DateTime        @updatedAt @db.Timestamptz
 
-  payout Payout?
+  payout           Payout?
+  refunds          Refund[]
+  couponRedemption CouponRedemption?
+  receipts         Receipt[]
 
   @@unique([booking_id])
   @@unique([purchase_id])
   @@unique([help_session_id])
+  @@unique([user_id, idempotency_key])
+  @@index([status, created_at])
+  @@index([funds_release_at])
+  @@index([instructor_id])
   @@map("transactions")
 }
 
 model Payout {
-  id              String       @id @default(uuid()) @db.Uuid
-  transaction_id  String?      @unique @db.Uuid
-  transaction     Transaction? @relation(fields: [transaction_id], references: [id])
-  instructor_id   String       @db.Uuid
-  amount          Decimal      @db.Decimal(10, 2)
-  currency        String       @default("ETB")
-  status          String       @default("pending") // pending | processing | paid | failed
-  method          String       @default("bank_transfer") // bank_transfer | telebirr | cbe_birr
-  account_details String?
-  notes           String?
-  paid_at         DateTime?    @db.Timestamptz
-  created_at      DateTime     @default(now()) @db.Timestamptz
+  id                      String       @id @default(uuid()) @db.Uuid
+  transaction_id          String?      @unique @db.Uuid
+  transaction             Transaction? @relation(fields: [transaction_id], references: [id])
+  instructor_id           String       @db.Uuid
+  amount                  Decimal      @db.Decimal(10, 2)
+  currency                String       @default("ETB")
+  status                  String       @default("pending") // pending | processing | paid | failed | rejected
+  method                  String       @default("bank_transfer") // bank_transfer | telebirr | cbe_birr
+  // Legacy plain-text destination. New payouts leave it empty; finance:backfill encrypts old rows.
+  account_details         String?
+  notes                   String?
+  paid_at                 DateTime?    @db.Timestamptz
+  // ── Money integrity (phase 3) ─────────────────────────────────────────────
+  net_amount              Decimal?     @db.Decimal(10, 2) // amount sent after withholding
+  withholding_amount      Decimal      @default(0) @db.Decimal(10, 2)
+  destination_encrypted   String? // AES-256-GCM, key derived from ENCRYPTION_KEY
+  destination_masked      String? // e.g. "telebirr ••••5678"
+  destination_fingerprint String? // HMAC of the destination, to spot a new destination
+  reviewed_by             String?      @db.Uuid
+  reviewed_at             DateTime?    @db.Timestamptz
+  failure_reason          String?
+  created_at              DateTime     @default(now()) @db.Timestamptz
+  updated_at              DateTime     @default(now()) @updatedAt @db.Timestamptz
 
+  @@index([instructor_id, created_at])
+  @@index([status])
   @@map("payouts")
 }
 
@@ -861,6 +895,7 @@ model HelpSession {
   status              String            @default("scheduled") // scheduled | in_progress | completed | disputed
   started_at          DateTime?         @db.Timestamptz
   completed_at        DateTime?         @db.Timestamptz
+  helper_completed_at DateTime?         @db.Timestamptz // starts the auto-confirm clock
   // ── Session Monitoring fields ──────────────────────────────────────────────
   platform            String? // "zoom" | "google" — detected from meeting_link
   platform_meeting_id String? // Zoom meeting ID or Google Meet room code
@@ -875,6 +910,7 @@ model HelpSession {
   sessionEvents SessionEvent[]
   sessionReview SessionReview?
 
+  @@index([status, helper_completed_at])
   @@map("help_sessions")
 }
 
@@ -917,12 +953,185 @@ model Coupon {
   discount_type  String    @default("percent") // percent | fixed
   discount_value Decimal   @db.Decimal(10, 2)
   max_uses       Int       @default(100)
-  used_count     Int       @default(0)
+  used_count     Int       @default(0) // reserved + redeemed; released reservations give the use back
   expires_at     DateTime? @db.Timestamptz
   is_active      Boolean   @default(true)
+  course_id      String?   @db.Uuid // null = any course
+  per_user_limit Int       @default(1)
   created_at     DateTime  @default(now()) @db.Timestamptz
 
+  redemptions CouponRedemption[]
+
   @@map("coupons")
+}
+
+model CouponRedemption {
+  id              String      @id @default(uuid()) @db.Uuid
+  coupon_id       String      @db.Uuid
+  coupon          Coupon      @relation(fields: [coupon_id], references: [id])
+  user_id         String      @db.Uuid
+  transaction_id  String      @unique @db.Uuid
+  transaction     Transaction @relation(fields: [transaction_id], references: [id])
+  discount_amount Decimal     @db.Decimal(10, 2)
+  status          String      @default("reserved") // reserved | redeemed | released
+  created_at      DateTime    @default(now()) @db.Timestamptz
+  updated_at      DateTime    @default(now()) @updatedAt @db.Timestamptz
+
+  @@index([coupon_id, user_id, status])
+  @@map("coupon_redemptions")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Finance — double-entry ledger (append-only; balances are sums of postings)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model LedgerAccount {
+  id            String   @id @default(uuid()) @db.Uuid
+  code          String   @unique // e.g. ASSET:GATEWAY, LIABILITY:INSTRUCTOR_AVAILABLE:<instructor id>
+  type          String // asset | liability | revenue | expense
+  instructor_id String?  @db.Uuid
+  currency      String   @default("ETB")
+  created_at    DateTime @default(now()) @db.Timestamptz
+
+  postings LedgerPosting[]
+
+  @@index([instructor_id])
+  @@map("ledger_accounts")
+}
+
+model JournalEntry {
+  id              String   @id @default(uuid()) @db.Uuid
+  entry_number    BigInt   @unique @default(autoincrement())
+  kind            String // sale | release | refund | payout_request | payout_paid | payout_reversal | adjustment
+  idempotency_key String   @unique
+  description     String
+  transaction_id  String?  @db.Uuid
+  refund_id       String?  @db.Uuid
+  payout_id       String?  @db.Uuid
+  instructor_id   String?  @db.Uuid
+  created_by      String?  @db.Uuid
+  occurred_at     DateTime @default(now()) @db.Timestamptz
+
+  postings LedgerPosting[]
+
+  @@index([transaction_id])
+  @@index([instructor_id, occurred_at])
+  @@index([kind, occurred_at])
+  @@map("journal_entries")
+}
+
+model LedgerPosting {
+  id           String        @id @default(uuid()) @db.Uuid
+  entry_id     String        @db.Uuid
+  entry        JournalEntry  @relation(fields: [entry_id], references: [id])
+  account_id   String        @db.Uuid
+  account      LedgerAccount @relation(fields: [account_id], references: [id])
+  amount_minor BigInt // debit positive, credit negative, in cents
+  currency     String        @default("ETB")
+
+  @@index([account_id])
+  @@index([entry_id])
+  @@map("ledger_postings")
+}
+
+model Refund {
+  id                 String      @id @default(uuid()) @db.Uuid
+  transaction_id     String      @db.Uuid
+  transaction        Transaction @relation(fields: [transaction_id], references: [id])
+  amount             Decimal     @db.Decimal(10, 2)
+  currency           String      @default("ETB")
+  reason             String
+  status             String      @default("pending") // pending | succeeded | failed
+  provider_reference String?
+  failure_reason     String?
+  requested_by       String?     @db.Uuid // null = system (e.g. instructor rejected the booking)
+  idempotency_key    String      @unique
+  created_at         DateTime    @default(now()) @db.Timestamptz
+  completed_at       DateTime?   @db.Timestamptz
+
+  receipts Receipt[]
+
+  @@index([transaction_id])
+  @@index([status, created_at])
+  @@map("refunds")
+}
+
+model DocumentSequence {
+  series     String // R (receipt) | CN (credit note)
+  year       Int
+  next_value Int    @default(1)
+
+  @@id([series, year])
+  @@map("document_sequences")
+}
+
+model Receipt {
+  id             String      @id @default(uuid()) @db.Uuid
+  number         String      @unique // AXM-R-2026-000001 / AXM-CN-2026-000001
+  kind           String // receipt | credit_note
+  transaction_id String      @db.Uuid
+  transaction    Transaction @relation(fields: [transaction_id], references: [id])
+  refund_id      String?     @unique @db.Uuid
+  refund         Refund?     @relation(fields: [refund_id], references: [id])
+  user_id        String      @db.Uuid
+  currency       String      @default("ETB")
+  total          Decimal     @db.Decimal(10, 2)
+  tax_total      Decimal     @default(0) @db.Decimal(10, 2)
+  lines          Json // [{ description, quantity, unit_price, discount, amount }]
+  seller         Json // snapshot: legal name, TIN, address, VAT rate
+  buyer          Json // snapshot: name, email
+  issued_at      DateTime    @default(now()) @db.Timestamptz
+
+  @@index([user_id, issued_at])
+  @@index([transaction_id])
+  @@map("receipts")
+}
+
+model PaymentWebhookEvent {
+  id              String   @id @default(uuid()) @db.Uuid
+  provider        String   @default("chapa")
+  tx_ref          String?
+  event_type      String?
+  signature_valid Boolean
+  outcome         String // settled | already_paid | failed | not_found | rejected | error | ignored
+  payload_sha256  String
+  received_at     DateTime @default(now()) @db.Timestamptz
+
+  @@index([tx_ref])
+  @@index([received_at])
+  @@map("payment_webhook_events")
+}
+
+model ReconciliationRun {
+  id           String    @id @default(uuid()) @db.Uuid
+  trigger      String // schedule | admin
+  window_start DateTime  @db.Timestamptz
+  window_end   DateTime  @db.Timestamptz
+  status       String    @default("running") // running | completed | failed
+  summary      Json?
+  started_at   DateTime  @default(now()) @db.Timestamptz
+  finished_at  DateTime? @db.Timestamptz
+  error        String?
+
+  items ReconciliationItem[]
+
+  @@index([started_at])
+  @@map("reconciliation_runs")
+}
+
+model ReconciliationItem {
+  id             String            @id @default(uuid()) @db.Uuid
+  run_id         String            @db.Uuid
+  run            ReconciliationRun @relation(fields: [run_id], references: [id], onDelete: Cascade)
+  check          String // ledger_balance | missing_sale_entry | orphan_sale_entry | gateway_mismatch | settled_from_gateway | stale_refund | negative_balance
+  severity       String // info | warning | critical
+  transaction_id String?           @db.Uuid
+  instructor_id  String?           @db.Uuid
+  details        Json
+  created_at     DateTime          @default(now()) @db.Timestamptz
+
+  @@index([run_id])
+  @@map("reconciliation_items")
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

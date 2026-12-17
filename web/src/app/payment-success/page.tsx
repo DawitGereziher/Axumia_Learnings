@@ -20,6 +20,7 @@ function PaymentSuccessContent() {
   const [entityId, setEntityId] = useState<string | null>(null);
   const [amount, setAmount] = useState<number | null>(null);
   const [itemTitle, setItemTitle] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<{ id: string; number: string } | null>(null);
 
   useEffect(() => {
     if (!ref) {
@@ -39,6 +40,7 @@ function PaymentSuccessContent() {
         if (data.entityId) setEntityId(data.entityId);
         if (data.amount !== undefined) setAmount(Number(data.amount));
         if (data.itemTitle) setItemTitle(data.itemTitle);
+        if (data.receipt?.id) setReceipt(data.receipt);
       } catch (error) {
         console.error('Payment verification failed:', error);
         setStatus('failed');
@@ -239,6 +241,14 @@ function PaymentSuccessContent() {
             <span style={{ color: '#94a3b8', fontFamily: 'monospace' }}>{ref}</span>
           </div>
         )}
+        {receipt && (
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginTop: '0.6rem' }}>
+            <span style={{ color: '#64748b' }}>Receipt</span>
+            <Link href={`/receipts/${receipt.id}`} style={{ color: '#10b981', fontFamily: 'monospace' }}>
+              {receipt.number}
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* Escrow safety badge for help sessions */}
@@ -258,7 +268,7 @@ function PaymentSuccessContent() {
         }}>
           <ShieldCheck size={18} style={{ flexShrink: 0, marginTop: 2, color: '#22c55e' }} />
           <span>
-            <strong>Axumia Escrow Protection:</strong> Your payment remains securely locked in platform escrow. The helper receives compensation only after you verify and mark the task complete.
+            <strong>Held until the session is done:</strong> Axumia holds your payment. The helper is paid after you confirm the session, or 24 hours after they mark it done if you have not confirmed or raised a problem.
           </span>
         </div>
       )}

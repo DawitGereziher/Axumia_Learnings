@@ -9,12 +9,14 @@ import { GoogleWebhookController } from './webhooks/google-webhook.controller';
 import { WebhookGuard } from './webhooks/webhook.guard';
 import { MonitorService } from './monitor/monitor.service';
 import { MonitorController } from './monitor/monitor.controller';
+import { FinanceModule } from '../finance/finance.module';
 
 @Module({
   imports: [
     HttpModule, // for Zoom token refresh HTTP calls
     PrismaModule,
     NotificationsModule,
+    FinanceModule,
   ],
   providers: [OAuthService, MonitorService, WebhookGuard],
   controllers: [

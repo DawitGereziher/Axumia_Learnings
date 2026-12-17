@@ -4,21 +4,32 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { CouponsService } from '../finance/coupons/coupons.service';
+import { toMinor } from '../finance/money';
 
 @Injectable()
 export class EnrollmentService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private coupons: CouponsService,
+  ) {}
 
   // ── Ownership check ──────────────────────────────────────────────────────────
 
+  /**
+   * The user's access to a course, or null. A purchase whose payment was fully refunded keeps
+   * its row (for history) but has access_revoked_at set and grants nothing. Settlement creates
+   * the purchase in the same database transaction that records the payment, so there is no
+   * need to rebuild purchases from payment rows here.
+   */
   async checkOwnership(userId: string, courseId: string) {
-    // Fast path: direct CoursePurchase lookup (indexed, O(1))
     const directPurchase = await this.prisma.coursePurchase.findUnique({
       where: { user_id_course_id: { user_id: userId, course_id: courseId } },
     });
-    if (directPurchase) return directPurchase;
+    if (directPurchase && !directPurchase.access_revoked_at)
+      return directPurchase;
 
-    // Instructor / Admin auto-ownership
+    // The course's own instructor and admins always have access.
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
       include: { instructor: true },
@@ -31,32 +42,10 @@ export class EnrollmentService {
       return this.prisma.coursePurchase.upsert({
         where: { user_id_course_id: { user_id: userId, course_id: courseId } },
         create: { user_id: userId, course_id: courseId, amount_paid: 0 },
-        update: {},
+        update: { access_revoked_at: null },
       });
     }
-
-    // Slow path: scan paid transactions by metadata (handles missed purchase record)
-    const paidTransactions = await this.prisma.transaction.findMany({
-      where: { user_id: userId, status: 'paid' },
-    });
-    const relevant = paidTransactions.find((tx) => {
-      const meta = tx.metadata as any;
-      return meta?.entity_type === 'course' && meta?.entity_id === courseId;
-    });
-    if (!relevant) return null;
-
-    const purchase = await this.prisma.coursePurchase.create({
-      data: {
-        user_id: userId,
-        course_id: courseId,
-        amount_paid: relevant.amount,
-      },
-    });
-    await this.prisma.transaction.update({
-      where: { id: relevant.id },
-      data: { purchase_id: purchase.id },
-    });
-    return purchase;
+    return null;
   }
 
   // ── Free enroll ──────────────────────────────────────────────────────────────
@@ -94,11 +83,14 @@ export class EnrollmentService {
     // ── Ownership gate: ensure this purchase belongs to the caller ────────────
     const purchase = await this.prisma.coursePurchase.findUnique({
       where: { id: purchaseId },
-      select: { user_id: true },
+      select: { user_id: true, access_revoked_at: true },
     });
     if (!purchase) throw new NotFoundException('Purchase not found');
     if (purchase.user_id !== userId) {
       throw new ForbiddenException('This purchase does not belong to you');
+    }
+    if (purchase.access_revoked_at) {
+      throw new ForbiddenException('Access to this course has ended');
     }
 
     const lesson = await this.prisma.courseLesson.findUnique({
@@ -193,16 +185,19 @@ export class EnrollmentService {
     });
     if (!lesson) throw new NotFoundException('Lesson not found');
 
-    let pid = purchaseId;
-    if (!pid) {
-      const p = await this.prisma.coursePurchase.findUnique({
-        where: {
-          user_id_course_id: { user_id: userId, course_id: lesson.course_id },
-        },
-      });
-      pid = p?.id;
+    // Always resolve the caller's own purchase; a purchaseId from the client is only a hint
+    // and must match it.
+    const own = await this.prisma.coursePurchase.findUnique({
+      where: {
+        user_id_course_id: { user_id: userId, course_id: lesson.course_id },
+        access_revoked_at: null,
+      },
+      select: { id: true },
+    });
+    if (!own || (purchaseId && purchaseId !== own.id)) {
+      throw new ForbiddenException('Not enrolled in course');
     }
-    if (!pid) throw new ForbiddenException('Not enrolled in course');
+    const pid = own.id;
 
     const existing = await this.prisma.lessonProgress.findUnique({
       where: {
@@ -236,7 +231,10 @@ export class EnrollmentService {
 
   async getCourseProgress(userId: string, courseId: string) {
     let purchase = await this.prisma.coursePurchase.findUnique({
-      where: { user_id_course_id: { user_id: userId, course_id: courseId } },
+      where: {
+        user_id_course_id: { user_id: userId, course_id: courseId },
+        access_revoked_at: null,
+      },
     });
     if (!purchase) {
       const courseRecord = await this.prisma.course.findUnique({
@@ -359,22 +357,27 @@ export class EnrollmentService {
 
   // ── Coupons ──────────────────────────────────────────────────────────────────
 
-  async validateCoupon(code: string) {
-    const coupon = await this.prisma.coupon.findUnique({
-      where: { code: code.toUpperCase() },
-    });
-    if (!coupon || !coupon.is_active)
-      throw new NotFoundException('Invalid or expired coupon code');
-    if (coupon.expires_at && new Date() > coupon.expires_at) {
-      throw new ForbiddenException('Coupon code has expired');
+  /**
+   * Checks a coupon before checkout. With a course, also returns the discounted price.
+   * The per-user limit and the final reservation are enforced at checkout.
+   */
+  async validateCoupon(code: string, courseId?: string) {
+    let price = 0n;
+    if (courseId) {
+      const course = await this.prisma.course.findUnique({
+        where: { id: courseId },
+        select: { price: true },
+      });
+      if (!course) throw new NotFoundException('Course not found');
+      price = toMinor(course.price.toString());
     }
-    if (coupon.used_count >= coupon.max_uses) {
-      throw new ForbiddenException('Coupon usage limit reached');
-    }
+    const quote = await this.coupons.quote(code, price, { courseId });
+    const described = this.coupons.describe(quote);
+    if (courseId) return described;
     return {
-      code: coupon.code,
-      discount_type: coupon.discount_type,
-      discount_value: Number(coupon.discount_value),
+      code: described.code,
+      discount_type: described.discount_type,
+      discount_value: described.discount_value,
       valid: true,
     };
   }

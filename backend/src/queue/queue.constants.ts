@@ -3,6 +3,7 @@
 export const QUEUE_NOTIFICATIONS = 'notifications';
 export const QUEUE_TRANSCODING = 'transcoding';
 export const QUEUE_PAYOUTS = 'payouts';
+export const QUEUE_HELP_SESSIONS = 'help-sessions';
 
 // Job type names within the notifications queue
 export const JOB_EMAIL = 'send_email';
