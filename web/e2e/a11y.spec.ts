@@ -1,0 +1,76 @@
+import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+// WCAG 2.0, 2.1 and 2.2 at levels A and AA (phase 6, X-03). EN 301 549 clause 9 maps to these.
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+const PUBLIC_PAGES = [
+  '/',
+  '/courses',
+  '/instructors',
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/am',
+  '/am/courses',
+  '/ar/login',
+];
+
+async function audit(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  return results.violations.map((v) => ({
+    rule: v.id,
+    impact: v.impact,
+    help: v.help,
+    // Enough to find each element and see why it failed (for contrast: colours and ratio)
+    nodes: v.nodes.slice(0, 6).map((n) => ({
+      target: n.target.join(' '),
+      html: n.html.slice(0, 160),
+      why: n.failureSummary?.split('\n').slice(1, 2).join(' ').trim(),
+    })),
+  }));
+}
+
+for (const path of PUBLIC_PAGES) {
+  test(`${path} has no WCAG A or AA violations`, async ({ page }) => {
+    await page.goto(path);
+    await page.locator('main').first().waitFor();
+    await page.waitForLoadState('networkidle');
+    expect(await audit(page), `axe violations on ${path}`).toEqual([]);
+  });
+}
+
+test('the language prefix sets lang and dir', async ({ page }) => {
+  await page.goto('/ar/login');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await page.goto('/am');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'am');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+});
+
+test('the first Tab reaches the skip link, and it moves focus to the main content', async ({ page }) => {
+  await page.goto('/courses');
+  await page.keyboard.press('Tab');
+  const skip = page.locator('a[href="#main-content"]');
+  await expect(skip).toBeFocused();
+  await page.keyboard.press('Enter');
+  // The link moves focus itself (no address change), so check where focus went
+  await expect(page.locator('#main-content')).toBeFocused();
+});
+
+test('alternate language links are listed for search engines', async ({ page }) => {
+  await page.goto('/courses');
+  await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="alternate"][hreflang="am"]')).toHaveCount(1);
+});
+
+test('reduced motion is honoured', async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto('/');
+  const duration = await page.evaluate(() => getComputedStyle(document.body).transitionDuration);
+  expect(['0s', '0.01ms', '1e-05s']).toContain(duration.split(',')[0].trim());
+  await context.close();
+});

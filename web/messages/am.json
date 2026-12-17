@@ -1,0 +1,343 @@
+{
+  "nav": {
+    "courses": "ኮርሶች",
+    "categories": "ዘርፎች",
+    "instructors": "አስተማሪዎች",
+    "bookSession": "ክፍለ ጊዜ ይያዙ",
+    "dashboard": "ዳሽቦርድ",
+    "signIn": "መግቢያ",
+    "getStarted": "ተመዝገብ",
+    "logout": "ውጣ"
+  },
+  "hero": {
+    "badge": "🌍 የኢትዮጵያ እና ዓለም አቀፍ ትምህርት መድረክ",
+    "title1": "ማንኛውንም ክህሎት በ",
+    "titleGradient": "አማርኛ፣ እንግሊዝኛ፣ ኦሮምኛ፣ ትግርኛ እና የዓለም ቋንቋዎች ይማሩ",
+    "subtitle": "በኢትዮጵያ እና በዓለም አቀፍ ቋንቋዎች፣ በቴክኖሎጂ፣ በቢዝነስ፣ በዲጂታል አርት እና በፈተና ዝግጅት ጥራት ያላቸውን ኮርሶች ያግኙ። ከተረጋገጡ መምህራን ጋር በ1-ለ-1 የቀጥታ ስልጠና ይገናኙ።",
+    "exploreCourses": "ሁሉንም ኮርሶች ይመልከቱ →",
+    "bookTutor": "አስተማሪ ይያዙ 💬",
+    "statStudents": "50,000+ ንቁ ተማሪዎች",
+    "statCourses": "2,500+ የተረጋገጡ ኮርሶች",
+    "statTutors": "1,200+ የተረጋገጡ መምህራን",
+    "statLanguages": "8 የሚደገፉ ቋንቋዎች",
+    "searchPlaceholder": "ምን መማር ይፈልጋሉ?",
+    "popularCoursesTitle": "ታዋቂ ኮርሶች",
+    "popularCategoriesTitle": "ታዋቂ ዘርፎች",
+    "bestInstructorsTitle": "ምርጥ መምህራኖቻችን",
+    "achievementsTitle": "ስኬቶቻችን",
+    "feedbackTitle": "የተማሪዎች አስተያየት",
+    "joinCommunityTitle": "የኢትዮጵያ ትልቁ የመማሪያ መድረክን ዛሬ ይቀላቀሉ",
+    "joinCommunitySub": "በነፃ በመመዝገብ መማር ይጀምሩ",
+    "signUpFree": "በነፃ ይመዝገቡ →"
+  },
+  "instructors": {
+    "title": "ከባለሙያ መምህራን ይማሩ",
+    "subtitle": "ለ 1-ለ-1 የግል ስልጠና ዝግጁ የሆኑ መምህራንን ይመልከቱ።",
+    "searchPlaceholder": "በመምህር ስም፣ በትምህርት ዓይነት ወይም በቋንቋ ይፈልጉ…",
+    "noInstructors": "ምንም አስተማሪ አልተገኘም።",
+    "perHour": "ብር / ሰዓት",
+    "verified": "የተረጋገጠ መምህር",
+    "bookSessionBtn": "ክፍት ሰዓቶችን ይመልከቱ →"
+  },
+  "dashboard": {
+    "welcome": "እንኳን ደህና መጡ",
+    "subtitle": "የተመዘገቡባቸውን ኮርሶች እና የቀጥታ ክፍለ ጊዜዎችን ያስተዳድሩ።",
+    "myCourses": "የተመዘገብኳቸው ኮርሶች",
+    "noCourses": "እስካሁን በምንም ኮርስ አልተመዘገቡም።",
+    "continueLearning": "ትምህርቱን ቀጥል ▶",
+    "upcomingSessions": "የሚመጡ የቀጥታ ክፍለ ጊዜዎች",
+    "noSessions": "ምንም የሚመጣ 1-ለ-1 ክፍለ ጊዜ የለም።"
+  },
+  "footer": {
+    "description": "አክሱሚያ ለርኒንግስ (AXumia Learnings) በኢትዮጵያ እና በዓለም አቀፍ ደረጃ ጥራት ያለው ትምህርት የሚያቀርብ የብዙ ቋንቋዎች የኦንላይን ትምህርት መድረክ ነው።",
+    "platform": "መድረክ",
+    "company": "ድርጅት",
+    "about": "ስለ እኛ",
+    "careers": "ሥራዎች",
+    "privacy": "የግላዊነት ፖሊሲ",
+    "terms": "የአገልግሎት ውል",
+    "contact": "እርዳታ ለማግኘት",
+    "copyright": "መብቱ በህግ የተጠበቀ ነው።"
+  },
+  "settings": {
+    "titleStudent": "የመለያ ቅንብሮች",
+    "titleInstructor": "የመምህር ቅንብሮች",
+    "studentRole": "ተማሪ",
+    "instructorRole": "መምህር",
+    "wantToTeach": "ማስተማር ይፈልጋሉ?",
+    "becomeInstructor": "መምህር ይሁኑ",
+    "tabAccount": "መለያ",
+    "tabProfile": "ፕሮፋይል",
+    "tabSkills": "ክህሎት እና ልምድ",
+    "tabRates": "ዋጋ እና ገቢ",
+    "tabSocial": "ማህበራዊ ገጾች",
+    "tabSecurity": "ደህንነት",
+    "accountInfo": "የመለያ መረጃ",
+    "profileInfo": "የፕሮፋይል መረጃ",
+    "firstName": "ስም",
+    "lastName": "የአባት ስም",
+    "emailAddress": "ኢሜይል",
+    "phone": "ስልክ ቁጥር",
+    "preferredLanguage": "የሚመርጡት ቋንቋ",
+    "emailVerified": "የተረጋገጠ",
+    "resendVerification": "ማረጋገጫ እንደገና ላክ",
+    "emailLockedNote": "ኢሜይል እዚህ መቀየር አይቻልም።",
+    "saving": "እያሰቀመጠ ነው...",
+    "saveChanges": "ለወጦችን አስቀምጥ",
+    "saveProfile": "ፕሮፋይል አስቀምጥ",
+    "saveSkills": "ክህሎቶችን አስቀምጥ",
+    "saveRates": "ዋጋን አስቀምጥ",
+    "saveSocial": "ሊንኮችን አስቀምጥ",
+    "headline": "የስራ መደብ / ርዕስ",
+    "headlinePlaceholder": "ምሳሌ፡ የሶፍትዌር መሐንዲስ እና የሒሳብ መምህር",
+    "bio": "ስለ እርስዎ",
+    "bioPlaceholder": "ስለ ልምድዎ እና ማስተማር ዘይቤዎ ያብራሩ...",
+    "experienceYears": "የስራ ልምድ (በዓመት)",
+    "coverPhoto": "የጀርባ ፎቶ",
+    "profilePhoto": "የፕሮፋይል ፎቶ",
+    "skillsHeader": "ክህሎቶች",
+    "addSkillPlaceholder": "ክህሎት ጨምር (ምሳሌ፡ Python)...",
+    "addBtn": "ጨምር",
+    "teachingLanguages": "የሚያስተምሩባቸው ቋንቋዎች",
+    "hourlyRate": "የሰዓት ዋጋ (ብር)",
+    "rateNote": "ለቀጥታ ክፍለ ጊዜዎች እና ለአሳይመንት እርዳታዎች ያገለግላል።",
+    "earningsOverview": "የገቢ አጠቃላይ እይታ",
+    "totalStudents": "ጠቅላላ ተማሪዎች",
+    "totalSessions": "ጠቅላላ ክፍለ ጊዜዎች",
+    "avgRating": "አማካኝ ደረጃ",
+    "website": "ዌብሳይት",
+    "linkedin": "LinkedIn",
+    "twitter": "Twitter / X",
+    "youtube": "YouTube"
+  },
+  "a11y": {
+    "skipToContent": "ወደ ዋናው ይዘት ይዝለሉ",
+    "close": "ዝጋ",
+    "loading": "በመጫን ላይ…"
+  },
+  "language": {
+    "label": "ቋንቋ",
+    "choose": "ቋንቋ ይምረጡ"
+  },
+  "home": {
+    "heroTitle": "እውቀት ከፈጠራ ጋር<br></br><hl>ይገናኛል።</hl>",
+    "searchLabel": "ኮርሶችን ፈልግ",
+    "search": "ፈልግ",
+    "free": "ነፃ",
+    "step": "ደረጃ {n, number}",
+    "featuredViewAll": "ሁሉንም ኮርሶች ይመልከቱ",
+    "statCourses": "ኮርሶች",
+    "statInstructors": "አስተማሪዎች",
+    "newsletterEmail": "የኢሜይል አድራሻ"
+  },
+  "auth": {
+    "email": "የኢሜይል አድራሻ",
+    "password": "የይለፍ ቃል",
+    "signIn": "ግባ",
+    "forgotPassword": "የይለፍ ቃል ረሱ?",
+    "showPassword": "የይለፍ ቃል አሳይ",
+    "hidePassword": "የይለፍ ቃል ደብቅ",
+    "iAmStudent": "ተማሪ ነኝ",
+    "iAmInstructor": "አስተማሪ ነኝ",
+    "firstName": "ስም",
+    "lastName": "የአባት ስም",
+    "noAccount": "መለያ የለዎትም?",
+    "joinStudentHeadline": "እውቀት ከፈጠራ ጋር<br></br><hl>ይገናኛል።</hl>"
+  },
+  "courseCard": {
+    "free": "ነፃ",
+    "new": "አዲስ",
+    "defaultInstructor": "መምህር"
+  },
+  "catalog": {
+    "search": "ፈልግ",
+    "free": "ነፃ",
+    "new": "አዲስ",
+    "filters": "ማጣሪያዎች",
+    "languageAm": "አማርኛ",
+    "languageEn": "እንግሊዝኛ",
+    "filterLanguage": "ቋንቋ",
+    "searchLabel": "ኮርሶችን ፈልግ"
+  },
+  "media": {
+    "captions": "የጽሑፍ ትርጉም",
+    "transcript": "ግልባጭ",
+    "captionsOff": "ጠፍቷል",
+    "loading": "እየጫነ ነው…",
+    "loadingStream": "እየጫነ ነው…",
+    "language": "ቋንቋ"
+  },
+  "course": {
+    "free": "ነፃ",
+    "home": "መነሻ",
+    "courses": "ኮርሶች",
+    "preview": "ቅድመ እይታ",
+    "enrollNow": "አሁን ይመዝገቡ",
+    "description": "መግለጫ",
+    "requirements": "ቅድመ ሁኔታዎች",
+    "defaultInstructor": "መምህር",
+    "newCourse": "አዲስ",
+    "content": "የኮርስ ይዘት"
+  },
+  "learn": {
+    "backToCourses": "ወደ ኮርሶች ተመለስ",
+    "back": "ተመለስ",
+    "previous": "ቀዳሚ",
+    "next": "ቀጣይ",
+    "completed": "ተጠናቋል",
+    "markComplete": "እንደተጠናቀቀ ምልክት አድርግ",
+    "tabOverview": "አጠቃላይ እይታ",
+    "tabNotes": "ማስታወሻዎች",
+    "tabMaterials": "ቁሳቁሶች",
+    "tabQuiz": "ፈተና",
+    "courseContent": "የኮርስ ይዘት",
+    "cancel": "ሰርዝ",
+    "download": "አውርድ",
+    "congratulations": "እንኳን ደስ አለዎት!",
+    "free": "ነፃ",
+    "preview": "ቅድመ እይታ",
+    "curriculum": "የኮርስ ይዘት"
+  },
+  "pages": {
+    "admin": {
+      "courses": "ኮርሶች",
+      "free": "ነፃ",
+      "cancel": "ሰርዝ",
+      "student": "ተማሪ",
+      "instructor": "መምህር"
+    },
+    "instructors": {
+      "search": "ፈልግ"
+    },
+    "instructorsId": {
+      "allLevels": "ሁሉም ደረጃዎች",
+      "cancel": "ሰርዝ",
+      "submitting": "እየላከ ነው...",
+      "website": "ዌብሳይት",
+      "twitterX": "Twitter / X",
+      "noPublishedCoursesYet": "እስካሁን የተለቀቀ ኮርስ የለም።",
+      "new": "አዲስ"
+    },
+    "instructorCoursesNew": {
+      "allLevels": "ሁሉም ደረጃዎች",
+      "free": "ነፃ",
+      "amharic": "አማርኛ",
+      "english": "እንግሊዝኛ"
+    },
+    "wishlist": {
+      "free": "ነፃ"
+    },
+    "dashboard": {
+      "free": "ነፃ"
+    },
+    "bookSessionId": {
+      "verifiedInstructor": "የተረጋገጠ መምህር"
+    },
+    "receiptsId": {
+      "loading": "እየጫነ ነው…"
+    },
+    "helpRequests": {
+      "cancel": "ሰርዝ",
+      "postRequest": "ጥያቄውን ልቀቅ",
+      "student": "ተማሪ"
+    },
+    "instructorEarnings": {
+      "cancel": "ሰርዝ",
+      "submitting": "እየላከ ነው..."
+    },
+    "instructorPayouts": {
+      "cancel": "ሰርዝ"
+    },
+    "instructorAvailability": {
+      "cancel": "ሰርዝ"
+    },
+    "instructorCoursesId": {
+      "cancel": "ሰርዝ",
+      "title": "ርዕስ",
+      "description": "መግለጫ",
+      "close": "ዝጋ"
+    },
+    "helpRequestsBids": {
+      "myBids": "የእኔ ዋጋዎች",
+      "estimatedHours": "የሚገመተው ሰዓት"
+    },
+    "helpRequestsId": {
+      "maxBudget": "ከፍተኛ ባጀት",
+      "deadline": "የማጠናቀቂያ ጊዜ",
+      "postedBy": "የለቀቀው",
+      "estHours": "የሚገመተው ሰዓት"
+    },
+    "instructorCoursesIdQuizLessonId": {
+      "instructor": "መምህር"
+    },
+    "settingsInstructor": {
+      "instructor": "መምህር",
+      "firstName": "ስም",
+      "lastName": "የአባት ስም",
+      "saving": "እያሰቀመጠ ነው...",
+      "saveSkillsLanguages": "ክህሎቶችን አስቀምጥ",
+      "yearsOfExperience": "የስራ ልምድ (በዓመት)",
+      "add": "ጨምር",
+      "firstName2": "ስም",
+      "lastName2": "የአባት ስም"
+    },
+    "settingsStudent": {
+      "firstName": "ስም",
+      "lastName": "የአባት ስም",
+      "verified": "የተረጋገጠ",
+      "resendVerification": "ማረጋገጫ እንደገና ላክ",
+      "saving": "እያሰቀመጠ ነው...",
+      "add": "ጨምር",
+      "firstName2": "ስም",
+      "lastName2": "የአባት ስም"
+    },
+    "bookSession": {
+      "new": "አዲስ",
+      "filters": "ማጣሪያዎች"
+    },
+    "myCourses": {
+      "completed": "ተጠናቋል"
+    }
+  },
+  "ui": {
+    "quizQuizBuilder": {
+      "loading": "እየጫነ ነው…",
+      "cancel": "ሰርዝ"
+    },
+    "reviewsCommentThread": {
+      "cancel": "ሰርዝ",
+      "posting": "እየተለጠፈ ነው..."
+    },
+    "reviewsSessionReviewModal": {
+      "cancel": "ሰርዝ",
+      "submitting": "እየላከ ነው..."
+    },
+    "reviewsInstructorResponseForm": {
+      "cancel": "ሰርዝ",
+      "submitting": "እየላከ ነው..."
+    },
+    "reviewsReviewForm": {
+      "cancel": "ሰርዝ",
+      "submitting": "እየላከ ነው...",
+      "add": "ጨምር"
+    },
+    "settingsTwoStepVerification": {
+      "cancel": "ሰርዝ",
+      "password": "የይለፍ ቃል",
+      "download": "አውርድ"
+    },
+    "settingsSecurityPanel": {
+      "cancel": "ሰርዝ",
+      "changePassword": "የይለፍ ቃል ይቀይሩ",
+      "currentPassword": "አሁን ያለው የይለፍ ቃል",
+      "newPassword": "አዲስ የይለፍ ቃል",
+      "confirmNewPassword": "አዲሱን የይለፍ ቃል ያረጋግጡ",
+      "updating": "እያዘመነ ነው...",
+      "updatePassword": "ይለፍ ቃል አዝምን",
+      "permanentlyDeleteAccount": "መለያውን ሙሉ በሙሉ ሰርዝ"
+    },
+    "settingsVideoIntegrationPanel": {
+      "saving": "እያሰቀመጠ ነው..."
+    }
+  }
+}

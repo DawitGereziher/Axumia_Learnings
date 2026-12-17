@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { AuthApiError, LtiTarget, startLtiSession, verifyMfa } from '@/lib/auth';
 import { useAuth } from '@/context/AuthContext';
 import LtiShell, { Spinner, buttonStyle } from '@/components/lti/LtiShell';
+import { useTranslations } from 'next-intl';
 
 /** Where a finished launch goes inside the LMS frame. */
 function destination(target: LtiTarget): string {
@@ -20,6 +21,7 @@ function destination(target: LtiTarget): string {
  * session stays.
  */
 export default function LtiLaunchPage() {
+  const t = useTranslations('pages.ltiLaunch');
   const router = useRouter();
   const { refresh } = useAuth();
   const started = useRef(false);
@@ -64,11 +66,11 @@ export default function LtiLaunchPage() {
         mfa.token,
         /^\d{6}$/.test(value) ? { code: value } : { recoveryCode: value },
       );
-      if (result.mfaRequired) throw new Error('That code did not work');
+      if (result.mfaRequired) throw new Error(t('thatCodeDidNot'));
       await refresh();
       router.replace(destination(mfa.target));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'That code did not work');
+      setError(err instanceof Error ? err.message : t('thatCodeDidNot'));
       setBusy(false);
     }
   }
@@ -76,16 +78,15 @@ export default function LtiLaunchPage() {
   if (!mfa) {
     return (
       <LtiShell>
-        <Spinner label="Opening your course…" />
+        <Spinner label={t('openingYourCourse')} />
       </LtiShell>
     );
   }
   return (
-    <LtiShell title="Two-step sign-in">
+    <LtiShell title={t('twoStepSignIn')}>
       <form onSubmit={submitMfa}>
         <label htmlFor="lti-mfa" style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: 8 }}>
-          Your Axumia account uses 2-step sign-in. Enter the 6-digit code from your authenticator app, or
-          a recovery code.
+          {t('yourAxumiaAccountUses')}
         </label>
         <input
           id="lti-mfa"
@@ -110,7 +111,7 @@ export default function LtiLaunchPage() {
           </p>
         )}
         <button type="submit" disabled={busy || !code.trim()} style={buttonStyle}>
-          {busy ? 'Checking…' : 'Continue'}
+          {busy ? t('checking') : t('continue')}
         </button>
       </form>
     </LtiShell>

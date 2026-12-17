@@ -1,26 +1,26 @@
 'use client';
 
 import Link from 'next/link';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 
 export default function Footer() {
-  const { t } = useLanguage();
+  const t = useTranslations();
 
   const links = {
-    [t.footer.platform]: [
-      { label: t.nav.courses, href: '/courses' },
-      { label: t.nav.instructors, href: '/instructors' },
-      { label: t.nav.bookSession, href: '/book-session' },
-      { label: t.hero.bookTutor, href: '/instructors' },
+    [t('footer.platform')]: [
+      { label: t('nav.courses'), href: '/courses' },
+      { label: t('nav.instructors'), href: '/instructors' },
+      { label: t('nav.bookSession'), href: '/book-session' },
+      { label: t('hero.bookTutor'), href: '/instructors' },
     ],
-    [t.footer.company]: [
-      { label: t.footer.about, href: '#' },
-      { label: t.footer.careers, href: '#' },
-      { label: t.footer.contact, href: '#' },
+    [t('footer.company')]: [
+      { label: t('footer.about'), href: '#' },
+      { label: t('footer.careers'), href: '#' },
+      { label: t('footer.contact'), href: '#' },
     ],
-    Legal: [
-      { label: t.footer.privacy, href: '#' },
-      { label: t.footer.terms, href: '#' },
+    [t('footer.legal')]: [
+      { label: t('footer.privacy'), href: '#' },
+      { label: t('footer.terms'), href: '#' },
     ],
   };
 
@@ -31,6 +31,11 @@ export default function Footer() {
       borderTop: '1px solid rgba(255, 255, 255, 0.08)',
       background: 'var(--pine-dark)',
       color: '#f8fafc',
+      // The footer is dark in both themes, so its text uses the dark theme's colours
+      ['--text-primary' as string]: '#f8fafc',
+      ['--text-secondary' as string]: '#cbd5e1',
+      ['--text-muted' as string]: '#a8b5c4',
+      ['--accent-text' as string]: '#3fb98a',
       marginTop: 'auto',
       transition: 'background 0.3s ease',
     }}>
@@ -49,15 +54,15 @@ export default function Footer() {
               <img
                 src="/axumia_logo_icon.svg"
                 onError={(e) => { e.currentTarget.src = '/axumia_logo_concept_v4.svg'; }}
-                alt="AXumia Learnings Logo"
+                alt=""
                 style={{ height: '36px', width: 'auto', objectFit: 'contain' }}
               />
               <span style={{ fontFamily: 'Outfit,sans-serif', fontWeight: 800, fontSize: '1.3rem', color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
-                AXumia<span style={{ color: 'var(--accent)', fontWeight: 700, marginLeft: '3px' }}>Learnings</span>
+                AXumia{' '}<span style={{ color: 'var(--accent-text)', fontWeight: 700 }}>Learnings</span>
               </span>
             </Link>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', lineHeight: 1.7, maxWidth: 240 }}>
-              {t.footer.description}
+              {t('footer.description')}
             </p>
             {/* Payment badges */}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: '1.2rem' }}>
@@ -101,10 +106,10 @@ export default function Footer() {
           flexWrap: 'wrap', gap: '1rem',
         }}>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
-            © {new Date().getFullYear()} AXumia Learnings. {t.footer.copyright}
+            © {new Date().getFullYear()} AXumia Learnings. {t('footer.copyright')}
           </p>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
-            Made with ❤️ in Ethiopia 🇪🇹
+            {t('footer.madeIn')}
           </p>
         </div>
       </div>

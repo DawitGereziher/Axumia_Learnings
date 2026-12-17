@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import { Star, X, CheckCircle2, Loader2, Sparkles } from 'lucide-react';
 import { authFetch } from '@/lib/auth';
+import { useTranslations } from 'next-intl';
+import { useModal } from '@/lib/useModal';
 
 interface SessionReviewModalProps {
   isOpen: boolean;
@@ -21,6 +23,9 @@ export default function SessionReviewModal({
   instructorName,
   onSuccess,
 }: SessionReviewModalProps) {
+  const ta = useTranslations('a11y');
+  const modalRef = useModal(true, () => { onClose(); });
+  const t = useTranslations('ui.reviewsSessionReviewModal');
   const [overallRating, setOverallRating] = useState(5);
   const [hoverOverall, setHoverOverall] = useState(0);
 
@@ -59,7 +64,7 @@ export default function SessionReviewModal({
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'Failed to submit review');
+      if (!res.ok) throw new Error(data.message || t('failedToSubmitReview'));
 
       setSuccess(true);
       if (onSuccess) onSuccess();
@@ -68,7 +73,7 @@ export default function SessionReviewModal({
         onClose();
       }, 1500);
     } catch (err: any) {
-      setError(err.message || 'Failed to submit review');
+      setError(err.message || t('failedToSubmitReview'));
     } finally {
       setSubmitting(false);
     }
@@ -81,7 +86,7 @@ export default function SessionReviewModal({
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       padding: '1rem',
     }}>
-      <div style={{
+      <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="components-reviews-sessionreviewmodal-modal-1-title" style={{
         background: 'var(--card-bg, #0f172a)',
         border: '1px solid var(--card-border, rgba(255,255,255,0.1))',
         borderRadius: 24, padding: '2rem',
@@ -90,10 +95,10 @@ export default function SessionReviewModal({
         position: 'relative',
       }}>
         {/* Close Button */}
-        <button
+        <button aria-label={ta('close')}
           onClick={onClose}
           style={{
-            position: 'absolute', top: '1.25rem', right: '1.25rem',
+            position: 'absolute', top: '1.25rem', insetInlineEnd: '1.25rem',
             background: 'none', border: 'none', color: 'var(--text-muted, #94a3b8)',
             cursor: 'pointer', padding: 4,
           }}
@@ -104,11 +109,11 @@ export default function SessionReviewModal({
         {success ? (
           <div style={{ textAlign: 'center', padding: '2rem 1rem' }}>
             <CheckCircle2 size={48} color="#22c55e" style={{ margin: '0 auto 1rem' }} />
-            <h3 style={{ fontSize: '1.3rem', fontWeight: 700, color: 'var(--text-primary, #fff)', marginBottom: '0.5rem' }}>
-              Thank You for Your Feedback!
+            <h3 id="components-reviews-sessionreviewmodal-modal-1-title" style={{ fontSize: '1.3rem', fontWeight: 700, color: 'var(--text-primary, #fff)', marginBottom: '0.5rem' }}>
+              {t('thankYouForYour')}
             </h3>
             <p style={{ color: 'var(--text-secondary, #94a3b8)', fontSize: '0.9rem' }}>
-              Your review of {instructorName}&apos;s learning &amp; teaching style has been submitted.
+              {t('yourReviewOfS', { instructorName: instructorName ?? '' })}
             </p>
           </div>
         ) : (
@@ -116,18 +121,18 @@ export default function SessionReviewModal({
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.5rem' }}>
               <Sparkles size={20} color="#f59e0b" />
               <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary, #fff)', margin: 0 }}>
-                Review Teacher&apos;s Learning Style
+                {t('reviewTeacherSLearning')}
               </h2>
             </div>
             <p style={{ color: 'var(--text-secondary, #94a3b8)', fontSize: '0.85rem', marginBottom: '1.5rem', lineHeight: 1.5 }}>
-              How was your live session with <strong style={{ color: 'var(--text-primary, #fff)' }}>{instructorName}</strong>? Rate their teaching method and communication.
+              {t('howWasYourLive')}{' '}<strong style={{ color: 'var(--text-primary, #fff)' }}>{instructorName}</strong>{t('rateTheirTeachingMethod')}
             </p>
 
             {/* Criteria 1: Overall Rating */}
             <div style={{ marginBottom: '1.25rem', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--card-border, rgba(255,255,255,0.06))', borderRadius: 14, padding: '0.85rem 1rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
                 <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary, #fff)' }}>
-                  Overall Session Quality
+                  {t('overallSessionQuality')}
                 </span>
                 <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#f59e0b' }}>
                   {hoverOverall || overallRating} / 5
@@ -135,7 +140,7 @@ export default function SessionReviewModal({
               </div>
               <div style={{ display: 'flex', gap: 6 }}>
                 {[1, 2, 3, 4, 5].map((star) => (
-                  <button
+                  <button aria-label={ta('rateStars', { count: star })}
                     key={star}
                     type="button"
                     onClick={() => setOverallRating(star)}
@@ -158,10 +163,10 @@ export default function SessionReviewModal({
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
                 <div>
                   <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary, #fff)' }}>
-                    Teaching &amp; Learning Style
+                    {t('teachingLearningStyle')}
                   </div>
                   <div style={{ fontSize: '0.72rem', color: 'var(--text-muted, #94a3b8)' }}>
-                    Patience, clarity of explanation, interactive approach
+                    {t('patienceClarityOfExplanation')}
                   </div>
                 </div>
                 <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#fde047' }}>
@@ -170,7 +175,7 @@ export default function SessionReviewModal({
               </div>
               <div style={{ display: 'flex', gap: 6, marginTop: '0.3rem' }}>
                 {[1, 2, 3, 4, 5].map((star) => (
-                  <button
+                  <button aria-label={ta('rateStars', { count: star })}
                     key={star}
                     type="button"
                     onClick={() => setTeachingStyleRating(star)}
@@ -193,10 +198,10 @@ export default function SessionReviewModal({
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
                 <div>
                   <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary, #fff)' }}>
-                    Communication &amp; Responsiveness
+                    {t('communicationResponsiveness')}
                   </div>
                   <div style={{ fontSize: '0.72rem', color: 'var(--text-muted, #94a3b8)' }}>
-                    Active listening, answering questions, punctuality
+                    {t('activeListeningAnsweringQuestions')}
                   </div>
                 </div>
                 <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#10b981' }}>
@@ -205,7 +210,7 @@ export default function SessionReviewModal({
               </div>
               <div style={{ display: 'flex', gap: 6, marginTop: '0.3rem' }}>
                 {[1, 2, 3, 4, 5].map((star) => (
-                  <button
+                  <button aria-label={ta('rateStars', { count: star })}
                     key={star}
                     type="button"
                     onClick={() => setCommunicationRating(star)}
@@ -225,13 +230,13 @@ export default function SessionReviewModal({
 
             {/* Feedback Comment */}
             <div style={{ marginBottom: '1.25rem' }}>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary, #fff)', marginBottom: '0.5rem' }}>
-                Feedback on Teacher&apos;s Style (Optional)
+              <label htmlFor="reviews-sessionreviewmodal-feedbackonteachers" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary, #fff)', marginBottom: '0.5rem' }}>
+                {t('feedbackOnTeacherS')}
               </label>
-              <textarea
+              <textarea id="reviews-sessionreviewmodal-feedbackonteachers"
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
-                placeholder="What did you like about how the teacher explained topics? Any tips on their pace or style?"
+                placeholder={t('whatDidYouLike')}
                 rows={3}
                 style={{
                   width: '100%', padding: '0.75rem 1rem', borderRadius: 12,
@@ -259,7 +264,7 @@ export default function SessionReviewModal({
                   color: 'var(--text-secondary, #94a3b8)', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer',
                 }}
               >
-                Cancel
+                {t('cancel')}
               </button>
               <button
                 type="submit"
@@ -274,7 +279,7 @@ export default function SessionReviewModal({
                 }}
               >
                 {submitting ? <Loader2 size={16} className="animate-spin" /> : null}
-                {submitting ? 'Submitting...' : 'Submit Session Review'}
+                {submitting ? t('submitting') : t('submitSessionReview')}
               </button>
             </div>
           </form>

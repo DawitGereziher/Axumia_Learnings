@@ -9,6 +9,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/booking_provider.dart';
 import '../payment/chapa_checkout_screen.dart';
 import 'tutor_detail_screen.dart';
+import '../../l10n/app_localizations.dart';
 
 class SessionsScreen extends StatefulWidget {
   const SessionsScreen({super.key});
@@ -65,6 +66,7 @@ class _SessionsScreenState extends State<SessionsScreen> {
                         style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: AppColors.textPrimary),
                       ),
                       IconButton(
+                        tooltip: AppLocalizations.of(context).close,
                         icon: const Icon(Icons.close_rounded, size: 20),
                         onPressed: () => Navigator.pop(ctx),
                       ),

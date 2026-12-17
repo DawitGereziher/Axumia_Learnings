@@ -6,10 +6,13 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { Award, XCircle, Calendar, User, BookOpen, ShieldCheck, ShieldAlert } from 'lucide-react';
 import type { CertificateVerification } from '@/lib/api';
+import { useTranslations, useFormatter } from 'next-intl';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
 export default function CertificateVerificationPage() {
+  const format = useFormatter();
+  const t = useTranslations('pages.verifyCertificateNumber');
   const params = useParams();
   const certNumber = params.number as string;
 
@@ -24,7 +27,7 @@ export default function CertificateVerificationPage() {
     fetch(`${API}/api/certificates/verify/${encodeURIComponent(certNumber)}`)
       .then((res) => (res.ok ? res.json() : Promise.reject(res)))
       .then((data) => setCertData(data))
-      .catch(() => setErrorMsg('Certificate not found or invalid certificate ID.'))
+      .catch(() => setErrorMsg(t('certificateNotFoundOr')))
       .finally(() => setLoading(false));
   }, [certNumber]);
 
@@ -34,7 +37,7 @@ export default function CertificateVerificationPage() {
 
       <div style={{
         flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
-        paddingTop: 100, paddingBottom: 60, paddingLeft: '1rem', paddingRight: '1rem',
+        paddingTop: 100, paddingBottom: 60, paddingInlineStart: '1rem', paddingInlineEnd: '1rem',
         background: 'radial-gradient(circle at 50% 30%, rgba(12,59,46,0.2) 0%, transparent 70%)',
       }}>
         <div style={{ maxWidth: 640, width: '100%' }}>
@@ -42,7 +45,7 @@ export default function CertificateVerificationPage() {
           {loading ? (
             <div style={{ textAlign: 'center', padding: '4rem', color: '#94a3b8' }}>
               <Award size={48} className="animate-pulse" style={{ margin: '0 auto 1rem', color: '#fde047' }} />
-              <p>Verifying certificate authenticity...</p>
+              <p>{t('verifyingCertificateAuthenticity')}</p>
             </div>
           ) : errorMsg ? (
             <div style={{
@@ -52,13 +55,13 @@ export default function CertificateVerificationPage() {
             }}>
               <XCircle size={56} color="#f87171" style={{ margin: '0 auto 1.25rem' }} />
               <h2 style={{ fontSize: '1.6rem', fontWeight: 800, color: '#ffffff', marginBottom: '0.75rem' }}>
-                Invalid Certificate
+                {t('invalidCertificate')}
               </h2>
               <p style={{ color: '#94a3b8', fontSize: '0.95rem', marginBottom: '1.5rem' }}>
                 {errorMsg}
               </p>
               <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                Certificate ID: <code>{certNumber}</code>
+                {t('certificateId')}{' '}<code>{certNumber}</code>
               </div>
             </div>
           ) : certData ? (
@@ -71,7 +74,7 @@ export default function CertificateVerificationPage() {
 
               {/* Accent Header */}
               <div style={{
-                position: 'absolute', top: 0, left: 0, right: 0, height: 6,
+                position: 'absolute', top: 0, insetInlineStart: 0, insetInlineEnd: 0, height: 6,
                 background: certData.valid
                   ? 'linear-gradient(90deg, #d4af37, #f59e0b, #34d399)'
                   : 'linear-gradient(90deg, #ef4444, #f97316)',
@@ -86,7 +89,7 @@ export default function CertificateVerificationPage() {
                     padding: '0.4rem 1.1rem', borderRadius: 999, color: '#34d399',
                     fontSize: '0.85rem', fontWeight: 700,
                   }}>
-                    <ShieldCheck size={18} /> Valid certificate
+                    <ShieldCheck size={18} />{' '}{t('validCertificate')}
                   </div>
                 ) : (
                   <div style={{
@@ -96,18 +99,18 @@ export default function CertificateVerificationPage() {
                     fontSize: '0.85rem', fontWeight: 700,
                   }}>
                     <ShieldAlert size={18} />
-                    {certData.status === 'revoked' ? 'This certificate was revoked' : 'This certificate could not be confirmed'}
+                    {certData.status === 'revoked' ? t('thisCertificateWasRevoked') : t('thisCertificateCouldNot')}
                   </div>
                 )}
               </div>
 
               <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
                 <h1 style={{ fontSize: '1.8rem', fontWeight: 800, color: '#ffffff', marginBottom: '0.5rem' }}>
-                  Certificate of Completion
+                  {t('certificateOfCompletion')}
                 </h1>
                 <p style={{ color: '#94a3b8', fontSize: '0.92rem' }}>
-                  Issued by <strong>{certData.issuer_name}</strong>
-                  {certData.course_version ? <> · Course version {certData.course_version}</> : null}
+                  {t('issuedBy')}{' '}<strong>{certData.issuer_name}</strong>
+                  {certData.course_version ? <>{' '}{t('courseVersion', { courseVersion: certData.course_version ?? '' })}</> : null}
                 </p>
               </div>
 
@@ -117,7 +120,7 @@ export default function CertificateVerificationPage() {
                 <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, padding: '1.25rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
                   <User size={24} color="#fde047" />
                   <div>
-                    <div style={{ fontSize: '0.78rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700 }}>Recipient</div>
+                    <div style={{ fontSize: '0.78rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700 }}>{t('recipient')}</div>
                     <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#ffffff' }}>{certData.student_name}</div>
                   </div>
                 </div>
@@ -125,7 +128,7 @@ export default function CertificateVerificationPage() {
                 <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, padding: '1.25rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
                   <BookOpen size={24} color="#34d399" />
                   <div>
-                    <div style={{ fontSize: '0.78rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700 }}>Course Completed</div>
+                    <div style={{ fontSize: '0.78rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700 }}>{t('courseCompleted')}</div>
                     <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#ffffff' }}>{certData.course_title}</div>
                   </div>
                 </div>
@@ -134,9 +137,9 @@ export default function CertificateVerificationPage() {
                   <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, padding: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     <Calendar size={20} color="#f59e0b" />
                     <div>
-                      <div style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700 }}>Issued Date</div>
+                      <div style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700 }}>{t('issuedDate')}</div>
                       <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#ffffff' }}>
-                        {new Date(certData.issued_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+                        {format.dateTime(new Date(certData.issued_at), { year: 'numeric', month: 'short', day: 'numeric' })}
                       </div>
                     </div>
                   </div>
@@ -144,7 +147,7 @@ export default function CertificateVerificationPage() {
                   <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, padding: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     <Award size={20} color="#d4af37" />
                     <div>
-                      <div style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700 }}>Certificate ID</div>
+                      <div style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700 }}>{t('certificateId2')}</div>
                       <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#d4af37', fontFamily: 'monospace' }}>
                         {certData.certificate_number}
                       </div>
@@ -156,8 +159,8 @@ export default function CertificateVerificationPage() {
 
               {certData.status === 'revoked' && certData.revoked_at && (
                 <p style={{ color: '#fca5a5', fontSize: '0.85rem', textAlign: 'center', marginBottom: '1.5rem' }}>
-                  Revoked on {new Date(certData.revoked_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
-                  {certData.revocation_reason === 'refunded' ? ' because the course purchase was refunded.' : '.'}
+                  {t('revokedOn')}{' '}{format.dateTime(new Date(certData.revoked_at), { year: 'numeric', month: 'short', day: 'numeric' })}
+                  {certData.revocation_reason === 'refunded' ? t('becauseTheCoursePurchase') : '.'}
                 </p>
               )}
 
@@ -165,11 +168,11 @@ export default function CertificateVerificationPage() {
               <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '1.25rem', textAlign: 'center', color: '#64748b', fontSize: '0.8rem', lineHeight: 1.6 }}>
                 {certData.valid
                   ? `${certData.issuer_name} confirms that this learner completed every required lesson and assessment of this course${certData.instructor_name ? `, taught by ${certData.instructor_name}` : ''}.`
-                  : `${certData.issuer_name} no longer vouches for this certificate.`}
+                  : t('noLongerVouchesFor', { issuerName: certData.issuer_name ?? '' })}
                 {certData.credential_url && (
                   <div style={{ marginTop: '0.75rem' }}>
-                    {certData.signature_valid ? 'Digitally signed as an Open Badges 3.0 credential. ' : ''}
-                    <a href={certData.credential_url} style={{ color: '#818cf8' }}>Download the signed credential</a>
+                    {certData.signature_valid ? t('digitallySignedAsAn') : ''}
+                    <a href={certData.credential_url} style={{ color: '#818cf8' }}>{t('downloadTheSignedCredential')}</a>
                   </div>
                 )}
               </div>

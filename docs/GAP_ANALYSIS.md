@@ -143,6 +143,8 @@ interoperability, accessibility and privacy work that international buyers and r
 | X-04 | Drag-and-drop curriculum builder and quiz types need non-drag alternatives. | WCAG 2.5.7 | Medium | 6 |
 | X-05 | Flutter app: semantics labels and text scaling not tested. | WCAG via EN 301 549 | Medium | 6 |
 
+> **Status:** X-01 … X-04 are addressed on branch `phase-6/accessibility-localisation`, and X-05 in part (spoken names for icon buttons; text scaling still needs a device check); see [phases/PHASE_6.md](phases/PHASE_6.md#7-what-was-implemented).
+
 ### 3.7 Internationalisation and localisation
 
 | ID | Finding | Standard | Severity | Phase |
@@ -153,6 +155,8 @@ interoperability, accessibility and privacy work that international buyers and r
 | N-04 | Dates, numbers and currency formatted ad hoc; no Ethiopian calendar option; only ETB supported. | CLDR / ICU MessageFormat, ISO 4217 | Medium | 6 / 9 |
 | N-05 | Mobile app has no localisation at all. | Flutter `intl`/ARB | Medium | 6 |
 | N-06 | Times: availability slots are UTC timestamps, but there is no stored user time zone for reminders and display. | IANA tz | Medium | 6 |
+
+> **Status:** N-01 … N-06 are addressed on branch `phase-6/accessibility-localisation`, with translations beyond English still to be completed by translators and mobile screens past navigation and sign-in still to move to the ARB files; see [phases/PHASE_6.md](phases/PHASE_6.md#7-what-was-implemented).
 
 ### 3.8 Privacy and data protection
 

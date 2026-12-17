@@ -22,6 +22,7 @@ import {
   ShieldCheck,
   Check,
 } from 'lucide-react';
+import { useTranslations, useFormatter } from 'next-intl';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -61,6 +62,8 @@ const inputStyle: React.CSSProperties = {
 };
 
 export default function NewHelpRequestPage() {
+  const format = useFormatter();
+  const t = useTranslations('pages.helpRequestsNew');
   const { user, loading } = useAuth();
   const router = useRouter();
 
@@ -87,7 +90,7 @@ export default function NewHelpRequestPage() {
 
   const estimatedTotal =
     form.budget_max_per_hour && form.estimated_hours
-      ? (parseFloat(form.budget_max_per_hour) * parseFloat(form.estimated_hours)).toLocaleString()
+      ? parseFloat(form.budget_max_per_hour) * parseFloat(form.estimated_hours)
       : null;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -96,7 +99,7 @@ export default function NewHelpRequestPage() {
     setSuccessMsg('');
 
     if (!form.title.trim() || !form.description.trim() || !form.budget_max_per_hour) {
-      setError('Please fill in all required fields (title, description, and budget).');
+      setError(t('pleaseFillInAll'));
       return;
     }
 
@@ -126,7 +129,7 @@ export default function NewHelpRequestPage() {
       }
 
       const created = await res.json();
-      setSuccessMsg('Help request published successfully! Navigating to your request…');
+      setSuccessMsg(t('helpRequestPublishedSuccessfully'));
 
       setTimeout(() => {
         if (created?.id) {
@@ -136,7 +139,7 @@ export default function NewHelpRequestPage() {
         }
       }, 700);
     } catch (err: any) {
-      setError(err.message || 'An error occurred while creating your request.');
+      setError(err.message || t('anErrorOccurredWhile'));
       setSubmitting(false);
     }
   };
@@ -159,11 +162,11 @@ export default function NewHelpRequestPage() {
             href="/help-requests"
             style={{
               display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-              color: 'var(--accent)', fontSize: '0.88rem', fontWeight: 700,
+              color: 'var(--accent-text)', fontSize: '0.88rem', fontWeight: 700,
               textDecoration: 'none', marginBottom: '1.5rem',
             }}
           >
-            <ArrowLeft size={16} /> Back to Help Marketplace
+            <ArrowLeft className="flip-rtl" size={16} />{' '}{t('backToHelpMarketplace')}
           </Link>
 
           {/* ── Hero Banner Container ────────────────────────── */}
@@ -177,7 +180,7 @@ export default function NewHelpRequestPage() {
             boxShadow: '0 20px 50px rgba(12, 59, 46, 0.25)',
             marginBottom: '2.5rem',
           }}>
-            <div style={{ position: 'absolute', top: -60, right: -40, width: 260, height: 260, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', top: -60, insetInlineEnd: -40, width: 260, height: 260, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
             <div style={{ position: 'relative', zIndex: 2 }}>
               <div style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -189,16 +192,16 @@ export default function NewHelpRequestPage() {
                 <Sparkles size={13} /> 1 - O N - 1  A S S I S T A N C E  J O B
               </div>
               <h1 style={{ fontFamily: 'Outfit,sans-serif', fontWeight: 800, fontSize: 'clamp(1.8rem,3.5vw,2.5rem)', color: '#ffffff', margin: '0 0 0.5rem', lineHeight: 1.2, letterSpacing: '-0.02em' }}>
-                Post a New{' '}
+                {t('postANew')}{' '}
                 <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
-                  Tutoring Request.
-                  <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
+                  {t('tutoringRequest')}
+                  <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
                   </svg>
                 </span>
               </h1>
               <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '0.95rem', margin: 0, maxWidth: 680, lineHeight: 1.5 }}>
-                Detail your learning roadblock, desired deadline, and hourly rate. Certified educators across Ethiopia will review and submit custom proposals.
+                {t('detailYourLearningRoadblock')}
               </p>
             </div>
           </div>
@@ -228,26 +231,26 @@ export default function NewHelpRequestPage() {
 
               {/* Title Card */}
               <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 22, padding: '1.75rem', boxShadow: '0 4px 20px rgba(0,0,0,0.02)' }}>
-                <label style={labelStyle}>Problem Title / Topic *</label>
+                <label htmlFor="help-title" style={labelStyle}>{t('problemTitleTopic')}</label>
                 <input
                   id="help-title"
                   type="text"
                   name="title"
                   style={inputStyle}
-                  placeholder="e.g. Help with Python recursion assignment — Grade 12"
+                  placeholder={t('eGHelpWith')}
                   value={form.title}
                   onChange={set('title')}
                   maxLength={120}
                   required
                 />
-                <div style={{ textAlign: 'right', fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '0.4rem' }}>
-                  {form.title.length}/120 characters
+                <div style={{ textAlign: 'end', fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '0.4rem' }}>
+                  {t('n120Characters', { formTitleCount: form.title.length })}
                 </div>
               </div>
 
               {/* Subject Area Selector Card */}
               <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 22, padding: '1.75rem', boxShadow: '0 4px 20px rgba(0,0,0,0.02)' }}>
-                <label style={labelStyle}>Subject Area *</label>
+                <label style={labelStyle}>{t('subjectArea')}</label>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
                   {SUBJECTS.map(s => (
                     <button
@@ -272,12 +275,12 @@ export default function NewHelpRequestPage() {
 
               {/* Description Card */}
               <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 22, padding: '1.75rem', boxShadow: '0 4px 20px rgba(0,0,0,0.02)' }}>
-                <label style={labelStyle}>Detailed Problem Description *</label>
+                <label htmlFor="help-description" style={labelStyle}>{t('detailedProblemDescription')}</label>
                 <textarea
                   id="help-description"
                   name="description"
                   style={{ ...inputStyle, resize: 'vertical', minHeight: 160, lineHeight: 1.6 }}
-                  placeholder="Describe exactly what you need help with. Include your current knowledge level, what you have attempted, and specific milestones for the session…"
+                  placeholder={t('describeExactlyWhatYou')}
                   value={form.description}
                   onChange={set('description')}
                   rows={6}
@@ -287,17 +290,17 @@ export default function NewHelpRequestPage() {
 
               {/* Budget & Timing Card */}
               <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 22, padding: '1.75rem', boxShadow: '0 4px 20px rgba(0,0,0,0.02)' }}>
-                <label style={{ ...labelStyle, marginBottom: '1.25rem' }}>Budget &amp; Schedule</label>
+                <label style={{ ...labelStyle, marginBottom: '1.25rem' }}>{t('budgetSchedule')}</label>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem' }}>
                   <div>
-                    <label style={{ ...labelStyle, marginBottom: '0.4rem' }}>Max Rate (ETB/hr) *</label>
+                    <label htmlFor="help-budget" style={{ ...labelStyle, marginBottom: '0.4rem' }}>{t('maxRateEtbHr')}</label>
                     <div style={{ position: 'relative' }}>
-                      <DollarSign size={15} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                      <DollarSign size={15} style={{ position: 'absolute', insetInlineStart: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                       <input
                         id="help-budget"
                         type="number"
                         name="budget_max_per_hour"
-                        style={{ ...inputStyle, paddingLeft: '2.4rem' }}
+                        style={{ ...inputStyle, paddingInlineStart: '2.4rem' }}
                         placeholder="300"
                         value={form.budget_max_per_hour}
                         onChange={set('budget_max_per_hour')}
@@ -308,14 +311,14 @@ export default function NewHelpRequestPage() {
                     </div>
                   </div>
                   <div>
-                    <label style={{ ...labelStyle, marginBottom: '0.4rem' }}>Est. Session Hours</label>
+                    <label htmlFor="help-hours" style={{ ...labelStyle, marginBottom: '0.4rem' }}>{t('estSessionHours')}</label>
                     <div style={{ position: 'relative' }}>
-                      <Clock size={15} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                      <Clock size={15} style={{ position: 'absolute', insetInlineStart: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                       <input
                         id="help-hours"
                         type="number"
                         name="estimated_hours"
-                        style={{ ...inputStyle, paddingLeft: '2.4rem' }}
+                        style={{ ...inputStyle, paddingInlineStart: '2.4rem' }}
                         placeholder="1"
                         value={form.estimated_hours}
                         onChange={set('estimated_hours')}
@@ -334,28 +337,28 @@ export default function NewHelpRequestPage() {
                     borderRadius: 14, padding: '0.85rem 1.25rem', fontSize: '0.88rem', color: 'var(--text-primary)',
                   }}>
                     <CheckCircle2 size={16} color="var(--accent)" />
-                    <span>Estimated session commitment: <strong style={{ color: 'var(--accent)' }}>{estimatedTotal} ETB</strong></span>
+                    <span>{t('estimatedSessionCommitment')}{' '}<strong style={{ color: 'var(--accent-text)' }}>{t('etb', { estimatedTotal: Number(estimatedTotal) })}</strong></span>
                   </div>
                 )}
               </div>
 
               {/* Deadline Card */}
               <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 22, padding: '1.75rem', boxShadow: '0 4px 20px rgba(0,0,0,0.02)' }}>
-                <label style={labelStyle}>Target Completion Deadline *</label>
+                <label htmlFor="help-deadline" style={labelStyle}>{t('targetCompletionDeadline')}</label>
                 <div style={{ position: 'relative' }}>
-                  <Calendar size={15} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                  <Calendar size={15} style={{ position: 'absolute', insetInlineStart: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
                   <input
                     id="help-deadline"
                     type="datetime-local"
                     name="deadline"
-                    style={{ ...inputStyle, paddingLeft: '2.4rem' }}
+                    style={{ ...inputStyle, paddingInlineStart: '2.4rem' }}
                     value={form.deadline}
                     onChange={set('deadline')}
                     required
                   />
                 </div>
                 <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.5rem', lineHeight: 1.5 }}>
-                  Bidders are prioritized based on meeting your schedule before this deadline.
+                  {t('biddersArePrioritizedBased')}
                 </p>
               </div>
 
@@ -374,8 +377,8 @@ export default function NewHelpRequestPage() {
                 }}
               >
                 {submitting
-                  ? <><Loader2 size={18} style={{ animation: 'spin 1s linear infinite' }} /> Publishing Request…</>
-                  : <><Send size={18} /> Post Help Request Now</>}
+                  ? <><Loader2 size={18} style={{ animation: 'spin 1s linear infinite' }} />{' '}{t('publishingRequest')}</>
+                  : <><Send size={18} />{' '}{t('postHelpRequestNow')}</>}
               </button>
             </form>
 
@@ -385,7 +388,7 @@ export default function NewHelpRequestPage() {
               {/* How it works card */}
               <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 24, padding: '1.75rem', boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
                 <h3 style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--text-primary)', margin: '0 0 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Sparkles size={16} color="var(--accent)" /> How Axumia Tutoring Works
+                  <Sparkles size={16} color="var(--accent)" />{' '}{t('howAxumiaTutoringWorks')}
                 </h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                   {[
@@ -413,12 +416,12 @@ export default function NewHelpRequestPage() {
               {/* Tips for Best Proposals */}
               <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 24, padding: '1.75rem', boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
                 <h3 style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--text-primary)', margin: '0 0 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Lightbulb size={16} color="var(--accent)" /> Tips for Fast Proposals
+                  <Lightbulb size={16} color="var(--accent)" />{' '}{t('tipsForFastProposals')}
                 </h3>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                   {TIPS.map((tip, i) => (
                     <div key={i} style={{ display: 'flex', gap: '0.65rem', alignItems: 'flex-start', fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                      <Check size={14} style={{ color: 'var(--accent)', flexShrink: 0, marginTop: 2 }} />
+                      <Check size={14} style={{ color: 'var(--accent-text)', flexShrink: 0, marginTop: 2 }} />
                       <span>{tip}</span>
                     </div>
                   ))}
@@ -430,9 +433,9 @@ export default function NewHelpRequestPage() {
                 background: 'var(--bg-secondary)', border: '1px solid var(--card-border)',
                 borderRadius: 20, padding: '1.25rem', display: 'flex', gap: '0.75rem', alignItems: 'center',
               }}>
-                <ShieldCheck size={26} style={{ color: 'var(--accent)', flexShrink: 0 }} />
+                <ShieldCheck size={26} style={{ color: 'var(--accent-text)', flexShrink: 0 }} />
                 <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                  <strong style={{ color: 'var(--text-primary)' }}>100% Escrow Protected:</strong> Funds are only released to the instructor after you confirm satisfactory delivery.
+                  <strong style={{ color: 'var(--text-primary)' }}>{t('n100EscrowProtected')}</strong>{' '}{t('fundsAreOnlyReleased')}
                 </div>
               </div>
             </aside>

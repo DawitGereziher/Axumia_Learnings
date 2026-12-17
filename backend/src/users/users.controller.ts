@@ -31,6 +31,7 @@ import {
   AuthUser,
 } from '../common/decorators/current-user.decorator';
 import { UsersService } from './users.service';
+import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import {
   SubmitInstructorProfileDto,
@@ -71,6 +72,18 @@ export class UsersController {
   })
   async updateMe(@CurrentUser() user: AuthUser, @Body() dto: UpdateProfileDto) {
     return this.usersService.updateProfile(user.id, dto);
+  }
+
+  @Patch('me/preferences')
+  @UseGuards(DAuthGuard)
+  @ApiOperation({
+    summary: 'Set language, time zone and calendar (null clears a choice)',
+  })
+  async updatePreferences(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: UpdatePreferencesDto,
+  ) {
+    return this.usersService.updatePreferences(user.id, dto);
   }
 
   // ── Student: Avatar Upload ───────────────────────────────────────────────

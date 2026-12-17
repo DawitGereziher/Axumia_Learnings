@@ -3,6 +3,7 @@
 import React, { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import LtiShell from '@/components/lti/LtiShell';
+import { useTranslations } from 'next-intl';
 
 const MESSAGES: Record<string, string> = {
   LTI_CODE_INVALID: 'This launch has expired. Open the activity again from your course.',
@@ -24,13 +25,14 @@ const MESSAGES: Record<string, string> = {
 };
 
 function LtiErrorInner() {
+  const t = useTranslations('pages.ltiError');
   const code = useSearchParams().get('code') ?? 'LAUNCH_FAILED';
   const message =
     MESSAGES[code] ?? 'The course could not be opened. Open the activity again from your course.';
   return (
-    <LtiShell title="We couldn’t open this activity">
+    <LtiShell title={t('weCouldnTOpen')}>
       <p style={{ color: 'var(--text-secondary)', lineHeight: 1.6, margin: '0 0 1rem' }}>{message}</p>
-      <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', margin: 0 }}>Reference: {code}</p>
+      <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', margin: 0 }}>{t('reference', { code: code ?? '' })}</p>
     </LtiShell>
   );
 }

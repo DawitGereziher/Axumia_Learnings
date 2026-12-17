@@ -3,6 +3,7 @@
 import React, { useRef, useState } from 'react';
 import { FileText, UploadCloud, Loader2, CheckCircle2, AlertCircle, ExternalLink } from 'lucide-react';
 import { authFetch } from '@/lib/auth';
+import { useTranslations } from 'next-intl';
 
 const getFullUrl = (url?: string | null) => {
   if (!url) return null;
@@ -36,6 +37,7 @@ export default function DocumentUploader({
   currentUrl,
   onUpload,
 }: DocumentUploaderProps) {
+  const tr = useTranslations('ui.documentUploader');
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -67,7 +69,7 @@ export default function DocumentUploader({
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || `Failed to upload file (${res.status})`);
+        throw new Error(data.message || tr('failedToUploadFile', { resStatus: res.status ?? '' }));
       }
 
       const data = await res.json();
@@ -75,7 +77,7 @@ export default function DocumentUploader({
       onUpload(data.key, data.url || file.name, file.size);
     } catch (err: any) {
       console.error('Document upload error:', err);
-      setError(err.message || 'Upload failed');
+      setError(err.message || tr('uploadFailed'));
     } finally {
       setUploading(false);
     }
@@ -107,14 +109,14 @@ export default function DocumentUploader({
             target="_blank"
             rel="noopener noreferrer"
             onClick={e => e.stopPropagation()}
-            style={{ fontSize: '0.72rem', color: 'var(--accent)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 3, textDecoration: 'none' }}
+            style={{ fontSize: '0.72rem', color: 'var(--accent-text)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 3, textDecoration: 'none' }}
           >
-            <ExternalLink size={11} /> View Current
+            <ExternalLink size={11} />{' '}{tr('viewCurrent')}
           </a>
         )}
       </div>
 
-      <div
+      <div role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
         onClick={() => inputRef.current?.click()}
         onDragOver={e => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
@@ -137,9 +139,9 @@ export default function DocumentUploader({
       >
         {uploading ? (
           <>
-            <Loader2 size={24} style={{ animation: 'spin 1s linear infinite', color: 'var(--accent)' }} />
-            <span style={{ fontSize: '0.85rem', color: 'var(--accent)', fontWeight: 700 }}>
-              Uploading document to secure storage...
+            <Loader2 size={24} style={{ animation: 'spin 1s linear infinite', color: 'var(--accent-text)' }} />
+            <span style={{ fontSize: '0.85rem', color: 'var(--accent-text)', fontWeight: 700 }}>
+              {tr('uploadingDocumentToSecure')}
             </span>
           </>
         ) : uploadedFile ? (
@@ -150,7 +152,7 @@ export default function DocumentUploader({
                 {uploadedFile.name}
               </div>
               <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-                {formatSize(uploadedFile.size)} · Successfully Uploaded
+                {tr('successfullyUploaded', { uploadedFileSize: formatSize(uploadedFile.size) ?? '' })}
               </div>
             </div>
           </>
@@ -159,10 +161,10 @@ export default function DocumentUploader({
             <CheckCircle2 size={24} color="#34d399" />
             <div>
               <span style={{ fontSize: '0.86rem', color: 'var(--text-primary)', fontWeight: 700 }}>
-                Document on File
+                {tr('documentOnFile')}
               </span>
               <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)', display: 'block', marginTop: 2 }}>
-                Click to replace with a new file
+                {tr('clickToReplaceWith')}
               </span>
             </div>
           </>
@@ -171,10 +173,10 @@ export default function DocumentUploader({
             <UploadCloud size={26} style={{ color: 'var(--text-muted)' }} />
             <div>
               <span style={{ fontSize: '0.85rem', color: 'var(--text-primary)', fontWeight: 700 }}>
-                Click or drop file to upload
+                {tr('clickOrDropFile')}
               </span>
               <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)', display: 'block', marginTop: 2 }}>
-                PDF, JPG, or PNG (up to 15MB)
+                {tr('pdfJpgOrPng')}
               </span>
             </div>
           </>

@@ -1,0 +1,150 @@
+{
+  "nav": {
+    "courses": "الدورات",
+    "categories": "الأقسام",
+    "instructors": "المدربون",
+    "bookSession": "حجز جلسة خاصة",
+    "dashboard": "لوحة التحكم",
+    "signIn": "تسجيل الدخول",
+    "getStarted": "ابدأ الآن",
+    "logout": "تسجيل الخروج"
+  },
+  "hero": {
+    "badge": "🌍 المنصة الرائدة للتعليم عبر الإنترنت — AXumia Learnings",
+    "title1": "اتقن أي مهارة بلغات",
+    "titleGradient": "العربية، الأمهرية، الإنجليزية، والأورومية",
+    "subtitle": "تعلم البرمجة، الأعمال، واللغات مع أفضل المدربين المعتمدين عبر دروس تفاعلية وجلسات خاصة.",
+    "exploreCourses": "استكشف جميع الدورات →",
+    "bookTutor": "احجز معلمًا خاصًا 💬",
+    "statStudents": "+50,000 طالب",
+    "statCourses": "+2,500 دورة",
+    "statTutors": "+1,200 مدرب",
+    "statLanguages": "8 لغات مدعومة"
+  },
+  "instructors": {
+    "title": "المدربون المعلمون",
+    "subtitle": "تصفح أفضل المعلمين المتاحين للدروس الخاصة.",
+    "searchPlaceholder": "ابحث باسم المعلم أو المادة…",
+    "noInstructors": "لم يتم العثور على مدربين.",
+    "perHour": "بر / ساعة",
+    "verified": "مدرب معتمد",
+    "bookSessionBtn": "عرض المواعيد →"
+  },
+  "dashboard": {
+    "welcome": "أهلاً بك",
+    "subtitle": "إدارة دوراتك وجلساتك الخاصة.",
+    "myCourses": "دوراتي المسجلة",
+    "noCourses": "لم تسجل في أي دورة بعد.",
+    "continueLearning": "متابعة التعلم ▶",
+    "upcomingSessions": "الجلسات القادمة",
+    "noSessions": "لا توجد جلسات قادمة."
+  },
+  "footer": {
+    "description": "منصة AXumia Learnings هي المنصة التعليمية الرائدة متعددة اللغات.",
+    "platform": "المنصة",
+    "company": "الشركة",
+    "about": "عن المنصة",
+    "careers": "الوظائف",
+    "privacy": "سياسة الخصوصية",
+    "terms": "الشروط والأحكام",
+    "contact": "الدعم الفني",
+    "copyright": "جميع الحقوق محفوظة."
+  },
+  "home": {
+    "statCourses": "الدورات",
+    "statInstructors": "المدربون",
+    "search": "بحث",
+    "free": "مجاني"
+  },
+  "course": {
+    "courses": "الدورات",
+    "free": "مجاني"
+  },
+  "pages": {
+    "admin": {
+      "courses": "الدورات",
+      "free": "مجاني",
+      "cancel": "إلغاء"
+    },
+    "instructors": {
+      "search": "بحث"
+    },
+    "instructorsId": {
+      "allLevels": "جميع المستويات",
+      "cancel": "إلغاء"
+    },
+    "instructorCoursesNew": {
+      "allLevels": "جميع المستويات",
+      "free": "مجاني"
+    },
+    "wishlist": {
+      "free": "مجاني"
+    },
+    "dashboard": {
+      "free": "مجاني"
+    },
+    "bookSessionId": {
+      "verifiedInstructor": "مدرب معتمد"
+    },
+    "receiptsId": {
+      "loading": "جاري التحميل…"
+    },
+    "helpRequests": {
+      "cancel": "إلغاء"
+    },
+    "instructorEarnings": {
+      "cancel": "إلغاء"
+    },
+    "instructorPayouts": {
+      "cancel": "إلغاء"
+    },
+    "instructorAvailability": {
+      "cancel": "إلغاء"
+    },
+    "instructorCoursesId": {
+      "cancel": "إلغاء"
+    }
+  },
+  "catalog": {
+    "search": "بحث",
+    "free": "مجاني"
+  },
+  "courseCard": {
+    "free": "مجاني"
+  },
+  "learn": {
+    "free": "مجاني",
+    "cancel": "إلغاء"
+  },
+  "a11y": {
+    "loading": "جاري التحميل…"
+  },
+  "media": {
+    "loading": "جاري التحميل…",
+    "loadingStream": "جاري التحميل…"
+  },
+  "ui": {
+    "quizQuizBuilder": {
+      "loading": "جاري التحميل…",
+      "cancel": "إلغاء"
+    },
+    "reviewsCommentThread": {
+      "cancel": "إلغاء"
+    },
+    "reviewsSessionReviewModal": {
+      "cancel": "إلغاء"
+    },
+    "reviewsInstructorResponseForm": {
+      "cancel": "إلغاء"
+    },
+    "reviewsReviewForm": {
+      "cancel": "إلغاء"
+    },
+    "settingsTwoStepVerification": {
+      "cancel": "إلغاء"
+    },
+    "settingsSecurityPanel": {
+      "cancel": "إلغاء"
+    }
+  }
+}

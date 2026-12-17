@@ -3,6 +3,7 @@
 import React, { useRef, useState } from 'react';
 import { Camera, Pencil, Loader2 } from 'lucide-react';
 import { authFetch } from '@/lib/auth';
+import { useTranslations } from 'next-intl';
 
 interface AvatarUploaderProps {
   currentUrl?: string | null;
@@ -31,6 +32,7 @@ export const getFullUrl = (url?: string | null) => {
 export default function AvatarUploader({
   currentUrl, label, aspectRatio = '1:1', onUpload, shape = 'circle', folder,
 }: AvatarUploaderProps) {
+  const t = useTranslations('ui.settingsAvatarUploader');
   const inputRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(getFullUrl(currentUrl));
   const [dragging, setDragging] = useState(false);
@@ -67,13 +69,13 @@ export default function AvatarUploader({
 
       if (!res.ok) {
         const errBody = await res.text();
-        throw new Error(`Failed to get upload URL (${res.status}): ${errBody}`);
+        throw new Error(t('failedToGetUpload', { resStatus: res.status ?? '', errBody: errBody ?? '' }));
       }
 
       const data = await res.json();
 
       if (!data.uploadUrl) {
-        throw new Error('Backend did not return an uploadUrl — check R2 credentials in backend/.env');
+        throw new Error(t('backendDidNotReturn'));
       }
 
       // 2. Upload file directly to Cloudflare R2 via pre-signed PUT URL
@@ -84,7 +86,7 @@ export default function AvatarUploader({
       });
 
       if (!uploadRes.ok) {
-        throw new Error(`R2 upload failed (${uploadRes.status}): ${uploadRes.statusText}. Check that your R2 bucket CORS policy allows PUT from this origin.`);
+        throw new Error(t('r2UploadFailedCheck', { uploadResStatus: uploadRes.status ?? '', uploadResStatusText: uploadRes.statusText ?? '' }));
       }
 
       // 3. Update preview with public CDN URL and trigger callback
@@ -116,7 +118,7 @@ export default function AvatarUploader({
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
       <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#94a3b8' }}>{label}</label>
 
-      <div
+      <div role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
         onClick={() => inputRef.current?.click()}
         onDragOver={e => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
@@ -143,7 +145,7 @@ export default function AvatarUploader({
           <div style={{ textAlign: 'center', padding: '0.75rem', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
             <Camera size={isWide ? 28 : 22} color="#94a3b8" style={{ marginBottom: 4 }} />
             <div style={{ fontSize: '0.7rem', color: '#64748b' }}>
-              {isThumbnail ? 'Upload course thumbnail' : isCover ? 'Upload cover photo' : 'Upload photo'}
+              {isThumbnail ? t('uploadCourseThumbnail') : isCover ? t('uploadCoverPhoto') : t('uploadPhoto')}
             </div>
           </div>
         )}
@@ -159,11 +161,11 @@ export default function AvatarUploader({
         >
           {uploading ? (
             <span style={{ fontSize: '0.72rem', color: '#fff', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-              <Loader2 size={14} className="animate-spin" /> Uploading...
+              <Loader2 size={14} className="animate-spin" />{' '}{t('uploading')}
             </span>
           ) : (
             <span style={{ fontSize: '0.72rem', color: '#fff', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-              <Pencil size={13} /> Change
+              <Pencil size={13} />{' '}{t('change')}
             </span>
           )}
         </div>
@@ -178,7 +180,7 @@ export default function AvatarUploader({
       />
 
       <p style={{ fontSize: '0.72rem', color: '#475569' }}>
-        Drag & drop or click to upload · JPG, PNG, WEBP
+        {t('dragDropOrClick')}
       </p>
       {uploadError && (
         <p style={{
@@ -187,7 +189,7 @@ export default function AvatarUploader({
           borderRadius: 6, padding: '0.4rem 0.6rem', marginTop: '0.25rem', lineHeight: 1.4,
           maxWidth: 260,
         }}>
-          Upload failed — {uploadError}
+          {t('uploadFailed', { uploadError: uploadError ?? '' })}
         </p>
       )}
     </div>

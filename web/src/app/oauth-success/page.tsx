@@ -4,8 +4,10 @@ import React, { Suspense, useEffect, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { exchangeOAuthCode } from '@/lib/auth';
 import { useAuth } from '@/context/AuthContext';
+import { useTranslations } from 'next-intl';
 
 function OAuthSuccessInner() {
+  const t = useTranslations('pages.oauthSuccess');
   const params = useSearchParams();
   const router = useRouter();
   const { refresh } = useAuth();
@@ -48,7 +50,7 @@ function OAuthSuccessInner() {
           border: '3px solid #0c3b2e', borderTopColor: 'transparent',
           animation: 'spin 0.8s linear infinite', margin: '0 auto 1rem',
         }} />
-        <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Completing sign in…</p>
+        <p style={{ color: '#64748b', fontSize: '0.9rem' }}>{t('completingSignIn')}</p>
       </div>
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </main>

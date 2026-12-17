@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../providers/auth_provider.dart';
 import 'register_screen.dart';
+import '../../l10n/app_localizations.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -35,7 +36,8 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _handleVerify() async {
     final value = _codeController.text.trim();
     if (value.isEmpty) {
-      _showError(_useRecoveryCode ? 'Enter a recovery code' : 'Enter the 6-digit code');
+      final l10n = AppLocalizations.of(context);
+      _showError(_useRecoveryCode ? l10n.mfaEnterRecovery : l10n.mfaEnterCode);
       return;
     }
     final auth = context.read<AuthProvider>();
@@ -51,18 +53,17 @@ class _LoginScreenState extends State<LoginScreen> {
   /// Second step for accounts with two-step verification.
   Widget _buildCodeStep(BuildContext context, bool isLoading) {
     final auth = context.read<AuthProvider>();
+    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          _useRecoveryCode ? 'Recovery code' : 'Authentication code',
+          _useRecoveryCode ? l10n.mfaRecoveryTitle : l10n.mfaCodeTitle,
           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
         ),
         const SizedBox(height: 8),
         Text(
-          _useRecoveryCode
-              ? 'Enter one of the recovery codes you saved when you turned on two-step verification.'
-              : 'Enter the 6-digit code from your authenticator app.',
+          _useRecoveryCode ? l10n.mfaRecoveryHelp : l10n.mfaCodeHelp,
           style: TextStyle(fontSize: 13, color: AppColors.textMuted),
         ),
         const SizedBox(height: 12),
@@ -88,7 +89,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   width: 20,
                   child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                 )
-              : const Text('Verify and sign in'),
+              : Text(l10n.mfaVerify),
         ),
         const SizedBox(height: 8),
         Row(
@@ -99,7 +100,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 _useRecoveryCode = !_useRecoveryCode;
                 _codeController.clear();
               }),
-              child: Text(_useRecoveryCode ? 'Use authenticator app' : 'Use a recovery code'),
+              child: Text(_useRecoveryCode ? l10n.mfaUseAuthenticator : l10n.mfaUseRecovery),
             ),
             TextButton(
               onPressed: () {
@@ -107,7 +108,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 setState(() => _useRecoveryCode = false);
                 auth.cancelMfa();
               },
-              child: const Text('Start over'),
+              child: Text(l10n.startOver),
             ),
           ],
         ),
@@ -121,7 +122,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (email.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please fill in both email and password')),
+        SnackBar(content: Text(AppLocalizations.of(context).fillEmailAndPassword)),
       );
       return;
     }
@@ -138,6 +139,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final isLoading = auth.isBusy;
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       body: SafeArea(
@@ -179,7 +181,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 // Title
                 Text(
-                  'Welcome Back',
+                  l10n.loginTitle,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.displayLarge?.copyWith(
                         fontSize: 28,
@@ -188,7 +190,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Sign in to continue your learning journey on AXumia',
+                  l10n.loginSubtitle,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: AppColors.textMuted,
@@ -205,7 +207,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     children: [
                     // Email Field
                     Text(
-                      'Email Address',
+                      l10n.emailLabel,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -217,16 +219,16 @@ class _LoginScreenState extends State<LoginScreen> {
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       autocorrect: false,
-                      decoration: const InputDecoration(
-                        hintText: 'your.email@example.com',
-                        prefixIcon: Icon(Icons.email_outlined, color: AppColors.textMuted, size: 20),
+                      decoration: InputDecoration(
+                        hintText: l10n.emailHint,
+                        prefixIcon: const Icon(Icons.email_outlined, color: AppColors.textMuted, size: 20),
                       ),
                     ),
                     const SizedBox(height: 20),
 
                     // Password Field
                     Text(
-                      'Password',
+                      l10n.passwordLabel,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -238,9 +240,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       decoration: InputDecoration(
-                        hintText: 'Enter your password',
+                        hintText: l10n.passwordHint,
                         prefixIcon: const Icon(Icons.lock_outline_rounded, color: AppColors.textMuted, size: 20),
                         suffixIcon: IconButton(
+                          tooltip: _obscurePassword ? l10n.showPassword : l10n.hidePassword,
                           icon: Icon(
                             _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
                             color: AppColors.textMuted,
@@ -261,7 +264,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               width: 20,
                               child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                             )
-                          : const Text('Sign In'),
+                          : Text(l10n.signIn),
                     ),
                     ],
                   ),
@@ -272,7 +275,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      "Don't have an account? ",
+                      l10n.noAccount,
                       style: TextStyle(color: AppColors.textMuted, fontSize: 14),
                     ),
                     GestureDetector(
@@ -282,7 +285,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         );
                       },
                       child: Text(
-                        'Create Account',
+                        l10n.createAccount,
                         style: TextStyle(
                           color: AppColors.primaryLight,
                           fontWeight: FontWeight.w700,

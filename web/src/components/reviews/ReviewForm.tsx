@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { authFetch } from '@/lib/auth';
+import { useTranslations } from 'next-intl';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -12,6 +13,8 @@ interface ReviewFormProps {
 }
 
 export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewFormProps) {
+  const ta = useTranslations('a11y');
+  const t = useTranslations('ui.reviewsReviewForm');
   const [overallRating, setOverallRating] = useState(0);
   const [criteriaRatings, setCriteriaRatings] = useState({
     content_quality: 0,
@@ -58,7 +61,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
       </label>
       <div style={{ display: 'flex', gap: '0.25rem' }}>
         {[1, 2, 3, 4, 5].map((star) => (
-          <button
+          <button aria-label={ta('rateStars', { count: star })}
             key={star}
             type="button"
             onClick={() => onRate(star)}
@@ -87,7 +90,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
     setWarnings([]);
 
     if (overallRating === 0) {
-      setError('Please provide an overall rating');
+      setError(t('pleaseProvideAnOverall'));
       setSubmitting(false);
       return;
     }
@@ -118,7 +121,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
         if (data.errors) {
           setError(data.errors.join(', '));
         } else {
-          setError(data.message || 'Failed to submit review');
+          setError(data.message || t('failedToSubmitReview'));
         }
         setSubmitting(false);
         return;
@@ -132,7 +135,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
         if (onSuccess) onSuccess();
       }
     } catch (err: any) {
-      setError(err.message || 'Failed to submit review');
+      setError(err.message || t('failedToSubmitReview'));
     } finally {
       setSubmitting(false);
     }
@@ -141,7 +144,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
   return (
     <div className="card" style={{ padding: '2rem', background: '#09090b', borderRadius: 16 }}>
       <h3 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '1.5rem', color: '#fff' }}>
-        Write a Review
+        {t('writeAReview')}
       </h3>
 
       {error && (
@@ -168,7 +171,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
           marginBottom: '1rem',
           fontSize: '0.9rem',
         }}>
-          <strong>Note:</strong> {warnings.join(', ')}
+          <strong>{t('note')}</strong> {warnings.join(', ')}
         </div>
       )}
 
@@ -176,48 +179,48 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
         <StarRating
           rating={overallRating}
           onRate={setOverallRating}
-          label="Overall Rating *"
+          label={t('overallRating')}
         />
 
         <div style={{ marginTop: '1.5rem', marginBottom: '1rem' }}>
           <label style={{ display: 'block', fontWeight: 600, marginBottom: '0.75rem', color: '#e2e8f0' }}>
-            Detailed Ratings (Optional)
+            {t('detailedRatingsOptional')}
           </label>
           
           <StarRating
             rating={criteriaRatings.content_quality}
             onRate={(r) => setCriteriaRatings({ ...criteriaRatings, content_quality: r })}
-            label="Content Quality"
+            label={t('contentQuality')}
           />
           
           <StarRating
             rating={criteriaRatings.instructor_quality}
             onRate={(r) => setCriteriaRatings({ ...criteriaRatings, instructor_quality: r })}
-            label="Instructor Quality"
+            label={t('instructorQuality')}
           />
           
           <StarRating
             rating={criteriaRatings.course_structure}
             onRate={(r) => setCriteriaRatings({ ...criteriaRatings, course_structure: r })}
-            label="Course Structure"
+            label={t('courseStructure')}
           />
           
           <StarRating
             rating={criteriaRatings.value_for_money}
             onRate={(r) => setCriteriaRatings({ ...criteriaRatings, value_for_money: r })}
-            label="Value for Money"
+            label={t('valueForMoney')}
           />
         </div>
 
         <div style={{ marginBottom: '1rem' }}>
-          <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: '#e2e8f0' }}>
-            Review Title (Optional)
+          <label htmlFor="reviews-reviewform-reviewtitleoptional" style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: '#e2e8f0' }}>
+            {t('reviewTitleOptional')}
           </label>
-          <input
+          <input id="reviews-reviewform-reviewtitleoptional"
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Summarize your experience"
+            placeholder={t('summarizeYourExperience')}
             style={{
               width: '100%',
               padding: '0.75rem',
@@ -231,13 +234,13 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
         </div>
 
         <div style={{ marginBottom: '1rem' }}>
-          <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: '#e2e8f0' }}>
-            Your Review (Optional)
+          <label htmlFor="reviews-reviewform-yourreviewoptional" style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: '#e2e8f0' }}>
+            {t('yourReviewOptional')}
           </label>
-          <textarea
+          <textarea id="reviews-reviewform-yourreviewoptional"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder="Share your experience with this course..."
+            placeholder={t('shareYourExperienceWith')}
             rows={4}
             style={{
               width: '100%',
@@ -254,15 +257,15 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
 
         <div style={{ marginBottom: '1rem' }}>
           <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: '#e2e8f0' }}>
-            What you liked (Pros)
+            {t('whatYouLikedPros')}
           </label>
           <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
-            <input
+            <input aria-label={t('addAPro')}
               type="text"
               value={newPro}
               onChange={(e) => setNewPro(e.target.value)}
               onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addPro())}
-              placeholder="Add a pro..."
+              placeholder={t('addAPro')}
               style={{
                 flex: 1,
                 padding: '0.5rem 0.75rem',
@@ -286,7 +289,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
                 fontWeight: 500,
               }}
             >
-              Add
+              {t('add')}
             </button>
           </div>
           {pros.length > 0 && (
@@ -306,7 +309,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
                   }}
                 >
                   ✓ {pro}
-                  <button
+                  <button aria-label={t('removePro')}
                     type="button"
                     onClick={() => removePro(index)}
                     style={{
@@ -328,15 +331,15 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
 
         <div style={{ marginBottom: '1.5rem' }}>
           <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: '#e2e8f0' }}>
-            What could be improved (Cons)
+            {t('whatCouldBeImproved')}
           </label>
           <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
-            <input
+            <input aria-label={t('addACon')}
               type="text"
               value={newCon}
               onChange={(e) => setNewCon(e.target.value)}
               onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addCon())}
-              placeholder="Add a con..."
+              placeholder={t('addACon')}
               style={{
                 flex: 1,
                 padding: '0.5rem 0.75rem',
@@ -360,7 +363,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
                 fontWeight: 500,
               }}
             >
-              Add
+              {t('add')}
             </button>
           </div>
           {cons.length > 0 && (
@@ -380,7 +383,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
                   }}
                 >
                   ✗ {con}
-                  <button
+                  <button aria-label={t('removeCon')}
                     type="button"
                     onClick={() => removeCon(index)}
                     style={{
@@ -414,7 +417,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
               cursor: submitting ? 'not-allowed' : 'pointer',
             }}
           >
-            {submitting ? 'Submitting...' : 'Submit Review'}
+            {submitting ? t('submitting') : t('submitReview')}
           </button>
           {onCancel && (
             <button
@@ -430,7 +433,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
                 fontWeight: 500,
               }}
             >
-              Cancel
+              {t('cancel')}
             </button>
           )}
         </div>

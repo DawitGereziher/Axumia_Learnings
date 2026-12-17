@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState, useId } from 'react';
+import { useTranslations } from 'next-intl';
 
 declare global {
   interface Window {
@@ -18,6 +19,8 @@ export interface ProtectedYouTubePlayerProps {
   onEnded?: () => void;
   onPlay?: () => void;
   onPause?: () => void;
+  /** Called about four times a second while playing, for captions kept in step with the video. */
+  onTimeUpdate?: (currentTime: number) => void;
 }
 
 /**
@@ -121,13 +124,16 @@ export default function ProtectedYouTubePlayer({
   onEnded,
   onPlay,
   onPause,
+  onTimeUpdate,
 }: ProtectedYouTubePlayerProps) {
+  const t = useTranslations('ui.protectedYouTubePlayer');
   const reactId = useId();
   const iframeId = `yt-player-${reactId.replace(/:/g, '')}`;
 
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const playerRef = useRef<any>(null);
   const pollTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const clockTimerRef = useRef<NodeJS.Timeout | null>(null);
   const currentVideoIdRef = useRef<string | null>(extractYouTubeId(videoUrl));
 
   const [origin, setOrigin] = useState('');
@@ -145,6 +151,9 @@ export default function ProtectedYouTubePlayer({
 
   const onPauseRef = useRef(onPause);
   useEffect(() => { onPauseRef.current = onPause; }, [onPause]);
+
+  const onTimeUpdateRef = useRef(onTimeUpdate);
+  useEffect(() => { onTimeUpdateRef.current = onTimeUpdate; }, [onTimeUpdate]);
 
   // Set origin on client mount
   useEffect(() => {
@@ -172,18 +181,38 @@ export default function ProtectedYouTubePlayer({
     }
   };
 
+  const emitTimeNow = () => {
+    try {
+      const p = playerRef.current;
+      if (p && typeof p.getCurrentTime === 'function') {
+        const cur = p.getCurrentTime();
+        if (typeof cur === 'number') onTimeUpdateRef.current?.(cur);
+      }
+    } catch {
+      /* player unmounted */
+    }
+  };
+
   const startPolling = () => {
     stopPolling();
     emitProgressNow();
     pollTimerRef.current = setInterval(() => {
       emitProgressNow();
     }, 4000);
+    if (onTimeUpdateRef.current) {
+      emitTimeNow();
+      clockTimerRef.current = setInterval(emitTimeNow, 250);
+    }
   };
 
   const stopPolling = () => {
     if (pollTimerRef.current) {
       clearInterval(pollTimerRef.current);
       pollTimerRef.current = null;
+    }
+    if (clockTimerRef.current) {
+      clearInterval(clockTimerRef.current);
+      clockTimerRef.current = null;
     }
   };
 
@@ -221,6 +250,7 @@ export default function ProtectedYouTubePlayer({
                 // PAUSED
                 stopPolling();
                 emitProgressNow();
+                emitTimeNow();
                 onPauseRef.current?.();
               } else if (event.data === 0) {
                 // ENDED
@@ -294,7 +324,7 @@ export default function ProtectedYouTubePlayer({
         id={iframeId}
         ref={iframeRef}
         src={embedUrl}
-        aria-label={title || 'Course Video'}
+        aria-label={title || t('courseVideo')}
         allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
         allowFullScreen
         sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"

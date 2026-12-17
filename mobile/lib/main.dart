@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'core/constants/app_colors.dart';
 import 'core/theme/app_theme.dart';
@@ -9,6 +10,7 @@ import 'providers/help_request_provider.dart';
 import 'providers/instructor_provider.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/main_nav_screen.dart';
+import 'l10n/app_localizations.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,11 +30,31 @@ class AxumiaMobileApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => HelpRequestProvider()),
         ChangeNotifierProvider(create: (_) => InstructorProvider()),
       ],
-      child: MaterialApp(
-        title: 'AXumia Learnings',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.darkTheme,
-        home: const AuthGate(),
+      child: Builder(
+        builder: (context) {
+          // The account's language wins, then the device's, then English (phase 6, N-05)
+          final user = context.select<AuthProvider, ({String? locale, String? legacy})>(
+            (a) => (locale: a.user?.locale, legacy: a.user?.preferredLanguage),
+          );
+          final locale = AppLocalizations.resolve(
+            user.locale ?? user.legacy,
+            WidgetsBinding.instance.platformDispatcher.locales,
+          );
+          return MaterialApp(
+            onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.darkTheme,
+            locale: locale,
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: const AuthGate(),
+          );
+        },
       ),
     );
   }

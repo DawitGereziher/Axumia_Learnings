@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import { getFormatter, getTranslations } from 'next-intl/server';
 import { Star, Users } from 'lucide-react';
+import Highlight from '@/components/Highlight';
 
 // ── Types matching the API response ──────────────────────────────────────────
 
@@ -25,29 +27,25 @@ interface FeaturedCoursesSectionProps {
 
 // ── Server component — receives pre-fetched courses as props ─────────────────
 
-export function FeaturedCoursesSection({ courses }: FeaturedCoursesSectionProps) {
+export async function FeaturedCoursesSection({ courses }: FeaturedCoursesSectionProps) {
   if (!courses.length) return null;
+  const t = await getTranslations('home');
+  const format = await getFormatter();
 
   return (
     <section style={{ padding: '4rem 0' }}>
       <div className="container">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '2rem' }}>
           <div>
-            <div style={{ fontSize: '0.75rem', fontWeight: 800, letterSpacing: '0.18em', textTransform: 'uppercase', color: '#fde047', marginBottom: '0.5rem' }}>
-              Live on Platform
+            <div style={{ fontSize: '0.75rem', fontWeight: 800, letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--highlight-text)', marginBottom: '0.5rem' }}>
+              {t('featuredEyebrow')}
             </div>
             <h2 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: 'clamp(1.6rem, 3vw, 2.2rem)', letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
-              Featured{' '}
-              <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
-                Courses.
-                <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
-                  <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
-                </svg>
-              </span>
+              {t.rich('featuredTitle', { hl: (chunks) => <Highlight>{chunks}</Highlight> })}
             </h2>
           </div>
-          <Link href="/courses" style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--accent)', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4 }}>
-            View all →
+          <Link href="/courses" style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--accent-text)', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4 }}>
+            {t('featuredViewAll')} <span aria-hidden="true" className="flip-rtl" style={{ display: 'inline-block' }}>→</span>
           </Link>
         </div>
 
@@ -55,7 +53,7 @@ export function FeaturedCoursesSection({ courses }: FeaturedCoursesSectionProps)
           {courses.map((course) => {
             const instructorName = course.instructor?.user
               ? `${course.instructor.user.first_name ?? ''} ${course.instructor.user.last_name ?? ''}`.trim()
-              : 'Axumia Instructor';
+              : t('defaultInstructor');
             const rating = course.avgRating ?? 0;
             const enrolledCount = course._count?.purchases ?? 0;
             const price = Number(course.price);
@@ -76,7 +74,7 @@ export function FeaturedCoursesSection({ courses }: FeaturedCoursesSectionProps)
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={course.thumbnail_url || '/assets/course-icon.png'}
-                      alt={course.title}
+                      alt=""
                       onError={(e) => {
                         e.currentTarget.onerror = null;
                         e.currentTarget.src = '/assets/course-icon.png';
@@ -102,20 +100,20 @@ export function FeaturedCoursesSection({ courses }: FeaturedCoursesSectionProps)
                     {/* Stats */}
                     <div style={{ display: 'flex', gap: '1rem', marginBottom: '0.75rem' }}>
                       {rating > 0 && (
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: '0.78rem', fontWeight: 600, color: '#f59e0b' }}>
-                          <Star size={12} fill="#f59e0b" /> {rating.toFixed(1)}
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: '0.78rem', fontWeight: 600, color: '#b45309' }}>
+                          <Star size={12} fill="#f59e0b" aria-hidden="true" /> {t('rating', { rating })}
                         </span>
                       )}
                       {enrolledCount > 0 && (
                         <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: '0.78rem', color: '#64748b' }}>
-                          <Users size={12} /> {enrolledCount.toLocaleString()}
+                          <Users size={12} aria-hidden="true" /> {t('enrolled', { count: enrolledCount })}
                         </span>
                       )}
                     </div>
 
                     {/* Price */}
                     <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#0c3b2e' }}>
-                      {price === 0 ? 'Free' : `${price.toLocaleString()} ETB`}
+                      {price === 0 ? t('free') : format.number(price, 'etb')}
                     </div>
                   </div>
                 </div>

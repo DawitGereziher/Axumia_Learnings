@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { authFetch, isEmbedded } from '@/lib/auth';
 import LtiShell, { Spinner, buttonStyle } from '@/components/lti/LtiShell';
+import { useTranslations } from 'next-intl';
 
 interface Options {
   platform: string;
@@ -32,6 +33,7 @@ function safeReturnUrl(value: unknown): string | null {
  * signed answer is posted back to the LMS, which adds the links (and gradebook columns).
  */
 export default function LtiDeepLinkPage({ params }: { params: Promise<{ requestId: string }> }) {
+  const t = useTranslations('pages.ltiDeepLinkRequestId');
   const { requestId } = React.use(params);
   const { user, isLoading } = useAuth();
   const [options, setOptions] = useState<Options | null>(null);
@@ -50,7 +52,7 @@ export default function LtiDeepLinkPage({ params }: { params: Promise<{ requestI
     authFetch(`/api/lti/deep-linking/${encodeURIComponent(requestId)}`)
       .then(async (res) => {
         const body = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(body.message || 'This selection is not available.');
+        if (!res.ok) throw new Error(body.message || t('thisSelectionIsNot'));
         setOptions(body as Options);
       })
       .catch((err: Error) => setError(err.message));
@@ -77,12 +79,12 @@ export default function LtiDeepLinkPage({ params }: { params: Promise<{ requestI
         body: JSON.stringify({ picks: picked }),
       });
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.message || 'The selection could not be sent.');
+      if (!res.ok) throw new Error(body.message || t('theSelectionCouldNot'));
       const url = safeReturnUrl(body.returnUrl);
-      if (!url || typeof body.jwt !== 'string') throw new Error('Your LMS gave an invalid return address.');
+      if (!url || typeof body.jwt !== 'string') throw new Error(t('yourLmsGaveAn'));
       setPost({ url, jwt: body.jwt });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'The selection could not be sent.');
+      setError(err instanceof Error ? err.message : t('theSelectionCouldNot'));
       setSending(false);
     }
   }
@@ -90,7 +92,7 @@ export default function LtiDeepLinkPage({ params }: { params: Promise<{ requestI
   if (post) {
     return (
       <LtiShell>
-        <Spinner label="Adding to your course…" />
+        <Spinner label={t('addingToYourCourse')} />
         <form ref={formRef} method="post" action={post.url} style={{ display: 'none' }}>
           <input type="hidden" name="JWT" value={post.jwt} />
         </form>
@@ -99,7 +101,7 @@ export default function LtiDeepLinkPage({ params }: { params: Promise<{ requestI
   }
   if (error && !options) {
     return (
-      <LtiShell title="Choose content">
+      <LtiShell title={t('chooseContent')}>
         <p role="alert" style={{ color: 'var(--error)' }}>{error}</p>
       </LtiShell>
     );
@@ -107,23 +109,23 @@ export default function LtiDeepLinkPage({ params }: { params: Promise<{ requestI
   if (!options) {
     return (
       <LtiShell>
-        <Spinner label="Loading courses…" />
+        <Spinner label={t('loadingCourses')} />
       </LtiShell>
     );
   }
 
   return (
-    <LtiShell title={`Add Axumia content to ${options.platform}`}>
+    <LtiShell title={t('addAxumiaContentTo', { optionsPlatform: options.platform ?? '' })}>
       {options.courses.length === 0 ? (
         <p style={{ color: 'var(--text-secondary)' }}>
-          Your institution has no Axumia courses yet. Ask your administrator to add them.
+          {t('yourInstitutionHasNo')}
         </p>
       ) : (
         <>
           <p style={{ color: 'var(--text-secondary)', marginTop: 0 }}>
             {options.acceptMultiple
-              ? 'Pick whole courses or single lessons.'
-              : 'Pick one course or one lesson.'}
+              ? t('pickWholeCoursesOr')
+              : t('pickOneCourseOr')}
           </p>
           <div style={{ maxHeight: 360, overflowY: 'auto', marginBottom: 16 }}>
             {options.courses.map((course) => (
@@ -135,12 +137,12 @@ export default function LtiDeepLinkPage({ params }: { params: Promise<{ requestI
                     checked={picked.some((p) => keyOf(p) === keyOf({ courseId: course.id, lessonId: null }))}
                     onChange={() => toggle({ courseId: course.id, lessonId: null })}
                   />
-                  {course.title} (whole course)
+                  {t('wholeCourse', { courseTitle: course.title ?? '' })}
                 </label>
                 {course.lessons.map((lesson) => (
                   <label
                     key={lesson.id}
-                    style={{ display: 'flex', gap: 8, marginLeft: 24, color: 'var(--text-secondary)', cursor: 'pointer' }}
+                    style={{ display: 'flex', gap: 8, marginInlineStart: 24, color: 'var(--text-secondary)', cursor: 'pointer' }}
                   >
                     <input
                       type={options.acceptMultiple ? 'checkbox' : 'radio'}
@@ -156,7 +158,7 @@ export default function LtiDeepLinkPage({ params }: { params: Promise<{ requestI
           </div>
           {error && <p role="alert" style={{ color: 'var(--error)' }}>{error}</p>}
           <button type="button" onClick={send} disabled={sending || picked.length === 0} style={buttonStyle}>
-            {sending ? 'Sending…' : `Add ${picked.length || ''} to ${options.platform}`.replace('  ', ' ')}
+            {sending ? t('sending') : `Add ${picked.length || ''} to ${options.platform}`.replace('  ', ' ')}
           </button>
         </>
       )}

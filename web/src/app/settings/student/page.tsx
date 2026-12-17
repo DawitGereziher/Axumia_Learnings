@@ -6,7 +6,8 @@ import Footer from '@/components/Footer';
 import { useAuth } from '@/context/AuthContext';
 import { authFetch } from '@/lib/auth';
 import { useRouter } from 'next/navigation';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
+import RegionSettings from '@/components/settings/RegionSettings';
 import AvatarUploader from '@/components/settings/AvatarUploader';
 import SecurityPanel from '@/components/settings/SecurityPanel';
 import Link from 'next/link';
@@ -28,11 +29,12 @@ import {
   X,
   Target,
   ArrowRight,
+  Languages,
 } from 'lucide-react';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
-type Tab = 'account' | 'learning' | 'security' | 'billing';
+type Tab = 'account' | 'learning' | 'region' | 'security' | 'billing';
 
 const LANGUAGES = ['Amharic', 'English', 'Afaan Oromo', 'Tigrinya', 'Somali', 'Arabic', 'French'];
 const INTEREST_SUGGESTIONS = [
@@ -42,8 +44,9 @@ const INTEREST_SUGGESTIONS = [
 ];
 
 export default function StudentSettingsPage() {
+  const tr = useTranslations('pages.settingsStudent');
   const { user, loading } = useAuth();
-  const { t } = useLanguage();
+  const t = useTranslations();
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('account');
   const [saving, setSaving] = useState(false);
@@ -51,10 +54,11 @@ export default function StudentSettingsPage() {
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
-    { id: 'account',  label: t.settings?.tabAccount || 'Account & Identity',  icon: <User size={16} /> },
-    { id: 'learning', label: 'Learning Preferences',                         icon: <BookOpen size={16} /> },
-    { id: 'billing',  label: 'Orders & Enrollments',                         icon: <CreditCard size={16} /> },
-    { id: 'security', label: t.settings?.tabSecurity || 'Security & 2FA',     icon: <Lock size={16} /> },
+    { id: 'account',  label: t('settings.tabAccount'),  icon: <User size={16} /> },
+    { id: 'learning', label: t('settings.tabLearning'),                         icon: <BookOpen size={16} /> },
+    { id: 'billing',  label: t('settings.tabBilling'),                         icon: <CreditCard size={16} /> },
+    { id: 'region',    label: t('settings.tabRegion'),   icon: <Languages size={16} /> },
+    { id: 'security', label: t('settings.tabSecurity'),     icon: <Lock size={16} /> },
   ];
 
   const [form, setForm] = useState({
@@ -128,9 +132,9 @@ export default function StudentSettingsPage() {
           image:      avatar   ?? undefined,
         }),
       });
-      showMessage('success', 'Profile and account details saved successfully.');
+      showMessage('success', tr('profileAndAccountDetails'));
     } catch {
-      showMessage('error', 'Failed to save changes.');
+      showMessage('error', tr('failedToSaveChanges'));
     } finally {
       setSaving(false);
     }
@@ -143,7 +147,7 @@ export default function StudentSettingsPage() {
     localStorage.setItem('student_daily_min', dailyGoalMinutes);
     setTimeout(() => {
       setSaving(false);
-      showMessage('success', 'Learning goals and subject preferences saved.');
+      showMessage('success', tr('learningGoalsAndSubject'));
     }, 300);
   };
 
@@ -210,7 +214,7 @@ export default function StudentSettingsPage() {
             flexWrap: 'wrap',
             gap: '1.25rem',
           }}>
-            <div style={{ position: 'absolute', top: -50, right: -40, width: 220, height: 220, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', top: -50, insetInlineEnd: -40, width: 220, height: 220, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
             <div style={{ position: 'relative', zIndex: 2 }}>
               <div style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -226,16 +230,16 @@ export default function StudentSettingsPage() {
                 fontSize: 'clamp(1.6rem, 3vw, 2.2rem)', lineHeight: 1.15,
                 color: '#ffffff', margin: '0 0 0.35rem', letterSpacing: '-0.02em',
               }}>
-                Student Account &amp;{' '}
+                {tr('studentAccount')}{' '}
                 <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
-                  Preferences.
-                  <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
+                  {tr('preferences')}
+                  <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
                   </svg>
                 </span>
               </h1>
               <p style={{ color: 'rgba(255, 255, 255, 0.85)', fontSize: '0.88rem', margin: 0 }}>
-                {user.email} · <span style={{ color: '#fde047', fontWeight: 700 }}>Active Student Learner</span>
+                {user.email} · <span style={{ color: '#fde047', fontWeight: 700 }}>{tr('activeStudentLearner')}</span>
               </p>
             </div>
 
@@ -249,7 +253,7 @@ export default function StudentSettingsPage() {
                   fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6,
                 }}
               >
-                <BookOpen size={14} /> My Learning
+                <BookOpen size={14} />{' '}{tr('myLearning')}
               </Link>
               <Link
                 href="/wishlist"
@@ -259,7 +263,7 @@ export default function StudentSettingsPage() {
                   fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6,
                 }}
               >
-                <Heart size={14} fill="#fde047" /> Saved Wishlist
+                <Heart size={14} fill="#fde047" />{' '}{tr('savedWishlist')}
               </Link>
             </div>
           </div>
@@ -294,7 +298,7 @@ export default function StudentSettingsPage() {
                       color: isActive ? '#ffffff' : 'var(--text-secondary)',
                       fontWeight: isActive ? 700 : 500,
                       fontSize: '0.88rem', cursor: 'pointer',
-                      textAlign: 'left', transition: 'all 0.15s',
+                      textAlign: 'start', transition: 'all 0.15s',
                     }}
                   >
                     <span>{t.icon}</span>
@@ -307,7 +311,7 @@ export default function StudentSettingsPage() {
               {user.role === 'student' && (
                 <div style={{ marginTop: '1.25rem', borderTop: '1px solid var(--card-border)', paddingTop: '1rem' }}>
                   <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginBottom: '0.5rem', lineHeight: 1.4 }}>
-                    Ready to share your skills and earn income teaching?
+                    {tr('readyToShareYour')}
                   </div>
                   <Link
                     href="/register?role=instructor"
@@ -318,7 +322,7 @@ export default function StudentSettingsPage() {
                       padding: '0.6rem 0.9rem', fontSize: '0.8rem', fontWeight: 800, textDecoration: 'none',
                     }}
                   >
-                    <GraduationCap size={15} /> Apply as Instructor
+                    <GraduationCap size={15} />{' '}{tr('applyAsInstructor')}
                   </Link>
                 </div>
               )}
@@ -350,16 +354,16 @@ export default function StudentSettingsPage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
                   <div>
                     <h2 style={{ fontWeight: 800, fontSize: '1.2rem', margin: '0 0 0.35rem', color: 'var(--text-primary)' }}>
-                      Personal Identity &amp; Profile Photo
+                      {tr('personalIdentityProfilePhoto')}
                     </h2>
                     <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', margin: 0 }}>
-                      Manage your profile display name, contact phone, and avatar.
+                      {tr('manageYourProfileDisplay')}
                     </p>
                   </div>
 
                   <div style={{ display: 'flex', gap: '2rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
                     <AvatarUploader
-                      label="Student Avatar (Photo)"
+                      label={tr('studentAvatarPhoto')}
                       currentUrl={avatar}
                       aspectRatio="1:1"
                       shape="circle"
@@ -369,34 +373,34 @@ export default function StudentSettingsPage() {
                     <div style={{ flex: 1, minWidth: 280, display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
                         <div>
-                          <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>First Name</label>
-                          <input
+                          <label htmlFor="settings-student-form-first-name" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>{tr('firstName')}</label>
+                          <input id="settings-student-form-first-name"
                             type="text"
                             style={inputStyle}
                             value={form.first_name}
                             onChange={e => setForm(p => ({ ...p, first_name: e.target.value }))}
-                            placeholder="First name"
+                            placeholder={tr('firstName2')}
                           />
                         </div>
                         <div>
-                          <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>Last Name</label>
-                          <input
+                          <label htmlFor="settings-student-form-last-name" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>{tr('lastName')}</label>
+                          <input id="settings-student-form-last-name"
                             type="text"
                             style={inputStyle}
                             value={form.last_name}
                             onChange={e => setForm(p => ({ ...p, last_name: e.target.value }))}
-                            placeholder="Last name"
+                            placeholder={tr('lastName2')}
                           />
                         </div>
                       </div>
 
                       {/* Email row with verification status */}
                       <div>
-                        <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>
-                          Primary Login Email
+                        <label htmlFor="settings-student-user-email" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>
+                          {tr('primaryLoginEmail')}
                         </label>
                         <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-                          <input
+                          <input id="settings-student-user-email"
                             type="email"
                             readOnly
                             style={{ ...inputStyle, opacity: 0.65, cursor: 'not-allowed' }}
@@ -409,7 +413,7 @@ export default function StudentSettingsPage() {
                               padding: '0.35rem 0.85rem', fontSize: '0.75rem', fontWeight: 800,
                               whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: 4,
                             }}>
-                              <CheckCircle2 size={13} /> Verified
+                              <CheckCircle2 size={13} />{' '}{tr('verified')}
                             </span>
                           ) : (
                             <button
@@ -419,10 +423,10 @@ export default function StudentSettingsPage() {
                                 setResending(true);
                                 try {
                                   const res = await authFetch(`${API}/auth/resend-verification`, { method: 'POST' });
-                                  if (res.ok) showMessage('success', 'Verification link sent to your inbox.');
-                                  else showMessage('error', 'Failed to resend verification.');
+                                  if (res.ok) showMessage('success', tr('verificationLinkSentTo'));
+                                  else showMessage('error', tr('failedToResendVerification'));
                                 } catch {
-                                  showMessage('error', 'Network error.');
+                                  showMessage('error', tr('networkError'));
                                 } finally {
                                   setResending(false);
                                 }
@@ -434,7 +438,7 @@ export default function StudentSettingsPage() {
                                 cursor: resending ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap',
                               }}
                             >
-                              {resending ? 'Sending...' : 'Resend Verification'}
+                              {resending ? tr('sending') : tr('resendVerification')}
                             </button>
                           )}
                         </div>
@@ -442,10 +446,10 @@ export default function StudentSettingsPage() {
 
                       {/* Phone */}
                       <div>
-                        <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>
-                          Mobile Number (For Telebirr SMS notifications &amp; booking alerts)
+                        <label htmlFor="settings-student-form-phone" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>
+                          {tr('mobileNumberForTelebirr')}
                         </label>
-                        <input
+                        <input id="settings-student-form-phone"
                           type="tel"
                           style={inputStyle}
                           value={form.phone}
@@ -457,7 +461,7 @@ export default function StudentSettingsPage() {
                       {/* Preferred Language */}
                       <div>
                         <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.45rem' }}>
-                          Preferred Learning Language
+                          {tr('preferredLearningLanguage')}
                         </label>
                         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                           {LANGUAGES.map(l => {
@@ -499,7 +503,7 @@ export default function StudentSettingsPage() {
                       }}
                     >
                       {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                      {saving ? 'Saving...' : 'Save Account Settings'}
+                      {saving ? tr('saving') : tr('saveAccountSettings')}
                     </button>
                   </div>
                 </div>
@@ -512,10 +516,10 @@ export default function StudentSettingsPage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
                   <div>
                     <h2 style={{ fontWeight: 800, fontSize: '1.2rem', margin: '0 0 0.35rem', color: 'var(--text-primary)' }}>
-                      Personal Learning Plan &amp; Interests
+                      {tr('personalLearningPlanInterests')}
                     </h2>
                     <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', margin: 0 }}>
-                      Tailor course recommendations, tutor suggestions, and study pace reminders to your goals.
+                      {tr('tailorCourseRecommendationsTutor')}
                     </p>
                   </div>
 
@@ -526,7 +530,7 @@ export default function StudentSettingsPage() {
                       borderRadius: 18, padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.85rem',
                     }}>
                       <label style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                        Primary Learning Objective
+                        {tr('primaryLearningObjective')}
                       </label>
                       {[
                         { id: 'career', label: 'Career Transition / Tech Job Skills', desc: 'Practical software, data, or engineering mastery' },
@@ -566,7 +570,7 @@ export default function StudentSettingsPage() {
                       borderRadius: 18, padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem',
                     }}>
                       <label style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                        Daily Study Target (Streak Goal)
+                        {tr('dailyStudyTargetStreak')}
                       </label>
 
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
@@ -584,14 +588,14 @@ export default function StudentSettingsPage() {
                               display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
                             }}
                           >
-                            <span>{mins} mins</span>
-                            <span style={{ fontSize: '0.7rem', opacity: 0.8 }}>/ day</span>
+                            <span>{tr('mins', { mins: mins ?? '' })}</span>
+                            <span style={{ fontSize: '0.7rem', opacity: 0.8 }}>{tr('day')}</span>
                           </button>
                         ))}
                       </div>
 
                       <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                        Completing your daily goal maintains your gamification XP streak and unlocks certificate badges.
+                        {tr('completingYourDailyGoal')}
                       </div>
                     </div>
                   </div>
@@ -601,15 +605,15 @@ export default function StudentSettingsPage() {
                     background: 'var(--bg-secondary)', border: '1px solid var(--card-border)',
                     borderRadius: 18, padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1rem',
                   }}>
-                    <label style={{ fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                      Subjects You Want to Learn
+                    <label htmlFor="settings-student-interestinput" style={{ fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                      {tr('subjectsYouWantTo')}
                     </label>
 
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
-                      <input
+                      <input id="settings-student-interestinput"
                         type="text"
                         style={{ ...inputStyle, flex: 1 }}
-                        placeholder="Add a subject interest (e.g. Flutter, Calculus, UI/UX)..."
+                        placeholder={tr('addASubjectInterest')}
                         value={interestInput}
                         onChange={e => setInterestInput(e.target.value)}
                         onKeyDown={e => {
@@ -629,7 +633,7 @@ export default function StudentSettingsPage() {
                           display: 'inline-flex', alignItems: 'center', gap: 4,
                         }}
                       >
-                        <Plus size={16} /> Add
+                        <Plus size={16} />{' '}{tr('add')}
                       </button>
                     </div>
 
@@ -667,7 +671,7 @@ export default function StudentSettingsPage() {
                           padding: '0.35rem 0.85rem', fontSize: '0.82rem', fontWeight: 700,
                         }}>
                           {s}
-                          <button
+                          <button aria-label={tr('removeInterest')}
                             type="button"
                             onClick={() => removeInterest(s)}
                             style={{ background: 'none', border: 'none', color: '#22c55e', cursor: 'pointer', padding: 0 }}
@@ -694,7 +698,7 @@ export default function StudentSettingsPage() {
                       }}
                     >
                       {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                      {saving ? 'Saving...' : 'Save Learning Preferences'}
+                      {saving ? tr('saving') : tr('saveLearningPreferences')}
                     </button>
                   </div>
                 </div>
@@ -707,10 +711,10 @@ export default function StudentSettingsPage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
                   <div>
                     <h2 style={{ fontWeight: 800, fontSize: '1.2rem', margin: '0 0 0.35rem', color: 'var(--text-primary)' }}>
-                      Purchased Courses &amp; Receipts
+                      {tr('purchasedCoursesReceipts')}
                     </h2>
                     <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', margin: 0 }}>
-                      Access your transaction receipts, Chapa/Telebirr payment invoices, and enrollment records.
+                      {tr('accessYourTransactionReceipts')}
                     </p>
                   </div>
 
@@ -720,10 +724,10 @@ export default function StudentSettingsPage() {
                       borderRadius: 18, padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.75rem',
                     }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#10b981', fontWeight: 800 }}>
-                        <CreditCard size={18} /> Active Enrollments
+                        <CreditCard size={18} />{' '}{tr('activeEnrollments')}
                       </div>
                       <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: 0 }}>
-                        Quickly jump into your active curriculum and course video lectures.
+                        {tr('quicklyJumpIntoYour')}
                       </p>
                       <Link
                         href="/my-courses"
@@ -735,7 +739,7 @@ export default function StudentSettingsPage() {
                           display: 'inline-flex', alignItems: 'center', gap: 4,
                         }}
                       >
-                        Open My Learning <ArrowRight size={13} />
+                        {tr('openMyLearning')}{' '}<ArrowRight className="flip-rtl" size={13} />
                       </Link>
                     </div>
 
@@ -744,10 +748,10 @@ export default function StudentSettingsPage() {
                       borderRadius: 18, padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.75rem',
                     }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#fde047', fontWeight: 800 }}>
-                        <Heart size={18} fill="#fde047" /> Course Wishlist
+                        <Heart size={18} fill="#fde047" />{' '}{tr('courseWishlist')}
                       </div>
                       <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: 0 }}>
-                        Review courses you saved for later and compare instructor ratings.
+                        {tr('reviewCoursesYouSaved')}
                       </p>
                       <Link
                         href="/wishlist"
@@ -760,7 +764,7 @@ export default function StudentSettingsPage() {
                           display: 'inline-flex', alignItems: 'center', gap: 4,
                         }}
                       >
-                        View Saved Courses <ArrowRight size={13} />
+                        {tr('viewSavedCourses')}{' '}<ArrowRight className="flip-rtl" size={13} />
                       </Link>
                     </div>
                   </div>
@@ -770,6 +774,7 @@ export default function StudentSettingsPage() {
               {/* ════════════════════════════════════════════════════════════
                   TAB 4: Security & 2FA
                  ════════════════════════════════════════════════════════════ */}
+              {tab === 'region' && <RegionSettings />}
               {tab === 'security' && <SecurityPanel />}
             </div>
           </div>

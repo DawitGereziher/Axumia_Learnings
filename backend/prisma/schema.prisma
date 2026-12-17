@@ -36,6 +36,12 @@ model User {
   password_changed_at DateTime? @db.Timestamptz
   created_at          DateTime  @default(now()) @db.Timestamptz
   updated_at          DateTime  @default(now()) @updatedAt @db.Timestamptz
+  /// BCP 47 language the learner chose (phase 6); null = follow the browser or device
+  locale              String?   @db.VarChar(16)
+  /// IANA time zone for reminders and display (phase 6); null = follow the device
+  time_zone           String?   @db.VarChar(64)
+  /// gregory | ethiopic (CHECK constraint in the migration)
+  calendar            String    @default("gregory") @db.VarChar(16)
 
   // Business relations
   instructorProfile         InstructorProfile?
@@ -404,6 +410,7 @@ model CourseLesson {
   ltiResourceLinks LtiResourceLink[]
   packageLaunches  PackageLaunch[]
   packageAttempts  PackageAttempt[]
+  textTracks       LessonTextTrack[]
 
   @@map("course_lessons")
 }
@@ -1711,4 +1718,26 @@ model PackageAttempt {
 
   @@unique([user_id, package_id])
   @@map("package_attempts")
+}
+
+/// Captions, subtitles, descriptions and transcripts for a lesson (phase 6, X-02).
+/// `body` holds normalised WebVTT, or plain text for a transcript.
+model LessonTextTrack {
+  id         String       @id @default(uuid()) @db.Uuid
+  lesson_id  String       @db.Uuid
+  lesson     CourseLesson @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
+  /// captions | subtitles | descriptions | transcript (CHECK constraint in the migration)
+  kind       String       @db.VarChar(16)
+  /// BCP 47 language tag
+  language   String       @db.VarChar(16)
+  label      String       @db.VarChar(100)
+  is_default Boolean      @default(false)
+  body       String
+  cue_count  Int          @default(0)
+  created_by String?      @db.Uuid
+  created_at DateTime     @default(now()) @db.Timestamptz
+  updated_at DateTime     @default(now()) @updatedAt @db.Timestamptz
+
+  @@unique([lesson_id, kind, language])
+  @@map("lesson_text_tracks")
 }

@@ -22,6 +22,8 @@ import {
   Send,
   Loader2,
 } from 'lucide-react';
+import { useTranslations, useFormatter } from 'next-intl';
+import { useModal } from '@/lib/useModal';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -35,6 +37,9 @@ const getFullUrl = (url?: string | null) => {
 };
 
 export default function InstructorPublicProfilePage() {
+  const ta = useTranslations('a11y');
+  const format = useFormatter();
+  const t = useTranslations('pages.instructorsId');
   const params = useParams();
   const router = useRouter();
   const id = params?.id as string;
@@ -55,13 +60,14 @@ export default function InstructorPublicProfilePage() {
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewSuccess, setReviewSuccess] = useState(false);
   const [reviewError, setReviewError] = useState('');
+  const modalRef = useModal(!!(showReviewModal), () => { setShowReviewModal(false); setReviewError(''); });
 
   useEffect(() => {
     if (!id) return;
     setLoading(true);
     authFetch(`${API}/api/users/instructors/${id}/public`)
       .then((res) => {
-        if (!res.ok) throw new Error('Instructor not found');
+        if (!res.ok) throw new Error(t('instructorNotFound'));
         return res.json();
       })
       .then((data) => {
@@ -132,7 +138,7 @@ export default function InstructorPublicProfilePage() {
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'Failed to submit review');
+      if (!res.ok) throw new Error(data.message || t('failedToSubmitReview'));
 
       const newReview = data.review || data;
       // Refresh profile to pull recalculated ratings and counts cleanly
@@ -162,7 +168,7 @@ export default function InstructorPublicProfilePage() {
         <Navbar />
         <div className="container" style={{ paddingTop: 140, textAlign: 'center' }}>
           <div style={{ width: 44, height: 44, border: '3px solid var(--pine-deep)', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto 1.5rem' }} />
-          <p style={{ color: 'var(--text-secondary)' }}>Loading instructor profile...</p>
+          <p style={{ color: 'var(--text-secondary)' }}>{t('loadingInstructorProfile')}</p>
         </div>
         <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       </div>
@@ -174,16 +180,16 @@ export default function InstructorPublicProfilePage() {
       <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
         <Navbar />
         <div className="container" style={{ paddingTop: 140, textAlign: 'center', maxWidth: 500 }}>
-          <h2 style={{ fontSize: '1.8rem', fontWeight: 800, marginBottom: '0.75rem', fontFamily: 'Outfit, sans-serif' }}>Instructor Not Found</h2>
+          <h2 style={{ fontSize: '1.8rem', fontWeight: 800, marginBottom: '0.75rem', fontFamily: 'Outfit, sans-serif' }}>{t('instructorNotFound2')}</h2>
           <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>
-            The instructor profile you are looking for does not exist or has been removed.
+            {t('theInstructorProfileYou')}
           </p>
           <Link href="/instructors" style={{
             display: 'inline-flex', padding: '0.75rem 1.6rem',
             background: 'var(--pine-deep)', color: '#ffffff',
             borderRadius: 999, fontWeight: 700, textDecoration: 'none',
           }}>
-            Browse All Instructors
+            {t('browseAllInstructors')}
           </Link>
         </div>
       </div>
@@ -218,8 +224,8 @@ export default function InstructorPublicProfilePage() {
           overflow: 'hidden',
         }}>
           {/* Decorative ambient elements */}
-          <div style={{ position: 'absolute', top: -60, right: '10%', width: 260, height: 260, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.1)', pointerEvents: 'none' }} />
-          <div style={{ position: 'absolute', bottom: -40, left: '5%', width: 200, height: 200, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.05)', pointerEvents: 'none' }} />
+          <div style={{ position: 'absolute', top: -60, insetInlineEnd: '10%', width: 260, height: 260, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.1)', pointerEvents: 'none' }} />
+          <div style={{ position: 'absolute', bottom: -40, insetInlineStart: '5%', width: 200, height: 200, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.05)', pointerEvents: 'none' }} />
         </div>
 
         <div className="container" style={{ marginTop: -75, paddingBottom: '2.5rem', position: 'relative', zIndex: 10 }}>
@@ -251,19 +257,19 @@ export default function InstructorPublicProfilePage() {
                       {fullName}
                     </h1>
                     {isKycApproved && (
-                      <span title="KYC Verified Instructor" style={{
+                      <span title={t('kycVerifiedInstructor')} style={{
                         display: 'inline-flex', alignItems: 'center', gap: 5,
                         background: 'var(--pine-light)', border: '1px solid rgba(12, 59, 46, 0.18)',
                         color: 'var(--pine-deep)', fontSize: '0.75rem', fontWeight: 700,
                         padding: '0.25rem 0.75rem', borderRadius: 999,
                       }}>
-                        <CheckCircle2 size={13} color="var(--pine-deep)" /> Verified Expert
+                        <CheckCircle2 size={13} color="var(--pine-deep)" />{' '}{t('verifiedExpert')}
                       </span>
                     )}
                   </div>
 
-                  <p style={{ color: 'var(--accent)', fontSize: '1.05rem', fontWeight: 700, marginTop: '0.3rem' }}>
-                    {profile.headline || 'Certified Senior Instructor & Mentor'}
+                  <p style={{ color: 'var(--accent-text)', fontSize: '1.05rem', fontWeight: 700, marginTop: '0.3rem' }}>
+                    {profile.headline || t('certifiedSeniorInstructorMentor')}
                   </p>
                 </div>
               </div>
@@ -271,10 +277,10 @@ export default function InstructorPublicProfilePage() {
               {/* Book CTA & Follow Button */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
                 {profile.hourly_rate && (
-                  <div style={{ textAlign: 'right', paddingRight: '0.5rem' }}>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700 }}>1-on-1 Rate</div>
+                  <div style={{ textAlign: 'end', paddingInlineEnd: '0.5rem' }}>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700 }}>{t('n1On1Rate')}</div>
                     <div style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--pine-deep)' }}>
-                      {profile.hourly_rate} ETB <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 500 }}>/ hr</span>
+                      {t('etb', { hourlyRate: Number(profile.hourly_rate) })}{' '}<span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 500 }}>{t('hr')}</span>
                     </div>
                   </div>
                 )}
@@ -292,7 +298,7 @@ export default function InstructorPublicProfilePage() {
                   }}
                 >
                   {following ? <UserCheck size={17} /> : <UserPlus size={17} />}
-                  {following ? 'Following' : 'Follow'}
+                  {following ? t('following') : t('follow')}
                 </button>
 
                 <Link
@@ -305,7 +311,7 @@ export default function InstructorPublicProfilePage() {
                     textDecoration: 'none', transition: 'all 0.2s ease',
                   }}
                 >
-                  <Calendar size={17} /> Book 1-on-1 Session
+                  <Calendar size={17} />{' '}{t('book1On1')}
                 </Link>
               </div>
             </div>
@@ -323,7 +329,7 @@ export default function InstructorPublicProfilePage() {
                 </div>
                 <div>
                   <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>{ratingNum} / 5.0</div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Instructor Rating</div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{t('instructorRating')}</div>
                 </div>
               </div>
 
@@ -332,8 +338,8 @@ export default function InstructorPublicProfilePage() {
                   <Users size={20} />
                 </div>
                 <div>
-                  <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>{followerCount.toLocaleString()}</div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Followers</div>
+                  <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>{format.number(Number(followerCount))}</div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{t('followers')}</div>
                 </div>
               </div>
 
@@ -343,7 +349,7 @@ export default function InstructorPublicProfilePage() {
                 </div>
                 <div>
                   <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>{profile.courses?.length || 0}</div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Courses Taught</div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{t('coursesTaught')}</div>
                 </div>
               </div>
 
@@ -352,8 +358,8 @@ export default function InstructorPublicProfilePage() {
                   <Award size={20} />
                 </div>
                 <div>
-                  <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>{profile.experience_years || 5}+ Years</div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Teaching Experience</div>
+                  <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>{t('years', { experienceYears: profile.experience_years || 5 })}</div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{t('teachingExperience')}</div>
                 </div>
               </div>
             </div>
@@ -372,10 +378,10 @@ export default function InstructorPublicProfilePage() {
             {/* Bio section */}
             <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 24, padding: '2rem', boxShadow: '0 4px 18px rgba(0,0,0,0.03)' }}>
               <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontFamily: 'Outfit, sans-serif' }}>
-                <Sparkles size={18} color="var(--accent)" /> About Me
+                <Sparkles size={18} color="var(--accent)" />{' '}{t('aboutMe')}
               </h3>
               <p style={{ color: 'var(--text-secondary)', lineHeight: 1.75, fontSize: '0.96rem', whiteSpace: 'pre-line' }}>
-                {profile.bio || 'This instructor brings deep professional expertise and practical industry knowledge to all their courses and live tutoring sessions.'}
+                {profile.bio || t('thisInstructorBringsDeep')}
               </p>
             </div>
 
@@ -383,7 +389,7 @@ export default function InstructorPublicProfilePage() {
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
                 <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem', fontFamily: 'Outfit, sans-serif', margin: 0 }}>
-                  <BookOpen size={18} color="var(--pine-deep)" /> Published Courses ({profile.courses?.length || 0})
+                  <BookOpen size={18} color="var(--pine-deep)" />{' '}{t('publishedCourses', { profileCoursesCount: profile.courses?.length || 0 })}
                 </h3>
               </div>
 
@@ -408,13 +414,13 @@ export default function InstructorPublicProfilePage() {
                             }}
                           />
                           <div style={{
-                            position: 'absolute', top: 10, right: 10,
+                            position: 'absolute', top: 10, insetInlineEnd: 10,
                             background: 'rgba(12, 59, 46, 0.92)', backdropFilter: 'blur(6px)',
                             padding: '0.25rem 0.75rem', borderRadius: 999,
                             fontSize: '0.72rem', fontWeight: 700, color: '#ffffff',
                             textTransform: 'uppercase', zIndex: 2,
                           }}>
-                            {course.level || 'All Levels'}
+                            {course.level || t('allLevels')}
                           </div>
                         </div>
 
@@ -434,7 +440,7 @@ export default function InstructorPublicProfilePage() {
                             </h4>
 
                             <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '1rem', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                              {course.description || 'Learn essential tools and frameworks with real-world, hands-on projects.'}
+                              {course.description || t('learnEssentialToolsAnd')}
                             </p>
                           </div>
 
@@ -442,7 +448,7 @@ export default function InstructorPublicProfilePage() {
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', paddingTop: '0.75rem', borderTop: '1px solid var(--border-subtle)' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.82rem', color: '#f59e0b', fontWeight: 700 }}>
                               <Star size={13} fill={course.avgRating && course.avgRating > 0 ? '#f59e0b' : 'none'} color="#f59e0b" />
-                              <span>{course.avgRating && course.avgRating > 0 ? Number(course.avgRating).toFixed(1) : 'New'}</span>
+                              <span>{course.avgRating && course.avgRating > 0 ? Number(course.avgRating).toFixed(1) : t('new')}</span>
                               <span style={{ color: 'var(--text-muted)', fontWeight: 500, fontSize: '0.75rem' }}>
                                 ({course._count?.reviews ?? course._count?.purchases ?? 0})
                               </span>
@@ -453,7 +459,7 @@ export default function InstructorPublicProfilePage() {
                               background: course.price === 0 ? 'var(--pine-light)' : 'var(--pine-deep)',
                               padding: '0.25rem 0.75rem', borderRadius: 999,
                             }}>
-                              {course.price === 0 ? 'FREE' : `${course.price} ETB`}
+                              {course.price === 0 ? 'FREE' : t('etb2', { coursePrice: Number(course.price) })}
                             </span>
                           </div>
                         </div>
@@ -463,7 +469,7 @@ export default function InstructorPublicProfilePage() {
                 </div>
               ) : (
                 <div style={{ padding: '3rem 2rem', background: 'var(--card-bg)', border: '1px dashed var(--card-border)', borderRadius: 20, textAlign: 'center', color: 'var(--text-muted)' }}>
-                  No published courses yet.
+                  {t('noPublishedCoursesYet')}
                 </div>
               )}
             </div>
@@ -472,7 +478,7 @@ export default function InstructorPublicProfilePage() {
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
                 <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem', fontFamily: 'Outfit, sans-serif', margin: 0 }}>
-                  <MessageSquare size={18} color="#f59e0b" /> Student Reviews ({profile.reviews?.length || 0})
+                  <MessageSquare size={18} color="#f59e0b" />{' '}{t('studentReviews', { profileReviewsCount: profile.reviews?.length || 0 })}
                 </h3>
                 <button
                   onClick={() => setShowReviewModal(true)}
@@ -491,7 +497,7 @@ export default function InstructorPublicProfilePage() {
                     transition: 'all 0.2s ease',
                   }}
                 >
-                  <Star size={14} fill="var(--pine-deep)" /> Write a Review
+                  <Star size={14} fill="var(--pine-deep)" />{' '}{t('writeAReview')}
                 </button>
               </div>
 
@@ -501,7 +507,7 @@ export default function InstructorPublicProfilePage() {
                     const revUser = rev.user;
                     const revName = revUser ? `${revUser.first_name || ''} ${revUser.last_name || ''}`.trim() || 'Student' : 'Student';
                     const revAvatar = getFullUrl(revUser?.image);
-                    const revDate = rev.created_at ? new Date(rev.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+                    const revDate = rev.created_at ? format.dateTime(new Date(rev.created_at), { year: 'numeric', month: 'short', day: 'numeric' }) : '';
 
                     return (
                       <div key={rev.id} style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 18, padding: '1.4rem', boxShadow: '0 2px 10px rgba(0,0,0,0.02)' }}>
@@ -530,7 +536,7 @@ export default function InstructorPublicProfilePage() {
                                     background: 'var(--bg-secondary)', padding: '1px 8px', borderRadius: 999,
                                     color: 'var(--pine-deep)', fontWeight: 600, fontSize: '0.72rem',
                                   }}>
-                                    Course: {rev.course_title}
+                                    {t('course', { courseTitle: rev.course_title ?? '' })}
                                   </span>
                                 )}
                                 {rev.type === 'booking' && (
@@ -538,7 +544,7 @@ export default function InstructorPublicProfilePage() {
                                     background: 'rgba(99, 102, 241, 0.1)', padding: '1px 8px', borderRadius: 999,
                                     color: '#6366f1', fontWeight: 600, fontSize: '0.72rem',
                                   }}>
-                                    1-on-1 Session {rev.teaching_style_rating ? `• Style: ${rev.teaching_style_rating}★` : ''}
+                                    {t('n1On1Session')}{' '}{rev.teaching_style_rating ? t('style', { styleRating: rev.teaching_style_rating ?? '' }) : ''}
                                   </span>
                                 )}
                                 {rev.type === 'help' && (
@@ -546,7 +552,7 @@ export default function InstructorPublicProfilePage() {
                                     background: 'rgba(16, 185, 129, 0.1)', padding: '1px 8px', borderRadius: 999,
                                     color: '#10b981', fontWeight: 600, fontSize: '0.72rem',
                                   }}>
-                                    Live Help {rev.teaching_style_rating ? `• Style: ${rev.teaching_style_rating}★` : ''}
+                                    {t('liveHelp')}{' '}{rev.teaching_style_rating ? t('style', { styleRating: rev.teaching_style_rating ?? '' }) : ''}
                                   </span>
                                 )}
                               </div>
@@ -562,10 +568,10 @@ export default function InstructorPublicProfilePage() {
 
                         <p style={{
                           color: rev.comment ? 'var(--text-secondary)' : 'var(--text-muted)',
-                          fontSize: '0.88rem', margin: 0, lineHeight: 1.6, paddingLeft: '3.1rem',
+                          fontSize: '0.88rem', margin: 0, lineHeight: 1.6, paddingInlineStart: '3.1rem',
                           fontStyle: rev.comment ? 'normal' : 'italic',
                         }}>
-                          "{rev.comment || `Rated ${rev.rating} out of 5 stars`}"
+                          "{rev.comment || t('ratedOutOf5', { revRating: rev.rating ?? '' })}"
                         </p>
                       </div>
                     );
@@ -574,9 +580,9 @@ export default function InstructorPublicProfilePage() {
               ) : (
                 <div style={{ padding: '3rem 2rem', background: 'var(--card-bg)', border: '1px dashed var(--card-border)', borderRadius: 20, textAlign: 'center', color: 'var(--text-muted)' }}>
                   <MessageSquare size={32} color="var(--text-muted)" style={{ margin: '0 auto 0.75rem', opacity: 0.6 }} />
-                  <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>No student reviews yet</div>
+                  <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>{t('noStudentReviewsYet')}</div>
                   <p style={{ fontSize: '0.84rem', maxWidth: 360, margin: '0 auto 1.25rem' }}>
-                    Be the first student to share your experience learning with {fullName}!
+                    {t('beTheFirstStudent', { fullName: fullName ?? '' })}
                   </p>
                   <button
                     onClick={() => setShowReviewModal(true)}
@@ -586,7 +592,7 @@ export default function InstructorPublicProfilePage() {
                       fontWeight: 700, fontSize: '0.85rem', border: 'none', cursor: 'pointer',
                     }}
                   >
-                    Leave First Review
+                    {t('leaveFirstReview')}
                   </button>
                 </div>
               )}
@@ -600,7 +606,7 @@ export default function InstructorPublicProfilePage() {
             {/* Skills Tags */}
             <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 24, padding: '1.75rem', boxShadow: '0 4px 18px rgba(0,0,0,0.03)' }}>
               <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '1.1rem', textTransform: 'uppercase', letterSpacing: '0.05em', fontFamily: 'Outfit, sans-serif' }}>
-                Expertise & Skills
+                {t('expertiseSkills')}
               </h4>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                 {(profile.skills && profile.skills.length > 0 ? profile.skills : ['Software Engineering', 'System Architecture', 'React & Next.js', 'Python', 'Cloud Computing']).map((skill: string, i: number) => (
@@ -618,7 +624,7 @@ export default function InstructorPublicProfilePage() {
             {/* Languages Spoken */}
             <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 24, padding: '1.75rem', boxShadow: '0 4px 18px rgba(0,0,0,0.03)' }}>
               <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '1.1rem', textTransform: 'uppercase', letterSpacing: '0.05em', fontFamily: 'Outfit, sans-serif' }}>
-                Languages
+                {t('languages')}
               </h4>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                 {(profile.languages && profile.languages.length > 0 ? profile.languages : ['Amharic', 'English']).map((lang: string, i: number) => (
@@ -636,27 +642,27 @@ export default function InstructorPublicProfilePage() {
             {/* Social Links */}
             <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 24, padding: '1.75rem', boxShadow: '0 4px 18px rgba(0,0,0,0.03)' }}>
               <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '1.1rem', textTransform: 'uppercase', letterSpacing: '0.05em', fontFamily: 'Outfit, sans-serif' }}>
-                Connect & Socials
+                {t('connectSocials')}
               </h4>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                 {profile.website_url && (
                   <a href={profile.website_url} target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', color: 'var(--text-secondary)', textDecoration: 'none', fontSize: '0.88rem', fontWeight: 600 }}>
-                    <Globe size={16} color="var(--accent)" /> Website
+                    <Globe size={16} color="var(--accent)" />{' '}{t('website')}
                   </a>
                 )}
                 {profile.linkedin_url && (
                   <a href={profile.linkedin_url} target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', color: 'var(--text-secondary)', textDecoration: 'none', fontSize: '0.88rem', fontWeight: 600 }}>
-                    <Globe size={16} color="#0a66c2" /> LinkedIn Profile
+                    <Globe size={16} color="#0a66c2" />{' '}{t('linkedinProfile')}
                   </a>
                 )}
                 {profile.youtube_url && (
                   <a href={profile.youtube_url} target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', color: 'var(--text-secondary)', textDecoration: 'none', fontSize: '0.88rem', fontWeight: 600 }}>
-                    <Globe size={16} color="#ef4444" /> YouTube Channel
+                    <Globe size={16} color="#ef4444" />{' '}{t('youtubeChannel')}
                   </a>
                 )}
                 {profile.twitter_url && (
                   <a href={profile.twitter_url} target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', color: 'var(--text-secondary)', textDecoration: 'none', fontSize: '0.88rem', fontWeight: 600 }}>
-                    <Globe size={16} color="#0284c7" /> Twitter / X
+                    <Globe size={16} color="#0284c7" />{' '}{t('twitterX')}
                   </a>
                 )}
               </div>
@@ -674,16 +680,16 @@ export default function InstructorPublicProfilePage() {
           background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem',
         }}>
-          <div style={{
+          <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="app-instructors-id--modal-1-title" style={{
             background: 'var(--card-bg)', border: '1px solid var(--card-border)',
             borderRadius: 24, padding: '2rem', width: '100%', maxWidth: 480,
             boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-              <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'Outfit, sans-serif' }}>
-                Review {fullName}
+              <h3 id="app-instructors-id--modal-1-title" style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'Outfit, sans-serif' }}>
+                {t('review', { fullName: fullName ?? '' })}
               </h3>
-              <button
+              <button aria-label={ta('close')}
                 onClick={() => { setShowReviewModal(false); setReviewError(''); }}
                 style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
               >
@@ -694,17 +700,17 @@ export default function InstructorPublicProfilePage() {
             {reviewSuccess ? (
               <div style={{ textAlign: 'center', padding: '2rem 1rem' }}>
                 <CheckCircle2 size={42} color="#10b981" style={{ margin: '0 auto 0.75rem' }} />
-                <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--text-primary)' }}>Thank you for your feedback!</div>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.25rem' }}>Your review has been saved.</p>
+                <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--text-primary)' }}>{t('thankYouForYour')}</div>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.25rem' }}>{t('yourReviewHasBeen')}</p>
               </div>
             ) : (
               <form onSubmit={handleSubmitReview}>
                 {profile?.courses && profile.courses.length > 0 && (
                   <div style={{ marginBottom: '1.25rem' }}>
-                    <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
-                      Course Taken
+                    <label htmlFor="instructors-id-coursetaken" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
+                      {t('courseTaken')}
                     </label>
-                    <select
+                    <select id="instructors-id-coursetaken"
                       value={selectedCourseId || profile.courses[0].id}
                       onChange={(e) => setSelectedCourseId(e.target.value)}
                       style={{
@@ -726,11 +732,11 @@ export default function InstructorPublicProfilePage() {
                 {/* Star selector */}
                 <div style={{ marginBottom: '1.25rem', textAlign: 'center' }}>
                   <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>
-                    Your Rating
+                    {t('yourRating')}
                   </label>
                   <div style={{ display: 'inline-flex', gap: 8, padding: '0.5rem 1rem', background: 'var(--bg-secondary)', borderRadius: 999 }}>
                     {[1, 2, 3, 4, 5].map((star) => (
-                      <button
+                      <button aria-label={ta('rateStars', { count: star })}
                         key={star}
                         type="button"
                         onClick={() => setReviewRating(star)}
@@ -754,13 +760,13 @@ export default function InstructorPublicProfilePage() {
 
                 {/* Comment */}
                 <div style={{ marginBottom: '1.25rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
-                    Your Feedback & Experience
+                  <label htmlFor="instructors-id-yourfeedbackexperience" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
+                    {t('yourFeedbackExperience')}
                   </label>
-                  <textarea
+                  <textarea id="instructors-id-yourfeedbackexperience"
                     value={reviewComment}
                     onChange={(e) => setReviewComment(e.target.value)}
-                    placeholder="How was the instructor's teaching style, communication, and knowledge? What did you find most helpful?"
+                    placeholder={t('howWasTheInstructor')}
                     rows={4}
                     required
                     style={{
@@ -788,7 +794,7 @@ export default function InstructorPublicProfilePage() {
                       color: 'var(--text-primary)', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer',
                     }}
                   >
-                    Cancel
+                    {t('cancel')}
                   </button>
                   <button
                     type="submit"
@@ -803,7 +809,7 @@ export default function InstructorPublicProfilePage() {
                     }}
                   >
                     {submittingReview ? <Loader2 size={16} className="animate-spin" /> : <Send size={15} />}
-                    {submittingReview ? 'Submitting...' : 'Post Review'}
+                    {submittingReview ? t('submitting') : t('postReview')}
                   </button>
                 </div>
               </form>

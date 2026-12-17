@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import PageTemplate from '@/components/PageTemplate';
 import Link from 'next/link';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 import { Star, Users, Search } from 'lucide-react';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
@@ -18,7 +18,8 @@ const getFullUrl = (url?: string | null) => {
 };
 
 export default function InstructorsPage() {
-  const { t } = useLanguage();
+  const tr = useTranslations('pages.instructors');
+  const t = useTranslations();
   const [instructors, setInstructors] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -27,7 +28,7 @@ export default function InstructorsPage() {
   useEffect(() => {
     fetch(`${API}/api/users/instructors`)
       .then(r => {
-        if (!r.ok) throw new Error('Unable to load instructors');
+        if (!r.ok) throw new Error(tr('unableToLoadInstructors'));
         return r.json();
       })
       .then(d => setInstructors(d.data || []))
@@ -57,8 +58,8 @@ export default function InstructorsPage() {
             boxShadow: '0 20px 50px rgba(12, 59, 46, 0.25)',
             textAlign: 'center',
           }}>
-            <div style={{ position: 'absolute', top: -100, right: '15%', width: 340, height: 340, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
-            <div style={{ position: 'absolute', bottom: -80, left: '15%', width: 280, height: 280, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', top: -100, insetInlineEnd: '15%', width: 340, height: 340, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', bottom: -80, insetInlineStart: '15%', width: 280, height: 280, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
 
             <div style={{ position: 'relative', zIndex: 2, maxWidth: 780, margin: '0 auto' }}>
               <div style={{
@@ -76,10 +77,10 @@ export default function InstructorsPage() {
                 fontSize: 'clamp(2rem, 4vw, 3.2rem)', lineHeight: 1.15,
                 color: '#ffffff', marginBottom: '1rem', letterSpacing: '-0.02em',
               }}>
-                Learn directly from{' '}
+                {tr('learnDirectlyFrom')}{' '}
                 <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
-                  proven leaders.
-                  <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
+                  {tr('provenLeaders')}
+                  <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3" fill="none" />
                   </svg>
                 </span>
@@ -89,7 +90,7 @@ export default function InstructorsPage() {
                 color: 'rgba(255, 255, 255, 0.85)', fontSize: 'clamp(0.95rem, 1.5vw, 1.1rem)',
                 lineHeight: 1.6, marginBottom: '2rem',
               }}>
-                Connect with verified university professors, senior software engineers, and experienced practitioners across Ethiopia. Book 1-on-1 mentorship or explore their courses.
+                {tr('connectWithVerifiedUniversity')}
               </p>
 
               {/* Search Capsule */}
@@ -98,10 +99,10 @@ export default function InstructorsPage() {
                 borderRadius: 999, padding: '0.4rem 0.5rem 0.4rem 1.4rem',
                 boxShadow: '0 8px 30px rgba(0,0,0,0.18)', maxWidth: 540, margin: '0 auto',
               }}>
-                <Search size={18} color="#0c3b2e" style={{ flexShrink: 0, marginRight: '0.75rem' }} />
-                <input
+                <Search size={18} color="#0c3b2e" style={{ flexShrink: 0, marginInlineEnd: '0.75rem' }} />
+                <input aria-label={tr('searchMentorsByName')}
                   type="search"
-                  placeholder="Search mentors by name, specialty, or university…"
+                  placeholder={tr('searchMentorsByName')}
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   style={{
@@ -117,7 +118,7 @@ export default function InstructorsPage() {
                     border: 'none', cursor: 'pointer', flexShrink: 0,
                   }}
                 >
-                  Search
+                  {tr('search')}
                 </button>
               </div>
             </div>
@@ -135,16 +136,16 @@ export default function InstructorsPage() {
                 fontSize: 'clamp(1.75rem, 3.5vw, 2.6rem)', color: 'var(--text-primary)',
                 lineHeight: 1.2, letterSpacing: '-0.02em',
               }}>
-                Meet our professional{' '}
-                <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
-                  mentors.
-                  <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
+                {tr('meetOurProfessional')}{' '}
+                <span style={{ position: 'relative', display: 'inline-block', color: 'var(--highlight-text)' }}>
+                  {tr('mentors')}
+                  <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
                   </svg>
                 </span>
               </h2>
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', marginTop: '0.6rem' }}>
-                Hand-picked certified professors and tech industry veterans available for 1-on-1 tutoring.
+                {tr('handPickedCertifiedProfessors')}
               </p>
             </div>
 
@@ -155,12 +156,12 @@ export default function InstructorsPage() {
               clipPath: 'polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%)',
               opacity: 0.85,
               flexShrink: 0,
-              marginLeft: '1rem',
+              marginInlineStart: '1rem',
             }} />
           </div>
 
           {error && (
-            <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 10, padding: '0.75rem 1rem', color: '#fca5a5', marginBottom: '1.5rem', textAlign: 'center' }}>
+            <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 10, padding: '0.75rem 1rem', color: 'var(--error)', marginBottom: '1.5rem', textAlign: 'center' }} role="alert">
               {error}
             </div>
           )}
@@ -173,7 +174,7 @@ export default function InstructorsPage() {
             </div>
           ) : filtered.length === 0 ? (
             <div className="glass" style={{ borderRadius: 20, padding: '4rem 2rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-              {t.instructors.noInstructors}
+              {t('instructors.noInstructors')}
             </div>
           ) : (
             <>
@@ -220,7 +221,7 @@ export default function InstructorsPage() {
                               width: '100%', height: '100%',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
                               background: 'linear-gradient(135deg, rgba(12,59,46,0.18), var(--card-bg))',
-                              fontSize: '3rem', fontWeight: 800, color: 'var(--accent)',
+                              fontSize: '3rem', fontWeight: 800, color: 'var(--accent-text)',
                             }}>
                               {instructorName[0]}
                             </div>
@@ -228,12 +229,12 @@ export default function InstructorsPage() {
 
                           {/* Rate badge */}
                           <div style={{
-                            position: 'absolute', bottom: 10, right: 10,
+                            position: 'absolute', bottom: 10, insetInlineEnd: 10,
                             background: 'rgba(12, 59, 46, 0.9)', backdropFilter: 'blur(6px)',
                             color: '#ffffff', fontSize: '0.75rem', fontWeight: 700,
                             padding: '4px 10px', borderRadius: 999,
                           }}>
-                            {i.hourly_rate || 500} ETB/hr
+                            {tr('etbHr', { hourlyRate: i.hourly_rate || 500 })}
                           </div>
                         </div>
 
@@ -264,7 +265,7 @@ export default function InstructorsPage() {
                             lineHeight: 1.5, marginBottom: '1rem',
                             display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
                           }}>
-                            {i.bio || 'Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.'}
+                            {i.bio || tr('utEnimAdMinim')}
                           </p>
 
                           {/* Rating & Reviews (Real Data) */}
@@ -273,7 +274,7 @@ export default function InstructorsPage() {
                               <Star size={14} fill="#f59e0b" color="#f59e0b" />
                               <span>{i.avg_rating && Number(i.avg_rating) > 0 ? Number(i.avg_rating).toFixed(1) : i.rating ? Number(i.rating).toFixed(1) : '5.0'}</span>
                               <span style={{ color: '#5f7b70', fontWeight: 500, fontSize: '0.75rem' }}>
-                                ({i.reviews_count ?? i.reviews?.length ?? 0} reviews)
+                                {tr('reviews', { iReviewsCount: i.reviews_count ?? i.reviews?.length ?? 0 })}
                               </span>
                             </div>
 
@@ -281,7 +282,7 @@ export default function InstructorsPage() {
                               fontSize: '0.78rem', fontWeight: 700,
                               color: 'var(--pine-deep)',
                             }}>
-                              Book Session →
+                              {tr('bookSession')}
                             </span>
                           </div>
                         </div>
@@ -294,7 +295,7 @@ export default function InstructorsPage() {
               {/* Circular Pagination (from Figma KnowledgePulse) */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: '3.5rem' }}>
                 <button
-                  title="Previous Page"
+                  title={tr('previousPage')}
                   style={{
                     width: 44, height: 44, borderRadius: '50%',
                     background: 'var(--card-bg)', border: '1px solid var(--card-border)',
@@ -306,7 +307,7 @@ export default function InstructorsPage() {
                   ‹
                 </button>
                 <button
-                  title="Next Page"
+                  title={tr('nextPage')}
                   style={{
                     width: 44, height: 44, borderRadius: '50%',
                     background: 'var(--card-bg)', border: '1px solid var(--card-border)',

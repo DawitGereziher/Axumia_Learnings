@@ -25,10 +25,13 @@ import {
   Link2,
 } from 'lucide-react';
 import MeetingCreator from '@/components/MeetingCreator';
+import { useTranslations, useFormatter } from 'next-intl';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
 export default function HelpRequestDetailPage() {
+  const format = useFormatter();
+  const t = useTranslations('pages.helpRequestsId');
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const router = useRouter();
@@ -64,15 +67,15 @@ export default function HelpRequestDetailPage() {
 
     const rate = parseFloat(bidForm.quoted_rate);
     if (!rate || isNaN(rate) || rate <= 0) {
-      setError('Please enter a valid hourly rate.');
+      setError(t('pleaseEnterAValid'));
       return;
     }
     if (request && rate > Number(request.budget_max_per_hour)) {
-      setError(`Your rate cannot exceed the student's maximum budget of ${request.budget_max_per_hour} ETB/hr.`);
+      setError(t('yourRateCannotExceed', { perHour: Number(request.budget_max_per_hour) }));
       return;
     }
     if (!bidForm.message.trim()) {
-      setError('Please enter a proposal message explaining your approach.');
+      setError(t('pleaseEnterAProposal'));
       return;
     }
 
@@ -87,8 +90,8 @@ export default function HelpRequestDetailPage() {
           message: bidForm.message.trim(),
         }),
       });
-      if (!res.ok) throw new Error((await res.json()).message || 'Failed to submit bid');
-      setSuccess('Your proposal has been submitted to the student!');
+      if (!res.ok) throw new Error((await res.json()).message || t('failedToSubmitBid'));
+      setSuccess(t('yourProposalHasBeen'));
       setBidForm({ quoted_rate: '', estimated_hours: '1', message: '' });
       loadRequest();
     } catch (err: any) { setError(err.message); }
@@ -99,15 +102,15 @@ export default function HelpRequestDetailPage() {
     setAccepting(bidId); setError(''); setSuccess('');
     try {
       const res = await authFetch(`${API}/api/help-requests/bids/${bidId}/accept`, { method: 'PATCH' });
-      if (!res.ok) throw new Error((await res.json()).message || 'Failed to accept bid');
+      if (!res.ok) throw new Error((await res.json()).message || t('failedToAcceptBid'));
 
       const { session, checkoutUrl } = await res.json();
 
       if (checkoutUrl) {
-        setSuccess('Proposal accepted! Redirecting to secure escrow checkout...');
+        setSuccess(t('proposalAcceptedRedirectingTo'));
         setTimeout(() => { window.location.href = checkoutUrl; }, 700);
       } else {
-        setSuccess('Proposal accepted! Session created.');
+        setSuccess(t('proposalAcceptedSessionCreated'));
         loadRequest();
       }
     } catch (err: any) { setError(err.message); }
@@ -124,12 +127,12 @@ export default function HelpRequestDetailPage() {
         });
 
         if (res.ok) {
-          setSuccess('Virtual classroom link connected to session!');
+          setSuccess(t('virtualClassroomLinkConnected'));
           setShowMeetingCreator(false);
           setSelectedSessionId(null);
           loadRequest();
         } else {
-          throw new Error('Failed to link meeting to session');
+          throw new Error(t('failedToLinkMeeting'));
         }
       }
     } catch (err: any) {
@@ -155,12 +158,12 @@ export default function HelpRequestDetailPage() {
     <main style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '1rem', background: 'var(--bg-primary)' }}>
       <Navbar />
       <div style={{ textAlign: 'center', padding: '5rem 2rem' }}>
-        <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>Request Not Found</h2>
+        <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>{t('requestNotFound')}</h2>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', marginBottom: '1.5rem' }}>
-          This learning request may have been completed, cancelled, or expired.
+          {t('thisLearningRequestMay')}
         </p>
         <Link href="/help-requests" className="btn-primary" style={{ padding: '0.75rem 1.75rem', borderRadius: 999, fontWeight: 700, textDecoration: 'none' }}>
-          Back to Marketplace
+          {t('backToMarketplace')}
         </Link>
       </div>
       <Footer />
@@ -185,11 +188,11 @@ export default function HelpRequestDetailPage() {
             href="/help-requests"
             style={{
               display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-              color: 'var(--accent)', fontSize: '0.88rem', fontWeight: 700,
+              color: 'var(--accent-text)', fontSize: '0.88rem', fontWeight: 700,
               textDecoration: 'none', marginBottom: '1.5rem',
             }}
           >
-            <ArrowLeft size={16} /> Back to Help Marketplace
+            <ArrowLeft className="flip-rtl" size={16} />{' '}{t('backToHelpMarketplace')}
           </Link>
 
           {/* ── Two-Column Desktop Workspace Canvas ─────────────── */}
@@ -224,7 +227,7 @@ export default function HelpRequestDetailPage() {
                         borderRadius: 999, padding: '0.3rem 0.8rem',
                         fontSize: '0.74rem', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.04em',
                       }}>
-                        👑 Your Request
+                        {t('yourRequest')}
                       </span>
                     )}
                   </div>
@@ -259,19 +262,19 @@ export default function HelpRequestDetailPage() {
                   borderRadius: 18, padding: '1.25rem',
                 }}>
                   <div>
-                    <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>MAX BUDGET</span>
-                    <span style={{ color: 'var(--accent)', fontWeight: 900, fontSize: '1.1rem', fontFamily: 'Outfit,sans-serif' }}>{request.budget_max_per_hour} ETB/hr</span>
+                    <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>{t('maxBudget')}</span>
+                    <span style={{ color: 'var(--accent-text)', fontWeight: 900, fontSize: '1.1rem', fontFamily: 'Outfit,sans-serif' }}>{t('etbHr', { perHour: Number(request.budget_max_per_hour) })}</span>
                   </div>
                   <div>
-                    <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>EST. DURATION</span>
-                    <span style={{ color: 'var(--text-primary)', fontWeight: 800, fontSize: '1.1rem' }}>~{request.estimated_hours} hr</span>
+                    <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>{t('estDuration')}</span>
+                    <span style={{ color: 'var(--text-primary)', fontWeight: 800, fontSize: '1.1rem' }}>{t('hr', { estimatedHours: request.estimated_hours ?? '' })}</span>
                   </div>
                   <div>
-                    <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>DEADLINE</span>
-                    <span style={{ color: 'var(--text-primary)', fontWeight: 800, fontSize: '0.95rem' }}>{new Date(request.deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                    <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>{t('deadline')}</span>
+                    <span style={{ color: 'var(--text-primary)', fontWeight: 800, fontSize: '0.95rem' }}>{format.dateTime(new Date(request.deadline), { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                   </div>
                   <div>
-                    <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>POSTED BY</span>
+                    <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>{t('postedBy')}</span>
                     <span style={{ color: 'var(--text-primary)', fontWeight: 800, fontSize: '0.95rem' }}>{request.student?.first_name} {request.student?.last_name || ''}</span>
                   </div>
                 </div>
@@ -285,16 +288,16 @@ export default function HelpRequestDetailPage() {
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
                   <h2 style={{ fontWeight: 800, fontSize: '1.3rem', color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    Instructor Proposals <span style={{ color: 'var(--accent)', fontSize: '1.1rem' }}>({request.bids?.length || 0})</span>
+                    {t('instructorProposals')}{' '}<span style={{ color: 'var(--accent-text)', fontSize: '1.1rem' }}>({request.bids?.length || 0})</span>
                   </h2>
                 </div>
 
                 {request.bids?.length === 0 ? (
                   <div style={{ textAlign: 'center', padding: '4rem 1.5rem', background: 'var(--bg-secondary)', borderRadius: 20, border: '1px dashed var(--card-border)' }}>
                     <ClipboardList size={40} style={{ color: 'var(--text-muted)', margin: '0 auto 0.75rem', opacity: 0.8 }} />
-                    <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>No proposals submitted yet</h3>
+                    <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>{t('noProposalsSubmittedYet')}</h3>
                     <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', margin: 0 }}>
-                      Certified tutors are reviewing your request. When an instructor bids, their proposal will appear right here.
+                      {t('certifiedTutorsAreReviewing')}
                     </p>
                   </div>
                 ) : (
@@ -321,17 +324,17 @@ export default function HelpRequestDetailPage() {
                                 {bid.helper?.user?.first_name} {bid.helper?.user?.last_name || ''}
                               </div>
                               <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                                {bid.helper?.headline || 'Verified Axumia Educator'}
+                                {bid.helper?.headline || t('verifiedAxumiaEducator')}
                               </div>
                             </div>
                           </div>
 
-                          <div style={{ textAlign: 'right' }}>
-                            <div style={{ fontWeight: 900, color: 'var(--accent)', fontSize: '1.15rem', fontFamily: 'Outfit,sans-serif' }}>
-                              {bid.quoted_rate} ETB/hr
+                          <div style={{ textAlign: 'end' }}>
+                            <div style={{ fontWeight: 900, color: 'var(--accent-text)', fontSize: '1.15rem', fontFamily: 'Outfit,sans-serif' }}>
+                              {t('etbHr2', { quotedRate: Number(bid.quoted_rate) })}
                             </div>
                             <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                              Est. {bid.estimated_hours} hr (~{(bid.quoted_rate * bid.estimated_hours).toFixed(0)} ETB total)
+                              {t('estHrEtbTotal', { estimatedHours: bid.estimated_hours ?? '', estimatedHours2: Number((bid.quoted_rate * bid.estimated_hours)) })}
                             </div>
                           </div>
                         </div>
@@ -342,7 +345,7 @@ export default function HelpRequestDetailPage() {
 
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--card-border)', paddingTop: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
                           <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                            Status: <strong style={{ color: bid.status === 'accepted' ? '#10b981' : 'var(--text-primary)', textTransform: 'capitalize' }}>{bid.status}</strong>
+                            {t('status')}{' '}<strong style={{ color: bid.status === 'accepted' ? '#10b981' : 'var(--text-primary)', textTransform: 'capitalize' }}>{bid.status}</strong>
                           </span>
 
                           {isOwner && request.status === 'open' && bid.status === 'pending' && (
@@ -359,7 +362,7 @@ export default function HelpRequestDetailPage() {
                               }}
                             >
                               {accepting === bid.id ? <Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> : <Check size={15} />}
-                              {accepting === bid.id ? 'Securing Escrow…' : 'Accept Proposal & Escrow Deposit'}
+                              {accepting === bid.id ? t('securingEscrow') : t('acceptProposalEscrowDeposit')}
                             </button>
                           )}
 
@@ -370,7 +373,7 @@ export default function HelpRequestDetailPage() {
                               padding: '0.35rem 0.9rem', fontSize: '0.76rem', fontWeight: 800,
                               display: 'inline-flex', alignItems: 'center', gap: 5,
                             }}>
-                              <CheckCircle2 size={14} /> Accepted Offer
+                              <CheckCircle2 size={14} />{' '}{t('acceptedOffer')}
                             </span>
                           )}
                         </div>
@@ -386,7 +389,7 @@ export default function HelpRequestDetailPage() {
 
               {error && (
                 <div style={{ background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 16, padding: '1rem 1.25rem', color: '#fca5a5', fontSize: '0.88rem' }}>
-                  <AlertCircle size={18} style={{ verticalAlign: 'middle', marginRight: 6 }} /> {error}
+                  <AlertCircle size={18} style={{ verticalAlign: 'middle', marginInlineEnd: 6 }} /> {error}
                 </div>
               )}
 
@@ -400,22 +403,22 @@ export default function HelpRequestDetailPage() {
               {isInstructor && !isOwner && request.status === 'open' && (
                 <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 24, padding: '1.75rem', boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
                   <h3 style={{ fontWeight: 800, marginBottom: '1.25rem', fontSize: '1.1rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    {hasAlreadyBid ? <CheckCircle2 size={18} color="#10b981" /> : <Briefcase size={18} style={{ color: 'var(--accent)' }} />}
-                    {hasAlreadyBid ? 'Proposal Submitted' : 'Submit Your Proposal'}
+                    {hasAlreadyBid ? <CheckCircle2 size={18} color="#10b981" /> : <Briefcase size={18} style={{ color: 'var(--accent-text)' }} />}
+                    {hasAlreadyBid ? t('proposalSubmitted') : t('submitYourProposal')}
                   </h3>
 
                   {hasAlreadyBid ? (
                     <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', lineHeight: 1.5, margin: 0 }}>
-                      You have already submitted an hourly proposal for this learning job. The student will review your pitch shortly.
+                      {t('youHaveAlreadySubmitted')}
                     </p>
                   ) : (
                     <form onSubmit={submitBid} style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
                       <div>
-                        <label style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-secondary)', display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>Your Rate (ETB/hr) *</label>
+                        <label htmlFor="bid-rate" style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-secondary)', display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>{t('yourRateEtbHr')}</label>
                         <input
                           id="bid-rate"
                           type="number"
-                          placeholder={`Max: ${request.budget_max_per_hour} ETB`}
+                          placeholder={t('maxEtb', { perHour: Number(request.budget_max_per_hour) })}
                           min="50"
                           step="10"
                           value={bidForm.quoted_rate}
@@ -429,7 +432,7 @@ export default function HelpRequestDetailPage() {
                       </div>
 
                       <div>
-                        <label style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-secondary)', display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>Est. Hours</label>
+                        <label htmlFor="bid-hours" style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-secondary)', display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>{t('estHours')}</label>
                         <input
                           id="bid-hours"
                           type="number"
@@ -447,10 +450,10 @@ export default function HelpRequestDetailPage() {
                       </div>
 
                       <div>
-                        <label style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-secondary)', display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>Proposal Message *</label>
+                        <label htmlFor="bid-message" style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--text-secondary)', display: 'block', marginBottom: 6, textTransform: 'uppercase' }}>{t('proposalMessage')}</label>
                         <textarea
                           id="bid-message"
-                          placeholder="Explain your teaching approach, relevant experience, and how you will solve this challenge…"
+                          placeholder={t('explainYourTeachingApproach')}
                           rows={4}
                           value={bidForm.message}
                           onChange={e => setBidForm(p => ({ ...p, message: e.target.value }))}
@@ -464,7 +467,7 @@ export default function HelpRequestDetailPage() {
 
                       {bidForm.quoted_rate && bidForm.estimated_hours && (
                         <div style={{ background: 'var(--bg-secondary)', border: '1px solid var(--card-border)', borderRadius: 12, padding: '0.75rem 1rem', fontSize: '0.84rem', color: 'var(--text-primary)' }}>
-                          Estimated Total: <strong style={{ color: 'var(--accent)' }}>{(parseFloat(bidForm.quoted_rate) * parseFloat(bidForm.estimated_hours)).toFixed(0)} ETB</strong>
+                          {t('estimatedTotal')}{' '}<strong style={{ color: 'var(--accent-text)' }}>{t('etb', { estimatedHours: Number((parseFloat(bidForm.quoted_rate) * parseFloat(bidForm.estimated_hours))) })}</strong>
                         </div>
                       )}
 
@@ -480,7 +483,7 @@ export default function HelpRequestDetailPage() {
                         }}
                       >
                         {submitting ? <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <Send size={16} />}
-                        {submitting ? 'Submitting…' : 'Submit Proposal'}
+                        {submitting ? t('submitting') : t('submitProposal')}
                       </button>
                     </form>
                   )}
@@ -491,10 +494,10 @@ export default function HelpRequestDetailPage() {
               {isSessionHelper && request.session && !request.session.meeting_link && (
                 <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 24, padding: '1.75rem', boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
                   <h3 style={{ fontWeight: 800, marginBottom: '0.85rem', fontSize: '1.05rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <Briefcase size={18} style={{ color: 'var(--accent)' }} /> Connect Classroom Link
+                    <Briefcase size={18} style={{ color: 'var(--accent-text)' }} />{' '}{t('connectClassroomLink')}
                   </h3>
                   <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1.25rem', lineHeight: 1.5 }}>
-                    The student has accepted your bid. Generate or attach your Google Meet / Zoom meeting room for this session.
+                    {t('theStudentHasAccepted')}
                   </p>
 
                   {!showMeetingCreator ? (
@@ -503,7 +506,7 @@ export default function HelpRequestDetailPage() {
                       className="btn-primary"
                       style={{ width: '100%', padding: '0.85rem', fontSize: '0.9rem', borderRadius: 999, fontWeight: 800 }}
                     >
-                      Connect Virtual Classroom
+                      {t('connectVirtualClassroom')}
                     </button>
                   ) : (
                     <MeetingCreator
@@ -522,11 +525,11 @@ export default function HelpRequestDetailPage() {
                 borderRadius: 24, padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1rem',
                 boxShadow: '0 4px 20px rgba(0,0,0,0.03)',
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--accent)', fontWeight: 800, fontSize: '0.95rem' }}>
-                  <ShieldCheck size={20} /> Axumia Escrow Protection
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--accent-text)', fontWeight: 800, fontSize: '0.95rem' }}>
+                  <ShieldCheck size={20} />{' '}{t('axumiaEscrowProtection')}
                 </div>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.84rem', lineHeight: 1.6, margin: 0 }}>
-                  Funds are secured in escrow upon offer acceptance. Payment is only disbursed to the instructor after you confirm completion and review the delivered assistance.
+                  {t('fundsAreSecuredIn')}
                 </p>
               </div>
             </div>

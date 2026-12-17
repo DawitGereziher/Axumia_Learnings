@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { authFetch } from '@/lib/auth';
+import { useTranslations } from 'next-intl';
 
 interface Launch {
   url: string;
@@ -26,6 +27,7 @@ export default function PackagePlayer({
   lessonId: string;
   onProgress: () => void;
 }) {
+  const t = useTranslations('ui.packagePlayer');
   const [launch, setLaunch] = useState<Launch | null>(null);
   const [error, setError] = useState('');
   const [opened, setOpened] = useState(false);
@@ -37,12 +39,12 @@ export default function PackagePlayer({
     authFetch(`/api/lessons/${lessonId}/package/launch`, { method: 'POST' })
       .then(async (res) => {
         const body = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(body.message || 'This lesson could not be started.');
+        if (!res.ok) throw new Error(body.message || t('thisLessonCouldNot'));
         if (!cancelled) setLaunch(body as Launch);
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'This lesson could not be started.');
+          setError(err instanceof Error ? err.message : t('thisLessonCouldNot'));
         }
       });
     return () => {
@@ -100,7 +102,7 @@ export default function PackagePlayer({
       <div style={box} role="alert">
         <p style={{ margin: 0 }}>{error}</p>
         <button type="button" style={button} onClick={retry}>
-          Try again
+          {t('tryAgain')}
         </button>
       </div>
     );
@@ -117,8 +119,8 @@ export default function PackagePlayer({
       <div style={box}>
         <p style={{ margin: 0, maxWidth: 420 }}>
           {opened
-            ? 'The lesson is open in another window. Your progress is saved there and shows here when you come back.'
-            : 'This lesson opens in its own window.'}
+            ? t('theLessonIsOpen')
+            : t('thisLessonOpensIn')}
         </p>
         <button
           type="button"
@@ -128,7 +130,7 @@ export default function PackagePlayer({
             setOpened(true);
           }}
         >
-          {opened ? 'Open again' : 'Open the lesson'}
+          {opened ? t('openAgain') : t('openTheLesson')}
         </button>
       </div>
     );

@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useLocale } from 'next-intl';
+import { direction, type Locale } from '@/i18n/locales';
 import { useAuth } from '@/context/AuthContext';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import ThemeToggle from '@/components/ThemeToggle';
 import Link from 'next/link';
@@ -21,19 +23,22 @@ const getFullUrl = (url?: string | null) => {
 
 export default function Navbar() {
   const { user, logout } = useAuth();
-  const { t } = useLanguage();
+  const t = useTranslations();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [searchVal, setSearchVal] = useState('');
   const router = useRouter();
   const pathname = usePathname();
 
+  const rtl = direction(useLocale() as Locale) === 'rtl';
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef<HTMLDivElement>(null);
   const navLinks = [
-    { href: '/courses',       label: t.nav.courses },
-    { href: '/instructors',   label: t.nav.instructors },
-    { href: '/book-session',  label: t.nav.bookSession },
-    { href: '/help-requests', label: 'Help Requests' },
-    { href: '/leaderboard',   label: 'Leaderboard' },
+    { href: '/courses',       label: t('nav.courses') },
+    { href: '/instructors',   label: t('nav.instructors') },
+    { href: '/book-session',  label: t('nav.bookSession') },
+    { href: '/help-requests', label: t('nav.helpRequests') },
+    { href: '/leaderboard',   label: t('nav.leaderboard') },
   ];
 
   const settingsPath = user?.role === 'instructor' || user?.role === 'admin'
@@ -46,12 +51,27 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', fn);
   }, []);
 
-  // Close drawer on route change or Escape key
-  useEffect(() => { setMenuOpen(false); }, [pathname]);
+  // Close drawer and account menu on route change or Escape key
+  useEffect(() => { setMenuOpen(false); setAccountOpen(false); }, [pathname]);
+
+  useEffect(() => {
+    if (!accountOpen) return;
+    const onPointer = (e: MouseEvent) => {
+      if (accountRef.current && !accountRef.current.contains(e.target as Node)) setAccountOpen(false);
+    };
+    document.addEventListener('mousedown', onPointer);
+    return () => document.removeEventListener('mousedown', onPointer);
+  }, [accountOpen]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        setAccountOpen((open) => {
+          if (open) document.getElementById('user-avatar-btn')?.focus();
+          return false;
+        });
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -65,8 +85,8 @@ export default function Navbar() {
 
   return (
     <>
-      <nav style={{
-        position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100,
+      <nav aria-label={t('nav.main')} style={{
+        position: 'fixed', top: 0, insetInlineStart: 0, insetInlineEnd: 0, zIndex: 100,
         padding: '0 1.5rem',
         background: scrolled ? 'var(--nav-bg-scrolled)' : 'var(--nav-bg)',
         backdropFilter: 'blur(20px)',
@@ -81,11 +101,11 @@ export default function Navbar() {
             <img
               src="/axumia_logo_icon.svg"
               onError={(e) => { e.currentTarget.src = '/axumia_logo_concept_v4.svg'; }}
-              alt="AXumia Learnings Logo"
+              alt=""
               style={{ height: '36px', width: 'auto', objectFit: 'contain' }}
             />
             <span style={{ fontFamily: 'Outfit,sans-serif', fontWeight: 800, fontSize: '1.3rem', color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
-              AXumia<span style={{ color: 'var(--accent)', fontWeight: 700, marginLeft: '3px' }}>Learnings</span>
+              AXumia{' '}<span style={{ color: 'var(--accent-text)', fontWeight: 700 }}>Learnings</span>
             </span>
           </Link>
 
@@ -97,6 +117,7 @@ export default function Navbar() {
             }}
             style={{ display: 'flex', alignItems: 'center', flex: '0 1 360px', margin: '0 1.25rem' }}
             className="desktop-search"
+            role="search"
           >
             <div style={{
               display: 'flex', alignItems: 'center', width: '100%',
@@ -106,10 +127,11 @@ export default function Navbar() {
               boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
               transition: 'all 0.2s ease',
             }}>
-              <Search size={16} style={{ color: 'var(--accent)', marginRight: 10, flexShrink: 0 }} />
+              <Search size={16} aria-hidden="true" style={{ color: 'var(--accent-text)', marginInlineEnd: 10, flexShrink: 0 }} />
               <input
                 type="search"
-                placeholder="Search courses, mentors..."
+                aria-label={t('nav.searchLabel')}
+                placeholder={t('nav.searchPlaceholder')}
                 value={searchVal}
                 onChange={(e) => setSearchVal(e.target.value)}
                 style={{
@@ -126,7 +148,7 @@ export default function Navbar() {
             {navLinks.map(({ href, label }) => {
               const isActive = pathname === href;
               return (
-                <Link key={href} href={href} style={{
+                <Link key={href} href={href} aria-current={isActive ? 'page' : undefined} style={{
                   color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
                   textDecoration: 'none', fontSize: '0.88rem', fontWeight: isActive ? 700 : 500,
                   transition: 'color 0.15s ease',
@@ -149,16 +171,22 @@ export default function Navbar() {
             {user ? (
               <>
                 <Link href="/my-courses" className="btn-ghost" style={{ padding: '0.45rem 1rem', fontSize: '0.85rem', fontWeight: 600, borderRadius: 999 }}>
-                  My Learning
+                  {t('nav.myLearning')}
                 </Link>
                 <Link href="/dashboard" className="btn-ghost" style={{ padding: '0.45rem 1rem', fontSize: '0.85rem', borderRadius: 999 }}>
-                  {t.nav.dashboard}
+                  {t('nav.dashboard')}
                 </Link>
                 {/* Avatar dropdown */}
-                <div style={{ position: 'relative' }} className="avatar-menu-root">
+                <div ref={accountRef} style={{ position: 'relative' }}>
                   <button
                     id="user-avatar-btn"
+                    type="button"
                     title={user.email}
+                    aria-label={t('nav.accountMenu')}
+                    aria-haspopup="true"
+                    aria-expanded={accountOpen}
+                    aria-controls="account-menu"
+                    onClick={() => setAccountOpen((o) => !o)}
                     style={{
                       width: 38, height: 38, borderRadius: '50%',
                       background: userAvatar ? 'transparent' : 'var(--pine-deep)',
@@ -171,44 +199,44 @@ export default function Navbar() {
                     }}
                   >
                     {userAvatar ? (
-                      <img src={userAvatar} alt={user.email} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      <img src={userAvatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     ) : (
                       initials
                     )}
                   </button>
                   {/* Dropdown menu */}
-                  <div className="avatar-dropdown" style={{
-                    position: 'absolute', top: 'calc(100% + 8px)', right: 0,
+                  <div id="account-menu" hidden={!accountOpen} style={{
+                    position: 'absolute', top: 'calc(100% + 8px)', insetInlineEnd: 0,
                     background: 'var(--dropdown-bg)', border: '1px solid var(--card-border)',
                     borderRadius: 16, padding: '0.5rem', minWidth: 200,
                     boxShadow: '0 16px 36px rgba(0, 0, 0, 0.25)',
-                    display: 'none', flexDirection: 'column', gap: '0.2rem', zIndex: 200,
+                    display: accountOpen ? 'flex' : 'none', flexDirection: 'column', gap: '0.2rem', zIndex: 200,
                   }}>
                     <div style={{ padding: '0.6rem 0.75rem', borderBottom: '1px solid var(--card-border)', marginBottom: '0.2rem' }}>
-                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Signed in as</div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{t('nav.signedInAs')}</div>
                       <div style={{ fontSize: '0.82rem', color: 'var(--text-primary)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.email}</div>
                     </div>
                     <Link id="nav-wishlist-link" href="/wishlist" style={dropdownItemStyle}>
-                      <Heart size={15} /> My Wishlist
+                      <Heart size={15} aria-hidden="true" /> {t('nav.wishlist')}
                     </Link>
                     <Link id="nav-leaderboard-link" href="/leaderboard" style={dropdownItemStyle}>
-                      <Trophy size={15} /> Leaderboard
+                      <Trophy size={15} aria-hidden="true" /> {t('nav.leaderboard')}
                     </Link>
                     <Link id="nav-settings-link" href={settingsPath} style={dropdownItemStyle}>
-                      <Settings size={15} /> Settings
+                      <Settings size={15} aria-hidden="true" /> {t('nav.settings')}
                     </Link>
                     {(user.role === 'instructor') && (
-                      <Link id="nav-payouts-link" href="/instructor/payouts" style={{ ...dropdownItemStyle, color: 'var(--accent)' }}>
-                        <Wallet size={15} /> Earnings & Payouts
+                      <Link id="nav-payouts-link" href="/instructor/payouts" style={{ ...dropdownItemStyle, color: 'var(--accent-text)' }}>
+                        <Wallet size={15} aria-hidden="true" /> {t('nav.earnings')}
                       </Link>
                     )}
                     {user.role === 'admin' && (
-                      <Link id="nav-admin-link" href="/admin" style={{ ...dropdownItemStyle, color: 'var(--accent)' }}>
-                        <ShieldCheck size={15} /> Admin Console
+                      <Link id="nav-admin-link" href="/admin" style={{ ...dropdownItemStyle, color: 'var(--accent-text)' }}>
+                        <ShieldCheck size={15} aria-hidden="true" /> {t('nav.admin')}
                       </Link>
                     )}
-                    <button id="nav-logout-btn" onClick={logout} style={{ ...dropdownItemStyle, background: 'none', border: 'none', cursor: 'pointer', width: '100%', textAlign: 'left', color: '#ef4444' }}>
-                      <LogOut size={15} /> Sign Out
+                    <button id="nav-logout-btn" onClick={logout} style={{ ...dropdownItemStyle, background: 'none', border: 'none', cursor: 'pointer', width: '100%', textAlign: 'start', color: 'var(--error)' }}>
+                      <LogOut size={15} aria-hidden="true" /> {t('nav.logout')}
                     </button>
                   </div>
                 </div>
@@ -241,7 +269,7 @@ export default function Navbar() {
                     e.currentTarget.style.boxShadow = '0 4px 14px rgba(12, 59, 46, 0.2)';
                   }}
                 >
-                  {t.nav.signIn}
+                  {t('nav.signIn')}
                 </Link>
                 <Link
                   href="/register"
@@ -266,7 +294,7 @@ export default function Navbar() {
                     e.currentTarget.style.borderColor = 'var(--card-border)';
                   }}
                 >
-                  {t.nav.getStarted}
+                  {t('nav.getStarted')}
                 </Link>
               </>
             )}
@@ -275,7 +303,10 @@ export default function Navbar() {
           {/* Mobile hamburger */}
           <button
             id="mobile-menu-toggle"
-            aria-label="Toggle menu"
+            type="button"
+            aria-label={menuOpen ? t('a11y.closeMenu') : t('a11y.openMenu')}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-drawer"
             onClick={() => setMenuOpen(o => !o)}
             style={{
               display: 'none', background: 'none', border: 'none',
@@ -285,7 +316,7 @@ export default function Navbar() {
             className="mobile-menu-btn"
           >
             {[0, 1, 2].map(i => (
-              <span key={i} style={{
+              <span key={i} aria-hidden="true" style={{
                 display: 'block', width: 22, height: 2,
                 background: 'var(--text-primary)', borderRadius: 2,
                 transition: 'all 0.3s',
@@ -303,6 +334,7 @@ export default function Navbar() {
       {/* Mobile drawer overlay */}
       {menuOpen && (
         <div
+          aria-hidden="true"
           onClick={() => setMenuOpen(false)}
           style={{
             position: 'fixed', inset: 0, zIndex: 98,
@@ -312,19 +344,20 @@ export default function Navbar() {
       )}
 
       {/* Mobile drawer */}
-      <div style={{
-        position: 'fixed', top: 64, right: 0, width: 'min(320px, 85vw)',
+      <div id="mobile-drawer" inert={!menuOpen} aria-hidden={!menuOpen} style={{
+        position: 'fixed', top: 64, insetInlineEnd: 0, width: 'min(320px, 85vw)',
+        visibility: menuOpen ? 'visible' : 'hidden',
         height: 'calc(100vh - 64px)', zIndex: 99,
         background: 'var(--bg-secondary)',
-        borderLeft: '1px solid var(--card-border)',
+        borderInlineStart: '1px solid var(--card-border)',
         backdropFilter: 'blur(20px)',
         padding: '2rem 1.5rem',
         display: 'flex', flexDirection: 'column', gap: '0.5rem',
-        transform: menuOpen ? 'translateX(0)' : 'translateX(100%)',
-        transition: 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+        transform: menuOpen ? 'translateX(0)' : `translateX(${rtl ? '-100%' : '100%'})`,
+        transition: 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.3s',
       }}>
         <div style={{ marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Appearance</span>
+          <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{t('nav.appearance')}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <ThemeToggle />
             <LanguageSwitcher />
@@ -332,8 +365,8 @@ export default function Navbar() {
         </div>
 
         {navLinks.map(({ href, label }) => (
-          <Link key={href} href={href} style={{
-            color: pathname === href ? '#ffffff' : 'var(--text-secondary)', textDecoration: 'none',
+          <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined} style={{
+            color: pathname === href ? 'var(--text-primary)' : 'var(--text-secondary)', textDecoration: 'none',
             padding: '0.75rem 1rem', borderRadius: 10,
             fontSize: '0.95rem', fontWeight: pathname === href ? 700 : 500,
             background: pathname === href ? 'var(--accent-soft)' : 'transparent',
@@ -347,31 +380,31 @@ export default function Navbar() {
           {user ? (
             <>
               <div style={{ padding: '0.5rem 1rem', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                Signed in as <strong style={{ color: 'var(--text-primary)' }}>{user.email}</strong>
+                {t.rich('nav.signedInAsEmail', { email: user.email, strong: (chunks) => <strong style={{ color: 'var(--text-primary)' }}>{chunks}</strong> })}
               </div>
               <Link href="/my-courses" className="btn-primary" style={{ textAlign: 'center', padding: '0.65rem' }}>
-                My Learning
+                {t('nav.myLearning')}
               </Link>
               <Link href="/wishlist" className="btn-ghost" style={{ textAlign: 'center', padding: '0.65rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
-                <Heart size={16} /> My Wishlist
+                <Heart size={16} aria-hidden="true" /> {t('nav.wishlist')}
               </Link>
               <Link href="/dashboard" className="btn-ghost" style={{ textAlign: 'center', padding: '0.65rem' }}>
-                {t.nav.dashboard}
+                {t('nav.dashboard')}
               </Link>
               <Link id="mobile-settings-link" href={settingsPath} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', background: 'rgba(255,255,255,0.04)', border: '1px solid var(--card-border)', borderRadius: 10, padding: '0.65rem 1rem', color: 'var(--text-secondary)', textDecoration: 'none', textAlign: 'center', fontSize: '0.88rem' }}>
-                <Settings size={15} /> Settings
+                <Settings size={15} aria-hidden="true" /> {t('nav.settings')}
               </Link>
               <button onClick={logout} className="btn-ghost" style={{ padding: '0.65rem', cursor: 'pointer', color: '#f87171' }}>
-                {t.nav.logout}
+                {t('nav.logout')}
               </button>
             </>
           ) : (
             <>
               <Link href="/login" className="btn-ghost" style={{ textAlign: 'center', padding: '0.75rem' }}>
-                {t.nav.signIn}
+                {t('nav.signIn')}
               </Link>
               <Link href="/register" className="btn-primary" style={{ textAlign: 'center', padding: '0.75rem' }}>
-                {t.nav.getStarted}
+                {t('nav.getStarted')}
               </Link>
             </>
           )}
@@ -383,10 +416,6 @@ export default function Navbar() {
           .desktop-nav { display: none !important; }
           .mobile-menu-btn { display: flex !important; }
         }
-        .avatar-menu-root:focus-within .avatar-dropdown,
-        .avatar-menu-root:hover .avatar-dropdown {
-          display: flex !important;
-        }
       `}</style>
     </>
   );
@@ -396,6 +425,6 @@ const dropdownItemStyle: React.CSSProperties = {
   display: 'flex', alignItems: 'center', gap: '0.5rem',
   padding: '0.55rem 0.75rem', borderRadius: 8,
   fontSize: '0.85rem', fontWeight: 600,
-  color: '#94a3b8', textDecoration: 'none',
+  color: 'var(--text-secondary)', textDecoration: 'none',
   transition: 'background 0.15s',
 };

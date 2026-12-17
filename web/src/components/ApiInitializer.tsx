@@ -12,8 +12,10 @@
 import { useEffect } from 'react';
 import { initApiClient } from '@/lib/api';
 import { useToast } from '@/components/Toast';
+import { useTranslations } from 'next-intl';
 
 export default function ApiInitializer() {
+  const t = useTranslations('ui.apiInitializer');
   const { error: toastError } = useToast();
 
   useEffect(() => {
@@ -22,7 +24,7 @@ export default function ApiInitializer() {
         toastError(message);
       },
       onSessionExpired: () => {
-        toastError('Your session has expired. Please sign in again.');
+        toastError(t('yourSessionHasExpired'));
       },
     });
   }, [toastError]);

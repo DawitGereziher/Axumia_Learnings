@@ -3,6 +3,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/services/payment_service.dart';
 import 'payment_result_screen.dart';
+import '../../l10n/app_localizations.dart';
 
 class ChapaCheckoutScreen extends StatefulWidget {
   final String checkoutUrl;
@@ -142,6 +143,7 @@ class _ChapaCheckoutScreenState extends State<ChapaCheckoutScreen> {
           ),
           actions: [
             IconButton(
+              tooltip: AppLocalizations.of(context).close,
               icon: const Icon(Icons.close_rounded),
               onPressed: () async {
                 final shouldPop = await _onWillPop();

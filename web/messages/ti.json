@@ -1,0 +1,150 @@
+{
+  "nav": {
+    "courses": "ኮርሳት",
+    "categories": "ዓይነታት",
+    "instructors": "መምህራን",
+    "bookSession": "1-ብ-1 ክፍለ ግዜ ሓዝ",
+    "dashboard": "ዳሽቦርድ",
+    "signIn": "እቶ",
+    "getStarted": "ተመዝገብ",
+    "logout": "ውጻእ"
+  },
+  "hero": {
+    "badge": "🌍 ናይ ኢትዮጵያን ዓለም ሓቆፍን መድረኽ ትምህርቲ — AXumia Learnings",
+    "title1": "ዝኾነ ክእለት ብ",
+    "titleGradient": "ትግርኛ፣ አማርኛ፣ ኦሮምኛን ናይ ዓለም ቋንቋታትን ተማሃሩ",
+    "subtitle": "ፅሬት ዘለዎም ኮርሳት ብትግርኛን ብዓለም ሓቆፍ ቋንቋታትን ተማሃሩ። ምስ ብቑዓት መምህራን ብቐጥታ ተራኸቡ።",
+    "exploreCourses": "ኩሎም ኮርሳት ርአዩ →",
+    "bookTutor": "መምህር ሓዙ 💬",
+    "statStudents": "50,000+ ተማሃሮ",
+    "statCourses": "2,500+ ኮርሳት",
+    "statTutors": "1,200+ መምህራን",
+    "statLanguages": "8 ቋንቋታት"
+  },
+  "instructors": {
+    "title": "ብቑዓት መምህራን",
+    "subtitle": "መምህርኩም ሕረዩ።",
+    "searchPlaceholder": "ብስም ወይ ብዓይነት ትምህርቲ ደልዩ…",
+    "noInstructors": "መምህር ኣይተረኽበን።",
+    "perHour": "ቅርሺ / ሰዓት",
+    "verified": "ዝተረጋገፀ መምህር",
+    "bookSessionBtn": "ሰዓታት ርአዩ →"
+  },
+  "dashboard": {
+    "welcome": "እንቋዕ ብደሓን መጻእኹም",
+    "subtitle": "ኮርሳትኩም ኣመሓድሩ።",
+    "myCourses": "ናተይ ኮርሳት",
+    "noCourses": "ዝተመዝገብኩምዎ ኮርስ የለን።",
+    "continueLearning": "ቀፅሉ ▶",
+    "upcomingSessions": "ዝመፁ ክፍለ ግዜታት",
+    "noSessions": "ዝመፅእ ክፍለ ግዜ የለን።"
+  },
+  "footer": {
+    "description": "AXumia Learnings ናይ ኢትዮጵያን ዓለምን ናይ ኦንላይን ትምህርቲ መድረኽ እዩ።",
+    "platform": "መድረኽ",
+    "company": "ተቋም",
+    "about": "ብዛዕባና",
+    "careers": "ስራሕ",
+    "privacy": "ፖሊሲ",
+    "terms": "ውዕል",
+    "contact": "ርክብ",
+    "copyright": "መሰሉ ዝተሓለወ እዩ።"
+  },
+  "home": {
+    "statCourses": "ኮርሳት",
+    "statInstructors": "መምህራን",
+    "search": "ደልይ",
+    "free": "ብነፃ"
+  },
+  "course": {
+    "courses": "ኮርሳት",
+    "free": "ብነፃ"
+  },
+  "pages": {
+    "admin": {
+      "courses": "ኮርሳት",
+      "free": "ብነፃ",
+      "cancel": "ሰርዝ"
+    },
+    "instructors": {
+      "search": "ደልይ"
+    },
+    "instructorsId": {
+      "allLevels": "ኩሎም ደረጃታት",
+      "cancel": "ሰርዝ"
+    },
+    "instructorCoursesNew": {
+      "allLevels": "ኩሎም ደረጃታት",
+      "free": "ብነፃ"
+    },
+    "wishlist": {
+      "free": "ብነፃ"
+    },
+    "dashboard": {
+      "free": "ብነፃ"
+    },
+    "bookSessionId": {
+      "verifiedInstructor": "ዝተረጋገፀ መምህር"
+    },
+    "receiptsId": {
+      "loading": "ጽዓን ኣሎ…"
+    },
+    "helpRequests": {
+      "cancel": "ሰርዝ"
+    },
+    "instructorEarnings": {
+      "cancel": "ሰርዝ"
+    },
+    "instructorPayouts": {
+      "cancel": "ሰርዝ"
+    },
+    "instructorAvailability": {
+      "cancel": "ሰርዝ"
+    },
+    "instructorCoursesId": {
+      "cancel": "ሰርዝ"
+    }
+  },
+  "catalog": {
+    "search": "ደልይ",
+    "free": "ብነፃ"
+  },
+  "courseCard": {
+    "free": "ብነፃ"
+  },
+  "learn": {
+    "free": "ብነፃ",
+    "cancel": "ሰርዝ"
+  },
+  "a11y": {
+    "loading": "ጽዓን ኣሎ…"
+  },
+  "media": {
+    "loading": "ጽዓን ኣሎ…",
+    "loadingStream": "ጽዓን ኣሎ…"
+  },
+  "ui": {
+    "quizQuizBuilder": {
+      "loading": "ጽዓን ኣሎ…",
+      "cancel": "ሰርዝ"
+    },
+    "reviewsCommentThread": {
+      "cancel": "ሰርዝ"
+    },
+    "reviewsSessionReviewModal": {
+      "cancel": "ሰርዝ"
+    },
+    "reviewsInstructorResponseForm": {
+      "cancel": "ሰርዝ"
+    },
+    "reviewsReviewForm": {
+      "cancel": "ሰርዝ"
+    },
+    "settingsTwoStepVerification": {
+      "cancel": "ሰርዝ"
+    },
+    "settingsSecurityPanel": {
+      "cancel": "ሰርዝ"
+    }
+  }
+}

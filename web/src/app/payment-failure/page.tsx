@@ -6,8 +6,10 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { useSearchParams } from 'next/navigation';
 import { XCircle, RefreshCw, HelpCircle, ArrowLeft } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 function PaymentFailureContent() {
+  const t = useTranslations('pages.paymentFailure');
   const searchParams = useSearchParams();
   const ref = searchParams?.get('ref') || searchParams?.get('tx_ref') || '';
   const reason = searchParams?.get('reason') || 'Transaction was cancelled or declined by your payment provider.';
@@ -24,7 +26,7 @@ function PaymentFailureContent() {
       </div>
 
       <h1 style={{ fontFamily: 'Outfit,sans-serif', fontWeight: 700, fontSize: '1.8rem', marginBottom: '0.5rem' }}>
-        Payment Unsuccessful
+        {t('paymentUnsuccessful')}
       </h1>
 
       <p style={{ color: '#94a3b8', fontSize: '0.95rem', marginBottom: '1.5rem', lineHeight: 1.6 }}>
@@ -33,7 +35,7 @@ function PaymentFailureContent() {
 
       {ref && (
         <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: 10, padding: '0.6rem 1rem', fontSize: '0.8rem', color: '#64748b', marginBottom: '2rem' }}>
-          Reference: <span style={{ color: '#f1f5f9', fontFamily: 'monospace' }}>{ref}</span>
+          {t('reference')}{' '}<span style={{ color: '#f1f5f9', fontFamily: 'monospace' }}>{ref}</span>
         </div>
       )}
 
@@ -43,7 +45,7 @@ function PaymentFailureContent() {
           className="btn-primary"
           style={{ width: '100%', padding: '0.85rem', fontSize: '0.9rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
         >
-          <RefreshCw size={16} /> Try Again
+          <RefreshCw size={16} />{' '}{t('tryAgain')}
         </button>
 
         <Link
@@ -51,14 +53,14 @@ function PaymentFailureContent() {
           className="btn-ghost"
           style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', textDecoration: 'none', fontSize: '0.88rem' }}
         >
-          <ArrowLeft size={16} /> Return to Courses
+          <ArrowLeft className="flip-rtl" size={16} />{' '}{t('returnToCourses')}
         </Link>
 
         <a
           href="mailto:support@ethiolearn.com"
           style={{ color: '#64748b', fontSize: '0.8rem', textDecoration: 'underline', marginTop: '0.5rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem' }}
         >
-          <HelpCircle size={14} /> Need help? Contact Support
+          <HelpCircle size={14} />{' '}{t('needHelpContactSupport')}
         </a>
       </div>
     </div>
@@ -66,12 +68,13 @@ function PaymentFailureContent() {
 }
 
 export default function PaymentFailurePage() {
+  const t = useTranslations('pages.paymentFailure');
   return (
     <main style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <Navbar />
       <div style={{ paddingTop: '120px', flex: 1, background: 'radial-gradient(ellipse 60% 40% at 50% 20%, rgba(239,68,68,0.08) 0%, transparent 60%)' }}>
         <div className="container section">
-          <Suspense fallback={<p style={{ textAlign: 'center', color: '#64748b' }}>Loading...</p>}>
+          <Suspense fallback={<p style={{ textAlign: 'center', color: '#64748b' }}>{t('loading')}</p>}>
             <PaymentFailureContent />
           </Suspense>
         </div>

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { authFetch } from '@/lib/auth';
+import { useTranslations, useFormatter } from 'next-intl';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -48,6 +49,8 @@ const getFullUrl = (url?: string | null) => {
 };
 
 export default function ReviewList({ courseId, showWriteReview, onWriteReview, userHasReviewed }: ReviewListProps) {
+  const format = useFormatter();
+  const t = useTranslations('ui.reviewsReviewList');
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -105,7 +108,7 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
       const res = await authFetch(`/api/reviews/course/${courseId}?${params.toString()}`);
       const data = await res.json();
       
-      if (!res.ok) throw new Error(data.message || 'Failed to fetch reviews');
+      if (!res.ok) throw new Error(data.message || t('failedToFetchReviews'));
       setReviews(data);
     } catch (err: any) {
       setError(err.message);
@@ -173,7 +176,7 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
                 {review.user.first_name} {review.user.last_name}
                 {review.is_verified && (
                   <span style={{
-                    marginLeft: '0.5rem',
+                    marginInlineStart: '0.5rem',
                     background: 'rgba(16,185,129,0.2)',
                     color: '#34d399',
                     padding: '0.15rem 0.5rem',
@@ -181,12 +184,12 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
                     fontSize: '0.7rem',
                     fontWeight: 500,
                   }}>
-                    ✓ Verified
+                    {t('verified')}
                   </span>
                 )}
                 {review.is_featured && (
                   <span style={{
-                    marginLeft: '0.5rem',
+                    marginInlineStart: '0.5rem',
                     background: 'rgba(251,191,36,0.2)',
                     color: '#fbbf24',
                     padding: '0.15rem 0.5rem',
@@ -194,15 +197,15 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
                     fontSize: '0.7rem',
                     fontWeight: 500,
                   }}>
-                    ★ Featured
+                    {t('featured')}
                   </span>
                 )}
               </div>
               <div style={{ color: '#64748b', fontSize: '0.85rem' }}>
-                {new Date(review.created_at).toLocaleDateString()}
+                {format.dateTime(new Date(review.created_at), { dateStyle: 'medium' })}
                 {review.completion_percentage !== undefined && (
-                  <span style={{ marginLeft: '0.5rem' }}>
-                    • {review.completion_percentage}% completed
+                  <span style={{ marginInlineStart: '0.5rem' }}>
+                    {t('completed', { completionPercentage: review.completion_percentage ?? '' })}
                   </span>
                 )}
               </div>
@@ -229,11 +232,11 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
                 border: 'none',
                 color: '#fde047',
                 cursor: 'pointer',
-                marginLeft: '0.5rem',
+                marginInlineStart: '0.5rem',
                 fontSize: '0.9rem',
               }}
             >
-              {isExpanded ? 'Show less' : 'Read more'}
+              {isExpanded ? t('showLess') : t('readMore')}
             </button>
           )}
         </div>
@@ -251,25 +254,25 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.5rem' }}>
               {review.content_quality > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: '#9ca3af' }}>Content Quality:</span>
+                  <span style={{ color: '#9ca3af' }}>{t('contentQuality')}</span>
                   <StarDisplay rating={review.content_quality} size="0.8rem" />
                 </div>
               )}
               {review.instructor_quality > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: '#9ca3af' }}>Instructor Quality:</span>
+                  <span style={{ color: '#9ca3af' }}>{t('instructorQuality')}</span>
                   <StarDisplay rating={review.instructor_quality} size="0.8rem" />
                 </div>
               )}
               {review.course_structure > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: '#9ca3af' }}>Course Structure:</span>
+                  <span style={{ color: '#9ca3af' }}>{t('courseStructure')}</span>
                   <StarDisplay rating={review.course_structure} size="0.8rem" />
                 </div>
               )}
               {review.value_for_money > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: '#9ca3af' }}>Value for Money:</span>
+                  <span style={{ color: '#9ca3af' }}>{t('valueForMoney')}</span>
                   <StarDisplay rating={review.value_for_money} size="0.8rem" />
                 </div>
               )}
@@ -283,9 +286,9 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
             {review.pros?.length && (
               <div style={{ flex: 1 }}>
                 <div style={{ fontWeight: 500, color: '#34d399', marginBottom: '0.5rem', fontSize: '0.9rem' }}>
-                  ✓ Pros
+                  {t('pros')}
                 </div>
-                <ul style={{ margin: 0, paddingLeft: '1rem', color: '#9ca3af', fontSize: '0.85rem' }}>
+                <ul style={{ margin: 0, paddingInlineStart: '1rem', color: '#9ca3af', fontSize: '0.85rem' }}>
                   {review.pros.map((pro, i) => (
                     <li key={i}>{pro}</li>
                   ))}
@@ -295,9 +298,9 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
             {review.cons?.length && (
               <div style={{ flex: 1 }}>
                 <div style={{ fontWeight: 500, color: '#f87171', marginBottom: '0.5rem', fontSize: '0.9rem' }}>
-                  ✗ Cons
+                  {t('cons')}
                 </div>
-                <ul style={{ margin: 0, paddingLeft: '1rem', color: '#9ca3af', fontSize: '0.85rem' }}>
+                <ul style={{ margin: 0, paddingInlineStart: '1rem', color: '#9ca3af', fontSize: '0.85rem' }}>
                   {review.cons.map((con, i) => (
                     <li key={i}>{con}</li>
                   ))}
@@ -317,7 +320,7 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
             marginBottom: '1rem',
           }}>
             <div style={{ fontWeight: 600, color: '#fde047', marginBottom: '0.5rem', fontSize: '0.9rem' }}>
-              Instructor Response
+              {t('instructorResponse')}
             </div>
             <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: 1.5 }}>
               {review.instructorResponse.response}
@@ -343,10 +346,10 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
               transition: 'all 0.15s ease',
             }}
           >
-            👍 {review.helpful_count} helpful
+            {t('helpful', { helpfulCount: review.helpful_count ?? '' })}
           </button>
           <span>•</span>
-          <span>{review.reply_count} replies</span>
+          <span>{t('replies', { replyCount: review.reply_count ?? '' })}</span>
           <span>•</span>
           <button
             onClick={() => handleReport(review.id)}
@@ -359,7 +362,7 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
               fontWeight: reportedReviews[review.id] ? 600 : 400,
             }}
           >
-            {reportedReviews[review.id] ? '✓ Reported' : 'Report'}
+            {reportedReviews[review.id] ? t('reported') : t('report')}
           </button>
         </div>
       </div>
@@ -370,7 +373,7 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
         <h3 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#fff' }}>
-          Reviews ({reviews.length})
+          {t('reviews', { reviewsCount: reviews.length })}
         </h3>
         {showWriteReview && !userHasReviewed && (
           <button
@@ -378,7 +381,7 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
             className="btn-primary"
             style={{ padding: '0.75rem 1.5rem', fontSize: '0.9rem' }}
           >
-            Write a Review
+            {t('writeAReview')}
           </button>
         )}
       </div>
@@ -391,20 +394,21 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
               type="checkbox"
               checked={filters.is_verified}
               onChange={(e) => setFilters({ ...filters, is_verified: e.target.checked })}
-              style={{ marginRight: '0.5rem' }}
+              style={{ marginInlineEnd: '0.5rem' }}
             />
-            Verified only
+            {t('verifiedOnly')}
           </label>
           <label style={{ color: '#9ca3af', fontSize: '0.9rem' }}>
             <input
               type="checkbox"
               checked={filters.is_featured}
               onChange={(e) => setFilters({ ...filters, is_featured: e.target.checked })}
-              style={{ marginRight: '0.5rem' }}
+              style={{ marginInlineEnd: '0.5rem' }}
             />
-            Featured only
+            {t('featuredOnly')}
           </label>
           <select
+            aria-label={t('filterByRating')}
             value={filters.min_rating}
             onChange={(e) => setFilters({ ...filters, min_rating: parseInt(e.target.value) })}
             style={{
@@ -416,13 +420,14 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
               fontSize: '0.9rem',
             }}
           >
-            <option value="0">All Ratings</option>
-            <option value="4">4+ Stars</option>
-            <option value="3">3+ Stars</option>
-            <option value="2">2+ Stars</option>
-            <option value="1">1+ Stars</option>
+            <option value="0">{t('allRatings')}</option>
+            <option value="4">{t('n4Stars')}</option>
+            <option value="3">{t('n3Stars')}</option>
+            <option value="2">{t('n2Stars')}</option>
+            <option value="1">{t('n1Stars')}</option>
           </select>
           <select
+            aria-label={t('sortReviews')}
             value={filters.sort_by}
             onChange={(e) => setFilters({ ...filters, sort_by: e.target.value as any })}
             style={{
@@ -434,17 +439,17 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
               fontSize: '0.9rem',
             }}
           >
-            <option value="recent">Most Recent</option>
-            <option value="helpful">Most Helpful</option>
-            <option value="rating_high">Highest Rated</option>
-            <option value="rating_low">Lowest Rated</option>
+            <option value="recent">{t('mostRecent')}</option>
+            <option value="helpful">{t('mostHelpful')}</option>
+            <option value="rating_high">{t('highestRated')}</option>
+            <option value="rating_low">{t('lowestRated')}</option>
           </select>
         </div>
       </div>
 
       {loading ? (
         <div style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>
-          Loading reviews...
+          {t('loadingReviews')}
         </div>
       ) : error ? (
         <div style={{
@@ -459,7 +464,7 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
         </div>
       ) : reviews.length === 0 ? (
         <div className="glass" style={{ padding: '2rem', borderRadius: 12, textAlign: 'center', color: '#64748b' }}>
-          No reviews yet. Be the first to review this course!
+          {t('noReviewsYetBe')}
         </div>
       ) : (
         <div>

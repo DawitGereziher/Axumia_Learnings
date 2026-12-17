@@ -1,0 +1,150 @@
+{
+  "nav": {
+    "courses": "Cours",
+    "categories": "Catégories",
+    "instructors": "Formateurs",
+    "bookSession": "Session 1-sur-1",
+    "dashboard": "Tableau de bord",
+    "signIn": "Connexion",
+    "getStarted": "S'inscrire",
+    "logout": "Déconnexion"
+  },
+  "hero": {
+    "badge": "🌍 La Plateforme E-Learning De Référence — AXumia Learnings",
+    "title1": "Maîtrisez N'importe Quelle Compétence En",
+    "titleGradient": "Français, Anglais, Amharique & Langues Globales",
+    "subtitle": "Accédez à des cours d'exception en langues, technologie, business et préparation aux examens avec des tuteurs certifiés.",
+    "exploreCourses": "Explorer Tous Les Cours →",
+    "bookTutor": "Réserver Un Tuteur 💬",
+    "statStudents": "50 000+ Étudiants",
+    "statCourses": "2 500+ Cours",
+    "statTutors": "1 200+ Formateurs",
+    "statLanguages": "8 Langues Supportées"
+  },
+  "instructors": {
+    "title": "Formateurs Experts",
+    "subtitle": "Trouvez un tuteur particulier disponible.",
+    "searchPlaceholder": "Rechercher par nom ou matière…",
+    "noInstructors": "Aucun formateur trouvé.",
+    "perHour": "ETB / h",
+    "verified": "Formateur Vérifié",
+    "bookSessionBtn": "Voir Les Créneaux →"
+  },
+  "dashboard": {
+    "welcome": "Bienvenue",
+    "subtitle": "Gérez vos cours et sessions réservez.",
+    "myCourses": "Mes Cours",
+    "noCourses": "Vous n'êtes inscrit à aucun cours.",
+    "continueLearning": "Continuer ▶",
+    "upcomingSessions": "Prochaines Sessions",
+    "noSessions": "Aucune session à venir."
+  },
+  "footer": {
+    "description": "AXumia Learnings est la première plateforme éducative multilingue.",
+    "platform": "Plateforme",
+    "company": "Entreprise",
+    "about": "À propos",
+    "careers": "Carrières",
+    "privacy": "Confidentialité",
+    "terms": "Conditions d'utilisation",
+    "contact": "Support",
+    "copyright": "Tous droits réservés."
+  },
+  "home": {
+    "statCourses": "Cours",
+    "statInstructors": "Formateurs",
+    "search": "Chercher",
+    "free": "Gratuit"
+  },
+  "course": {
+    "courses": "Cours",
+    "free": "Gratuit"
+  },
+  "pages": {
+    "admin": {
+      "courses": "Cours",
+      "free": "Gratuit",
+      "cancel": "Annuler"
+    },
+    "instructors": {
+      "search": "Chercher"
+    },
+    "instructorsId": {
+      "allLevels": "Tous Niveaux",
+      "cancel": "Annuler"
+    },
+    "instructorCoursesNew": {
+      "allLevels": "Tous Niveaux",
+      "free": "Gratuit"
+    },
+    "wishlist": {
+      "free": "Gratuit"
+    },
+    "dashboard": {
+      "free": "Gratuit"
+    },
+    "bookSessionId": {
+      "verifiedInstructor": "Formateur Vérifié"
+    },
+    "receiptsId": {
+      "loading": "Chargement…"
+    },
+    "helpRequests": {
+      "cancel": "Annuler"
+    },
+    "instructorEarnings": {
+      "cancel": "Annuler"
+    },
+    "instructorPayouts": {
+      "cancel": "Annuler"
+    },
+    "instructorAvailability": {
+      "cancel": "Annuler"
+    },
+    "instructorCoursesId": {
+      "cancel": "Annuler"
+    }
+  },
+  "catalog": {
+    "search": "Chercher",
+    "free": "Gratuit"
+  },
+  "courseCard": {
+    "free": "Gratuit"
+  },
+  "learn": {
+    "free": "Gratuit",
+    "cancel": "Annuler"
+  },
+  "a11y": {
+    "loading": "Chargement…"
+  },
+  "media": {
+    "loading": "Chargement…",
+    "loadingStream": "Chargement…"
+  },
+  "ui": {
+    "quizQuizBuilder": {
+      "loading": "Chargement…",
+      "cancel": "Annuler"
+    },
+    "reviewsCommentThread": {
+      "cancel": "Annuler"
+    },
+    "reviewsSessionReviewModal": {
+      "cancel": "Annuler"
+    },
+    "reviewsInstructorResponseForm": {
+      "cancel": "Annuler"
+    },
+    "reviewsReviewForm": {
+      "cancel": "Annuler"
+    },
+    "settingsTwoStepVerification": {
+      "cancel": "Annuler"
+    },
+    "settingsSecurityPanel": {
+      "cancel": "Annuler"
+    }
+  }
+}

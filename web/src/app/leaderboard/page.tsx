@@ -21,6 +21,7 @@ import {
   Clock,
   Filter,
 } from 'lucide-react';
+import { useTranslations, useFormatter } from 'next-intl';
 
 interface LeaderboardEntry {
   rank:           number;
@@ -42,6 +43,8 @@ const getFullUrl = (url?: string | null) => {
 };
 
 export default function LeaderboardPage() {
+  const format = useFormatter();
+  const t = useTranslations('pages.leaderboard');
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -107,8 +110,8 @@ export default function LeaderboardPage() {
             boxShadow: '0 20px 50px rgba(12, 59, 46, 0.25)',
             marginBottom: '2.5rem',
           }}>
-            <div style={{ position: 'absolute', top: -70, right: -40, width: 320, height: 320, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.1)', pointerEvents: 'none' }} />
-            <div style={{ position: 'absolute', bottom: -60, left: '18%', width: 220, height: 220, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', top: -70, insetInlineEnd: -40, width: 320, height: 320, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.1)', pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', bottom: -60, insetInlineStart: '18%', width: 220, height: 220, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
 
             <div style={{ position: 'relative', zIndex: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '2rem' }}>
               <div style={{ maxWidth: 680 }}>
@@ -127,14 +130,14 @@ export default function LeaderboardPage() {
                   fontSize: 'clamp(2rem, 3.8vw, 2.8rem)', lineHeight: 1.15,
                   color: '#ffffff', margin: '0 0 0.85rem', letterSpacing: '-0.02em',
                 }}>
-                  Global Learning Leaderboard
+                  {t('globalLearningLeaderboard')}
                 </h1>
 
                 <p style={{
                   color: 'rgba(255, 255, 255, 0.85)', fontSize: 'clamp(0.95rem, 1.4vw, 1.05rem)',
                   lineHeight: 1.6, margin: 0,
                 }}>
-                  Celebrate top scholars, peer coders, and educators mastering real-world skills daily. Earn XP through quizzes, verified course completions, and active study streaks.
+                  {t('celebrateTopScholarsPeer')}
                 </p>
               </div>
 
@@ -146,15 +149,15 @@ export default function LeaderboardPage() {
                 minWidth: 'min(100%, 420px)',
               }}>
                 <div>
-                  <div style={{ fontSize: '0.7rem', color: 'rgba(255, 255, 255, 0.7)', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.05em' }}>Ranked Learners</div>
+                  <div style={{ fontSize: '0.7rem', color: 'rgba(255, 255, 255, 0.7)', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.05em' }}>{t('rankedLearners')}</div>
                   <div style={{ fontWeight: 800, color: '#ffffff', fontSize: '1.5rem', marginTop: 2 }}>{entries.length}</div>
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.7rem', color: 'rgba(255, 255, 255, 0.7)', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.05em' }}>Community XP</div>
-                  <div style={{ fontWeight: 800, color: '#fde047', fontSize: '1.5rem', marginTop: 2 }}>{totalCommunityXP.toLocaleString()}</div>
+                  <div style={{ fontSize: '0.7rem', color: 'rgba(255, 255, 255, 0.7)', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.05em' }}>{t('communityXp')}</div>
+                  <div style={{ fontWeight: 800, color: '#fde047', fontSize: '1.5rem', marginTop: 2 }}>{format.number(Number(totalCommunityXP))}</div>
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.7rem', color: 'rgba(255, 255, 255, 0.7)', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.05em' }}>Max Streak</div>
+                  <div style={{ fontSize: '0.7rem', color: 'rgba(255, 255, 255, 0.7)', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.05em' }}>{t('maxStreak')}</div>
                   <div style={{ fontWeight: 800, color: '#fb923c', fontSize: '1.5rem', marginTop: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
                     <Flame size={18} fill="#fb923c" /> {maxStreak}d
                   </div>
@@ -186,7 +189,7 @@ export default function LeaderboardPage() {
                   padding: '4px 14px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 4,
                   boxShadow: '0 4px 12px rgba(148, 163, 184, 0.4)',
                 }}>
-                  🥈 2ND PLACE
+                  {t('n2ndPlace')}
                 </div>
 
                 <div style={{ position: 'relative', display: 'inline-block', margin: '0.5rem auto 1rem' }}>
@@ -201,7 +204,7 @@ export default function LeaderboardPage() {
 
                 <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: '0 0 0.25rem', color: 'var(--text-primary)' }}>{top2.name}</h3>
                 <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
-                  Level {top2.level} · {LEVEL_NAMES[top2.level - 1] ?? 'Master'}
+                  {t('level', { top2Level: top2.level ?? '', levelMaster: LEVEL_NAMES[top2.level - 1] ?? 'Master' })}
                 </div>
 
                 <div style={{
@@ -209,12 +212,12 @@ export default function LeaderboardPage() {
                   display: 'flex', justifyContent: 'space-around', alignItems: 'center',
                 }}>
                   <div>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Total XP</div>
-                    <div style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: '1.05rem' }}>{top2.total_xp.toLocaleString()}</div>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('totalXp')}</div>
+                    <div style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: '1.05rem' }}>{format.number(Number(top2.total_xp))}</div>
                   </div>
                   <div style={{ width: 1, height: 24, background: 'var(--card-border)' }} />
                   <div>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Streak</div>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('streak')}</div>
                     <div style={{ fontWeight: 800, color: '#fb923c', fontSize: '1.05rem', display: 'flex', alignItems: 'center', gap: 2 }}>
                       <Flame size={14} fill="#fb923c" /> {top2.current_streak}d
                     </div>
@@ -236,7 +239,7 @@ export default function LeaderboardPage() {
                   padding: '5px 18px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 6,
                   boxShadow: '0 4px 16px rgba(234, 179, 8, 0.5)',
                 }}>
-                  👑 1ST PLACE · GRAND MASTER
+                  {t('n1stPlaceGrandMaster')}
                 </div>
 
                 <div style={{ position: 'relative', display: 'inline-block', margin: '0.75rem auto 1rem' }}>
@@ -250,8 +253,8 @@ export default function LeaderboardPage() {
                 </div>
 
                 <h3 style={{ fontSize: '1.35rem', fontWeight: 900, margin: '0 0 0.35rem', color: 'var(--text-primary)' }}>{top1.name}</h3>
-                <div style={{ fontSize: '0.85rem', color: 'var(--accent)', fontWeight: 700, marginBottom: '1rem' }}>
-                  Level {top1.level} · {LEVEL_NAMES[top1.level - 1] ?? 'Grand Champion'}
+                <div style={{ fontSize: '0.85rem', color: 'var(--accent-text)', fontWeight: 700, marginBottom: '1rem' }}>
+                  {t('level2', { top1Level: top1.level ?? '', grandChampion: LEVEL_NAMES[top1.level - 1] ?? 'Grand Champion' })}
                 </div>
 
                 <div style={{
@@ -260,12 +263,12 @@ export default function LeaderboardPage() {
                   border: '1px solid rgba(253, 224, 71, 0.2)',
                 }}>
                   <div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Dominant XP</div>
-                    <div style={{ fontWeight: 900, color: '#eab308', fontSize: '1.25rem' }}>{top1.total_xp.toLocaleString()}</div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('dominantXp')}</div>
+                    <div style={{ fontWeight: 900, color: '#eab308', fontSize: '1.25rem' }}>{format.number(Number(top1.total_xp))}</div>
                   </div>
                   <div style={{ width: 1, height: 28, background: 'var(--card-border)' }} />
                   <div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Streak</div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('streak')}</div>
                     <div style={{ fontWeight: 900, color: '#fb923c', fontSize: '1.25rem', display: 'flex', alignItems: 'center', gap: 4 }}>
                       <Flame size={16} fill="#fb923c" /> {top1.current_streak}d
                     </div>
@@ -286,7 +289,7 @@ export default function LeaderboardPage() {
                   padding: '4px 14px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 4,
                   boxShadow: '0 4px 12px rgba(205, 127, 50, 0.4)',
                 }}>
-                  🥉 3RD PLACE
+                  {t('n3rdPlace')}
                 </div>
 
                 <div style={{ position: 'relative', display: 'inline-block', margin: '0.5rem auto 1rem' }}>
@@ -301,7 +304,7 @@ export default function LeaderboardPage() {
 
                 <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: '0 0 0.25rem', color: 'var(--text-primary)' }}>{top3.name}</h3>
                 <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
-                  Level {top3.level} · {LEVEL_NAMES[top3.level - 1] ?? 'Scholar'}
+                  {t('level3', { top3Level: top3.level ?? '', levelScholar: LEVEL_NAMES[top3.level - 1] ?? 'Scholar' })}
                 </div>
 
                 <div style={{
@@ -309,12 +312,12 @@ export default function LeaderboardPage() {
                   display: 'flex', justifyContent: 'space-around', alignItems: 'center',
                 }}>
                   <div>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Total XP</div>
-                    <div style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: '1.05rem' }}>{top3.total_xp.toLocaleString()}</div>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('totalXp')}</div>
+                    <div style={{ fontWeight: 800, color: 'var(--text-primary)', fontSize: '1.05rem' }}>{format.number(Number(top3.total_xp))}</div>
                   </div>
                   <div style={{ width: 1, height: 24, background: 'var(--card-border)' }} />
                   <div>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Streak</div>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('streak')}</div>
                     <div style={{ fontWeight: 800, color: '#fb923c', fontSize: '1.05rem', display: 'flex', alignItems: 'center', gap: 2 }}>
                       <Flame size={14} fill="#fb923c" /> {top3.current_streak}d
                     </div>
@@ -343,7 +346,7 @@ export default function LeaderboardPage() {
                   fontSize: '0.84rem', fontWeight: 700, cursor: 'pointer', transition: 'all 0.15s',
                 }}
               >
-                All Learners ({entries.length})
+                {t('allLearners', { entriesCount: entries.length })}
               </button>
               <button
                 onClick={() => setActiveFilter('top10')}
@@ -355,7 +358,7 @@ export default function LeaderboardPage() {
                   fontSize: '0.84rem', fontWeight: 700, cursor: 'pointer', transition: 'all 0.15s',
                 }}
               >
-                Top 10 Elite
+                {t('top10Elite')}
               </button>
               <button
                 onClick={() => setActiveFilter('streaks')}
@@ -368,7 +371,7 @@ export default function LeaderboardPage() {
                   display: 'inline-flex', alignItems: 'center', gap: 4,
                 }}
               >
-                <Flame size={14} fill="#fb923c" /> Streak Leaders
+                <Flame size={14} fill="#fb923c" />{' '}{t('streakLeaders')}
               </button>
             </div>
 
@@ -379,9 +382,9 @@ export default function LeaderboardPage() {
               borderRadius: 999, padding: '0.45rem 1rem', width: 'min(100%, 320px)',
             }}>
               <Search size={15} style={{ color: 'var(--text-muted)' }} />
-              <input
+              <input aria-label={t('searchLearnerName')}
                 type="text"
-                placeholder="Search learner name..."
+                placeholder={t('searchLearnerName')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 style={{
@@ -407,11 +410,11 @@ export default function LeaderboardPage() {
               fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.08em',
               color: 'var(--text-muted)', textTransform: 'uppercase',
             }}>
-              <div>Rank</div>
-              <div>Scholar</div>
-              <div>Tier &amp; Level</div>
-              <div style={{ textAlign: 'center' }}>Daily Streak</div>
-              <div style={{ textAlign: 'right' }}>Total XP</div>
+              <div>{t('rank')}</div>
+              <div>{t('scholar')}</div>
+              <div>{t('tierLevel')}</div>
+              <div style={{ textAlign: 'center' }}>{t('dailyStreak')}</div>
+              <div style={{ textAlign: 'end' }}>{t('totalXp')}</div>
             </div>
 
             {loading ? (
@@ -423,9 +426,9 @@ export default function LeaderboardPage() {
             ) : filteredEntries.length === 0 ? (
               <div style={{ padding: '5rem 2rem', textAlign: 'center' }}>
                 <Trophy size={48} style={{ color: 'var(--text-muted)', margin: '0 auto 1rem' }} />
-                <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>No scholars found</h3>
+                <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>{t('noScholarsFound')}</h3>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-                  {searchQuery ? `No learner matches "${searchQuery}".` : 'Complete lessons and quizzes to appear on the leaderboard!'}
+                  {searchQuery ? t('noLearnerMatches', { searchQuery: searchQuery ?? '' }) : t('completeLessonsAndQuizzes')}
                 </p>
               </div>
             ) : (
@@ -494,7 +497,7 @@ export default function LeaderboardPage() {
                           <span style={{
                             fontFamily: 'Outfit, sans-serif', fontWeight: 800,
                             fontSize: '1rem', color: 'var(--text-muted)',
-                            paddingLeft: 6,
+                            paddingInlineStart: 6,
                           }}>
                             #{entry.rank}
                           </span>
@@ -502,7 +505,7 @@ export default function LeaderboardPage() {
                       </div>
 
                       {/* Scholar Info */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: 0, paddingRight: '1rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: 0, paddingInlineEnd: '1rem' }}>
                         {entry.avatar ? (
                           <img
                             src={getFullUrl(entry.avatar) || ''}
@@ -527,7 +530,7 @@ export default function LeaderboardPage() {
                             {entry.name}
                           </div>
                           <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                            Active Scholar
+                            {t('activeScholar')}
                           </div>
                         </div>
                       </div>
@@ -540,9 +543,9 @@ export default function LeaderboardPage() {
                           borderRadius: 999, padding: '0.2rem 0.65rem', fontSize: '0.75rem',
                           fontWeight: 700, color: 'var(--text-primary)',
                         }}>
-                          <Shield size={12} style={{ color: 'var(--accent)' }} /> Level {entry.level}
+                          <Shield size={12} style={{ color: 'var(--accent-text)' }} />{' '}{t('level4', { entryLevel: entry.level ?? '' })}
                         </div>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 2, paddingLeft: 4 }}>
+                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 2, paddingInlineStart: 4 }}>
                           {levelName}
                         </div>
                       </div>
@@ -556,7 +559,7 @@ export default function LeaderboardPage() {
                             borderRadius: 999, padding: '0.25rem 0.75rem',
                             color: '#fb923c', fontWeight: 800, fontSize: '0.8rem',
                           }}>
-                            <Flame size={14} fill="#fb923c" /> {entry.current_streak} days
+                            <Flame size={14} fill="#fb923c" />{' '}{t('days', { currentStreak: entry.current_streak ?? '' })}
                           </span>
                         ) : (
                           <span style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>—</span>
@@ -564,14 +567,14 @@ export default function LeaderboardPage() {
                       </div>
 
                       {/* Total XP */}
-                      <div style={{ textAlign: 'right' }}>
+                      <div style={{ textAlign: 'end' }}>
                         <div style={{
                           fontFamily: 'Outfit, sans-serif', fontWeight: 900,
                           fontSize: '1.15rem', color: isTop1 ? '#eab308' : 'var(--text-primary)',
                         }}>
-                          {entry.total_xp.toLocaleString()}
+                          {format.number(Number(entry.total_xp))}
                         </div>
-                        <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>XP</div>
+                        <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('xp')}</div>
                       </div>
                     </div>
                   );

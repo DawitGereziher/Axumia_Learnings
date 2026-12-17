@@ -8,6 +8,7 @@ import '../../core/network/api_client.dart';
 import '../../models/course_model.dart';
 import 'package_player_screen.dart';
 import 'quiz_sheet.dart';
+import '../../l10n/app_localizations.dart';
 
 String? extractYoutubeVideoId(String? url) {
   if (url == null || url.trim().isEmpty) return null;
@@ -712,6 +713,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with SingleTick
                               title: Text(material.title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                               subtitle: material.fileType != null ? Text(material.fileType!.toUpperCase(), style: const TextStyle(fontSize: 11, color: AppColors.textMuted)) : null,
                               trailing: IconButton(
+                                tooltip: AppLocalizations.of(context).download,
                                 icon: const Icon(Icons.download_rounded, color: AppColors.accentGreen),
                                 onPressed: () => _downloadMaterial(material),
                               ),

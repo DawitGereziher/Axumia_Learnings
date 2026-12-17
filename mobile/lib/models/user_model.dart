@@ -7,6 +7,8 @@ class UserModel {
   final String? image;
   final bool isEmailVerified;
   final String? preferredLanguage;
+  /// BCP 47 language the account chose for the app (phase 6); null means follow the device
+  final String? locale;
   final InstructorProfileModel? instructorProfile;
 
   UserModel({
@@ -18,6 +20,7 @@ class UserModel {
     this.image,
     this.isEmailVerified = false,
     this.preferredLanguage,
+    this.locale,
     this.instructorProfile,
   });
 
@@ -41,6 +44,7 @@ class UserModel {
       image: json['image']?.toString(),
       isEmailVerified: json['is_email_verified'] == true,
       preferredLanguage: json['preferred_language']?.toString(),
+      locale: json['locale']?.toString(),
       instructorProfile: json['instructorProfile'] != null
           ? InstructorProfileModel.fromJson(json['instructorProfile'])
           : null,
@@ -57,6 +61,7 @@ class UserModel {
       'image': image,
       'is_email_verified': isEmailVerified,
       'preferred_language': preferredLanguage,
+      'locale': locale,
     };
   }
 }

@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 import {
   SubmitInstructorProfileDto,
   UpdateRichInstructorProfileDto,
@@ -60,6 +61,23 @@ export class UsersService {
         // phone stored if schema has it
         ...(dto.phone !== undefined ? { phone: dto.phone } : {}),
       },
+    });
+  }
+
+  /** Language, time zone and calendar (phase 6). Only the fields sent change. */
+  async updatePreferences(id: string, dto: UpdatePreferencesDto) {
+    const data: {
+      locale?: string | null;
+      time_zone?: string | null;
+      calendar?: string;
+    } = {};
+    if (dto.locale !== undefined) data.locale = dto.locale;
+    if (dto.time_zone !== undefined) data.time_zone = dto.time_zone;
+    if (dto.calendar !== undefined) data.calendar = dto.calendar;
+    return this.prisma.user.update({
+      where: { id },
+      data,
+      select: { locale: true, time_zone: true, calendar: true },
     });
   }
 

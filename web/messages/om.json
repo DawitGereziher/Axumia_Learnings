@@ -1,0 +1,150 @@
+{
+  "nav": {
+    "courses": "Koorsoota",
+    "categories": "Garaagarummaa",
+    "instructors": "Barsiisota",
+    "bookSession": "Sagantaa 1-on-1 Qabadhu",
+    "dashboard": "Daashboordii",
+    "signIn": "Seensa",
+    "getStarted": "Galmaai",
+    "logout": "Bai"
+  },
+  "hero": {
+    "badge": "🌍 Wiirtuu Barnoota Internetii AXumia Learnings",
+    "title1": "Dandeettii Kamiyyuu Baradhu",
+    "titleGradient": "Afaan Oromoo, Amaariffa, Tigrifya fi Afaanota Addunyaatiin",
+    "subtitle": "Koorsoota qulqullina olaanaa qaban baradhu. Barsiisota beekamoo waliin sagantaa 1-on-1 qabadhuu baradhu.",
+    "exploreCourses": "Koorsoota Hunda Ilaali →",
+    "bookTutor": "Barsiisaa Qabadhu 💬",
+    "statStudents": "Barattoota 50,000+",
+    "statCourses": "Koorsoota 2,500+",
+    "statTutors": "Barsiisota 1,200+",
+    "statLanguages": "Afaanota 8"
+  },
+  "instructors": {
+    "title": "Barsiisota Beektota",
+    "subtitle": "Barsiisaa kee filadhu.",
+    "searchPlaceholder": "Maqaa ykn barnootaan barbaadi…",
+    "noInstructors": "Barsiisaan hin argamne.",
+    "perHour": "ETB / saaatii",
+    "verified": "Barsiisaa Mirkanaae",
+    "bookSessionBtn": "Saaatii Ilaali →"
+  },
+  "dashboard": {
+    "welcome": "Baga nagaann dhuftan",
+    "subtitle": "Koorsoota kee toadhu.",
+    "myCourses": "Koorsoota Koo",
+    "noCourses": "Koorsoo hin qabdu.",
+    "continueLearning": "Itti Fufi ▶",
+    "upcomingSessions": "Sagantaa Dhufu",
+    "noSessions": "Sagantaan hin jiru."
+  },
+  "footer": {
+    "description": "AXumia Learnings wiirtuu barnoota intarneetii Itoophiyaa fi addunyaati.",
+    "platform": "Wiirtuu",
+    "company": "Dhaabbata",
+    "about": "Waaee Keenya",
+    "careers": "Hojii",
+    "privacy": "Seera Garaagarmmaa",
+    "terms": "Waliigaltee",
+    "contact": "Quunnamtii",
+    "copyright": "Mirgi hundi eegamaadha."
+  },
+  "home": {
+    "statCourses": "Koorsoota",
+    "statInstructors": "Barsiisota",
+    "search": "Barbaadi",
+    "free": "Bileesh"
+  },
+  "course": {
+    "courses": "Koorsoota",
+    "free": "Bileesh"
+  },
+  "pages": {
+    "admin": {
+      "courses": "Koorsoota",
+      "free": "Bileesh",
+      "cancel": "Dhiisi"
+    },
+    "instructors": {
+      "search": "Barbaadi"
+    },
+    "instructorsId": {
+      "allLevels": "Sadarkaa Hunda",
+      "cancel": "Dhiisi"
+    },
+    "instructorCoursesNew": {
+      "allLevels": "Sadarkaa Hunda",
+      "free": "Bileesh"
+    },
+    "wishlist": {
+      "free": "Bileesh"
+    },
+    "dashboard": {
+      "free": "Bileesh"
+    },
+    "bookSessionId": {
+      "verifiedInstructor": "Barsiisaa Mirkanaae"
+    },
+    "receiptsId": {
+      "loading": "Feaera…"
+    },
+    "helpRequests": {
+      "cancel": "Dhiisi"
+    },
+    "instructorEarnings": {
+      "cancel": "Dhiisi"
+    },
+    "instructorPayouts": {
+      "cancel": "Dhiisi"
+    },
+    "instructorAvailability": {
+      "cancel": "Dhiisi"
+    },
+    "instructorCoursesId": {
+      "cancel": "Dhiisi"
+    }
+  },
+  "catalog": {
+    "search": "Barbaadi",
+    "free": "Bileesh"
+  },
+  "courseCard": {
+    "free": "Bileesh"
+  },
+  "learn": {
+    "free": "Bileesh",
+    "cancel": "Dhiisi"
+  },
+  "a11y": {
+    "loading": "Feaera…"
+  },
+  "media": {
+    "loading": "Feaera…",
+    "loadingStream": "Feaera…"
+  },
+  "ui": {
+    "quizQuizBuilder": {
+      "loading": "Feaera…",
+      "cancel": "Dhiisi"
+    },
+    "reviewsCommentThread": {
+      "cancel": "Dhiisi"
+    },
+    "reviewsSessionReviewModal": {
+      "cancel": "Dhiisi"
+    },
+    "reviewsInstructorResponseForm": {
+      "cancel": "Dhiisi"
+    },
+    "reviewsReviewForm": {
+      "cancel": "Dhiisi"
+    },
+    "settingsTwoStepVerification": {
+      "cancel": "Dhiisi"
+    },
+    "settingsSecurityPanel": {
+      "cancel": "Dhiisi"
+    }
+  }
+}

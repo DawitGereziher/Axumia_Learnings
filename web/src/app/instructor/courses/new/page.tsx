@@ -31,6 +31,7 @@ import {
   FileCheck,
 } from 'lucide-react';
 import MaterialUploader, { UploadedMaterial } from '@/components/instructor/MaterialUploader';
+import { useTranslations } from 'next-intl';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -56,6 +57,7 @@ interface LessonInput {
 }
 
 export default function CourseCreationWizardPage() {
+  const tr = useTranslations('pages.instructorCoursesNew');
   const router = useRouter();
   const { user } = useAuth();
 
@@ -268,7 +270,7 @@ export default function CourseCreationWizardPage() {
   // Submit Handler: Creates Course, Sections & Lessons
   const handlePublish = async (shouldPublish = false) => {
     if (!title.trim()) {
-      setError('Course title is required.');
+      setError(tr('courseTitleIsRequired'));
       setCurrentStep(1);
       return;
     }
@@ -298,7 +300,7 @@ export default function CourseCreationWizardPage() {
       });
 
       const courseData = await res.json();
-      if (!res.ok) throw new Error(courseData.message || 'Failed to create course');
+      if (!res.ok) throw new Error(courseData.message || tr('failedToCreateCourse'));
 
       const courseId = courseData.id;
 
@@ -363,7 +365,7 @@ export default function CourseCreationWizardPage() {
       router.push(`/courses/${courseData.slug || courseId}`);
     } catch (err: any) {
       console.error(err);
-      setError(err.message || 'An error occurred while creating the course.');
+      setError(err.message || tr('anErrorOccurredWhile'));
     } finally {
       setSaving(false);
     }
@@ -388,9 +390,9 @@ export default function CourseCreationWizardPage() {
           <div className="container" style={{ maxWidth: 1000 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
               <div>
-                <span className="badge badge-accent" style={{ marginBottom: '0.5rem', display: 'inline-block' }}>Instructor Portal</span>
+                <span className="badge badge-accent" style={{ marginBottom: '0.5rem', display: 'inline-block' }}>{tr('instructorPortal')}</span>
                 <h1 style={{ fontFamily: 'Outfit, sans-serif', fontSize: '2rem', fontWeight: 800 }}>
-                  Course Creation Wizard
+                  {tr('courseCreationWizard')}
                 </h1>
               </div>
 
@@ -402,7 +404,7 @@ export default function CourseCreationWizardPage() {
                   className="btn-ghost"
                   style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.88rem' }}
                 >
-                  <Save size={16} /> Save Draft
+                  <Save size={16} />{' '}{tr('saveDraft')}
                 </button>
                 <button
                   type="button"
@@ -411,7 +413,7 @@ export default function CourseCreationWizardPage() {
                   className="btn-primary"
                   style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.88rem' }}
                 >
-                  <Sparkles size={16} /> {saving ? 'Publishing...' : 'Publish Course'}
+                  <Sparkles size={16} /> {saving ? tr('publishing') : tr('publishCourse')}
                 </button>
               </div>
             </div>
@@ -447,7 +449,7 @@ export default function CourseCreationWizardPage() {
                       cursor: 'pointer',
                       fontWeight: isActive ? 700 : 500,
                       fontSize: '0.85rem',
-                      textAlign: 'left',
+                      textAlign: 'start',
                       transition: 'all 0.15s ease',
                     }}
                   >
@@ -491,21 +493,21 @@ export default function CourseCreationWizardPage() {
           {currentStep === 1 && (
             <div className="card" style={{ padding: '2.25rem' }}>
               <h2 style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.4rem', fontWeight: 700, marginBottom: '0.25rem' }}>
-                Step 1: Basic Course Information
+                {tr('step1BasicCourse')}
               </h2>
               <p style={{ color: '#94a3b8', fontSize: '0.9rem', marginBottom: '1.75rem' }}>
-                Provide compelling title, category, and overview details to attract students.
+                {tr('provideCompellingTitleCategory')}
               </p>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                 <div>
-                  <label style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
-                    Course Title *
+                  <label htmlFor="courses-new-coursetitle" style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
+                    {tr('courseTitle')}
                   </label>
-                  <input
+                  <input id="courses-new-coursetitle"
                     type="text"
                     className="input-field"
-                    placeholder="e.g. Complete Full-Stack Web Development Bootcamp in Amharic"
+                    placeholder={tr('eGCompleteFull')}
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     style={{ width: '100%' }}
@@ -513,13 +515,13 @@ export default function CourseCreationWizardPage() {
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
-                    Description & Overview
+                  <label htmlFor="courses-new-descriptionoverview" style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
+                    {tr('descriptionOverview')}
                   </label>
-                  <textarea
+                  <textarea id="courses-new-descriptionoverview"
                     className="input-field"
                     rows={5}
-                    placeholder="Detailed explanation of what students will learn, skills acquired, and real-world outcomes..."
+                    placeholder={tr('detailedExplanationOfWhat')}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     style={{ width: '100%', resize: 'vertical' }}
@@ -528,10 +530,10 @@ export default function CourseCreationWizardPage() {
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem' }}>
                   <div>
-                    <label style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
-                      Category
+                    <label htmlFor="courses-new-category" style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
+                      {tr('category')}
                     </label>
-                    <select
+                    <select id="courses-new-category"
                       className="input-field"
                       value={categoryId}
                       onChange={(e) => setCategoryId(e.target.value)}
@@ -546,48 +548,48 @@ export default function CourseCreationWizardPage() {
                   </div>
 
                   <div>
-                    <label style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
-                      Target Level
+                    <label htmlFor="courses-new-targetlevel" style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
+                      {tr('targetLevel')}
                     </label>
-                    <select
+                    <select id="courses-new-targetlevel"
                       className="input-field"
                       value={level}
                       onChange={(e) => setLevel(e.target.value)}
                       style={{ width: '100%' }}
                     >
-                      <option value="beginner">Beginner</option>
-                      <option value="intermediate">Intermediate</option>
-                      <option value="advanced">Advanced</option>
-                      <option value="all-levels">All Levels</option>
+                      <option value="beginner">{tr('beginner')}</option>
+                      <option value="intermediate">{tr('intermediate')}</option>
+                      <option value="advanced">{tr('advanced')}</option>
+                      <option value="all-levels">{tr('allLevels')}</option>
                     </select>
                   </div>
 
                   <div>
-                    <label style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
-                      Teaching Language
+                    <label htmlFor="courses-new-teachinglanguage" style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
+                      {tr('teachingLanguage')}
                     </label>
-                    <select
+                    <select id="courses-new-teachinglanguage"
                       className="input-field"
                       value={language}
                       onChange={(e) => setLanguage(e.target.value)}
                       style={{ width: '100%' }}
                     >
-                      <option value="en">English</option>
-                      <option value="am">Amharic (አማርኛ)</option>
-                      <option value="om">Afan Oromo</option>
-                      <option value="ti">Tigrinya</option>
+                      <option value="en">{tr('english')}</option>
+                      <option value="am">{tr('amharic')}</option>
+                      <option value="om">{tr('afanOromo')}</option>
+                      <option value="ti">{tr('tigrinya')}</option>
                     </select>
                   </div>
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
-                    Tags (Comma Separated)
+                  <label htmlFor="courses-new-tagscommaseparated" style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
+                    {tr('tagsCommaSeparated')}
                   </label>
-                  <input
+                  <input id="courses-new-tagscommaseparated"
                     type="text"
                     className="input-field"
-                    placeholder="e.g. React, Next.js, TypeScript, Tailwind"
+                    placeholder={tr('eGReactNext')}
                     value={tags}
                     onChange={(e) => setTags(e.target.value)}
                     style={{ width: '100%' }}
@@ -603,10 +605,10 @@ export default function CourseCreationWizardPage() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
                 <div>
                   <h2 style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.4rem', fontWeight: 700, marginBottom: '0.25rem' }}>
-                    Step 2: Course Curriculum & Lessons
+                    {tr('step2CourseCurriculum')}
                   </h2>
                   <p style={{ color: '#94a3b8', fontSize: '0.9rem' }}>
-                    Organize content into sections and add video lessons or previews.
+                    {tr('organizeContentIntoSections')}
                   </p>
                 </div>
 
@@ -616,7 +618,7 @@ export default function CourseCreationWizardPage() {
                   className="btn-primary"
                   style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem' }}
                 >
-                  <Plus size={16} /> Add Section
+                  <Plus size={16} />{' '}{tr('addSection')}
                 </button>
               </div>
 
@@ -634,18 +636,18 @@ export default function CourseCreationWizardPage() {
                     {/* Section Header */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem' }}>
                       <span style={{ fontWeight: 700, color: '#818cf8', fontSize: '0.9rem' }}>
-                        Section {sIdx + 1}:
+                        {tr('section', { sIdx: sIdx + 1 })}
                       </span>
-                      <input
+                      <input aria-label={tr('sectionTitle')}
                         type="text"
                         className="input-field"
                         value={section.title}
                         onChange={(e) => updateSectionTitle(section.tempId, e.target.value)}
                         style={{ flex: 1, fontWeight: 600 }}
-                        placeholder="Section Title"
+                        placeholder={tr('sectionTitle')}
                       />
                       {sections.length > 1 && (
-                        <button
+                        <button aria-label={tr('removeSection')}
                           type="button"
                           onClick={() => removeSection(section.tempId)}
                           style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', padding: 4 }}
@@ -656,7 +658,7 @@ export default function CourseCreationWizardPage() {
                     </div>
 
                     {/* Lessons list inside section */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', paddingLeft: '1rem', borderLeft: '2px solid rgba(99,102,241,0.2)' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', paddingInlineStart: '1rem', borderInlineStart: '2px solid rgba(99,102,241,0.2)' }}>
                       {section.lessons.map((lesson, lIdx) => (
                         <div
                           key={lesson.tempId}
@@ -673,12 +675,12 @@ export default function CourseCreationWizardPage() {
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                             <Video size={16} color="#818cf8" />
                             <span style={{ fontSize: '0.82rem', color: '#94a3b8', fontWeight: 600 }}>
-                              Lesson {lIdx + 1}
+                              {tr('lesson', { lIdx: lIdx + 1 })}
                             </span>
-                            <input
+                            <input aria-label={tr('lessonTitle')}
                               type="text"
                               className="input-field"
-                              placeholder="Lesson Title"
+                              placeholder={tr('lessonTitle')}
                               value={lesson.title}
                               onChange={(e) => updateLesson(section.tempId, lesson.tempId, 'title', e.target.value)}
                               style={{ flex: 1, fontSize: '0.9rem' }}
@@ -689,9 +691,9 @@ export default function CourseCreationWizardPage() {
                                 checked={lesson.is_free_preview}
                                 onChange={(e) => updateLesson(section.tempId, lesson.tempId, 'is_free_preview', e.target.checked)}
                               />
-                              Free Preview
+                              {tr('freePreview')}
                             </label>
-                            <button
+                            <button aria-label={tr('removeLesson')}
                               type="button"
                               onClick={() => removeLesson(section.tempId, lesson.tempId)}
                               style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer' }}
@@ -702,7 +704,7 @@ export default function CourseCreationWizardPage() {
 
                           {/* Lesson Format Selector */}
                           <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: '0.82rem', color: '#cbd5e1', fontWeight: 700 }}>Lesson Type:</span>
+                            <span style={{ fontSize: '0.82rem', color: '#cbd5e1', fontWeight: 700 }}>{tr('lessonType')}</span>
                             {[
                               { id: 'youtube', label: '🎥 Video Lesson', icon: Video },
                               { id: 'reading', label: '📖 Reading / Article', icon: FileText },
@@ -734,18 +736,18 @@ export default function CourseCreationWizardPage() {
                           {/* Dynamic Inputs based on Lesson Format */}
                           {(lesson.content_type || 'youtube') === 'youtube' && (
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: '0.75rem' }}>
-                              <input
+                              <input aria-label={tr('youtubeVideoUrlOr')}
                                 type="text"
                                 className="input-field"
-                                placeholder="YouTube Video URL or Storage Video Key (e.g. https://youtube.com/...)"
+                                placeholder={tr('youtubeVideoUrlOr')}
                                 value={lesson.youtube_url}
                                 onChange={(e) => updateLesson(section.tempId, lesson.tempId, 'youtube_url', e.target.value)}
                                 style={{ fontSize: '0.85rem' }}
                               />
-                              <input
+                              <input aria-label={tr('durationSec')}
                                 type="number"
                                 className="input-field"
-                                placeholder="Duration (sec)"
+                                placeholder={tr('durationSec')}
                                 value={lesson.duration_s}
                                 onChange={(e) => updateLesson(section.tempId, lesson.tempId, 'duration_s', Number(e.target.value))}
                                 style={{ fontSize: '0.85rem' }}
@@ -755,10 +757,10 @@ export default function CourseCreationWizardPage() {
 
                           {lesson.content_type === 'reading' && (
                             <div>
-                              <textarea
+                              <textarea aria-label={tr('writeTheLectureNotes')}
                                 className="input-field"
                                 rows={3}
-                                placeholder="Write the lecture notes, reading summary, or article content for this lesson..."
+                                placeholder={tr('writeTheLectureNotes')}
                                 value={lesson.description}
                                 onChange={(e) => updateLesson(section.tempId, lesson.tempId, 'description', e.target.value)}
                                 style={{ width: '100%', fontSize: '0.85rem', resize: 'vertical' }}
@@ -775,9 +777,9 @@ export default function CourseCreationWizardPage() {
                                   border: '1px solid rgba(99,102,241,0.25)', borderRadius: 8,
                                 }}>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', color: '#818cf8', fontWeight: 600 }}>
-                                    <FileCheck size={16} /> Main PDF: {lesson.pdf_url.split('/').pop()}
+                                    <FileCheck size={16} />{' '}{tr('mainPdf', { splitPop: lesson.pdf_url.split('/').pop() ?? '' })}
                                   </div>
-                                  <button
+                                  <button aria-label={tr('removePdf')}
                                     type="button"
                                     onClick={() => updateLesson(section.tempId, lesson.tempId, 'pdf_url', '')}
                                     style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: 2 }}
@@ -787,7 +789,7 @@ export default function CourseCreationWizardPage() {
                                 </div>
                               ) : (
                                 <MaterialUploader
-                                  label="Upload Main PDF Document for this Lesson"
+                                  label={tr('uploadMainPdfDocument')}
                                   allowedExtensions={['.pdf']}
                                   onUploaded={(mat) => updateLesson(section.tempId, lesson.tempId, 'pdf_url', mat.file_url)}
                                 />
@@ -802,10 +804,10 @@ export default function CourseCreationWizardPage() {
                           }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
                               <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#f1f5f9', display: 'flex', alignItems: 'center', gap: 6 }}>
-                                <Paperclip size={14} color="#818cf8" /> Lesson Materials &amp; Downloads ({lesson.materials?.length || 0})
+                                <Paperclip size={14} color="#818cf8" />{' '}{tr('lessonMaterialsDownloads', { lessonMaterialsCount: lesson.materials?.length || 0 })}
                               </span>
                               <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
-                                PDF, Word (.docx), PPTX, ZIP
+                                {tr('pdfWordDocxPptx')}
                               </span>
                             </div>
 
@@ -825,9 +827,9 @@ export default function CourseCreationWizardPage() {
                                     <FileText size={13} color="#818cf8" />
                                     <span style={{ fontWeight: 600 }}>{mat.title}</span>
                                     <span style={{ color: '#94a3b8', fontSize: '0.7rem' }}>
-                                      ({(mat.file_size / (1024 * 1024)).toFixed(1)} MB)
+                                      {tr('mb', { fileSize: (mat.file_size / (1024 * 1024)).toFixed(1) })}
                                     </span>
-                                    <button
+                                    <button aria-label={tr('removeMaterial')}
                                       type="button"
                                       onClick={() => removeMaterialFromLesson(section.tempId, lesson.tempId, mIdx)}
                                       style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: 1 }}
@@ -841,7 +843,7 @@ export default function CourseCreationWizardPage() {
 
                             {/* Uploader dropzone */}
                             <MaterialUploader
-                              label="Attach Reading Material (PDF, Word .docx, PPTX, ZIP)"
+                              label={tr('attachReadingMaterialPdf')}
                               onUploaded={(mat) => addMaterialToLesson(section.tempId, lesson.tempId, mat)}
                             />
                           </div>
@@ -867,7 +869,7 @@ export default function CourseCreationWizardPage() {
                           marginTop: '0.5rem',
                         }}
                       >
-                        <Plus size={14} /> Add Lesson to Section
+                        <Plus size={14} />{' '}{tr('addLessonToSection')}
                       </button>
                     </div>
                   </div>
@@ -880,36 +882,36 @@ export default function CourseCreationWizardPage() {
           {currentStep === 3 && (
             <div className="card" style={{ padding: '2.25rem' }}>
               <h2 style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.4rem', fontWeight: 700, marginBottom: '0.25rem' }}>
-                Step 3: Pricing & Cover Image
+                {tr('step3PricingCover')}
               </h2>
               <p style={{ color: '#94a3b8', fontSize: '0.9rem', marginBottom: '1.75rem' }}>
-                Set your course pricing in ETB and add a visually striking course thumbnail.
+                {tr('setYourCoursePricing')}
               </p>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
                 <div>
-                  <label style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
-                    Course Price (ETB)
+                  <label htmlFor="courses-new-coursepriceetb" style={{ display: 'block', fontWeight: 600, fontSize: '0.88rem', marginBottom: '0.4rem' }}>
+                    {tr('coursePriceEtb')}
                   </label>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <input
+                    <input id="courses-new-coursepriceetb"
                       type="number"
                       min="0"
                       className="input-field"
-                      placeholder="0 for Free"
+                      placeholder={tr('n0ForFree')}
                       value={price}
                       onChange={(e) => setPrice(e.target.value)}
                       style={{ width: 220, fontSize: '1.1rem', fontWeight: 700 }}
                     />
                     <span style={{ color: '#94a3b8', fontSize: '0.9rem' }}>
-                      {Number(price) === 0 ? '(Free Course)' : 'ETB'}
+                      {Number(price) === 0 ? tr('freeCourse') : 'ETB'}
                     </span>
                   </div>
                 </div>
 
                 <div>
                   <AvatarUploader
-                    label="Course Thumbnail Image (Stored in Cloudflare Public Storage)"
+                    label={tr('courseThumbnailImageStored')}
                     currentUrl={thumbnailUrl}
                     aspectRatio="16:9"
                     shape="rect"
@@ -922,12 +924,12 @@ export default function CourseCreationWizardPage() {
                   <div style={{ marginTop: '0.85rem' }}>
                     <details style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                       <summary style={{ cursor: 'pointer', marginBottom: '0.5rem', fontWeight: 600 }}>
-                        Or provide an external image URL manually
+                        {tr('orProvideAnExternal')}
                       </summary>
-                      <input
+                      <input aria-label={tr('httpsImagesUnsplashCom')}
                         type="text"
                         className="input-field"
-                        placeholder="https://images.unsplash.com/... or Cloudflare R2 URL"
+                        placeholder={tr('httpsImagesUnsplashCom')}
                         value={thumbnailUrl}
                         onChange={(e) => setThumbnailUrl(e.target.value)}
                         style={{ width: '100%' }}
@@ -943,10 +945,10 @@ export default function CourseCreationWizardPage() {
           {currentStep === 4 && (
             <div className="card" style={{ padding: '2.25rem' }}>
               <h2 style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.4rem', fontWeight: 700, marginBottom: '0.25rem' }}>
-                Step 4: Learning Objectives & Prerequisites
+                {tr('step4LearningObjectives')}
               </h2>
               <p style={{ color: '#94a3b8', fontSize: '0.9rem', marginBottom: '1.75rem' }}>
-                Help prospective students understand key takeaways and initial requirements.
+                {tr('helpProspectiveStudentsUnderstand')}
               </p>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
@@ -954,24 +956,24 @@ export default function CourseCreationWizardPage() {
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
                     <label style={{ fontWeight: 600, fontSize: '0.95rem' }}>
-                      What will students learn?
+                      {tr('whatWillStudentsLearn')}
                     </label>
                     <button type="button" onClick={addObjective} className="btn-ghost" style={{ fontSize: '0.8rem' }}>
-                      + Add Objective
+                      {tr('addObjective')}
                     </button>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
                     {learningObjectives.map((obj, i) => (
                       <div key={i} style={{ display: 'flex', gap: '0.5rem' }}>
-                        <input
+                        <input aria-label={tr('objective', { i: i + 1 })}
                           type="text"
                           className="input-field"
                           value={obj}
                           onChange={(e) => handleObjectiveChange(i, e.target.value)}
-                          placeholder={`Objective ${i + 1}`}
+                          placeholder={tr('objective', { i: i + 1 })}
                           style={{ flex: 1, fontSize: '0.88rem' }}
                         />
-                        <button type="button" onClick={() => removeObjective(i)} style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer' }}>
+                        <button aria-label={tr('removeObjective')} type="button" onClick={() => removeObjective(i)} style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer' }}>
                           <Trash2 size={16} />
                         </button>
                       </div>
@@ -983,24 +985,24 @@ export default function CourseCreationWizardPage() {
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
                     <label style={{ fontWeight: 600, fontSize: '0.95rem' }}>
-                      Requirements / Prerequisites
+                      {tr('requirementsPrerequisites')}
                     </label>
                     <button type="button" onClick={addPrereq} className="btn-ghost" style={{ fontSize: '0.8rem' }}>
-                      + Add Requirement
+                      {tr('addRequirement')}
                     </button>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
                     {prerequisites.map((req, i) => (
                       <div key={i} style={{ display: 'flex', gap: '0.5rem' }}>
-                        <input
+                        <input aria-label={tr('requirement', { i: i + 1 })}
                           type="text"
                           className="input-field"
                           value={req}
                           onChange={(e) => handlePrereqChange(i, e.target.value)}
-                          placeholder={`Requirement ${i + 1}`}
+                          placeholder={tr('requirement', { i: i + 1 })}
                           style={{ flex: 1, fontSize: '0.88rem' }}
                         />
-                        <button type="button" onClick={() => removePrereq(i)} style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer' }}>
+                        <button aria-label={tr('removeRequirement')} type="button" onClick={() => removePrereq(i)} style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer' }}>
                           <Trash2 size={16} />
                         </button>
                       </div>
@@ -1016,10 +1018,10 @@ export default function CourseCreationWizardPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
               <div className="card" style={{ padding: '2.25rem' }}>
                 <h2 style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.4rem', fontWeight: 700, marginBottom: '0.5rem' }}>
-                  Step 5: Live Course Preview
+                  {tr('step5LiveCourse')}
                 </h2>
                 <p style={{ color: '#94a3b8', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
-                  Here is how your course listing will look to students on EthioLearn.
+                  {tr('hereIsHowYour')}
                 </p>
 
                 {/* Preview Card */}
@@ -1036,28 +1038,28 @@ export default function CourseCreationWizardPage() {
                     <img
                       src={thumbnailUrl || '/assets/hero-course-cover1.jpg'}
                       onError={(e) => (e.currentTarget.src = '/assets/hero-course-cover2.jpg')}
-                      alt={title || 'Course Preview'}
+                      alt={title || tr('coursePreview')}
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                     />
-                    <span className="badge badge-accent" style={{ position: 'absolute', top: 12, left: 12, fontSize: '0.7rem' }}>
+                    <span className="badge badge-accent" style={{ position: 'absolute', top: 12, insetInlineStart: 12, fontSize: '0.7rem' }}>
                       {level}
                     </span>
                   </div>
 
                   <div style={{ padding: '1.25rem' }}>
                     <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.4rem', lineHeight: 1.3 }}>
-                      {title || 'Untitled Course'}
+                      {title || tr('untitledCourse')}
                     </h3>
                     <p style={{ fontSize: '0.82rem', color: '#94a3b8', lineHeight: 1.5, marginBottom: '1rem' }}>
-                      {description ? (description.length > 90 ? `${description.slice(0, 90)}...` : description) : 'Course description preview...'}
+                      {description ? (description.length > 90 ? `${description.slice(0, 90)}...` : description) : tr('courseDescriptionPreview')}
                     </p>
 
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--card-border)', paddingTop: '0.85rem' }}>
                       <span style={{ fontSize: '1.25rem', fontWeight: 800, color: '#818cf8' }}>
-                        {Number(price) === 0 ? 'Free' : `${price} ETB`}
+                        {Number(price) === 0 ? tr('free') : tr('etb', { price: Number(price) })}
                       </span>
                       <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                        {sections.reduce((acc, s) => acc + s.lessons.length, 0)} lessons
+                        {sections.reduce((acc, s) => acc + s.lessons.length, 0)}{' '}{tr('lessons')}
                       </span>
                     </div>
                   </div>
@@ -1080,10 +1082,10 @@ export default function CourseCreationWizardPage() {
               >
                 <div>
                   <h4 style={{ fontWeight: 700, fontSize: '1.05rem', marginBottom: 2 }}>
-                    Ready to launch your course?
+                    {tr('readyToLaunchYour')}
                   </h4>
                   <p style={{ color: '#94a3b8', fontSize: '0.85rem', margin: 0 }}>
-                    Clicking publish makes your course immediately available in the course catalog.
+                    {tr('clickingPublishMakesYour')}
                   </p>
                 </div>
 
@@ -1094,7 +1096,7 @@ export default function CourseCreationWizardPage() {
                     disabled={saving}
                     className="btn-ghost"
                   >
-                    Save as Draft
+                    {tr('saveAsDraft')}
                   </button>
                   <button
                     type="button"
@@ -1103,7 +1105,7 @@ export default function CourseCreationWizardPage() {
                     className="btn-primary"
                     style={{ padding: '0.75rem 1.75rem', fontSize: '0.95rem' }}
                   >
-                    {saving ? 'Publishing...' : '🚀 Publish Course Now'}
+                    {saving ? tr('publishing') : tr('publishCourseNow')}
                   </button>
                 </div>
               </div>
@@ -1119,7 +1121,7 @@ export default function CourseCreationWizardPage() {
               className="btn-ghost"
               style={{ opacity: currentStep === 1 ? 0.5 : 1, display: 'flex', alignItems: 'center', gap: '0.4rem' }}
             >
-              <ChevronLeft size={16} /> Previous Step
+              <ChevronLeft className="flip-rtl" size={16} />{' '}{tr('previousStep')}
             </button>
 
             {currentStep < 5 && (
@@ -1129,7 +1131,7 @@ export default function CourseCreationWizardPage() {
                 className="btn-primary"
                 style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}
               >
-                Next Step <ChevronRight size={16} />
+                {tr('nextStep')}{' '}<ChevronRight className="flip-rtl" size={16} />
               </button>
             )}
           </div>

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../providers/course_provider.dart';
 import 'course_detail_screen.dart';
+import '../../l10n/app_localizations.dart';
 
 class WishlistScreen extends StatefulWidget {
   const WishlistScreen({super.key});
@@ -30,6 +31,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
         title: const Text('Saved Courses'),
         actions: [
           IconButton(
+            tooltip: AppLocalizations.of(context).refresh,
             icon: const Icon(Icons.refresh_rounded),
             onPressed: () => prov.fetchWishlist(),
           ),
@@ -152,7 +154,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
                               // Remove button
                               IconButton(
                                 icon: const Icon(Icons.favorite_rounded, color: AppColors.accentRose),
-                                tooltip: 'Remove from wishlist',
+                                tooltip: AppLocalizations.of(context).removeFromWishlist,
                                 onPressed: () {
                                   prov.toggleWishlist(course);
                                 },

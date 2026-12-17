@@ -1,0 +1,150 @@
+{
+  "nav": {
+    "courses": "Kurse",
+    "categories": "Kategorien",
+    "instructors": "Dozenten",
+    "bookSession": "1-zu-1 Einzelstunde",
+    "dashboard": "Dashboard",
+    "signIn": "Anmelden",
+    "getStarted": "Registrieren",
+    "logout": "Abmelden"
+  },
+  "hero": {
+    "badge": "🌍 Die Führende E-Learning Plattform — AXumia Learnings",
+    "title1": "Meistern Sie Jede Fähigkeit Auf",
+    "titleGradient": "Deutsch, Englisch, Amharisch & Globalen Sprachen",
+    "subtitle": "Lernen Sie Programmierung, Business und Sprachen von zertifizierten Dozenten in Live-Einzelstunden und Online-Kursen.",
+    "exploreCourses": "Alle Kurse Entdecken →",
+    "bookTutor": "Tutor Buchen 💬",
+    "statStudents": "50.000+ Schüler",
+    "statCourses": "2.500+ Kurse",
+    "statTutors": "1.200+ Dozenten",
+    "statLanguages": "8 Sprachen"
+  },
+  "instructors": {
+    "title": "Experten-Dozenten",
+    "subtitle": "Finden Sie Ihren privaten Tutor.",
+    "searchPlaceholder": "Nach Name oder Fach suchen…",
+    "noInstructors": "Keine Dozenten gefunden.",
+    "perHour": "ETB / Std.",
+    "verified": "Verifizierter Dozent",
+    "bookSessionBtn": "Zeiten Ansehen →"
+  },
+  "dashboard": {
+    "welcome": "Willkommen zurück",
+    "subtitle": "Verwalten Sie Ihre Kurse und Stunden.",
+    "myCourses": "Meine Kurse",
+    "noCourses": "Sie sind in keinen Kurs eingeschrieben.",
+    "continueLearning": "Weiterlernen ▶",
+    "upcomingSessions": "Anstehende Stunden",
+    "noSessions": "Keine anstehenden Stunden."
+  },
+  "footer": {
+    "description": "AXumia Learnings ist die führende mehrsprachige Bildungsplattform.",
+    "platform": "Plattform",
+    "company": "Unternehmen",
+    "about": "Über uns",
+    "careers": "Karriere",
+    "privacy": "Datenschutz",
+    "terms": "AGB",
+    "contact": "Support",
+    "copyright": "Alle Rechte vorbehalten."
+  },
+  "home": {
+    "statCourses": "Kurse",
+    "statInstructors": "Dozenten",
+    "search": "Suchen",
+    "free": "Kostenlos"
+  },
+  "course": {
+    "courses": "Kurse",
+    "free": "Kostenlos"
+  },
+  "pages": {
+    "admin": {
+      "courses": "Kurse",
+      "free": "Kostenlos",
+      "cancel": "Abbrechen"
+    },
+    "instructors": {
+      "search": "Suchen"
+    },
+    "instructorsId": {
+      "allLevels": "Alle Niveaus",
+      "cancel": "Abbrechen"
+    },
+    "instructorCoursesNew": {
+      "allLevels": "Alle Niveaus",
+      "free": "Kostenlos"
+    },
+    "wishlist": {
+      "free": "Kostenlos"
+    },
+    "dashboard": {
+      "free": "Kostenlos"
+    },
+    "bookSessionId": {
+      "verifiedInstructor": "Verifizierter Dozent"
+    },
+    "receiptsId": {
+      "loading": "Wird geladen…"
+    },
+    "helpRequests": {
+      "cancel": "Abbrechen"
+    },
+    "instructorEarnings": {
+      "cancel": "Abbrechen"
+    },
+    "instructorPayouts": {
+      "cancel": "Abbrechen"
+    },
+    "instructorAvailability": {
+      "cancel": "Abbrechen"
+    },
+    "instructorCoursesId": {
+      "cancel": "Abbrechen"
+    }
+  },
+  "catalog": {
+    "search": "Suchen",
+    "free": "Kostenlos"
+  },
+  "courseCard": {
+    "free": "Kostenlos"
+  },
+  "learn": {
+    "free": "Kostenlos",
+    "cancel": "Abbrechen"
+  },
+  "a11y": {
+    "loading": "Wird geladen…"
+  },
+  "media": {
+    "loading": "Wird geladen…",
+    "loadingStream": "Wird geladen…"
+  },
+  "ui": {
+    "quizQuizBuilder": {
+      "loading": "Wird geladen…",
+      "cancel": "Abbrechen"
+    },
+    "reviewsCommentThread": {
+      "cancel": "Abbrechen"
+    },
+    "reviewsSessionReviewModal": {
+      "cancel": "Abbrechen"
+    },
+    "reviewsInstructorResponseForm": {
+      "cancel": "Abbrechen"
+    },
+    "reviewsReviewForm": {
+      "cancel": "Abbrechen"
+    },
+    "settingsTwoStepVerification": {
+      "cancel": "Abbrechen"
+    },
+    "settingsSecurityPanel": {
+      "cancel": "Abbrechen"
+    }
+  }
+}
