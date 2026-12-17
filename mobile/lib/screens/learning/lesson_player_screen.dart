@@ -275,6 +275,11 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with SingleTick
       if (_claimedCertificate != null) {
         Navigator.of(context).pop(); // Dismiss prompt modal
         _showVerifiedCertificateDialog(_claimedCertificate!);
+      } else if (!res.isSuccess) {
+        // For example: a lesson is unfinished or a required quiz is not passed yet
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(res.errorMessage ?? 'The certificate is not available yet')),
+        );
       }
     }
   }
@@ -340,7 +345,8 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with SingleTick
 
   void _showVerifiedCertificateDialog(Map<String, dynamic> cert) {
     final certNumber = cert['certificate_number'] ?? 'AX-VERIFIED';
-    final issueDate = cert['issue_date'] != null ? cert['issue_date'].toString().split('T')[0] : 'Today';
+    final issued = cert['issued_at'] ?? cert['issue_date'];
+    final issueDate = issued != null ? issued.toString().split('T')[0] : 'Today';
 
     showDialog(
       context: context,

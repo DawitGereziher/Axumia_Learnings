@@ -666,15 +666,30 @@ export class SettlementService {
   /** A full refund takes back what was bought: course access, the booking slot, the help session. */
   private async undoFulfilment(tx: Tx, t: TransactionRow) {
     const { type, id } = entityOf(t.metadata);
+    let refundedCourseId: string | null = null;
     if (t.purchase_id) {
-      await tx.coursePurchase.update({
+      const purchase = await tx.coursePurchase.update({
         where: { id: t.purchase_id },
         data: { access_revoked_at: new Date() },
+        select: { course_id: true },
       });
+      refundedCourseId = purchase.course_id;
     } else if (type === 'course' && id) {
       await tx.coursePurchase.updateMany({
         where: { user_id: t.user_id, course_id: id },
         data: { access_revoked_at: new Date() },
+      });
+      refundedCourseId = id;
+    }
+    if (refundedCourseId) {
+      // A refunded course is no longer certified (phase 4); verification shows the revocation
+      await tx.certificate.updateMany({
+        where: {
+          user_id: t.user_id,
+          course_id: refundedCourseId,
+          revoked_at: null,
+        },
+        data: { revoked_at: new Date(), revocation_reason: 'refunded' },
       });
     }
     const bookingId = t.booking_id ?? (type === 'booking' ? id : null);

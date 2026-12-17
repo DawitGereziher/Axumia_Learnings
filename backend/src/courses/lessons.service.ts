@@ -13,6 +13,8 @@ import { AddLessonDto } from './dto/add-lesson.dto';
 import { UpdateLessonDto } from './dto/update-lesson.dto';
 import { AddSectionDto } from './dto/add-section.dto';
 import { AddMaterialDto } from './dto/add-material.dto';
+import { CourseVersionsService } from '../learning/course-versions.service';
+import { LearningGateService } from '../learning/learning-gate.service';
 
 @Injectable()
 export class LessonsService {
@@ -23,7 +25,23 @@ export class LessonsService {
     private contentSecurity: ContentSecurityService,
     private rateLimit: RateLimitService,
     private accessLog: AccessLogService,
+    private versions: CourseVersionsService,
+    private gate: LearningGateService,
   ) {}
+
+  /**
+   * A published course whose curriculum changed gets a new version, so learners who enrol
+   * from now on are pinned to what they actually see (phase 4, L-06).
+   */
+  private async onCurriculumChanged(courseId: string, userId: string) {
+    const course = await this.prisma.course.findUnique({
+      where: { id: courseId },
+      select: { status: true },
+    });
+    if (course?.status === 'published') {
+      await this.versions.recordPublished(courseId, userId);
+    }
+  }
 
   // ── Lesson CRUD ─────────────────────────────────────────────────────────────
 
@@ -109,6 +127,7 @@ export class LessonsService {
       where: { id: courseId },
       data: { total_lessons: { increment: 1 } },
     });
+    await this.onCurriculumChanged(courseId, instructorUserId);
 
     return lesson;
   }
@@ -125,10 +144,12 @@ export class LessonsService {
     if (!lesson || lesson.course.instructor.user_id !== instructorUserId) {
       throw new ForbiddenException('Not authorized to edit this lesson');
     }
-    return this.prisma.courseLesson.update({
+    const updated = await this.prisma.courseLesson.update({
       where: { id: lessonId },
       data: dto,
     });
+    await this.onCurriculumChanged(lesson.course_id, instructorUserId);
+    return updated;
   }
 
   async deleteLesson(lessonId: string, instructorUserId: string) {
@@ -139,7 +160,15 @@ export class LessonsService {
     if (!lesson || lesson.course.instructor.user_id !== instructorUserId) {
       throw new ForbiddenException('Not authorized to delete this lesson');
     }
-    return this.prisma.courseLesson.delete({ where: { id: lessonId } });
+    const deleted = await this.prisma.courseLesson.delete({
+      where: { id: lessonId },
+    });
+    await this.prisma.course.updateMany({
+      where: { id: lesson.course_id, total_lessons: { gt: 0 } },
+      data: { total_lessons: { decrement: 1 } },
+    });
+    await this.onCurriculumChanged(lesson.course_id, instructorUserId);
+    return deleted;
   }
 
   // ── Sections ────────────────────────────────────────────────────────────────
@@ -156,7 +185,7 @@ export class LessonsService {
     if (!course || course.instructor.user_id !== instructorUserId) {
       throw new ForbiddenException('Not authorised');
     }
-    return this.prisma.courseSection.create({
+    const section = await this.prisma.courseSection.create({
       data: {
         course_id: courseId,
         title: dto.title,
@@ -164,6 +193,8 @@ export class LessonsService {
         position: dto.position ?? 1,
       },
     });
+    await this.onCurriculumChanged(courseId, instructorUserId);
+    return section;
   }
 
   async deleteSection(sectionId: string, instructorUserId: string) {
@@ -187,6 +218,7 @@ export class LessonsService {
       data: { section_id: null },
     });
     await this.prisma.courseSection.delete({ where: { id: sectionId } });
+    await this.onCurriculumChanged(section.course_id, instructorUserId);
   }
 
   async getCourseSections(courseId: string) {
@@ -305,6 +337,7 @@ export class LessonsService {
           throw new ForbiddenException(
             'Purchase this course to download materials',
           );
+        await this.gate.assertUnlocked(userId, lesson);
       }
     }
 
@@ -375,6 +408,7 @@ export class LessonsService {
           if (!purchase) {
             throw new ForbiddenException('Purchase this course to watch');
           }
+          await this.gate.assertUnlocked(userId, lesson);
         }
       }
 

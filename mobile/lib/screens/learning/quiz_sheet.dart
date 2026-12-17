@@ -34,6 +34,11 @@ class _QuizSheetState extends State<QuizSheet> {
   // Result state
   QuizAttemptResultModel? _result;
 
+  // The attempt the server started; its questions and deadline are the server's
+  StartedQuizAttemptModel? _attempt;
+  Duration _clockSkew = Duration.zero;
+  bool _isStarting = false;
+
   @override
   void initState() {
     super.initState();
@@ -75,45 +80,73 @@ class _QuizSheetState extends State<QuizSheet> {
     }
   }
 
-  void _startQuiz() {
-    if (_quiz == null || _quiz!.questions.isEmpty) return;
-    setState(() {
-      _hasStarted = true;
-      _selectedAnswers.clear();
-      _currentQuestionIndex = 0;
-      _result = null;
+  int _secondsLeft(DateTime deadline) {
+    final now = DateTime.now().add(_clockSkew);
+    final left = deadline.difference(now).inSeconds;
+    return left < 0 ? 0 : left;
+  }
 
-      if (_quiz!.timeLimit != null && _quiz!.timeLimit! > 0) {
-        _secondsRemaining = _quiz!.timeLimit! * 60;
-        _countdownTimer?.cancel();
-        _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-          if (_secondsRemaining > 0) {
-            setState(() => _secondsRemaining--);
-          } else {
-            timer.cancel();
-            _handleSubmitAttempt();
-          }
-        });
+  /// Starts an attempt on the server, or resumes the open one.
+  Future<void> _startQuiz() async {
+    if (_quiz == null || _isStarting) return;
+    setState(() => _isStarting = true);
+    try {
+      final res = await ApiClient.post(ApiConstants.startQuizAttempt(_quiz!.id));
+      if (!res.isSuccess || res.data == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(res.errorMessage ?? 'Could not start the quiz'), backgroundColor: AppColors.error),
+          );
+        }
+        return;
       }
-    });
+      final attempt = StartedQuizAttemptModel.fromJson(res.data);
+      if (attempt.questions.isEmpty) return;
+      _clockSkew = attempt.serverTime.difference(DateTime.now());
+      _countdownTimer?.cancel();
+      _countdownTimer = null;
+      setState(() {
+        _attempt = attempt;
+        _hasStarted = true;
+        _selectedAnswers.clear();
+        _currentQuestionIndex = 0;
+        _result = null;
+        final deadline = attempt.deadlineAt;
+        if (deadline != null) {
+          _secondsRemaining = _secondsLeft(deadline);
+          _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+            final left = _secondsLeft(deadline);
+            if (left > 0) {
+              if (mounted) setState(() => _secondsRemaining = left);
+            } else {
+              timer.cancel();
+              _handleSubmitAttempt();
+            }
+          });
+        }
+      });
+    } finally {
+      if (mounted) setState(() => _isStarting = false);
+    }
   }
 
   Future<void> _handleSubmitAttempt() async {
-    if (_quiz == null || _isSubmitting) return;
+    if (_quiz == null || _attempt == null || _isSubmitting) return;
 
     _countdownTimer?.cancel();
     setState(() => _isSubmitting = true);
 
     try {
-      final answersPayload = _selectedAnswers.entries.map((e) {
-        return {'question_id': e.key, 'answer': e.value};
+      // Choice answers are the index of the option as shown in this attempt
+      final answersPayload = _attempt!.questions.map((q) {
+        return {'question_id': q.id, 'answer': _selectedAnswers[q.id] ?? ''};
       }).toList();
 
       final res = await ApiClient.post(
         ApiConstants.submitQuizAttempt(_quiz!.id),
         body: {
+          'attempt_id': _attempt!.attemptId,
           'answers': answersPayload,
-          'time_taken': _quiz!.timeLimit != null ? (_quiz!.timeLimit! * 60 - _secondsRemaining) : null,
         },
       );
 
@@ -123,6 +156,7 @@ class _QuizSheetState extends State<QuizSheet> {
           _result = attemptResult;
           _hasStarted = false;
         });
+        _refreshAttempts();
 
         if (attemptResult.passed) {
           // Award XP
@@ -148,6 +182,16 @@ class _QuizSheetState extends State<QuizSheet> {
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  Future<void> _refreshAttempts() async {
+    if (_quiz == null) return;
+    final attRes = await ApiClient.get(ApiConstants.myQuizAttempts(_quiz!.id));
+    if (attRes.isSuccess && attRes.data is List && mounted) {
+      setState(() {
+        _pastAttempts = (attRes.data as List).map((a) => PastQuizAttemptModel.fromJson(a)).toList();
+      });
     }
   }
 
@@ -208,7 +252,7 @@ class _QuizSheetState extends State<QuizSheet> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  '${quiz.questions.length} Questions',
+                  '${quiz.questionCount} Questions',
                   style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primaryLight),
                 ),
               ),
@@ -244,9 +288,15 @@ class _QuizSheetState extends State<QuizSheet> {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: quiz.questions.isNotEmpty ? _startQuiz : null,
+              onPressed: quiz.questionCount > 0 && !_isStarting ? _startQuiz : null,
               icon: const Icon(Icons.play_arrow_rounded),
-              label: Text(_pastAttempts.isEmpty ? 'Start Quiz' : 'Retake Quiz'),
+              label: Text(_isStarting
+                  ? 'Starting…'
+                  : _pastAttempts.any((a) => a.status == 'in_progress')
+                      ? 'Resume Quiz'
+                      : _pastAttempts.isEmpty
+                          ? 'Start Quiz'
+                          : 'Retake Quiz'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.accentGreen,
                 padding: const EdgeInsets.symmetric(vertical: 14),
@@ -259,7 +309,7 @@ class _QuizSheetState extends State<QuizSheet> {
             const SizedBox(height: 24),
             const Text('Past Attempts', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: AppColors.textPrimary)),
             const SizedBox(height: 10),
-            ..._pastAttempts.map((att) {
+            ..._pastAttempts.where((a) => a.status != 'in_progress').map((att) {
               return Container(
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -272,7 +322,7 @@ class _QuizSheetState extends State<QuizSheet> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Score: ${att.score.toStringAsFixed(0)}%',
+                      att.status == 'expired' ? 'Time ran out' : 'Score: ${att.score.toStringAsFixed(0)}%',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         color: att.passed ? AppColors.accentGreen : AppColors.error,
@@ -312,7 +362,8 @@ class _QuizSheetState extends State<QuizSheet> {
   }
 
   Widget _buildTakingView(QuizModel quiz) {
-    final currentQ = quiz.questions[_currentQuestionIndex];
+    final questions = _attempt?.questions ?? const <QuizQuestionModel>[];
+    final currentQ = questions[_currentQuestionIndex];
     final selectedAnswer = _selectedAnswers[currentQ.id];
 
     return Column(
@@ -328,7 +379,7 @@ class _QuizSheetState extends State<QuizSheet> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Question ${_currentQuestionIndex + 1} of ${quiz.questions.length}',
+                'Question ${_currentQuestionIndex + 1} of ${questions.length}',
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.textSecondary),
               ),
               if (_countdownTimer != null) ...[
@@ -362,12 +413,14 @@ class _QuizSheetState extends State<QuizSheet> {
 
                 // Options list
                 if (currentQ.type == 'multiple_choice' || currentQ.type == 'true_false') ...[
-                  ...currentQ.options.map((opt) {
-                    final isSelected = selectedAnswer == opt;
+                  ...currentQ.options.asMap().entries.map((entry) {
+                    final opt = entry.value;
+                    final index = entry.key.toString();
+                    final isSelected = selectedAnswer == index;
                     return InkWell(
                       onTap: () {
                         setState(() {
-                          _selectedAnswers[currentQ.id] = opt;
+                          _selectedAnswers[currentQ.id] = index;
                         });
                       },
                       borderRadius: BorderRadius.circular(12),
@@ -443,7 +496,7 @@ class _QuizSheetState extends State<QuizSheet> {
                 )
               else
                 const SizedBox.shrink(),
-              if (_currentQuestionIndex < quiz.questions.length - 1)
+              if (_currentQuestionIndex < questions.length - 1)
                 ElevatedButton(
                   onPressed: () => setState(() => _currentQuestionIndex++),
                   child: const Text('Next Question'),
@@ -461,6 +514,19 @@ class _QuizSheetState extends State<QuizSheet> {
         ),
       ],
     );
+  }
+
+  /// Turns a choice index (as shown in this attempt) back into the option text.
+  String _answerLabel(String questionId, String answer) {
+    final questions = _attempt?.questions ?? const <QuizQuestionModel>[];
+    QuizQuestionModel? q;
+    for (final item in questions) {
+      if (item.id == questionId) q = item;
+    }
+    if (q == null || q.type == 'text') return answer.isEmpty ? '(empty)' : answer;
+    final index = int.tryParse(answer);
+    if (index == null || index < 0 || index >= q.options.length) return '(none)';
+    return q.options[index];
   }
 
   Widget _buildResultView(QuizAttemptResultModel result) {
@@ -487,7 +553,11 @@ class _QuizSheetState extends State<QuizSheet> {
                   ),
                 ),
                 Text(
-                  result.passed ? '🎉 Congratulations, You Passed!' : 'Needs Improvement',
+                  result.expired
+                      ? 'Time ran out'
+                      : result.passed
+                          ? '🎉 Congratulations, You Passed!'
+                          : 'Needs Improvement',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
@@ -504,13 +574,37 @@ class _QuizSheetState extends State<QuizSheet> {
           ),
           const SizedBox(height: 20),
 
+          if (result.expired)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Text(
+                result.message ?? 'Time ran out before this attempt was submitted, so it was not graded.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+              ),
+            ),
+          if (!result.expired && !result.reviewAvailable)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Text(
+                _quiz?.reviewMode == 'never'
+                    ? 'The instructor does not show the answers for this quiz.'
+                    : 'The answers are shown once you pass this quiz or use your last attempt.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+              ),
+            ),
+
           // Answer Explanations
+          if (result.reviewAvailable && result.answers.isNotEmpty) ...[
           const Align(
             alignment: Alignment.centerLeft,
             child: Text('Review Answers', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
           ),
           const SizedBox(height: 10),
+          ],
 
+          if (result.reviewAvailable)
           ...result.answers.map((ans) {
             return Container(
               margin: const EdgeInsets.only(bottom: 10),
@@ -535,7 +629,7 @@ class _QuizSheetState extends State<QuizSheet> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Your answer: ${ans.answer}',
+                          'Your answer: ${_answerLabel(ans.questionId, ans.answer)}',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
@@ -545,6 +639,13 @@ class _QuizSheetState extends State<QuizSheet> {
                       ),
                     ],
                   ),
+                  if (!ans.isCorrect && ans.correctAnswer != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Correct answer: ${_answerLabel(ans.questionId, ans.correctAnswer!)}',
+                      style: const TextStyle(fontSize: 12, color: AppColors.accentGreen),
+                    ),
+                  ],
                   if (ans.explanation != null && ans.explanation!.isNotEmpty) ...[
                     const SizedBox(height: 6),
                     Text(ans.explanation!, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),

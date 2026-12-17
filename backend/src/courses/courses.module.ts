@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { LearningModule } from '../learning/learning.module';
 import { CoursesController } from './courses.controller';
 import { CoursesService } from './courses.service';
 import { LessonsService } from './lessons.service';
@@ -10,7 +11,13 @@ import { CommonModule } from '../common/common.module';
 import { FinanceModule } from '../finance/finance.module';
 
 @Module({
-  imports: [StorageModule, ContentModule, CommonModule, FinanceModule],
+  imports: [
+    StorageModule,
+    ContentModule,
+    CommonModule,
+    FinanceModule,
+    LearningModule,
+  ],
   controllers: [CoursesController],
   providers: [CoursesService, LessonsService, EnrollmentService, QaService],
   exports: [CoursesService, EnrollmentService],

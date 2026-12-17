@@ -8,6 +8,8 @@
  * Kept as a pure function so it can be unit-tested without starting Nest.
  */
 
+import { createPrivateKey } from 'crypto';
+
 export type RawEnv = Record<string, string | undefined>;
 
 /** Substrings that mark a value as a placeholder copied from an example file. */
@@ -100,6 +102,22 @@ const FORBIDDEN_IN_PRODUCTION: Array<{
     reason: 'sends session cookies over plain HTTP',
   },
 ];
+
+/**
+ * CREDENTIAL_SIGNING_KEY signs certificates (phase 4). It must be an RSA private key of at least
+ * 2048 bits in PEM form ("\n" escapes allowed). Returns an error message or null.
+ */
+export function credentialKeyError(raw: string): string | null {
+  try {
+    const key = createPrivateKey(raw.replace(/\\n/g, '\n'));
+    if (key.asymmetricKeyType !== 'rsa') return 'must be an RSA private key';
+    const bits = key.asymmetricKeyDetails?.modulusLength ?? 0;
+    if (bits < 2048) return 'must be at least 2048 bits';
+    return null;
+  } catch {
+    return 'is not a readable PEM private key';
+  }
+}
 
 const TRUST_PROXY_NAMES = new Set(['loopback', 'linklocal', 'uniquelocal']);
 
@@ -195,6 +213,18 @@ export function collectEnvErrors(env: RawEnv): string[] {
   checkInt(env, 'FINANCE_SHORT_SESSION_HOLD_HOURS', 0, 720, errors);
   checkInt(env, 'HELP_SESSION_AUTO_CONFIRM_HOURS', 1, 720, errors);
   checkInt(env, 'RECONCILIATION_WINDOW_DAYS', 1, 30, errors);
+  // Learning settings (phase 4)
+  checkInt(env, 'QUIZ_SUBMIT_GRACE_SECONDS', 0, 600, errors);
+  if (
+    env.CREDENTIAL_ISSUER_NAME !== undefined &&
+    env.CREDENTIAL_ISSUER_NAME.length > 120
+  ) {
+    errors.push('CREDENTIAL_ISSUER_NAME must be 120 characters or fewer');
+  }
+  if (env.CREDENTIAL_SIGNING_KEY) {
+    const problem = credentialKeyError(env.CREDENTIAL_SIGNING_KEY);
+    if (problem) errors.push(`CREDENTIAL_SIGNING_KEY ${problem}`);
+  }
   if (
     env.ENCRYPTION_KEY &&
     !/^[0-9a-fA-F]{64}$/.test(env.ENCRYPTION_KEY) &&
@@ -227,6 +257,11 @@ export function collectEnvErrors(env: RawEnv): string[] {
     }
     const extra = rule.check?.(value);
     if (extra) errors.push(`${rule.key} ${extra}`);
+  }
+
+  // Not in PRODUCTION_SECRETS: random base64 can contain a placeholder marker by chance
+  if (!env.CREDENTIAL_SIGNING_KEY) {
+    errors.push('CREDENTIAL_SIGNING_KEY is required in production');
   }
 
   for (const key of PRODUCTION_REQUIRED) {

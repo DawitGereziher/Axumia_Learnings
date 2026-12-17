@@ -585,7 +585,7 @@ export class UsersService {
 
         // Earned certificates (no course relation — use course_id directly)
         this.prisma.certificate.findMany({
-          where: { user_id: userId },
+          where: { user_id: userId, revoked_at: null },
           orderBy: { issued_at: 'desc' },
           take: 5,
         }),

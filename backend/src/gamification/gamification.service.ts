@@ -236,6 +236,7 @@ export class GamificationService {
         where: {
           quiz_id: quizId,
           user_id: userId,
+          status: 'submitted',
           ...(dto.reason === 'quiz_perfect'
             ? { score: 100 }
             : { passed: true }),

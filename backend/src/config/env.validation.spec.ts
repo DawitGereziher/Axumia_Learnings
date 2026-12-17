@@ -1,11 +1,20 @@
+import { generateKeyPairSync } from 'crypto';
 import {
   collectEnvErrors,
+  credentialKeyError,
   isPlaceholder,
   validateEnv,
   RawEnv,
 } from './env.validation';
 
 const strong = (n: number, ch = 'k') => ch.repeat(n);
+
+const rsaPem = (bits: number) =>
+  generateKeyPairSync('rsa', { modulusLength: bits }).privateKey.export({
+    type: 'pkcs8',
+    format: 'pem',
+  }) as string;
+const SIGNING_KEY = rsaPem(2048);
 
 function validProductionEnv(): RawEnv {
   return {
@@ -22,6 +31,7 @@ function validProductionEnv(): RawEnv {
     FRONTEND_URL: 'https://learn.axumia.com',
     API_PUBLIC_URL: 'https://api.axumia.com',
     TRUST_PROXY: '1',
+    CREDENTIAL_SIGNING_KEY: SIGNING_KEY,
   };
 }
 
@@ -211,6 +221,46 @@ describe('environment validation', () => {
       }).join('\n');
       expect(errors).toMatch(/SELLER_VAT_RATE_PERCENT must be an integer/);
       expect(errors).toMatch(/PAYOUT_WITHHOLDING_PERCENT must be an integer/);
+    });
+  });
+
+  describe('learning settings (phase 4)', () => {
+    it('requires a certificate signing key in production', () => {
+      const env = validProductionEnv();
+      delete env.CREDENTIAL_SIGNING_KEY;
+      expect(collectEnvErrors(env)).toContain(
+        'CREDENTIAL_SIGNING_KEY is required in production',
+      );
+    });
+
+    it('accepts a PEM key with escaped line breaks, as hosting panels store it', () => {
+      expect(credentialKeyError(SIGNING_KEY.replace(/\n/g, '\\n'))).toBeNull();
+    });
+
+    it('rejects keys that are not RSA, too short or unreadable', () => {
+      const ec = generateKeyPairSync('ec', {
+        namedCurve: 'P-256',
+      }).privateKey.export({
+        type: 'pkcs8',
+        format: 'pem',
+      }) as string;
+      expect(credentialKeyError(ec)).toBe('must be an RSA private key');
+      expect(credentialKeyError(rsaPem(1024))).toBe(
+        'must be at least 2048 bits',
+      );
+      expect(credentialKeyError('not a key')).toBe(
+        'is not a readable PEM private key',
+      );
+    });
+
+    it('checks the quiz grace period', () => {
+      expect(
+        collectEnvErrors({
+          DATABASE_URL: 'x',
+          JWT_SECRET: 'd',
+          QUIZ_SUBMIT_GRACE_SECONDS: '9000',
+        }),
+      ).toEqual([expect.stringContaining('QUIZ_SUBMIT_GRACE_SECONDS')]);
     });
   });
 });

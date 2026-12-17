@@ -12,6 +12,10 @@ import { IS_PUBLIC_KEY } from './identity.decorators';
 const APPROVED_PUBLIC = [
   'GET /',
   'GET /certificates/verify/:number',
+  'GET /certificates/:number/credential',
+  'GET /credentials/issuer',
+  'GET /credentials/jwks.json',
+  'GET /credentials/achievements/:courseId',
   'GET /courses',
   'GET /courses/categories',
   'GET /courses/:slug',

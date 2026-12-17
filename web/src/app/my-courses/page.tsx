@@ -20,7 +20,6 @@ import {
 } from 'lucide-react';
 import SessionReviewModal from '@/components/reviews/SessionReviewModal';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
 const getFullUrl = (url?: string | null) => {
   if (!url) return null;
@@ -338,10 +337,9 @@ export default function StudentMyLearningPage() {
                       </Link>
 
                       {isCompleted && (
-                        <a
-                          href={`${API}/api/certificates/${course.id}`}
-                          target="_blank"
-                          rel="noreferrer"
+                        <Link
+                          href={`/courses/${course.slug || course.id}/learn`}
+                          title="Claim or download your certificate"
                           style={{
                             padding: '0.6rem 0.85rem', background: 'rgba(16,185,129,0.15)',
                             border: '1px solid rgba(16,185,129,0.3)', borderRadius: 10,
@@ -350,7 +348,7 @@ export default function StudentMyLearningPage() {
                           }}
                         >
                           <Award size={15} /> Certificate
-                        </a>
+                        </Link>
                       )}
                     </div>
                   </div>

@@ -119,6 +119,8 @@ interoperability, accessibility and privacy work that international buyers and r
 | L-07 | Progress completes on heartbeats sent by the client; there is no server-side plausibility check for watch time beyond counters. | `lessons.service.ts` | Integrity | Medium | 4 |
 | L-08 | Video transcoding worker is a stub; all paid video relies on unlisted YouTube, which cannot stop sharing of the video ID once decrypted in the browser. | `transcoding.processor.ts` | Content protection | Medium | 9 |
 
+> **Status:** L-01 … L-04, L-06 and L-07, and the question pool and review part of L-05, are addressed on branch `phase-4/learning-integrity`; see [phases/PHASE_4.md](phases/PHASE_4.md#8-what-was-implemented).
+
 ### 3.5 Interoperability (e-learning standards)
 
 | ID | Finding | Standard | Severity | Phase |

@@ -11,10 +11,13 @@ interface QuizQuestion {
   type: 'multiple_choice' | 'true_false' | 'text';
   options: string[];
   correct: string;
+  accepted_answers?: string[];
   explanation?: string;
   points: number;
   position: number;
 }
+
+type ReviewMode = 'after_each_attempt' | 'after_passing' | 'after_last_attempt' | 'never';
 
 interface Quiz {
   id: string;
@@ -24,6 +27,10 @@ interface Quiz {
   time_limit?: number | null;
   max_attempts: number;
   is_gating: boolean;
+  questions_per_attempt?: number | null;
+  shuffle_questions?: boolean;
+  shuffle_options?: boolean;
+  review_mode?: ReviewMode;
   questions: QuizQuestion[];
 }
 
@@ -39,6 +46,8 @@ type QuestionFormState = {
   type: 'multiple_choice' | 'true_false' | 'text';
   options: string[];
   correct: string;
+  /** Other accepted answers for text questions, one per line */
+  accepted: string;
   explanation: string;
   points: number;
 };
@@ -48,6 +57,7 @@ const emptyQuestion = (): QuestionFormState => ({
   type: 'multiple_choice',
   options: ['', '', '', ''],
   correct: '0',
+  accepted: '',
   explanation: '',
   points: 1,
 });
@@ -234,16 +244,26 @@ function QuestionForm({
       {/* Correct answer keyword for text type */}
       {form.type === 'text' && (
         <div>
-          <label style={labelStyle}>Correct Answer / Keyword *</label>
+          <label style={labelStyle}>Correct Answer *</label>
           <input
             type="text"
-            placeholder="e.g. photosynthesis (case-insensitive match)"
+            placeholder="e.g. photosynthesis"
             value={form.correct}
             onChange={(e) => setField('correct', e.target.value)}
             style={inputStyle}
           />
+          <label style={{ ...labelStyle, marginTop: '0.75rem' }}>Other accepted answers (one per line, optional)</label>
+          <textarea
+            rows={3}
+            placeholder={'e.g. photo-synthesis'}
+            value={form.accepted}
+            onChange={(e) => setField('accepted', e.target.value)}
+            style={{ ...inputStyle, resize: 'vertical', fontFamily: 'inherit' }}
+          />
           <p style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '0.35rem' }}>
-            Student's answer is correct if it contains this keyword.
+            An answer is correct when it matches one of these exactly. Case, extra spaces and
+            punctuation at the ends are ignored, so &quot;Photosynthesis.&quot; matches, but
+            &quot;not photosynthesis&quot; does not.
           </p>
         </div>
       )}
@@ -318,6 +338,10 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
   const [timeLimit, setTimeLimit]       = useState('');
   const [maxAttempts, setMaxAttempts]   = useState(3);
   const [isGating, setIsGating]         = useState(true);
+  const [drawCount, setDrawCount]       = useState('');
+  const [shuffleQuestions, setShuffleQuestions] = useState(false);
+  const [shuffleOptions, setShuffleOptions]     = useState(false);
+  const [reviewMode, setReviewMode]     = useState<ReviewMode>('after_each_attempt');
 
   // Question form
   const [showQuestionForm, setShowQuestionForm] = useState(false);
@@ -340,6 +364,10 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
       setTimeLimit(data.time_limit ? String(data.time_limit) : '');
       setMaxAttempts(data.max_attempts);
       setIsGating(data.is_gating);
+      setDrawCount(data.questions_per_attempt ? String(data.questions_per_attempt) : '');
+      setShuffleQuestions(!!data.shuffle_questions);
+      setShuffleOptions(!!data.shuffle_options);
+      setReviewMode(data.review_mode ?? 'after_each_attempt');
     } catch (e: any) {
       setError(e.message);
     } finally {
@@ -352,6 +380,16 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
   function flash(msg: string) {
     setMessage(msg);
     setTimeout(() => setMessage(''), 3000);
+  }
+
+  function poolSettings() {
+    const draw = parseInt(drawCount);
+    return {
+      questions_per_attempt: Number.isFinite(draw) && draw > 0 ? draw : null,
+      shuffle_questions: shuffleQuestions,
+      shuffle_options: shuffleOptions,
+      review_mode: reviewMode,
+    };
   }
 
   // ── Create quiz ───────────────────────────────────────────────────────────
@@ -371,6 +409,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
           time_limit:   timeLimit ? parseInt(timeLimit) : null,
           max_attempts: maxAttempts,
           is_gating:    isGating,
+          ...poolSettings(),
         }),
       });
       const data = await res.json();
@@ -404,6 +443,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
           time_limit:   timeLimit ? parseInt(timeLimit) : null,
           max_attempts: maxAttempts,
           is_gating:    isGating,
+          ...poolSettings(),
         }),
       });
       const data = await res.json();
@@ -449,6 +489,10 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
         type:        formData.type,
         options:     formData.type === 'text' ? [] : formData.options.filter((o) => o.trim()),
         correct:     formData.correct,
+        accepted_answers:
+          formData.type === 'text'
+            ? formData.accepted.split('\n').map((a) => a.trim()).filter(Boolean)
+            : [],
         explanation: formData.explanation?.trim() || undefined,
         points:      formData.points,
       };
@@ -658,6 +702,32 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
               <strong>Require passing</strong> to unlock the next lesson
             </span>
           </label>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+            <div>
+              <label style={labelStyle}>Questions per attempt</label>
+              <input type="number" min={1} placeholder="All questions" value={drawCount} onChange={(e) => setDrawCount(e.target.value)} style={inputStyle} />
+              <p style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.3rem' }}>
+                Each attempt draws this many at random from the questions below.
+              </p>
+            </div>
+            <div>
+              <label style={labelStyle}>Show answers</label>
+              <select value={reviewMode} onChange={(e) => setReviewMode(e.target.value as ReviewMode)} style={inputStyle}>
+                <option value="after_each_attempt">After every attempt</option>
+                <option value="after_passing">Only after passing</option>
+                <option value="after_last_attempt">After passing or the last attempt</option>
+                <option value="never">Never</option>
+              </select>
+            </div>
+          </div>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
+            <input type="checkbox" checked={shuffleQuestions} onChange={(e) => setShuffleQuestions(e.target.checked)} style={{ width: 16, height: 16, accentColor: '#0c3b2e' }} />
+            <span style={{ fontSize: '0.88rem', color: '#cbd5e1' }}>Shuffle question order for each learner</span>
+          </label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
+            <input type="checkbox" checked={shuffleOptions} onChange={(e) => setShuffleOptions(e.target.checked)} style={{ width: 16, height: 16, accentColor: '#0c3b2e' }} />
+            <span style={{ fontSize: '0.88rem', color: '#cbd5e1' }}>Shuffle answer options (multiple choice)</span>
+          </label>
           <div style={{ display: 'flex', gap: '0.75rem' }}>
             <button
               onClick={quiz ? handleUpdateQuiz : handleCreateQuiz}
@@ -686,6 +756,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
             type:        editingQuestion.type,
             options:     editingQuestion.options.length ? editingQuestion.options : ['', '', '', ''],
             correct:     editingQuestion.correct,
+            accepted:    (editingQuestion.accepted_answers ?? []).join('\n'),
             explanation: editingQuestion.explanation ?? '',
             points:      editingQuestion.points,
           } : emptyQuestion()}

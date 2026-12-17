@@ -128,6 +128,10 @@ export interface CourseLesson {
   external_url: string | null;
   materials?: LessonMaterial[];
   created_at: string;
+  /** From the progress endpoint: locked until an earlier gating quiz is passed */
+  is_locked?: boolean;
+  /** From the progress endpoint: counts toward completion for this learner's course version */
+  is_required?: boolean;
 }
 
 export interface Course {
@@ -174,6 +178,11 @@ export interface CourseProgress {
   sections: CourseSection[];
   lessons: CourseLesson[];
   progressMap: Record<string, LessonProgress>;
+  /** Course version this enrolment follows, and the newest one */
+  pinnedVersion?: number | null;
+  latestVersion?: number | null;
+  /** Lessons added after the learner's version; optional until they upgrade */
+  newLessons?: string[];
 }
 
 export interface Booking {
@@ -241,11 +250,41 @@ export interface AvailabilitySlot {
 export interface Certificate {
   id: string;
   certificate_number: string;
-  user_id: string;
   course_id: string;
-  pdf_key: string | null;
-  downloadUrl?: string;
+  course_title: string | null;
+  course_version: number | null;
+  student_name: string | null;
   issued_at: string;
+  status: 'valid' | 'revoked';
+  revoked_at: string | null;
+  revocation_reason: string | null;
+  verification_url: string;
+  /** API path to the PDF; needs the owner's session */
+  download_url: string;
+  /** API path to the signed Open Badges credential */
+  credential_url: string | null;
+}
+
+export interface CertificateStatus {
+  status: 'issued' | 'eligible' | 'not_eligible';
+  certificate: Certificate | null;
+  reasons?: string[];
+}
+
+export interface CertificateVerification {
+  certificate_number: string;
+  status: 'valid' | 'revoked';
+  valid: boolean;
+  issued_at: string;
+  revoked_at: string | null;
+  revocation_reason: string | null;
+  student_name: string;
+  course_title: string;
+  course_version: number | null;
+  instructor_name: string;
+  issuer_name: string;
+  signature_valid: boolean | null;
+  credential_url: string | null;
 }
 
 // ── Core Fetch Engine ─────────────────────────────────────────────────────────
@@ -633,6 +672,10 @@ export const paymentsApi = {
 // ── Certificates API ──────────────────────────────────────────────────────────
 
 export const certificatesApi = {
+  /** Read only: the certificate, or what is still needed */
+  status: (courseId: string) =>
+    apiFetch<CertificateStatus>(`/api/certificates/courses/${courseId}`),
+
   claim: (courseId: string) =>
     apiFetch<Certificate>(`/api/certificates/courses/${courseId}`, {
       method: 'POST',
@@ -641,7 +684,9 @@ export const certificatesApi = {
   getMine: () => apiFetch<Certificate[]>('/api/certificates'),
 
   verify: (certificateNumber: string) =>
-    apiFetch<Certificate>(`/api/certificates/verify/${certificateNumber}`),
+    apiFetch<CertificateVerification>(
+      `/api/certificates/verify/${encodeURIComponent(certificateNumber)}`,
+    ),
 };
 
 // ── Admin API ─────────────────────────────────────────────────────────────────
@@ -713,3 +758,21 @@ export const adminApi = {
 // ── Convenience re-export ─────────────────────────────────────────────────────
 
 export { apiFetch };
+
+/**
+ * Downloads a certificate PDF with the learner's session and saves it. A plain link would not
+ * carry the session cookie when the API runs on another origin.
+ */
+export async function downloadCertificatePdf(cert: Pick<Certificate, 'certificate_number' | 'download_url'>) {
+  const res = await authFetch(cert.download_url);
+  if (!res.ok) throw new Error('Could not download the certificate');
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${cert.certificate_number}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}

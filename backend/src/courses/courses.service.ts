@@ -19,12 +19,14 @@ import {
   PriceRange,
 } from '../common/enums';
 
+import { CourseVersionsService } from '../learning/course-versions.service';
 @Injectable()
 export class CoursesService {
   constructor(
     private prisma: PrismaService,
     private cache: CacheService,
     private storage: StorageService,
+    private versions: CourseVersionsService,
   ) {}
 
   // ── Create ───────────────────────────────────────────────────────────────────
@@ -460,9 +462,14 @@ export class CoursesService {
       );
     }
 
-    const published = await this.prisma.course.update({
+    await this.prisma.course.update({
       where: { id: courseId },
       data: { status: CourseStatus.PUBLISHED, last_published_at: new Date() },
+    });
+    // Snapshot the curriculum; a new version only when it changed (phase 4, L-06)
+    await this.versions.recordPublished(courseId, instructorUserId);
+    const published = await this.prisma.course.findUniqueOrThrow({
+      where: { id: courseId },
     });
 
     await this.cache.delPattern('courses:list:*');

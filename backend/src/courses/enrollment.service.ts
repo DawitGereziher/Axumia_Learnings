@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   Injectable,
   NotFoundException,
   ForbiddenException,
@@ -6,13 +7,37 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { CouponsService } from '../finance/coupons/coupons.service';
 import { toMinor } from '../finance/money';
+import { CourseVersionsService } from '../learning/course-versions.service';
+import { LearningGateService } from '../learning/learning-gate.service';
+import {
+  PROGRESS_RULES,
+  acceptWatchTime,
+  watchPercent,
+} from '../learning/progress-rules';
 
 @Injectable()
 export class EnrollmentService {
   constructor(
     private prisma: PrismaService,
     private coupons: CouponsService,
+    private versions: CourseVersionsService,
+    private gate: LearningGateService,
   ) {}
+
+  /** Instructor of the course or an admin: never gated. */
+  private async isStaff(userId: string, courseId: string): Promise<boolean> {
+    const [course, user] = await Promise.all([
+      this.prisma.course.findUnique({
+        where: { id: courseId },
+        select: { instructor: { select: { user_id: true } } },
+      }),
+      this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { role: true },
+      }),
+    ]);
+    return course?.instructor?.user_id === userId || user?.role === 'admin';
+  }
 
   // ── Ownership check ──────────────────────────────────────────────────────────
 
@@ -83,7 +108,7 @@ export class EnrollmentService {
     // ── Ownership gate: ensure this purchase belongs to the caller ────────────
     const purchase = await this.prisma.coursePurchase.findUnique({
       where: { id: purchaseId },
-      select: { user_id: true, access_revoked_at: true },
+      select: { user_id: true, course_id: true, access_revoked_at: true },
     });
     if (!purchase) throw new NotFoundException('Purchase not found');
     if (purchase.user_id !== userId) {
@@ -96,7 +121,14 @@ export class EnrollmentService {
     const lesson = await this.prisma.courseLesson.findUnique({
       where: { id: lessonId },
     });
-    if (!lesson) throw new NotFoundException('Lesson not found');
+    if (!lesson || lesson.course_id !== purchase.course_id) {
+      throw new NotFoundException('Lesson not found');
+    }
+    await this.gate.assertUnlocked(
+      userId,
+      lesson,
+      await this.isStaff(userId, lesson.course_id),
+    );
 
     // Text/reading lessons — complete immediately on first call
     if (!lesson.requires_progress) {
@@ -121,29 +153,34 @@ export class EnrollmentService {
       return progress;
     }
 
-    // Rate limit: skip if last heartbeat was < 9 seconds ago
     const existing = await this.prisma.lessonProgress.findUnique({
       where: {
         purchase_id_lesson_id: { purchase_id: purchaseId, lesson_id: lessonId },
       },
     });
-    if (existing?.last_heartbeat_at) {
-      const elapsed =
-        Date.now() - new Date(existing.last_heartbeat_at).getTime();
-      if (elapsed < 9000) return existing;
-    }
-
-    const storedDuration: number | null = lesson.duration_s ?? null;
-    let pct = 0;
-    if (storedDuration && storedDuration > 0) {
-      const clamped = Math.min(watchedSeconds, storedDuration);
-      pct = Math.floor((clamped / storedDuration) * 100);
-    } else if (totalSeconds && totalSeconds > 0) {
-      pct = Math.min(100, Math.floor((watchedSeconds / totalSeconds) * 100));
-    }
-
-    const isCompleted = pct >= 80;
     const now = new Date();
+    if (
+      existing?.last_heartbeat_at &&
+      now.getTime() - existing.last_heartbeat_at.getTime() <
+        PROGRESS_RULES.MIN_INTERVAL_MS
+    ) {
+      return existing;
+    }
+
+    // Only count watch time that real time since the last heartbeat can explain (L-07)
+    const decision = acceptWatchTime({
+      previousWatched: existing?.watched_s ?? 0,
+      reported: watchedSeconds,
+      lastHeartbeatAt: existing?.last_heartbeat_at ?? null,
+      now,
+      durationS: lesson.duration_s ?? null,
+    });
+    const pct = watchPercent(
+      decision.watched,
+      lesson.duration_s ?? null,
+      totalSeconds,
+    );
+    const isCompleted = pct >= PROGRESS_RULES.COMPLETE_AT_PCT;
 
     const progress = await this.prisma.lessonProgress.upsert({
       where: {
@@ -152,16 +189,20 @@ export class EnrollmentService {
       create: {
         purchase_id: purchaseId,
         lesson_id: lessonId,
-        watched_s: watchedSeconds,
+        watched_s: decision.watched,
         completed: isCompleted,
         min_watch_pct: pct,
+        rejected_seconds: decision.rejected,
         completed_at: isCompleted ? now : null,
         last_heartbeat_at: now,
       },
       update: {
-        watched_s: watchedSeconds,
-        min_watch_pct: pct,
+        watched_s: decision.watched,
+        min_watch_pct: Math.max(pct, existing?.min_watch_pct ?? 0),
         last_heartbeat_at: now,
+        ...(decision.rejected > 0
+          ? { rejected_seconds: { increment: decision.rejected } }
+          : {}),
         ...(!existing?.completed && isCompleted
           ? { completed: true, completed_at: now }
           : {}),
@@ -199,6 +240,20 @@ export class EnrollmentService {
     }
     const pid = own.id;
 
+    // Video and audio lessons complete by being watched; only reading lessons are ticked (L-07)
+    if (lesson.requires_progress) {
+      throw new ConflictException({
+        statusCode: 409,
+        code: 'LESSON_COMPLETES_BY_WATCHING',
+        message: 'This lesson completes when you watch it',
+      });
+    }
+    await this.gate.assertUnlocked(
+      userId,
+      lesson,
+      await this.isStaff(userId, lesson.course_id),
+    );
+
     const existing = await this.prisma.lessonProgress.findUnique({
       where: {
         purchase_id_lesson_id: { purchase_id: pid, lesson_id: lessonId },
@@ -214,14 +269,13 @@ export class EnrollmentService {
         purchase_id: pid,
         lesson_id: lessonId,
         completed: true,
-        watched_s: lesson.duration_s ?? 300,
         min_watch_pct: 100,
+        completed_at: new Date(),
       },
       update: {
         completed: newCompleted,
-        ...(newCompleted
-          ? { watched_s: lesson.duration_s ?? 300, min_watch_pct: 100 }
-          : {}),
+        completed_at: newCompleted ? new Date() : null,
+        ...(newCompleted ? { min_watch_pct: 100 } : {}),
       },
     });
 
@@ -299,23 +353,37 @@ export class EnrollmentService {
     );
 
     const publishedLessons = course?.lessons ?? [];
-    const completedCount = publishedLessons.filter(
-      (l) => progressMap[l.id]?.completed,
+    const requirements = await this.versions.requirementsFor(purchase);
+    const required = new Set(requirements.required);
+    const completedCount = requirements.required.filter(
+      (id) => progressMap[id]?.completed,
     ).length;
     const completionPct =
-      publishedLessons.length === 0
+      required.size === 0
         ? 0
-        : Math.floor((completedCount / publishedLessons.length) * 100);
+        : Math.floor((completedCount / required.size) * 100);
+
+    // Lessons still locked behind a gating quiz, so the player can show a lock (phase 4)
+    const lockedLessonIds = (await this.isStaff(userId, courseId))
+      ? new Set<string>()
+      : await this.gate.lockedLessonIds(userId, courseId);
 
     return {
       purchaseId: purchase.id,
       completionPct,
       completedLessons: completedCount,
-      totalLessons: publishedLessons.length,
+      totalLessons: required.size,
       courseCompleted: !!purchase.completed_at,
       sections: course?.sections ?? [],
-      lessons: publishedLessons,
+      lessons: publishedLessons.map((l) => ({
+        ...l,
+        is_required: required.has(l.id),
+        is_locked: lockedLessonIds.has(l.id),
+      })),
       progressMap,
+      pinnedVersion: requirements.pinnedVersion,
+      latestVersion: requirements.latestVersion,
+      newLessons: requirements.newLessons,
     };
   }
 
@@ -384,27 +452,34 @@ export class EnrollmentService {
 
   // ── Private helpers ──────────────────────────────────────────────────────────
 
-  private async recalculateCourseCompletion(purchaseId: string) {
+  /** Recomputes completion against the lessons this learner is required to do (phase 4). */
+  async recalculateCourseCompletion(purchaseId: string) {
     const purchase = await this.prisma.coursePurchase.findUnique({
       where: { id: purchaseId },
-      include: {
-        course: {
-          include: { lessons: { select: { id: true, is_published: true } } },
-        },
+      select: {
+        id: true,
+        course_id: true,
+        course_version: true,
+        completed_at: true,
       },
     });
     if (!purchase) return;
 
-    const publishedLessons = purchase.course.lessons.filter(
-      (l) => l.is_published !== false,
-    );
-    const completedCount = await this.prisma.lessonProgress.count({
-      where: { purchase_id: purchaseId, completed: true },
-    });
-    const pct =
-      publishedLessons.length === 0
+    const { required } = await this.versions.requirementsFor(purchase);
+    const completedCount =
+      required.length === 0
         ? 0
-        : Math.floor((completedCount / publishedLessons.length) * 100);
+        : await this.prisma.lessonProgress.count({
+            where: {
+              purchase_id: purchaseId,
+              completed: true,
+              lesson_id: { in: required },
+            },
+          });
+    const pct =
+      required.length === 0
+        ? 0
+        : Math.floor((completedCount / required.length) * 100);
     const isFullyComplete = pct >= 100;
 
     await this.prisma.coursePurchase.update({
@@ -416,5 +491,18 @@ export class EnrollmentService {
           : {}),
       },
     });
+  }
+
+  /** Moves the learner to the latest curriculum version and recomputes completion. */
+  async upgradeCourseVersion(userId: string, courseId: string) {
+    const result = await this.versions.upgrade(userId, courseId);
+    if (result.changed) {
+      const purchase = await this.prisma.coursePurchase.findUnique({
+        where: { user_id_course_id: { user_id: userId, course_id: courseId } },
+        select: { id: true },
+      });
+      if (purchase) await this.recalculateCourseCompletion(purchase.id);
+    }
+    return result;
   }
 }

@@ -1,14 +1,16 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
+import { LearningModule } from '../learning/learning.module';
 import { QuizController } from './quiz.controller';
 import { QuizService } from './quiz.service';
+import { QuizAttemptsService } from './quiz-attempts.service';
 
-// Self-contained module — imports only PrismaModule.
-// To remove the quiz feature, delete this folder and
-// remove the two UI touchpoints in the frontend.
+// Quiz authoring and attempts. Depends only on Prisma and the shared learning rules
+// (lesson gating), so the feature stays removable.
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, LearningModule],
   controllers: [QuizController],
-  providers: [QuizService],
+  providers: [QuizService, QuizAttemptsService],
+  exports: [QuizAttemptsService],
 })
 export class QuizModule {}

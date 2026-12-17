@@ -5,7 +5,13 @@ import React, {
 } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { authFetch } from '@/lib/auth';
-import { coursesApi, type CourseProgress, type CourseLesson, type LessonMaterial } from '@/lib/api';
+import {
+  coursesApi,
+  downloadCertificatePdf,
+  type CourseProgress,
+  type CourseLesson,
+  type LessonMaterial,
+} from '@/lib/api';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import ProtectedYouTubePlayer from '@/components/ProtectedYouTubePlayer';
@@ -72,6 +78,8 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
   // Certificate
   const [claimingCert, setClaimingCert] = useState(false);
   const [certResult, setCertResult]     = useState<any>(null);
+  const [certReasons, setCertReasons]   = useState<string[]>([]);
+  const [upgrading, setUpgrading]       = useState(false);
   const [showCelebrationModal, setShowCelebrationModal] = useState(false);
   const [copiedLink, setCopiedLink]     = useState(false);
   const hasTriggeredCelebration         = useRef(false);
@@ -296,12 +304,37 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
     try {
       const res  = await authFetch(`/api/certificates/courses/${course.id}`, { method: 'POST' });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'Could not generate certificate');
+      if (!res.ok) {
+        if (Array.isArray(data.reasons)) setCertReasons(data.reasons);
+        throw new Error(data.message || 'Could not generate certificate');
+      }
+      setCertReasons([]);
       setCertResult(data);
     } catch (e: any) {
       setCertResult({ error: e.message });
     }
     setClaimingCert(false);
+  };
+
+  const handleDownloadCertificate = async () => {
+    if (!certResult?.certificate_number) return;
+    try {
+      await downloadCertificatePdf(certResult);
+    } catch (e: any) {
+      alert(e.message);
+    }
+  };
+
+  // Moves this enrolment to the newest course version, so new lessons count toward completion
+  const handleUpgradeVersion = async () => {
+    if (!course) return;
+    setUpgrading(true);
+    try {
+      const res = await authFetch(`/api/courses/${course.id}/version/upgrade`, { method: 'POST' });
+      if (res.ok) await refreshProgress(course.id);
+    } finally {
+      setUpgrading(false);
+    }
   };
 
   const handleCopyVerifyLink = () => {
@@ -321,7 +354,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
     const params = new URLSearchParams({
       startTask: 'CERTIFICATION_NAME',
       name: course.title || 'Course Certificate',
-      organizationName: 'AXumia Learnings',
+      organizationName: 'Axumia Learnings',
       issueYear: String(now.getFullYear()),
       issueMonth: String(now.getMonth() + 1),
       certUrl: verifyUrl,
@@ -345,9 +378,14 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
   // Load existing certificate if course is already complete
   useEffect(() => {
     if (isComplete && course?.id && !certResult) {
+      // Read only: this never issues a certificate
       authFetch(`/api/certificates/courses/${course.id}`)
         .then(r => r.ok ? r.json() : null)
-        .then(d => { if (d && d.certificate_number) setCertResult(d); })
+        .then(d => {
+          if (!d) return;
+          if (d.status === 'issued' && d.certificate) setCertResult(d.certificate);
+          else setCertReasons(d.status === 'not_eligible' ? d.reasons ?? [] : []);
+        })
         .catch(() => {});
     }
   }, [isComplete, course?.id, certResult]);
@@ -870,6 +908,31 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
                   </div>
                 )}
 
+                {/* Lessons added after this learner's version are optional until they choose to follow the new version */}
+                {(progress?.newLessons?.length ?? 0) > 0 && (
+                  <div style={{
+                    background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(99,102,241,0.25)',
+                    borderRadius: 14, padding: '1rem 1.25rem', marginBottom: '1rem',
+                    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap',
+                  }}>
+                    <div style={{ color: '#cbd5e1', fontSize: '0.85rem', lineHeight: 1.5 }}>
+                      The instructor added {progress!.newLessons!.length} lesson{progress!.newLessons!.length !== 1 ? 's' : ''} since you enrolled.
+                      They are optional for your certificate unless you switch to the new version.
+                    </div>
+                    <button
+                      onClick={handleUpgradeVersion}
+                      disabled={upgrading}
+                      style={{
+                        background: 'rgba(99,102,241,0.2)', border: '1px solid rgba(99,102,241,0.4)',
+                        color: '#c7d2fe', padding: '0.5rem 1rem', borderRadius: 10, fontWeight: 700,
+                        fontSize: '0.82rem', cursor: upgrading ? 'wait' : 'pointer',
+                      }}
+                    >
+                      {upgrading ? 'Switching…' : 'Switch to the new version'}
+                    </button>
+                  </div>
+                )}
+
                 {/* Course completion + certificate */}
                 {isComplete && (
                   <div style={{
@@ -895,20 +958,26 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
                       You have successfully satisfied all learning modules and passed the course curriculum. Your verified credential is permanently registered.
                     </p>
 
+                    {certReasons.length > 0 && !certResult?.certificate_number && (
+                      <ul style={{ color: '#fbbf24', fontSize: '0.82rem', margin: '0 0 0.75rem 1rem', lineHeight: 1.6 }}>
+                        {certReasons.slice(0, 5).map((r) => <li key={r}>{r}</li>)}
+                      </ul>
+                    )}
+
                     {certResult?.error && (
                       <div style={{ color: '#f87171', fontSize: '0.83rem', marginBottom: '0.75rem', background: 'rgba(239,68,68,0.1)', padding: '0.5rem 0.75rem', borderRadius: 8, border: '1px solid rgba(239,68,68,0.2)' }}>
                         ⚠ {certResult.error}
                       </div>
                     )}
 
-                    {certResult?.downloadUrl ? (
+                    {certResult?.certificate_number ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
-                          <a
-                            href={certResult.downloadUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                          <button
+                            type="button"
+                            onClick={handleDownloadCertificate}
                             style={{
+                              border: 'none', cursor: 'pointer',
                               display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
                               background: 'linear-gradient(135deg,#d4af37,#b58c28)',
                               color: '#fff', padding: '0.65rem 1.4rem', borderRadius: 10,
@@ -917,7 +986,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
                             }}
                           >
                             📥 Download PDF
-                          </a>
+                          </button>
 
                           <a
                             href={`/verify/certificate/${certResult.certificate_number}`}
@@ -1328,14 +1397,13 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {certResult?.downloadUrl ? (
+              {certResult?.certificate_number ? (
                 <>
-                  <a
-                    href={certResult.downloadUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => setShowCelebrationModal(false)}
+                  <button
+                    type="button"
+                    onClick={() => { setShowCelebrationModal(false); handleDownloadCertificate(); }}
                     style={{
+                      border: 'none', cursor: 'pointer',
                       background: 'linear-gradient(135deg,#d4af37,#b58c28)',
                       color: '#fff', padding: '0.85rem 1.5rem', borderRadius: 12,
                       fontWeight: 800, fontSize: '0.95rem', textDecoration: 'none',
@@ -1343,7 +1411,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
                     }}
                   >
                     📥 Download Certificate PDF
-                  </a>
+                  </button>
                   <a
                     href={`/verify/certificate/${certResult.certificate_number}`}
                     target="_blank"
@@ -1523,6 +1591,7 @@ function LessonRow({ lesson, active, progressMap, onClick }: LessonRowProps) {
   const prog        = progressMap?.[lesson.id];
   const isCompleted = !!prog?.completed;
   const pct         = prog?.pct ?? 0;
+  const isLocked    = !!lesson.is_locked && !isCompleted;
 
   const typeIcon: Record<string, string> = {
     video: '🎞', youtube: '▶', pdf: '📄', audio: '🎵', text: '📖', quiz: '❓',
@@ -1551,7 +1620,7 @@ function LessonRow({ lesson, active, progressMap, onClick }: LessonRowProps) {
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         fontSize: '0.6rem', color: '#fff', fontWeight: 800,
       }}>
-        {isCompleted ? '✓' : active ? '▶' : ''}
+        {isCompleted ? '✓' : isLocked ? '🔒' : active ? '▶' : ''}
       </div>
 
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -1570,6 +1639,8 @@ function LessonRow({ lesson, active, progressMap, onClick }: LessonRowProps) {
               FREE
             </span>
           )}
+          {isLocked && <span title="Pass the earlier quiz to unlock">Locked</span>}
+          {lesson.is_required === false && <span title="Added after you enrolled">Optional</span>}
         </div>
         {pct > 0 && !isCompleted && (
           <div style={{ marginTop: 4, height: 2, background: 'rgba(255,255,255,0.05)', borderRadius: 99, overflow: 'hidden' }}>

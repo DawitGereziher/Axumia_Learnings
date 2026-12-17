@@ -42,6 +42,13 @@ class QuizModel {
   final bool isGating;
   final List<QuizQuestionModel> questions;
 
+  /// Phase 4: questions come from POST /attempts, not with the quiz.
+  final bool requiresStart;
+  final int questionCount;
+
+  /// after_each_attempt | after_passing | after_last_attempt | never
+  final String reviewMode;
+
   QuizModel({
     required this.id,
     required this.title,
@@ -51,6 +58,9 @@ class QuizModel {
     required this.maxAttempts,
     required this.isGating,
     required this.questions,
+    this.requiresStart = false,
+    this.questionCount = 0,
+    this.reviewMode = 'after_each_attempt',
   });
 
   factory QuizModel.fromJson(Map<String, dynamic> json) {
@@ -68,6 +78,36 @@ class QuizModel {
       maxAttempts: int.tryParse(json['max_attempts']?.toString() ?? '3') ?? 3,
       isGating: json['is_gating'] == true,
       questions: parsedQuestions,
+      requiresStart: json['requires_start'] == true,
+      questionCount: int.tryParse(json['question_count']?.toString() ?? '') ?? parsedQuestions.length,
+      reviewMode: json['review_mode']?.toString() ?? 'after_each_attempt',
+    );
+  }
+}
+
+/// An attempt started on the server. The deadline is the server's; the app only shows it.
+class StartedQuizAttemptModel {
+  final String attemptId;
+  final DateTime? deadlineAt;
+  final DateTime serverTime;
+  final List<QuizQuestionModel> questions;
+
+  StartedQuizAttemptModel({
+    required this.attemptId,
+    required this.deadlineAt,
+    required this.serverTime,
+    required this.questions,
+  });
+
+  factory StartedQuizAttemptModel.fromJson(Map<String, dynamic> json) {
+    final rawQuestions = json['questions'];
+    return StartedQuizAttemptModel(
+      attemptId: json['attempt_id']?.toString() ?? '',
+      deadlineAt: DateTime.tryParse(json['deadline_at']?.toString() ?? ''),
+      serverTime: DateTime.tryParse(json['server_time']?.toString() ?? '') ?? DateTime.now(),
+      questions: rawQuestions is List
+          ? rawQuestions.map((q) => QuizQuestionModel.fromJson(q)).toList()
+          : <QuizQuestionModel>[],
     );
   }
 }
@@ -78,11 +118,15 @@ class QuizGradedAnswerModel {
   final bool isCorrect;
   final String? explanation;
 
+  /// Option index as shown in this attempt, or the expected text; only when review is allowed.
+  final String? correctAnswer;
+
   QuizGradedAnswerModel({
     required this.questionId,
     required this.answer,
     required this.isCorrect,
     this.explanation,
+    this.correctAnswer,
   });
 
   factory QuizGradedAnswerModel.fromJson(Map<String, dynamic> json) {
@@ -91,6 +135,7 @@ class QuizGradedAnswerModel {
       answer: json['answer']?.toString() ?? '',
       isCorrect: json['is_correct'] == true,
       explanation: json['explanation']?.toString(),
+      correctAnswer: json['correct_answer']?.toString(),
     );
   }
 }
@@ -104,6 +149,9 @@ class QuizAttemptResultModel {
   final int total;
   final int? timeTaken;
   final List<QuizGradedAnswerModel> answers;
+  final bool expired;
+  final bool reviewAvailable;
+  final String? message;
 
   QuizAttemptResultModel({
     required this.attemptId,
@@ -114,6 +162,9 @@ class QuizAttemptResultModel {
     required this.total,
     this.timeTaken,
     required this.answers,
+    this.expired = false,
+    this.reviewAvailable = true,
+    this.message,
   });
 
   factory QuizAttemptResultModel.fromJson(Map<String, dynamic> json) {
@@ -131,6 +182,9 @@ class QuizAttemptResultModel {
       total: int.tryParse(json['total']?.toString() ?? '0') ?? 0,
       timeTaken: json['time_taken'] != null ? int.tryParse(json['time_taken'].toString()) : null,
       answers: parsedAnswers,
+      expired: json['expired'] == true || json['status'] == 'expired',
+      reviewAvailable: json['review_available'] != false,
+      message: json['message']?.toString(),
     );
   }
 }
@@ -141,11 +195,15 @@ class PastQuizAttemptModel {
   final bool passed;
   final DateTime completedAt;
 
+  /// in_progress | submitted | expired
+  final String status;
+
   PastQuizAttemptModel({
     required this.id,
     required this.score,
     required this.passed,
     required this.completedAt,
+    this.status = 'submitted',
   });
 
   factory PastQuizAttemptModel.fromJson(Map<String, dynamic> json) {
@@ -154,6 +212,7 @@ class PastQuizAttemptModel {
       score: double.tryParse(json['score']?.toString() ?? '0') ?? 0.0,
       passed: json['passed'] == true,
       completedAt: DateTime.tryParse(json['completed_at']?.toString() ?? '') ?? DateTime.now(),
+      status: json['status']?.toString() ?? 'submitted',
     );
   }
 }
