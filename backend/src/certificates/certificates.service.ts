@@ -7,6 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 import { Prisma } from '@prisma/client';
+import { LearningEventsService } from '../integrations/learning-events.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CourseVersionsService } from '../learning/course-versions.service';
 import { LearningGateService } from '../learning/learning-gate.service';
@@ -58,6 +59,7 @@ export class CertificatesService {
     private readonly gate: LearningGateService,
     private readonly signer: CredentialSignerService,
     private readonly config: ConfigService,
+    private readonly events: LearningEventsService,
   ) {}
 
   // ── URLs and issuer ─────────────────────────────────────────────────────────
@@ -326,7 +328,13 @@ export class CertificatesService {
       }
     }
     if (!created) throw new Error('Could not allocate a certificate number');
-    return this.present(await this.sign(created, purchase));
+    const signed = await this.sign(created, purchase);
+    await this.events.certificateEarned({
+      userId,
+      courseId,
+      certificateNumber: signed.certificate_number,
+    });
+    return this.present(signed);
   }
 
   async listMine(userId: string) {

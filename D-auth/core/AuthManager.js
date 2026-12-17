@@ -332,6 +332,34 @@ class AuthManager {
         }
     }
 
+    /**
+     * Starts a session for a user that another part of the application has already authenticated,
+     * such as a verified LTI 1.3 launch. The caller is responsible for that proof. A second factor
+     * the user turned on is still required: the result is then an MFA challenge, as after a password.
+     *
+     * @param {object} req       incoming request (for audit metadata)
+     * @param {object} res       response (cookie delivery sets cookies on it)
+     * @param {string} userId
+     * @param {object} opts
+     * @param {string[]} opts.amr        authentication methods, e.g. ['lti']
+     * @param {'cookie'|'body'} [opts.delivery='body']
+     * @param {string} opts.method       recorded in the audit log, e.g. 'lti'
+     */
+    async issueExternalSession(req, res, userId, { amr, delivery = 'body', method }) {
+        const user = await this.adapter.getUserById(userId);
+        if (!user || user.status !== 'active') {
+            const err = new Error('This account is not active.');
+            err.status = 403;
+            err.code = 'ACCOUNT_DISABLED';
+            throw err;
+        }
+        const body = await this._mfaChallengeOrSession(req, res, user, amr, delivery);
+        if (!body.mfaRequired) {
+            await this._audit(req, { actorId: user.id, actorRole: user.role, action: 'auth.login_succeeded', targetType: 'user', targetId: user.id, metadata: { method } });
+        }
+        return body;
+    }
+
     // ── Routes ────────────────────────────────────────────────────────────────
     _registerRoutes() {
         const r = this.router;

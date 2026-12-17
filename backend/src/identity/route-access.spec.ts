@@ -26,6 +26,21 @@ const APPROVED_PUBLIC = [
   'GET /health/live',
   'GET /health/ready',
   'GET /help-requests',
+  // LTI 1.3: the platform's browser calls these before any Axumia session exists (phase 5)
+  'ALL /lti/login',
+  'POST /lti/launch',
+  'GET /lti/jwks',
+  'POST /lti/session',
+  // Course package content host (phase 5): each request is tied to one launch by the token in its
+  // path or the cmi5 auth token, and only answers on CONTENT_ORIGIN.
+  'GET /content/p/:token/__axumia/scorm.html',
+  'POST /content/p/:token/__axumia/commit',
+  'POST /content/p/:token/__axumia/fetch',
+  'GET /content/p/:token/*path',
+  'GET /content/lrs/about',
+  'ALL /content/lrs/statements',
+  'ALL /content/lrs/activities/state',
+  'ALL /content/lrs/agents/profile',
   'POST /payments/webhook/chapa',
   'GET /resources',
   'GET /reviews/sessions/booking/:bookingId',

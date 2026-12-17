@@ -42,6 +42,9 @@ class ApiConstants {
   static String courseDetail(String slugOrId) => '/api/courses/$slugOrId';
   static String enrollFree(String courseId) => '/api/courses/$courseId/enroll-free';
   static String lessonProgress(String lessonId) => '/api/courses/lessons/$lessonId/progress';
+  static String courseProgress(String courseId) => '/api/courses/$courseId/progress';
+  /// Starts a SCORM or cmi5 lesson and returns the address to open (phase 5).
+  static String packageLaunch(String lessonId) => '/api/lessons/$lessonId/package/launch';
   static String materialDownload(String materialId) => '/api/courses/materials/$materialId/download-url';
 
   // ── Certificate Endpoints ───────────────────────────────────────────────────

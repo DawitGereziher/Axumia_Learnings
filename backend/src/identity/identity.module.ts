@@ -5,6 +5,7 @@ import { AuditService } from './audit.service';
 import { AuthGuard } from './auth.guard';
 import { AuditInterceptor } from './audit.interceptor';
 import { SessionAuthService } from './session-auth.service';
+import { ExternalSessionBridge } from './external-session.bridge';
 
 @Global()
 @Module({
@@ -12,9 +13,10 @@ import { SessionAuthService } from './session-auth.service';
   providers: [
     SessionAuthService,
     AuditService,
+    ExternalSessionBridge,
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
   ],
-  exports: [SessionAuthService, AuditService],
+  exports: [SessionAuthService, AuditService, ExternalSessionBridge],
 })
 export class IdentityModule {}

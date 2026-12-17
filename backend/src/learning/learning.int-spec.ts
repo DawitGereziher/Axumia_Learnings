@@ -15,6 +15,7 @@ import { EnrollmentService } from '../courses/enrollment.service';
 import { CouponsService } from '../finance/coupons/coupons.service';
 import { CertificatesService } from '../certificates/certificates.service';
 import { CredentialSignerService } from '../certificates/credential-signer.service';
+import { learningEventsForTests } from '../integrations/testing';
 
 const url = process.env.FINANCE_TEST_DATABASE_URL;
 const suite = url ? describe : describe.skip;
@@ -50,12 +51,14 @@ suite('learning integrity (database)', () => {
     });
     gate = new LearningGateService(prisma);
     versions = new CourseVersionsService(prisma);
-    attempts = new QuizAttemptsService(prisma, gate, config);
+    const { events } = learningEventsForTests(prisma, config);
+    attempts = new QuizAttemptsService(prisma, gate, config, events);
     enrollment = new EnrollmentService(
       prisma,
       new CouponsService(prisma),
       versions,
       gate,
+      events,
     );
     certificates = new CertificatesService(
       prisma,
@@ -63,6 +66,7 @@ suite('learning integrity (database)', () => {
       gate,
       new CredentialSignerService(config),
       config,
+      events,
     );
 
     const mkUser = async (role: string) =>

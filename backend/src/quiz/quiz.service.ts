@@ -32,7 +32,7 @@ function poolSettings(dto: QuizPoolSettingsDto) {
 }
 
 /** Checks a question's answer key and normalises true/false options. */
-function checkedQuestion(q: {
+export function checkedQuestion(q: {
   type: string;
   options: string[];
   correct: string;
@@ -79,7 +79,7 @@ export class QuizService {
   // ─── Ownership helper ────────────────────────────────────────────────────────
   // Confirms the quiz belongs to a lesson in a course owned by the given user.
   // Throws ForbiddenException if the user doesn't own the course.
-  private async assertOwnsQuiz(quizId: string, userId: string): Promise<void> {
+  async assertOwnsQuiz(quizId: string, userId: string): Promise<void> {
     const quiz = await this.prisma.quiz.findUnique({
       where: { id: quizId },
       include: {

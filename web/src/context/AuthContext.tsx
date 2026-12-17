@@ -73,6 +73,8 @@ const PUBLIC_ROUTES = new Set([
 
 function isPublicRoute(pathname: string) {
   if (PUBLIC_ROUTES.has(pathname)) return true;
+  // LMS (LTI) pages handle a missing session themselves: /login can't open inside the LMS frame.
+  if (pathname === '/lti' || pathname.startsWith('/lti/')) return true;
   // Allow /courses/[slug] public detail pages but NOT /courses/[slug]/learn
   if (/^\/courses\/[^/]+$/.test(pathname)) return true;
   if (/^\/instructor\/[^/]+$/.test(pathname)) return true;

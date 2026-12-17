@@ -3,8 +3,15 @@ dotenv.config();
 
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import type { NextFunction, Request, Response } from 'express';
 import { ValidationPipe } from '@nestjs/common';
-import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { SwaggerModule, OpenAPIObject } from '@nestjs/swagger';
+import {
+  applyGlobalPrefix,
+  buildOpenApiDocument,
+  CONTRACT_VERSION,
+  openApiJson,
+} from './openapi/openapi';
 import helmet from 'helmet';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
@@ -14,6 +21,7 @@ import { ConfigService } from '@nestjs/config';
 import IORedis from 'ioredis';
 import { buildRedisConnection } from './config/redis.config';
 import { parseTrustProxy } from './config/env.validation';
+import { ExternalSessionBridge } from './identity/external-session.bridge';
 
 // D-auth module
 import {
@@ -43,6 +51,19 @@ async function bootstrap() {
 
   // ── Security ────────────────────────────────────────────────────────────────
   app.use(helmet());
+  // The content host serves uploaded course packages, which run their own scripts. It answers
+  // only /content requests, so a package can never reach the API through its own host.
+  const contentOrigin = config.get<string>('CONTENT_ORIGIN');
+  if (contentOrigin) {
+    const contentHost = new URL(contentOrigin).hostname;
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      if (req.hostname === contentHost && !req.path.startsWith('/content/')) {
+        res.status(404).end();
+        return;
+      }
+      next();
+    });
+  }
   app.use(compression());
   const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:3002')
     .split(',')
@@ -58,6 +79,8 @@ async function bootstrap() {
       'X-Auth-Delivery',
       'X-Request-Id',
     ],
+    // Lets the web app name downloads (certificates, QTI exports) as the API does.
+    exposedHeaders: ['Content-Disposition'],
   });
 
   // ── Rate limiting ────────────────────────────────────────────────────────────
@@ -132,9 +155,7 @@ async function bootstrap() {
   );
 
   // ── Validation & Global Prefix ──────────────────────────────────────────────
-  app.setGlobalPrefix('api', {
-    exclude: ['auth', 'auth/{*path}', 'health', 'health/live', 'health/ready'],
-  });
+  applyGlobalPrefix(app);
   app.useGlobalFilters(new AllExceptionsFilter());
   app.useGlobalPipes(
     new ValidationPipe({
@@ -216,24 +237,37 @@ async function bootstrap() {
 
   // Mount D-auth router — handles all /auth/* endpoints
   app.use('/auth', dAuth.router);
+  app
+    .get(ExternalSessionBridge)
+    .bind((req, res, userId, opts) =>
+      dAuth.issueExternalSession(req, res, userId, opts),
+    );
 
-  // ── Swagger API Docs ────────────────────────────────────────────────────────
+  // ── API contract ────────────────────────────────────────────────────────────
+  // The OpenAPI 3.1 document is public in every environment (phase 5, I-05); the
+  // Swagger UI page only outside production.
+  const contract = buildOpenApiDocument(
+    app,
+    config.get<string>('API_CONTRACT_VERSION') || CONTRACT_VERSION,
+  );
+  const contractJson = openApiJson(contract);
+  app.use(
+    '/api/openapi.json',
+    (req: Request, res: Response, next: NextFunction) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+      if (req.path !== '/') return next();
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.type('application/json').send(contractJson);
+    },
+  );
   if (process.env.NODE_ENV !== 'production') {
-    const config = new DocumentBuilder()
-      .setTitle('Axumia Learnings API')
-      .setDescription('Online Learning Platform — Axumia')
-      .setVersion('1.0')
-      .addBearerAuth()
-      .addCookieAuth('axm_at')
-      .build();
-    const doc = SwaggerModule.createDocument(app, config);
-    SwaggerModule.setup('api/docs', app, doc);
+    SwaggerModule.setup('api/docs', app, contract as unknown as OpenAPIObject);
   }
 
   const port = process.env.PORT || 3000;
   await app.listen(port);
   console.log(`\n🚀 Axumia Learnings API running on http://localhost:${port}`);
-  console.log(`📖 Swagger docs: http://localhost:${port}/api/docs`);
+  console.log(`📖 API contract: http://localhost:${port}/api/openapi.json`);
   console.log(`🔐 Auth endpoints: http://localhost:${port}/auth`);
 }
 

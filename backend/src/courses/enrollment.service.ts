@@ -9,6 +9,7 @@ import { CouponsService } from '../finance/coupons/coupons.service';
 import { toMinor } from '../finance/money';
 import { CourseVersionsService } from '../learning/course-versions.service';
 import { LearningGateService } from '../learning/learning-gate.service';
+import { LearningEventsService } from '../integrations/learning-events.service';
 import {
   PROGRESS_RULES,
   acceptWatchTime,
@@ -22,6 +23,7 @@ export class EnrollmentService {
     private coupons: CouponsService,
     private versions: CourseVersionsService,
     private gate: LearningGateService,
+    private events: LearningEventsService,
   ) {}
 
   /** Instructor of the course or an admin: never gated. */
@@ -132,6 +134,15 @@ export class EnrollmentService {
 
     // Text/reading lessons — complete immediately on first call
     if (!lesson.requires_progress) {
+      const before = await this.prisma.lessonProgress.findUnique({
+        where: {
+          purchase_id_lesson_id: {
+            purchase_id: purchaseId,
+            lesson_id: lessonId,
+          },
+        },
+        select: { completed: true },
+      });
       const progress = await this.prisma.lessonProgress.upsert({
         where: {
           purchase_id_lesson_id: {
@@ -149,6 +160,9 @@ export class EnrollmentService {
         },
         update: {},
       });
+      if (!before?.completed) {
+        await this.events.lessonCompleted({ userId, purchaseId, lessonId });
+      }
       await this.recalculateCourseCompletion(purchaseId);
       return progress;
     }
@@ -210,6 +224,7 @@ export class EnrollmentService {
     });
 
     if (isCompleted && !existing?.completed) {
+      await this.events.lessonCompleted({ userId, purchaseId, lessonId });
       await this.recalculateCourseCompletion(purchaseId);
     }
 
@@ -279,8 +294,60 @@ export class EnrollmentService {
       },
     });
 
+    if (newCompleted) {
+      await this.events.lessonCompleted({ userId, purchaseId: pid, lessonId });
+    }
     await this.recalculateCourseCompletion(pid);
     return { completed: newCompleted, lessonId };
+  }
+
+  /**
+   * Marks a lesson complete because its content reported completion (a SCORM or cmi5 package).
+   * Never un-completes: a later failed attempt keeps the earlier completion.
+   */
+  async completeFromContent(
+    userId: string,
+    lessonId: string,
+  ): Promise<boolean> {
+    const lesson = await this.prisma.courseLesson.findUnique({
+      where: { id: lessonId },
+      select: { course_id: true },
+    });
+    if (!lesson) return false;
+    const own = await this.prisma.coursePurchase.findUnique({
+      where: {
+        user_id_course_id: { user_id: userId, course_id: lesson.course_id },
+      },
+      select: { id: true, access_revoked_at: true },
+    });
+    if (!own || own.access_revoked_at) return false;
+    const existing = await this.prisma.lessonProgress.findUnique({
+      where: {
+        purchase_id_lesson_id: { purchase_id: own.id, lesson_id: lessonId },
+      },
+      select: { completed: true },
+    });
+    if (existing?.completed) return false;
+    await this.prisma.lessonProgress.upsert({
+      where: {
+        purchase_id_lesson_id: { purchase_id: own.id, lesson_id: lessonId },
+      },
+      create: {
+        purchase_id: own.id,
+        lesson_id: lessonId,
+        completed: true,
+        min_watch_pct: 100,
+        completed_at: new Date(),
+      },
+      update: { completed: true, completed_at: new Date(), min_watch_pct: 100 },
+    });
+    await this.events.lessonCompleted({
+      userId,
+      purchaseId: own.id,
+      lessonId,
+    });
+    await this.recalculateCourseCompletion(own.id);
+    return true;
   }
 
   async getCourseProgress(userId: string, courseId: string) {
@@ -458,8 +525,10 @@ export class EnrollmentService {
       where: { id: purchaseId },
       select: {
         id: true,
+        user_id: true,
         course_id: true,
         course_version: true,
+        completion_pct: true,
         completed_at: true,
       },
     });
@@ -482,14 +551,21 @@ export class EnrollmentService {
         : Math.floor((completedCount / required.length) * 100);
     const isFullyComplete = pct >= 100;
 
+    const completedNow = !purchase.completed_at && isFullyComplete;
     await this.prisma.coursePurchase.update({
       where: { id: purchaseId },
       data: {
         completion_pct: pct,
-        ...(!purchase.completed_at && isFullyComplete
-          ? { completed_at: new Date() }
-          : {}),
+        ...(completedNow ? { completed_at: new Date() } : {}),
       },
+    });
+    await this.events.courseProgress({
+      userId: purchase.user_id,
+      purchaseId,
+      courseId: purchase.course_id,
+      percent: pct,
+      previousPercent: purchase.completion_pct,
+      completedNow,
     });
   }
 
