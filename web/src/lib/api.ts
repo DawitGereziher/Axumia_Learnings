@@ -132,6 +132,8 @@ export interface CourseLesson {
   is_locked?: boolean;
   /** From the progress endpoint: counts toward completion for this learner's course version */
   is_required?: boolean;
+  /** False for reading lessons, which complete when opened; video and audio complete by watching */
+  requires_progress?: boolean;
 }
 
 export interface Course {
@@ -170,7 +172,10 @@ export interface LessonProgress {
 }
 
 export interface CourseProgress {
-  purchaseId: string;
+  /** Null during a staff preview (the course's instructor or an admin): nothing is recorded. */
+  purchaseId: string | null;
+  owned?: boolean;
+  staffPreview?: boolean;
   completionPct: number;
   completedLessons: number;
   totalLessons: number;
@@ -354,122 +359,6 @@ async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> 
   return res.json() as Promise<T>;
 }
 
-// ── Courses API ───────────────────────────────────────────────────────────────
-
-export const coursesApi = {
-  list: (params?: {
-    search?: string;
-    category?: string;
-    level?: string;
-    language?: string;
-    page?: number;
-    limit?: number;
-    sort?: 'newest' | 'popular' | 'rating' | 'price_asc' | 'price_desc';
-  }) => {
-    const qs = new URLSearchParams();
-    if (params?.search)   qs.set('search',   params.search);
-    if (params?.category) qs.set('category', params.category);
-    if (params?.level)    qs.set('level',    params.level);
-    if (params?.language) qs.set('language', params.language);
-    if (params?.page)     qs.set('page',     String(params.page));
-    if (params?.limit)    qs.set('limit',    String(params.limit));
-    if (params?.sort)     qs.set('sort',     params.sort);
-    return apiFetch<PaginatedResponse<Course>>(`/api/courses?${qs}`);
-  },
-
-  get: (slug: string) => apiFetch<Course>(`/api/courses/${slug}`),
-
-  create: (data: {
-    title: string;
-    description?: string;
-    price: number;
-    category_id?: string;
-    level?: string;
-    language?: string;
-    tags?: string[];
-    thumbnail?: string;
-  }) => apiFetch<Course>('/api/courses', { method: 'POST', body: JSON.stringify(data) }),
-
-  update: (id: string, data: Partial<Course>) =>
-    apiFetch<Course>(`/api/courses/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify(data),
-    }),
-
-  delete: (id: string) =>
-    apiFetch<void>(`/api/courses/${id}`, { method: 'DELETE' }),
-
-  listMine: () => apiFetch<Course[]>('/api/courses/my-courses'),
-
-  checkPurchase: (courseId: string) =>
-    apiFetch<{ purchased: boolean; purchaseId?: string }>(
-      `/api/courses/${courseId}/check-purchase`
-    ),
-
-  getProgress: (courseId: string) =>
-    apiFetch<CourseProgress>(`/api/courses/${courseId}/progress`),
-
-  updateProgress: (
-    lessonId: string,
-    payload: { watchedSeconds: number; totalSeconds: number; purchaseId: string }
-  ) =>
-    apiFetch<{ completed: boolean; pct: number }>(
-      `/api/courses/lessons/${lessonId}/progress`,
-      { method: 'POST', body: JSON.stringify(payload) }
-    ),
-
-  getLessonVideoUrl: (lessonId: string) =>
-    apiFetch<{ url: string; content_type: string }>(
-      `/api/courses/lessons/${lessonId}/video-url`
-    ),
-
-  getMaterialDownloadUrl: (materialId: string) =>
-    apiFetch<{ url: string; fileName: string }>(
-      `/api/courses/materials/${materialId}/download-url`
-    ),
-
-  getUploadUrl: (lessonId: string, fileName: string) =>
-    apiFetch<{ uploadUrl: string; key: string }>(
-      `/api/courses/lessons/${lessonId}/upload-url?filename=${encodeURIComponent(fileName)}`
-    ),
-
-  enrollFree: (courseId: string) =>
-    apiFetch<{ purchase: object; alreadyEnrolled: boolean }>(
-      `/api/courses/${courseId}/enroll-free`,
-      { method: 'POST' }
-    ),
-
-  categories: () => apiFetch<Category[]>('/api/courses/categories'),
-
-  // Section management
-  addSection: (courseId: string, data: { title: string; description?: string; position?: number }) =>
-    apiFetch<CourseSection>(`/api/courses/${courseId}/sections`, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    }),
-
-  deleteSection: (courseId: string, sectionId: string) =>
-    apiFetch<void>(`/api/courses/${courseId}/sections/${sectionId}`, {
-      method: 'DELETE',
-    }),
-
-  // Lesson management
-  addLesson: (courseId: string, data: Partial<CourseLesson> & { title: string }) =>
-    apiFetch<CourseLesson>(`/api/courses/${courseId}/lessons`, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    }),
-
-  updateLesson: (lessonId: string, data: Partial<CourseLesson>) =>
-    apiFetch<CourseLesson>(`/api/courses/lessons/${lessonId}`, {
-      method: 'PATCH',
-      body: JSON.stringify(data),
-    }),
-
-  deleteLesson: (lessonId: string) =>
-    apiFetch<void>(`/api/courses/lessons/${lessonId}`, { method: 'DELETE' }),
-};
-
 // ── Users / Instructors API ───────────────────────────────────────────────────
 
 export const usersApi = {
@@ -486,71 +375,12 @@ export const usersApi = {
       body: JSON.stringify(data),
     }),
 
-  getInstructorProfile: (userId: string) =>
-    apiFetch<InstructorProfile>(`/api/users/${userId}/instructor-profile`),
-
-  updateInstructorProfile: (data: Partial<InstructorProfile>) =>
-    apiFetch<InstructorProfile>('/api/users/instructor-profile', {
-      method: 'PATCH',
-      body: JSON.stringify(data),
-    }),
-
   listInstructors: (params?: { search?: string; page?: number }) => {
     const qs = new URLSearchParams();
     if (params?.search) qs.set('search', params.search);
     if (params?.page)   qs.set('page',   String(params.page));
     return apiFetch<PaginatedResponse<InstructorProfile>>(`/api/users/instructors?${qs}`);
   },
-
-  updateSettings: (data: {
-    first_name?: string;
-    last_name?: string;
-    image?: string;
-    language?: string;
-    theme?: string;
-  }) =>
-    apiFetch<User>('/api/users/settings', {
-      method: 'PATCH',
-      body: JSON.stringify(data),
-    }),
-};
-
-// ── Bookings API ──────────────────────────────────────────────────────────────
-
-export const bookingsApi = {
-  create: (data: { instructor_id: string; slot_id: string; notes?: string }) =>
-    apiFetch<Booking>('/api/bookings', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    }),
-
-  listMine: () => apiFetch<Booking[]>('/api/bookings/my-bookings'),
-
-  listInstructorBookings: () =>
-    apiFetch<Booking[]>('/api/bookings/instructor-bookings'),
-
-  confirm: (bookingId: string, meetingLink: string) =>
-    apiFetch<Booking>(`/api/bookings/${bookingId}/confirm`, {
-      method: 'PATCH',
-      body: JSON.stringify({ meeting_link: meetingLink }),
-    }),
-
-  cancel: (bookingId: string) =>
-    apiFetch<Booking>(`/api/bookings/${bookingId}/cancel`, {
-      method: 'PATCH',
-    }),
-
-  getSlots: (instructorId: string) =>
-    apiFetch<AvailabilitySlot[]>(`/api/bookings/slots/${instructorId}`),
-
-  addSlot: (data: { starts_at: string; ends_at: string }) =>
-    apiFetch<AvailabilitySlot>('/api/bookings/slots', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    }),
-
-  deleteSlot: (slotId: string) =>
-    apiFetch<void>(`/api/bookings/slots/${slotId}`, { method: 'DELETE' }),
 };
 
 // ── Payments API ──────────────────────────────────────────────────────────────
@@ -697,72 +527,6 @@ export const certificatesApi = {
     apiFetch<CertificateVerification>(
       `/api/certificates/verify/${encodeURIComponent(certificateNumber)}`,
     ),
-};
-
-// ── Admin API ─────────────────────────────────────────────────────────────────
-
-export const adminApi = {
-  getStats: () =>
-    apiFetch<{ users: object; content: object; finance: object }>(
-      '/api/admin/stats'
-    ),
-
-  listUsers: (params?: { page?: number; role?: string; search?: string }) => {
-    const qs = new URLSearchParams();
-    if (params?.page)   qs.set('page',   String(params.page));
-    if (params?.role)   qs.set('role',   params.role);
-    if (params?.search) qs.set('search', params.search);
-    return apiFetch<PaginatedResponse<User>>(`/api/admin/users?${qs}`);
-  },
-
-  updateUserRole: (userId: string, role: string) =>
-    apiFetch<User>(`/api/admin/users/${userId}/role`, {
-      method: 'PATCH',
-      body: JSON.stringify({ role }),
-    }),
-
-  suspendUser: (userId: string) =>
-    apiFetch<User>(`/api/admin/users/${userId}/suspend`, { method: 'PATCH' }),
-
-  pendingKyc: () =>
-    apiFetch<InstructorProfile[]>('/api/admin/kyc/pending'),
-
-  updateKyc: (
-    profileId: string,
-    status: 'approved' | 'rejected',
-    notes?: string
-  ) =>
-    apiFetch<InstructorProfile>(`/api/admin/kyc/${profileId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status, notes }),
-    }),
-
-  listCourses: (params?: { page?: number; status?: string; search?: string }) => {
-    const qs = new URLSearchParams();
-    if (params?.page)   qs.set('page',   String(params.page));
-    if (params?.status) qs.set('status', params.status);
-    if (params?.search) qs.set('search', params.search);
-    return apiFetch<PaginatedResponse<Course>>(`/api/admin/courses?${qs}`);
-  },
-
-  pendingPayouts: () => apiFetch<Payout[]>('/api/admin/payouts/pending'),
-
-  updatePayout: (
-    payoutId: string,
-    status: 'processing' | 'paid' | 'failed' | 'rejected',
-    notes?: string
-  ) =>
-    apiFetch<Payout>(`/api/admin/payouts/${payoutId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status, notes }),
-    }),
-
-  getTransactions: (params?: { page?: number; status?: string }) => {
-    const qs = new URLSearchParams();
-    if (params?.page)   qs.set('page',   String(params.page));
-    if (params?.status) qs.set('status', params.status);
-    return apiFetch<PaginatedResponse<Transaction>>(`/api/admin/transactions?${qs}`);
-  },
 };
 
 // ── Convenience re-export ─────────────────────────────────────────────────────

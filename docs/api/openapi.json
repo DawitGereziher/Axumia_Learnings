@@ -42,6 +42,16 @@
         ],
         "operationId": "Admin_createCategory",
         "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCategoryDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "description": ""
@@ -65,6 +75,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCategoryDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": ""
@@ -165,6 +185,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCourseStatusDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": ""
@@ -678,6 +708,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KycDecisionDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": ""
@@ -967,6 +1007,21 @@
           }
         ],
         "summary": "Values an LMS administrator needs to add Axumia"
+      }
+    },
+    "/api/admin/newsletter/export": {
+      "get": {
+        "tags": [
+          "Admin — Newsletter"
+        ],
+        "operationId": "NewsletterAdmin_exportCsv",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Current newsletter subscribers as CSV"
       }
     },
     "/api/admin/payouts/all": {
@@ -1446,6 +1501,26 @@
         "summary": "xAPI statements for one course"
       }
     },
+    "/api/bookings/admin": {
+      "get": {
+        "tags": [
+          "Bookings"
+        ],
+        "operationId": "Bookings_adminList",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Admin] List bookings, newest first"
+      }
+    },
     "/api/bookings/instructor/mine": {
       "get": {
         "tags": [
@@ -1502,6 +1577,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestBookingDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "description": ""
@@ -1522,6 +1607,16 @@
         ],
         "operationId": "Bookings_createSlot",
         "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSlotDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "description": ""
@@ -1562,6 +1657,55 @@
           }
         ],
         "summary": "Get available slots for an instructor (auth required)"
+      }
+    },
+    "/api/bookings/slots/mine": {
+      "get": {
+        "tags": [
+          "Bookings"
+        ],
+        "operationId": "Bookings_mySlots",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] My upcoming slots, booked or not, with prices"
+      }
+    },
+    "/api/bookings/slots/{slotId}": {
+      "delete": {
+        "tags": [
+          "Bookings"
+        ],
+        "operationId": "Bookings_deleteSlot",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slotId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Delete a slot that has no bookings"
       }
     },
     "/api/bookings/{id}/cancel": {
@@ -1638,6 +1782,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmBookingDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": ""
@@ -1667,6 +1821,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoShowDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": ""
@@ -1677,7 +1841,7 @@
             "bearer": []
           }
         ],
-        "summary": "[Admin] Mark booking as no-show"
+        "summary": "[Admin] Mark a confirmed booking as a no-show (instructor: refund; student: pay out)"
       }
     },
     "/api/bookings/{id}/reject": {
@@ -1696,6 +1860,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectBookingDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": ""
@@ -1923,6 +2097,67 @@
           }
         ],
         "summary": "Download my certificate as a PDF"
+      }
+    },
+    "/api/certificates/{number}/download-link": {
+      "get": {
+        "tags": [
+          "Certificates"
+        ],
+        "operationId": "Certificates_downloadLink",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A five-minute link to my certificate PDF, for opening it outside the app"
+      }
+    },
+    "/api/certificates/{number}/pdf": {
+      "get": {
+        "tags": [
+          "Certificates"
+        ],
+        "operationId": "Certificates_pdfByLink",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Certificate PDF opened with a download link"
       }
     },
     "/api/courses": {
@@ -2737,7 +2972,7 @@
             "bearer": []
           }
         ],
-        "summary": "Upvote a question (auth required to prevent manipulation)"
+        "summary": "Toggle your upvote on a question (one per user); returns { upvoted, upvotes }"
       }
     },
     "/api/courses/sections/{sectionId}": {
@@ -3148,6 +3383,33 @@
       }
     },
     "/api/courses/{id}/wishlist": {
+      "delete": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_removeFromWishlist",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a course from the wishlist"
+      },
       "post": {
         "tags": [
           "Courses"
@@ -3345,12 +3607,7 @@
             "description": ""
           }
         },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Top 10 learners by XP"
+        "summary": "Top learners by XP (public): rank, display name, avatar, XP and level only"
       }
     },
     "/api/gamification/me": {
@@ -3448,6 +3705,45 @@
           }
         ],
         "summary": "[Admin] List all help requests"
+      }
+    },
+    "/api/help-requests/admin/sessions/{id}/resolve": {
+      "post": {
+        "tags": [
+          "Help Requests"
+        ],
+        "operationId": "HelpRequests_resolveSession",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveSessionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Admin] Resolve a disputed help session: release to the helper or refund the student"
       }
     },
     "/api/help-requests/bids/mine": {
@@ -3937,6 +4233,133 @@
         "summary": "Signed Deep Linking response to post back to the LMS"
       }
     },
+    "/api/newsletter/subscribe": {
+      "post": {
+        "tags": [
+          "Newsletter"
+        ],
+        "operationId": "Newsletter_subscribe",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscribeNewsletterDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Join the newsletter (same answer whether or not the address is already on the list)"
+      }
+    },
+    "/api/newsletter/unsubscribe": {
+      "post": {
+        "tags": [
+          "Newsletter"
+        ],
+        "operationId": "Newsletter_unsubscribe",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Leave the newsletter with the emailed token"
+      }
+    },
+    "/api/notifications": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "NotificationsInbox_list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "My notifications, newest first (30 a page)"
+      }
+    },
+    "/api/notifications/read-all": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "NotificationsInbox_markAllRead",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Mark all my notifications read"
+      }
+    },
+    "/api/notifications/unread-count": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "NotificationsInbox_unreadCount",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "How many of my notifications are unread"
+      }
+    },
+    "/api/notifications/{id}/read": {
+      "patch": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "NotificationsInbox_markRead",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Mark one of my notifications read"
+      }
+    },
     "/api/payments/admin/cleanup-abandoned": {
       "post": {
         "tags": [
@@ -4254,6 +4677,36 @@
       }
     },
     "/api/payments/webhook/chapa": {
+      "get": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "Payments_chapaCallback",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "trx_ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tx_ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "[Webhook] Chapa callback (GET) — confirms with Chapa, always 200"
+      },
       "post": {
         "tags": [
           "Payments"
@@ -5119,6 +5572,16 @@
         ],
         "operationId": "Resources_create",
         "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateResourceDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "description": ""
@@ -5187,7 +5650,7 @@
             "bearer": []
           }
         ],
-        "summary": "Download / redirect to resource file (auth required)"
+        "summary": "Count a download and get the file link: { url } (a presigned URL for stored files); ?redirect=true redirects instead"
       }
     },
     "/api/reviews/admin/auto-verify": {
@@ -6092,6 +6555,16 @@
         ],
         "operationId": "Storage_uploadFile",
         "parameters": [],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadFileDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "description": ""
@@ -6113,6 +6586,16 @@
         "description": "\n      bucket: 'public'  → for profile photos, thumbnails, cover images\n      bucket: 'private' → for KYC docs, lesson PDFs, certificates\n      \n      Returns a pre-signed PUT URL valid for 10 minutes.\n      After upload, use the returned 'key' to update the relevant record.\n    ",
         "operationId": "Storage_getUploadUrl",
         "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadUrlDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "description": ""
@@ -6967,6 +7450,17 @@
         ],
         "type": "object"
       },
+      "ConfirmBookingDto": {
+        "properties": {
+          "meetingLink": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "meetingLink"
+        ],
+        "type": "object"
+      },
       "ConfirmSessionDto": {
         "properties": {
           "confirmed": {
@@ -7037,6 +7531,10 @@
           "estimated_hours",
           "message"
         ],
+        "type": "object"
+      },
+      "CreateCategoryDto": {
+        "properties": {},
         "type": "object"
       },
       "CreateCouponDto": {
@@ -7243,6 +7741,44 @@
         ],
         "type": "object"
       },
+      "CreateResourceDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CreateSlotDto": {
+        "properties": {
+          "ends_at": {
+            "examples": [
+              "2027-01-10T10:00:00.000Z"
+            ],
+            "type": "string"
+          },
+          "max_participants": {
+            "description": "Seats; at most what the session type allows",
+            "type": "number"
+          },
+          "session_type": {
+            "default": "1-on-1",
+            "enum": [
+              "1-on-1",
+              "1-on-many",
+              "group-class"
+            ],
+            "type": "string"
+          },
+          "starts_at": {
+            "examples": [
+              "2027-01-10T09:00:00.000Z"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "starts_at",
+          "ends_at"
+        ],
+        "type": "object"
+      },
       "DeepLinkResponseDto": {
         "properties": {},
         "type": "object"
@@ -7276,12 +7812,30 @@
         ],
         "type": "object"
       },
+      "KycDecisionDto": {
+        "properties": {},
+        "type": "object"
+      },
       "LegacyPayoutStatusDto": {
         "properties": {},
         "type": "object"
       },
       "LicenceCourseDto": {
         "properties": {},
+        "type": "object"
+      },
+      "NoShowDto": {
+        "properties": {
+          "who": {
+            "default": "instructor",
+            "description": "Who missed the session: the instructor (student is refunded) or the student (instructor is paid)",
+            "enum": [
+              "instructor",
+              "student"
+            ],
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "OnboardingDto": {
@@ -7335,6 +7889,46 @@
       },
       "RefundRequestDto": {
         "properties": {},
+        "type": "object"
+      },
+      "RejectBookingDto": {
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RequestBookingDto": {
+        "properties": {
+          "notes": {
+            "type": "string"
+          },
+          "session_type": {
+            "deprecated": true,
+            "description": "Ignored: the slot sets the session type",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ResolveSessionDto": {
+        "properties": {
+          "note": {
+            "type": "string"
+          },
+          "outcome": {
+            "description": "release: pay the helper; refund: give the student their money back",
+            "enum": [
+              "release",
+              "refund"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome"
+        ],
         "type": "object"
       },
       "RevokeCertificateDto": {
@@ -7560,6 +8154,24 @@
         ],
         "type": "object"
       },
+      "SubscribeNewsletterDto": {
+        "properties": {
+          "email": {
+            "examples": [
+              "learner@example.com"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "description": "Where the form was, e.g. web_footer or mobile_settings",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "type": "object"
+      },
       "ToggleCompleteDto": {
         "properties": {
           "purchaseId": {
@@ -7567,6 +8179,10 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "UpdateCategoryDto": {
+        "properties": {},
         "type": "object"
       },
       "UpdateCourseDto": {
@@ -7630,6 +8246,10 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "UpdateCourseStatusDto": {
+        "properties": {},
         "type": "object"
       },
       "UpdateKycStatusDto": {
@@ -7946,6 +8566,79 @@
       },
       "UpdateUserStatusDto": {
         "properties": {},
+        "type": "object"
+      },
+      "UploadFileDto": {
+        "properties": {
+          "bucket": {
+            "enum": [
+              "public",
+              "private"
+            ],
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "folder": {
+            "enum": [
+              "thumbnail",
+              "profile",
+              "cover",
+              "kyc",
+              "pdf",
+              "certificate",
+              "resource",
+              "material",
+              "video"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UploadUrlDto": {
+        "properties": {
+          "bucket": {
+            "enum": [
+              "public",
+              "private"
+            ],
+            "type": "string"
+          },
+          "contentType": {
+            "examples": [
+              "image/jpeg"
+            ],
+            "type": "string"
+          },
+          "fileName": {
+            "examples": [
+              "photo.jpg"
+            ],
+            "type": "string"
+          },
+          "folder": {
+            "enum": [
+              "thumbnail",
+              "profile",
+              "cover",
+              "kyc",
+              "pdf",
+              "certificate",
+              "resource",
+              "material",
+              "video"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "bucket",
+          "contentType",
+          "folder",
+          "fileName"
+        ],
         "type": "object"
       },
       "ValidateCouponDto": {

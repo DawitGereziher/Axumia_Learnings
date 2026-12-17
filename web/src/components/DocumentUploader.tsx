@@ -76,7 +76,6 @@ export default function DocumentUploader({
       setUploadedFile({ name: file.name, size: file.size });
       onUpload(data.key, data.url || file.name, file.size);
     } catch (err: any) {
-      console.error('Document upload error:', err);
       setError(err.message || tr('uploadFailed'));
     } finally {
       setUploading(false);

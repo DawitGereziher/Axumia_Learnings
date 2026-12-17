@@ -13,10 +13,9 @@ export default function Footer() {
       { label: t('nav.bookSession'), href: '/book-session' },
       { label: t('hero.bookTutor'), href: '/instructors' },
     ],
-    [t('footer.company')]: [
-      { label: t('footer.about'), href: '#' },
-      { label: t('footer.careers'), href: '#' },
-      { label: t('footer.contact'), href: '#' },
+    [t('footer.community')]: [
+      { label: t('nav.helpRequests'), href: '/help-requests' },
+      { label: t('nav.leaderboard'), href: '/leaderboard' },
     ],
     [t('footer.legal')]: [
       { label: t('footer.privacy'), href: '/privacy' },

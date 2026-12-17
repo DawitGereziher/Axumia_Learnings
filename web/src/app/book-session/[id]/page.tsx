@@ -43,7 +43,6 @@ export default function BookInstructorSessionPage() {
   const [instructor, setInstructor] = useState<any>(null);
   const [slots, setSlots] = useState<any[]>([]);
   const [selectedSlotId, setSelectedSlotId] = useState<string>('');
-  const [sessionType, setSessionType] = useState<'1-on-1' | '1-on-many' | 'group-class'>('1-on-1');
   const [notes, setNotes] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -59,9 +58,9 @@ export default function BookInstructorSessionPage() {
       setLoading(true);
       // 1. Fetch instructor details
       const resInst = await authFetch(`${API}/api/users/instructors/${id}`);
-      const dataInst = await resInst.json();
+      const dataInst = resInst.ok ? await resInst.json().catch(() => null) : null;
 
-      let profile = dataInst.data || dataInst;
+      let profile = dataInst?.data || dataInst;
       // If fetching by user_id failed or returned array, find matching profile
       if (!profile || !profile.id) {
         const resAll = await authFetch(`${API}/api/users/instructors`);
@@ -74,7 +73,9 @@ export default function BookInstructorSessionPage() {
       if (profile?.id) {
         // 2. Fetch available slots
         const resSlots = await authFetch(`${API}/api/bookings/slots/instructor/${profile.id}`);
-        if (resSlots.ok) {
+        if (!resSlots.ok) {
+          setError(tr('failedToLoadSlots'));
+        } else {
           const slotsData = await resSlots.json();
           setSlots(Array.isArray(slotsData) ? slotsData : []);
           if (Array.isArray(slotsData) && slotsData.length > 0) {
@@ -82,8 +83,7 @@ export default function BookInstructorSessionPage() {
           }
         }
       }
-    } catch (err: any) {
-      console.error(err);
+    } catch {
       setError(tr('failedToLoadInstructor'));
     } finally {
       setLoading(false);
@@ -92,6 +92,19 @@ export default function BookInstructorSessionPage() {
 
   const baseRate = Number(instructor?.hourly_rate || 500);
 
+  // The instructor sets each slot's session type, and the server prices it (B-01/B-13).
+  type SessionType = '1-on-1' | '1-on-many' | 'group-class';
+  const selectedSlot = slots.find((s: any) => s.id === selectedSlotId);
+  const sessionType: SessionType = (['1-on-1', '1-on-many', 'group-class'].includes(selectedSlot?.session_type)
+    ? selectedSlot.session_type
+    : '1-on-1') as SessionType;
+  /** Picking a format picks the first open slot of that format. */
+  const setSessionType = (type: SessionType) => {
+    const first = slots.find((s) => (s.session_type ?? '1-on-1') === type);
+    if (first) setSelectedSlotId(first.id);
+    else setError(tr('noSlotsOfType'));
+  };
+
   // Pricing multipliers
   const getMultiplier = () => {
     if (sessionType === '1-on-many') return 0.6;
@@ -99,7 +112,7 @@ export default function BookInstructorSessionPage() {
     return 1.0;
   };
 
-  const calculatedPrice = Math.round(baseRate * getMultiplier());
+  const calculatedPrice = selectedSlot?.price != null ? Number(selectedSlot.price) : Math.round(baseRate * getMultiplier());
 
   const handleBooking = async () => {
     if (!selectedSlotId) {
@@ -123,10 +136,7 @@ export default function BookInstructorSessionPage() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          session_type: sessionType,
-          notes,
-        }),
+        body: JSON.stringify({ notes }),
       });
 
       if (!reqRes.ok) {
@@ -159,7 +169,6 @@ export default function BookInstructorSessionPage() {
         router.push(`/dashboard?booking_success=${booking?.id || 'true'}`);
       }
     } catch (err: any) {
-      console.error(err);
       setError(err.message || tr('anErrorOccurredDuring'));
     } finally {
       setSubmitting(false);
@@ -395,6 +404,10 @@ export default function BookInstructorSessionPage() {
                             <Clock size={12} />
                             {format.dateTime(new Date(startDate), { hour: '2-digit', minute: '2-digit' })}
                           </div>
+                          <div style={{ fontSize: '0.75rem', color: isSelected ? '#fde047' : '#94a3b8', marginTop: '0.2rem' }}>
+                            {tr(`slotType.${['1-on-many', 'group-class'].includes(s.session_type) ? s.session_type : '1-on-1'}`)}
+                            {s.price != null ? ` · ${format.number(Number(s.price), { style: 'currency', currency: 'ETB' })}` : ''}
+                          </div>
                         </button>
                       );
                     })}
@@ -444,7 +457,7 @@ export default function BookInstructorSessionPage() {
                     <span>{baseRate} ETB</span>
                   </div>
 
-                  {sessionType !== '1-on-1' && (
+                  {sessionType !== '1-on-1' && selectedSlot?.price == null && (
                     <div style={{ display: 'flex', justifyContent: 'space-between', color: '#22c55e' }}>
                       <span>{tr('groupDiscount')}</span>
                       <span>-{baseRate - calculatedPrice} ETB</span>

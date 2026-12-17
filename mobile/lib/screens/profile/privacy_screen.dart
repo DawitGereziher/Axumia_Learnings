@@ -6,6 +6,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/auth_provider.dart';
+import '../account/privacy_onboarding_screen.dart';
 
 /// Privacy and your data (phase 7). Deleting the account works here; the age check, parent
 /// consent, marketing choice and the data download open the same page on the web.
@@ -140,6 +141,21 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 16),
                       child: Text(_statusLine(l10n), style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                    ),
+                  if (_status?['needs_age'] == true || _status?['needs_terms'] == true)
+                    Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.fact_check_outlined, color: AppColors.warning),
+                        title: Text(l10n.privacyOnboardingTitle),
+                        subtitle: Text(l10n.privacyOnboardingHelp),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () async {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(builder: (_) => const PrivacyOnboardingScreen()),
+                          );
+                          if (mounted) _load();
+                        },
+                      ),
                     ),
                   Card(
                     child: ListTile(

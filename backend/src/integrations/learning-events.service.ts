@@ -9,6 +9,7 @@ import {
   JOB_INTEGRATIONS_DRAIN,
 } from '../queue/queue.constants';
 import { XapiService } from './xapi.service';
+import { GamificationService } from '../gamification/gamification.service';
 import * as X from './xapi-statements';
 
 type Db = PrismaService | Prisma.TransactionClient;
@@ -27,6 +28,7 @@ export class LearningEventsService {
     private readonly xapi: XapiService,
     private readonly scores: LtiScoresService,
     @InjectQueue(QUEUE_INTEGRATIONS) private readonly queue: Queue,
+    private readonly gamification: GamificationService,
   ) {}
 
   /** Asks the worker to send soon. Duplicate nudges collapse into one job. */
@@ -68,6 +70,15 @@ export class LearningEventsService {
     purchaseId: string;
     lessonId: string;
   }) {
+    // XP is earned on the server, so it doesn't depend on which app the learner uses.
+    await this.gamification.awardFromServer(input.userId, {
+      reason: 'lesson_complete',
+      metadata: { lesson_id: input.lessonId },
+    });
+    // The first lesson finished each day also counts as the day's check-in.
+    await this.gamification.awardFromServer(input.userId, {
+      reason: 'daily_checkin',
+    });
     await this.safely('lesson completion', async () => {
       const lesson = await this.prisma.courseLesson.findUnique({
         where: { id: input.lessonId },
@@ -100,6 +111,12 @@ export class LearningEventsService {
     previousPercent: number;
     completedNow: boolean;
   }) {
+    if (input.completedNow) {
+      await this.gamification.awardFromServer(input.userId, {
+        reason: 'course_complete',
+        metadata: { course_id: input.courseId },
+      });
+    }
     if (input.percent === input.previousPercent && !input.completedNow) return;
     await this.safely('course progress', async () => {
       const course = await this.prisma.course.findUnique({
@@ -115,6 +132,20 @@ export class LearningEventsService {
         courseId: course.id,
       });
       await this.scores.queueFor(this.prisma, input.userId, course.id);
+    });
+  }
+
+  /** Called after a quiz submission is saved: XP for a pass, or more for a perfect score. */
+  async quizGraded(input: {
+    userId: string;
+    quizId: string;
+    scorePercent: number;
+    passed: boolean;
+  }) {
+    if (!input.passed) return;
+    await this.gamification.awardFromServer(input.userId, {
+      reason: input.scorePercent >= 100 ? 'quiz_perfect' : 'quiz_passed',
+      metadata: { quiz_id: input.quizId },
     });
   }
 

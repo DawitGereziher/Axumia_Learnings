@@ -8,6 +8,7 @@ import { PaymentsModule } from './payments/payments.module';
 import { FinanceModule } from './finance/finance.module';
 import { CourseReviewsModule } from './reviews/reviews.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { NewsletterModule } from './newsletter/newsletter.module';
 import { StorageModule } from './storage/storage.module';
 import { QueueModule } from './queue/queue.module';
 import { AdminModule } from './admin/admin.module';
@@ -64,6 +65,7 @@ import { CustomThrottlerGuard } from './common/guards/custom-throttler.guard';
     PaymentsModule,
     CourseReviewsModule,
     NotificationsModule,
+    NewsletterModule,
     StorageModule,
     ContentModule,
     CertificatesModule,

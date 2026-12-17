@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Search, CheckCircle2, ShieldCheck, Award } from 'lucide-react';
 
-export function HeroSection() {
+/** courseCount: published courses from the API; 0 when it could not be read. */
+export function HeroSection({ courseCount = 0 }: { courseCount?: number }) {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const t = useTranslations('home');
@@ -110,7 +111,9 @@ export function HeroSection() {
 
               <div style={{ display: 'flex', gap: '1.5rem', marginTop: '2rem', flexWrap: 'wrap' }}>
                 {[
-                  { icon: <CheckCircle2 size={16} color="#fde047" aria-hidden="true" />, label: t('heroPointCourses', { value: 5000 }) },
+                  ...(courseCount > 0
+                    ? [{ icon: <CheckCircle2 size={16} color="#fde047" aria-hidden="true" />, label: t('heroPointCourseCount', { count: courseCount }) }]
+                    : []),
                   { icon: <ShieldCheck size={16} color="#fde047" aria-hidden="true" />, label: t('heroPointPayments') },
                   { icon: <Award size={16} color="#fde047" aria-hidden="true" />, label: t('heroPointCertificates') },
                 ].map(({ icon, label }) => (

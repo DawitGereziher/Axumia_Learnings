@@ -4,7 +4,7 @@ dotenv.config();
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
-import { ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, OpenAPIObject } from '@nestjs/swagger';
 import {
   applyGlobalPrefix,
@@ -29,10 +29,16 @@ import {
   PgAdapter,
   GooglePlugin,
   FacebookPlugin,
+  MicrosoftPlugin,
+  ApplePlugin,
   RedisOAuthCodeStore,
 } from '../../D-auth';
 import { createRateLimitBypass } from '../../D-auth/utils/rateLimitBypass';
 import { Pool } from 'pg';
+import { frontendOrigins } from './config/frontend-url';
+import { getQueueToken } from '@nestjs/bullmq';
+import type { Queue } from 'bullmq';
+import { QUEUE_NOTIFICATIONS, JOB_WELCOME } from './queue/queue.constants';
 
 async function bootstrap() {
   // Environment is validated by ConfigModule (see config/env.validation.ts) during
@@ -65,10 +71,7 @@ async function bootstrap() {
     });
   }
   app.use(compression());
-  const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:3002')
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
+  const allowedOrigins = frontendOrigins(process.env.FRONTEND_URL);
   app.enableCors({
     origin: allowedOrigins,
     credentials: true,
@@ -182,6 +185,15 @@ async function bootstrap() {
   process.on('SIGINT', () => void closePool());
   process.on('SIGTERM', () => void closePool());
 
+  // Social sign-in: each provider is mounted only when its settings exist (docs/SIGN_IN_SETUP.md).
+  // The address the provider sends people back to is <PROVIDER>_CALLBACK_URL, otherwise
+  // API_PUBLIC_URL (or localhost in development) + /auth/<provider>/callback.
+  const callbackUrl = (provider: string) =>
+    process.env[`${provider.toUpperCase()}_CALLBACK_URL`] ||
+    `${(
+      process.env.API_PUBLIC_URL ||
+      `http://localhost:${process.env.PORT || 3000}`
+    ).replace(/\/+$/, '')}/auth/${provider}/callback`;
   const plugins: any[] = [];
   const googleClientId = process.env.GOOGLE_CLIENT_ID;
   if (googleClientId && !googleClientId.includes('mock')) {
@@ -189,9 +201,7 @@ async function bootstrap() {
       new GooglePlugin({
         clientID: googleClientId,
         clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
-        callbackURL:
-          process.env.GOOGLE_CALLBACK_URL ||
-          `http://localhost:${process.env.PORT || 3000}/auth/google/callback`,
+        callbackURL: callbackUrl('google'),
       }),
     );
   }
@@ -202,10 +212,43 @@ async function bootstrap() {
       new FacebookPlugin({
         clientID: fbClientId,
         clientSecret: process.env.FACEBOOK_CLIENT_SECRET || '',
-        callbackURL:
-          process.env.FACEBOOK_CALLBACK_URL ||
-          `http://localhost:${process.env.PORT || 3000}/auth/facebook/callback`,
+        callbackURL: callbackUrl('facebook'),
       }),
+    );
+  }
+
+  const msClientId = process.env.MICROSOFT_CLIENT_ID;
+  if (msClientId && process.env.MICROSOFT_CLIENT_SECRET) {
+    plugins.push(
+      new MicrosoftPlugin({
+        clientID: msClientId,
+        clientSecret: process.env.MICROSOFT_CLIENT_SECRET,
+        tenant: process.env.MICROSOFT_TENANT_ID || 'common',
+        callbackURL: callbackUrl('microsoft'),
+      }),
+    );
+  }
+
+  // Apple: the Services ID, team ID, key ID and the .p8 key (PEM, \n escapes allowed).
+  const appleSettings = [
+    'APPLE_CLIENT_ID',
+    'APPLE_TEAM_ID',
+    'APPLE_KEY_ID',
+    'APPLE_PRIVATE_KEY',
+  ];
+  if (appleSettings.every((key) => process.env[key])) {
+    plugins.push(
+      new ApplePlugin({
+        clientID: process.env.APPLE_CLIENT_ID,
+        teamID: process.env.APPLE_TEAM_ID,
+        keyID: process.env.APPLE_KEY_ID,
+        privateKey: process.env.APPLE_PRIVATE_KEY,
+        callbackURL: callbackUrl('apple'),
+      }),
+    );
+  } else if (appleSettings.some((key) => process.env[key])) {
+    new Logger('SocialSignIn').warn(
+      `Apple sign-in is off: set all of ${appleSettings.join(', ')}`,
     );
   }
 
@@ -216,8 +259,32 @@ async function bootstrap() {
   });
   process.on('SIGTERM', () => void oauthRedis.quit().catch(() => undefined));
 
+  // New accounts get the welcome email through the notifications queue (X-05).
+  const notificationsQueue = app.get<Queue>(
+    getQueueToken(QUEUE_NOTIFICATIONS),
+    { strict: false },
+  );
+  const welcomeLogger = new Logger('WelcomeEmail');
+
   const dAuth = new AuthManager({
     adapter: new PgAdapter(pgPool),
+    onRegistered: async (user: {
+      id: string;
+      email: string;
+      first_name: string | null;
+    }) => {
+      try {
+        await notificationsQueue.add(JOB_WELCOME, {
+          email: user.email,
+          name: user.first_name || '',
+          userId: user.id,
+        });
+      } catch (err) {
+        welcomeLogger.warn(
+          `Could not queue welcome email: ${(err as Error).message}`,
+        );
+      }
+    },
     plugins,
     appName: 'Axumia Learnings',
     jwt: { accessTokenExpiry: '15m' },

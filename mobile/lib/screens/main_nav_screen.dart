@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../core/constants/app_colors.dart';
+import '../core/constants/app_colors.dart';
 import '../l10n/app_localizations.dart';
 import 'explore/explore_screen.dart';
 import 'learning/my_courses_screen.dart';

@@ -8,6 +8,7 @@ import '../../models/booking_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/booking_provider.dart';
 import '../payment/chapa_checkout_screen.dart';
+import 'session_labels.dart';
 import 'tutor_detail_screen.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -166,8 +167,22 @@ class _SessionsScreenState extends State<SessionsScreen> {
     DateTime selectedDate = DateTime.now().add(const Duration(days: 1));
     TimeOfDay selectedTime = const TimeOfDay(hour: 10, minute: 0);
     int durationMinutes = 60;
+    String sessionType = SessionTypes.oneOnOne;
     int maxParticipants = 1;
     bool isSaving = false;
+    final l10n = AppLocalizations.of(context);
+
+    // Seat choices the server accepts for each session type.
+    List<int> seatChoices(String type) {
+      switch (type) {
+        case SessionTypes.oneOnMany:
+          return const [2, 3, 4, 5];
+        case SessionTypes.groupClass:
+          return const [5, 10, 15, 20];
+        default:
+          return const [1];
+      }
+    }
 
     showDialog(
       context: context,
@@ -237,19 +252,38 @@ class _SessionsScreenState extends State<SessionsScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
+                  Text(l10n.sessionType, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                  DropdownButton<String>(
+                    value: sessionType,
+                    dropdownColor: AppColors.surfaceElevated,
+                    items: [
+                      for (final type in SessionTypes.all)
+                        DropdownMenuItem(value: type, child: Text(sessionTypeLabel(l10n, type))),
+                    ],
+                    onChanged: (val) => setDialogState(() {
+                      sessionType = val ?? SessionTypes.oneOnOne;
+                      maxParticipants = SessionTypes.maxSeats(sessionType);
+                    }),
+                  ),
+                ],
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
                   const Text('Max Students', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
                   DropdownButton<int>(
                     value: maxParticipants,
                     dropdownColor: AppColors.surfaceElevated,
-                    items: const [
-                      DropdownMenuItem(value: 1, child: Text('1 (Private)')),
-                      DropdownMenuItem(value: 3, child: Text('3 (Small Group)')),
-                      DropdownMenuItem(value: 5, child: Text('5 (Group Study)')),
+                    items: [
+                      for (final n in seatChoices(sessionType))
+                        DropdownMenuItem(value: n, child: Text('$n')),
                     ],
-                    onChanged: (val) => setDialogState(() => maxParticipants = val ?? 1),
+                    onChanged: (val) => setDialogState(() => maxParticipants = val ?? maxParticipants),
                   ),
                 ],
               ),
+              const SizedBox(height: 4),
+              Text(l10n.slotPriceHelp, style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
             ],
           ),
           actions: [
@@ -271,21 +305,26 @@ class _SessionsScreenState extends State<SessionsScreen> {
                       );
                       final end = start.add(Duration(minutes: durationMinutes));
 
-                      final ok = await context.read<BookingProvider>().createSlot(
+                      final messenger = ScaffoldMessenger.of(context);
+                      final error = await context.read<BookingProvider>().createSlot(
                             startsAt: start,
                             endsAt: end,
+                            sessionType: sessionType,
                             maxParticipants: maxParticipants,
                           );
 
-                      if (ctx.mounted) {
+                      if (!ctx.mounted) return;
+                      if (error != null) {
+                        setDialogState(() => isSaving = false);
+                      } else {
                         Navigator.pop(ctx);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(ok ? 'Availability slot created!' : 'Failed to create slot'),
-                            backgroundColor: ok ? AppColors.accentGreen : AppColors.error,
-                          ),
-                        );
                       }
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: Text(error ?? 'Availability slot created!'),
+                          backgroundColor: error == null ? AppColors.accentGreen : AppColors.error,
+                        ),
+                      );
                     },
               style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
               child: isSaving
@@ -388,7 +427,11 @@ class _SessionsScreenState extends State<SessionsScreen> {
                     itemCount: bookings.length,
                     itemBuilder: (context, index) {
                       final item = bookings[index];
-                      return _BookingCard(booking: item, onPaymentSuccess: _loadBookings);
+                      return _BookingCard(
+                        booking: item,
+                        isInstructorView: _isInstructorView,
+                        onChanged: _loadBookings,
+                      );
                     },
                   ),
       ),
@@ -398,37 +441,169 @@ class _SessionsScreenState extends State<SessionsScreen> {
 
 class _BookingCard extends StatelessWidget {
   final BookingModel booking;
-  final VoidCallback onPaymentSuccess;
+  final bool isInstructorView;
+  final VoidCallback onChanged;
 
-  const _BookingCard({required this.booking, required this.onPaymentSuccess});
+  const _BookingCard({
+    required this.booking,
+    required this.isInstructorView,
+    required this.onChanged,
+  });
+
+  (Color, String) _badge(AppLocalizations l10n) {
+    final label = bookingStatusLabel(l10n, booking.status).toUpperCase();
+    if (booking.isConfirmed || booking.isCompleted) return (AppColors.accentGreen, label);
+    if (booking.isAwaitingPayment) return (AppColors.accentAmber, label);
+    if (booking.isCancelled || booking.isNoShow) return (AppColors.error, label);
+    return (AppColors.primaryLight, label);
+  }
+
+  void _snack(ScaffoldMessengerState messenger, String? error, String success) {
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(error ?? success),
+        backgroundColor: error == null ? AppColors.accentGreen : AppColors.error,
+      ),
+    );
+  }
+
+  Future<void> _pay(BuildContext context) async {
+    final res = await PaymentService.initiateCheckout(
+      entityType: PayableEntityType.booking,
+      entityId: booking.id,
+    );
+    if (!context.mounted) return;
+    if (!res.isSuccess) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(res.errorMessage ?? 'Payment initiation failed'), backgroundColor: AppColors.error),
+      );
+      return;
+    }
+    await openCheckout(
+      context,
+      result: res,
+      itemTitle: 'Session with ${booking.otherPartyName}',
+      entityType: PayableEntityType.booking,
+    );
+    onChanged();
+  }
+
+  Future<void> _cancel(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    final prov = context.read<BookingProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: Text(l10n.cancelBooking),
+        content: Text(l10n.cancelBookingHelp),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.keepBooking)),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
+            child: Text(l10n.cancelBooking),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final error = await prov.cancelBooking(booking.id);
+    _snack(messenger, error, l10n.bookingCancelledDone);
+  }
+
+  /// Asks for one line of text (a meeting link or a reason) and returns it, or null.
+  Future<String?> _askText(
+    BuildContext context, {
+    required String title,
+    required String label,
+    required String action,
+    bool required = false,
+  }) {
+    final controller = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: Text(title),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: required ? TextInputType.url : TextInputType.text,
+          decoration: InputDecoration(labelText: label),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final text = controller.text.trim();
+              if (required && text.isEmpty) return;
+              Navigator.pop(ctx, text);
+            },
+            child: Text(action),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirm(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    final prov = context.read<BookingProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final link = await _askText(
+      context,
+      title: l10n.confirmBooking,
+      label: l10n.meetingLinkLabel,
+      action: l10n.confirmBooking,
+      required: true,
+    );
+    if (link == null || link.isEmpty) return;
+    final error = await prov.confirmBooking(booking.id, link);
+    _snack(messenger, error, l10n.bookingConfirmedDone);
+  }
+
+  Future<void> _reject(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    final prov = context.read<BookingProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final reason = await _askText(
+      context,
+      title: l10n.declineBooking,
+      label: l10n.declineReasonLabel,
+      action: l10n.declineBooking,
+    );
+    if (reason == null) return;
+    final error = await prov.rejectBooking(booking.id, reason: reason);
+    _snack(messenger, error, l10n.bookingDeclinedDone);
+  }
+
+  Future<void> _join(BuildContext context) async {
+    final uri = Uri.tryParse(booking.meetingLink ?? '');
+    final ok = uri != null && await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not open meeting link: ${booking.meetingLink}')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    Color badgeColor;
-    Color badgeBg;
-    String statusText;
-
-    if (booking.isConfirmed) {
-      badgeColor = AppColors.accentGreen;
-      badgeBg = AppColors.accentGreen.withOpacity(0.12);
-      statusText = 'CONFIRMED';
-    } else if (booking.isAwaitingPayment) {
-      badgeColor = AppColors.accentAmber;
-      badgeBg = AppColors.accentAmber.withOpacity(0.15);
-      statusText = 'PAYMENT PENDING';
-    } else if (booking.isCancelled) {
-      badgeColor = AppColors.error;
-      badgeBg = AppColors.error.withOpacity(0.12);
-      statusText = 'CANCELLED';
-    } else {
-      badgeColor = AppColors.primaryLight;
-      badgeBg = AppColors.primaryLight.withOpacity(0.12);
-      statusText = 'PENDING';
-    }
+    final l10n = AppLocalizations.of(context);
+    final (badgeColor, statusText) = _badge(l10n);
 
     final formattedDate = booking.startsAt != null
-        ? DateFormat('EEE, MMM d · hh:mm a').format(booking.startsAt!)
+        ? DateFormat('EEE, MMM d · hh:mm a').format(booking.startsAt!.toLocal())
         : 'Scheduled Session';
+    final details = [
+      sessionTypeLabel(l10n, booking.sessionType),
+      if (booking.pricePaid != null && booking.pricePaid! > 0) '${booking.pricePaid!.toStringAsFixed(0)} ETB',
+    ].join(' · ');
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -445,40 +620,33 @@ class _BookingCard extends StatelessWidget {
         children: [
           // Top Row: Name + Status Badge
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 16,
-                    backgroundColor: AppColors.primary.withOpacity(0.15),
-                    child: Text(
-                      booking.otherPartyName.isNotEmpty ? booking.otherPartyName[0] : 'U',
-                      style: const TextStyle(color: AppColors.primaryLight, fontWeight: FontWeight.bold, fontSize: 13),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    booking.otherPartyName,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: AppColors.textPrimary),
-                  ),
-                ],
+              CircleAvatar(
+                radius: 16,
+                backgroundColor: AppColors.primary.withOpacity(0.15),
+                child: Text(
+                  booking.otherPartyName.isNotEmpty ? booking.otherPartyName[0] : 'U',
+                  style: const TextStyle(color: AppColors.primaryLight, fontWeight: FontWeight.bold, fontSize: 13),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  booking.otherPartyName,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: AppColors.textPrimary),
+                ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: badgeBg,
+                  color: badgeColor.withOpacity(0.12),
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(color: badgeColor.withOpacity(0.3)),
                 ),
                 child: Text(
                   statusText,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    color: badgeColor,
-                    letterSpacing: 0.5,
-                  ),
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: badgeColor, letterSpacing: 0.5),
                 ),
               ),
             ],
@@ -487,6 +655,7 @@ class _BookingCard extends StatelessWidget {
 
           // Date / Time Box
           Container(
+            width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
               color: AppColors.surfaceElevated.withOpacity(0.5),
@@ -496,9 +665,11 @@ class _BookingCard extends StatelessWidget {
               children: [
                 const Icon(Icons.access_time_rounded, size: 15, color: AppColors.primaryLight),
                 const SizedBox(width: 8),
-                Text(
-                  formattedDate,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                Expanded(
+                  child: Text(
+                    '$formattedDate\n$details',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+                  ),
                 ),
               ],
             ),
@@ -513,8 +684,8 @@ class _BookingCard extends StatelessWidget {
             ),
           ],
 
-          // ── Payment Pending Action Button ────────────────────────────────────
-          if (booking.isAwaitingPayment) ...[
+          // ── Student: pay for a reserved seat ──────────────────────────────────
+          if (!isInstructorView && booking.isAwaitingPayment) ...[
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(10),
@@ -532,30 +703,7 @@ class _BookingCard extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: () async {
-                  final res = await PaymentService.initiateCheckout(
-                    entityType: PayableEntityType.booking,
-                    entityId: booking.id,
-                  );
-                  if (context.mounted) {
-                    if (res.isSuccess && res.checkoutUrl != null) {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => ChapaCheckoutScreen(
-                            checkoutUrl: res.checkoutUrl!,
-                            txRef: res.txRef ?? '',
-                            itemTitle: 'Session with ${booking.otherPartyName}',
-                            entityType: PayableEntityType.booking,
-                          ),
-                        ),
-                      );
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(res.errorMessage ?? 'Payment initiation failed'), backgroundColor: AppColors.error),
-                      );
-                    }
-                  }
-                },
+                onPressed: () => _pay(context),
                 icon: const Icon(Icons.credit_card_rounded, size: 16),
                 label: const Text('Pay & Confirm Slot'),
                 style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
@@ -563,24 +711,52 @@ class _BookingCard extends StatelessWidget {
             ),
           ],
 
+          // ── Student: waiting for the tutor ────────────────────────────────────
+          if (!isInstructorView && booking.isPending) ...[
+            const SizedBox(height: 10),
+            Text(l10n.bookingWaitingForTutor, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+          ],
+
+          // ── Student: cancel before the tutor confirms ─────────────────────────
+          if (!isInstructorView && booking.studentCanCancel)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => _cancel(context),
+                child: Text(l10n.cancelBooking, style: const TextStyle(color: AppColors.error)),
+              ),
+            ),
+
+          // ── Tutor: answer a paid request ──────────────────────────────────────
+          if (isInstructorView && booking.instructorCanAnswer) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => _reject(context),
+                    style: OutlinedButton.styleFrom(foregroundColor: AppColors.error),
+                    child: Text(l10n.declineBooking),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () => _confirm(context),
+                    child: Text(l10n.confirmBooking),
+                  ),
+                ),
+              ],
+            ),
+          ],
+
           // ── Join Video Meeting Action Button ─────────────────────────────────
-          if (booking.isConfirmed && booking.meetingLink != null) ...[
+          if (booking.isConfirmed && booking.meetingLink != null && booking.meetingLink!.isNotEmpty) ...[
             const SizedBox(height: 14),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: () async {
-                  final uri = Uri.tryParse(booking.meetingLink!);
-                  if (uri != null && await canLaunchUrl(uri)) {
-                    await launchUrl(uri, mode: LaunchMode.externalApplication);
-                  } else {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Could not open meeting link: ${booking.meetingLink}')),
-                      );
-                    }
-                  }
-                },
+                onPressed: () => _join(context),
                 icon: const Icon(Icons.videocam_rounded, size: 18),
                 label: const Text('Join Video Meeting'),
                 style: ElevatedButton.styleFrom(

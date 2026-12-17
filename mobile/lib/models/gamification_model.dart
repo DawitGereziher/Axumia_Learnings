@@ -27,6 +27,16 @@ class BadgeModel {
   }
 }
 
+/// XP needed to reach each level (index 0 is level 1). Mirrors LEVEL_THRESHOLDS in the API's
+/// gamification service; keep the two in step.
+const List<int> kLevelThresholds = [0, 100, 250, 500, 1000, 2000, 4000, 8000];
+
+/// The XP at which [level] starts; levels outside the table use the nearest end.
+int levelThreshold(int level) {
+  final index = (level - 1).clamp(0, kLevelThresholds.length - 1).toInt();
+  return kLevelThresholds[index];
+}
+
 class UserGamificationStatsModel {
   final int totalXp;
   final int level;
@@ -52,9 +62,18 @@ class UserGamificationStatsModel {
     return 'Champion';
   }
 
+  /// XP at which the current level started.
+  int get currentLevelXp => levelThreshold(level);
+
+  /// Share of the way from the current level's threshold to the next one, 0 to 1.
+  /// Full at the top level, where the API sends no next_level_xp.
   double get levelProgress {
-    if (nextLevelXp == null || nextLevelXp! <= 0) return 1.0;
-    return (totalXp / nextLevelXp!).clamp(0.0, 1.0);
+    final next = nextLevelXp;
+    if (next == null) return 1.0;
+    final floor = currentLevelXp;
+    final span = next - floor;
+    if (span <= 0) return 1.0;
+    return ((totalXp - floor) / span).clamp(0.0, 1.0).toDouble();
   }
 
   factory UserGamificationStatsModel.fromJson(Map<String, dynamic> json) {
@@ -76,7 +95,6 @@ class UserGamificationStatsModel {
 
 class LeaderboardEntryModel {
   final int rank;
-  final String userId;
   final String name;
   final String? avatar;
   final int totalXp;
@@ -85,7 +103,6 @@ class LeaderboardEntryModel {
 
   LeaderboardEntryModel({
     required this.rank,
-    required this.userId,
     required this.name,
     this.avatar,
     required this.totalXp,
@@ -103,12 +120,13 @@ class LeaderboardEntryModel {
     return 'Champion';
   }
 
+  /// GET /api/gamification/leaderboard rows: {rank, name, avatar, total_xp, level, current_streak}.
   factory LeaderboardEntryModel.fromJson(Map<String, dynamic> json) {
+    final avatar = json['avatar']?.toString();
     return LeaderboardEntryModel(
       rank: int.tryParse(json['rank']?.toString() ?? '0') ?? 0,
-      userId: json['user_id']?.toString() ?? '',
       name: json['name']?.toString() ?? 'Anonymous',
-      avatar: json['avatar']?.toString(),
+      avatar: avatar == null || avatar.isEmpty ? null : avatar,
       totalXp: int.tryParse(json['total_xp']?.toString() ?? '0') ?? 0,
       level: int.tryParse(json['level']?.toString() ?? '1') ?? 1,
       currentStreak: int.tryParse(json['current_streak']?.toString() ?? '0') ?? 0,

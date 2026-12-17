@@ -265,7 +265,7 @@ export class AccountDeletionService {
     });
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
-      select: { image: true },
+      select: { image: true, email: true },
     });
     const kyc = profile ? await this.kycVault.read(profile.id) : null;
     const objectKeys = [
@@ -301,6 +301,10 @@ export class AccountDeletionService {
       await tx.contentAccessLog.deleteMany({ where });
       await tx.xapiStatement.deleteMany({ where });
       await tx.guardianConsent.deleteMany({ where });
+      await tx.notification.deleteMany({ where });
+      await tx.newsletterSubscriber.deleteMany({
+        where: { email: user.email.trim().toLowerCase() },
+      });
       // Consent history stays as proof of what was agreed; the network details go.
       await tx.consentRecord.updateMany({
         where,

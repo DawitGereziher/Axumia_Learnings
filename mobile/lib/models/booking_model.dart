@@ -1,5 +1,30 @@
+/// Session types a slot can have, with the most seats the server allows for each.
+class SessionTypes {
+  SessionTypes._();
+
+  static const oneOnOne = '1-on-1';
+  static const oneOnMany = '1-on-many';
+  static const groupClass = 'group-class';
+
+  static const all = [oneOnOne, oneOnMany, groupClass];
+
+  /// Seat limits the server enforces (POST /api/bookings/slots).
+  static int maxSeats(String type) {
+    switch (type) {
+      case oneOnMany:
+        return 5;
+      case groupClass:
+        return 20;
+      default:
+        return 1;
+    }
+  }
+}
+
 class BookingModel {
   final String id;
+
+  /// awaiting_payment | pending | confirmed | completed | cancelled | no_show
   final String status;
   final String? meetingLink;
   final String? notes;
@@ -28,43 +53,46 @@ class BookingModel {
   bool get isAwaitingPayment => status == 'awaiting_payment';
   bool get isPending => status == 'pending' || status == 'requested';
   bool get isConfirmed => status == 'confirmed';
+  bool get isCompleted => status == 'completed';
   bool get isCancelled => status == 'cancelled';
+  bool get isNoShow => status == 'no_show';
+
+  /// The student may cancel before the tutor confirms.
+  bool get studentCanCancel => isAwaitingPayment || isPending;
+
+  /// The tutor answers paid requests (confirm with a meeting link, or decline).
+  bool get instructorCanAnswer => isPending;
 
   factory BookingModel.fromJson(Map<String, dynamic> json, {bool isInstructorView = false}) {
-    DateTime? start;
-    DateTime? end;
-    if (json['slot'] != null) {
-      if (json['slot']['starts_at'] != null) {
-        start = DateTime.tryParse(json['slot']['starts_at']);
-      }
-      if (json['slot']['ends_at'] != null) {
-        end = DateTime.tryParse(json['slot']['ends_at']);
-      }
-    }
+    final slot = json['slot'] is Map ? json['slot'] as Map : null;
+    final start = DateTime.tryParse(slot?['starts_at']?.toString() ?? '');
+    final end = DateTime.tryParse(slot?['ends_at']?.toString() ?? '');
 
-    String name = 'User';
+    String name = '';
     String? email;
-    if (isInstructorView && json['student'] != null) {
-      final s = json['student'];
-      name = '${s['first_name'] ?? ''} ${s['last_name'] ?? ''}'.trim();
-      email = s['email'];
-    } else if (json['instructor'] != null && json['instructor']['user'] != null) {
-      final u = json['instructor']['user'];
+    final student = json['student'];
+    final instructor = json['instructor'];
+    if (isInstructorView && student is Map) {
+      name = '${student['first_name'] ?? ''} ${student['last_name'] ?? ''}'.trim();
+      email = student['email']?.toString();
+    } else if (instructor is Map && instructor['user'] is Map) {
+      final u = instructor['user'] as Map;
       name = '${u['first_name'] ?? ''} ${u['last_name'] ?? ''}'.trim();
-      email = u['email'];
+      email = u['email']?.toString();
     }
 
+    final price = json['price_paid'];
     return BookingModel(
       id: json['id']?.toString() ?? '',
       status: json['status']?.toString() ?? 'pending',
       meetingLink: json['meeting_link']?.toString(),
       notes: json['notes']?.toString(),
-      sessionType: json['session_type']?.toString(),
+      sessionType: json['session_type']?.toString() ?? slot?['session_type']?.toString(),
       startsAt: start,
       endsAt: end,
       otherPartyName: name.isNotEmpty ? name : 'Tutor / Student',
       otherPartyEmail: email,
-      pricePaid: double.tryParse(json['price_paid']?.toString() ?? '0'),
+      pricePaid: price == null ? null : double.tryParse(price.toString()),
       instructorId: json['instructor_id']?.toString(),
     );
   }
@@ -77,7 +105,12 @@ class AvailabilitySlotModel {
   final bool isBooked;
   final int currentParticipants;
   final int maxParticipants;
-  final double? hourlyRate;
+
+  /// '1-on-1', '1-on-many' or 'group-class', set by the tutor.
+  final String sessionType;
+
+  /// What one seat costs, as the server prices it (null when it did not send a price).
+  final double? price;
 
   AvailabilitySlotModel({
     required this.id,
@@ -86,22 +119,24 @@ class AvailabilitySlotModel {
     required this.isBooked,
     this.currentParticipants = 0,
     this.maxParticipants = 1,
-    this.hourlyRate,
+    this.sessionType = SessionTypes.oneOnOne,
+    this.price,
   });
 
   bool get isFull => isBooked || currentParticipants >= maxParticipants;
+  int get seatsLeft => (maxParticipants - currentParticipants).clamp(0, maxParticipants);
 
   factory AvailabilitySlotModel.fromJson(Map<String, dynamic> json) {
+    final price = json['price'];
     return AvailabilitySlotModel(
       id: json['id']?.toString() ?? '',
       startsAt: DateTime.tryParse(json['starts_at']?.toString() ?? '') ?? DateTime.now(),
       endsAt: DateTime.tryParse(json['ends_at']?.toString() ?? '') ?? DateTime.now(),
-      isBooked: json['is_booked'] == true || json['booking'] != null,
+      isBooked: json['is_booked'] == true,
       currentParticipants: int.tryParse(json['current_participants']?.toString() ?? '0') ?? 0,
       maxParticipants: int.tryParse(json['max_participants']?.toString() ?? '1') ?? 1,
-      hourlyRate: json['instructor'] != null
-          ? double.tryParse(json['instructor']['hourly_rate']?.toString() ?? '0')
-          : null,
+      sessionType: json['session_type']?.toString() ?? SessionTypes.oneOnOne,
+      price: price == null ? null : double.tryParse(price.toString()),
     );
   }
 }

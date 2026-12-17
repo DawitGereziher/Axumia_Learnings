@@ -25,6 +25,11 @@ import { Audited } from '../identity/audited.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { RevokeCertificateDto } from './dto/revoke-certificate.dto';
 import { OB_CONTEXT } from './open-badge';
+import {
+  CERTIFICATE_LINK_TTL_MS,
+  signCertificateLink,
+  verifyCertificateLink,
+} from './download-token';
 
 @ApiTags('Certificates')
 @Controller('certificates')
@@ -84,6 +89,48 @@ export class CertificatesController {
       disposition: `attachment; filename="${filename}"`,
       length: buffer.length,
     });
+  }
+
+  @Get(':number/download-link')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary:
+      'A five-minute link to my certificate PDF, for opening it outside the app',
+  })
+  async downloadLink(
+    @Param('number') number: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    await this.certificates.assertOwner(user.id, number);
+    const token = signCertificateLink(this.linkSecret, user.id, number);
+    return {
+      path: `/api/certificates/${encodeURIComponent(number)}/pdf?token=${encodeURIComponent(token)}`,
+      expires_in: CERTIFICATE_LINK_TTL_MS / 1000,
+    };
+  }
+
+  @Public()
+  @Get(':number/pdf')
+  @ApiOperation({ summary: 'Certificate PDF opened with a download link' })
+  async pdfByLink(
+    @Param('number') number: string,
+    @Query('token') token: string,
+  ) {
+    const userId = verifyCertificateLink(this.linkSecret, token, number);
+    if (!userId) throw new NotFoundException('Certificate not found');
+    const { buffer, filename } = await this.certificates.pdfForOwner(
+      userId,
+      number,
+    );
+    return new StreamableFile(buffer, {
+      type: 'application/pdf',
+      disposition: `inline; filename="${filename}"`,
+      length: buffer.length,
+    });
+  }
+
+  private get linkSecret(): string {
+    return process.env.JWT_SECRET ?? '';
   }
 
   @Public()

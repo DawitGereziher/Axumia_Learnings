@@ -18,16 +18,16 @@ const getArg = (flag, def) => {
   const i = args.indexOf(flag);
   return i !== -1 && args[i + 1] ? args[i + 1] : def;
 };
-const BASE_URL = (getArg('--url', 'http://localhost:3000')).replace(/\/$/, '');
+const BASE_URL = getArg('--url', 'http://localhost:3000').replace(/\/$/, '');
 
 const c = {
-  reset:   '\x1b[0m',
-  green:   '\x1b[32m',
-  red:     '\x1b[31m',
-  yellow:  '\x1b[33m',
-  cyan:    '\x1b[36m',
-  grey:    '\x1b[90m',
-  bold:    '\x1b[1m',
+  reset: '\x1b[0m',
+  green: '\x1b[32m',
+  red: '\x1b[31m',
+  yellow: '\x1b[33m',
+  cyan: '\x1b[36m',
+  grey: '\x1b[90m',
+  bold: '\x1b[1m',
 };
 
 const TEST_BYPASS_KEY = process.env.INTERNAL_TEST_KEY || '';
@@ -38,7 +38,7 @@ async function req(method, path, { headers = {}, body } = {}) {
     method,
     headers: {
       'Content-Type': 'application/json',
-      'Accept': 'application/json',
+      Accept: 'application/json',
       'x-internal-test-key': TEST_BYPASS_KEY,
       ...headers,
     },
@@ -75,9 +75,15 @@ export async function runLearningRegression() {
   passedCount = 0;
   failedCount = 0;
 
-  console.log(`\n${c.bold}${c.cyan}====================================================================${c.reset}`);
-  console.log(`${c.bold}${c.cyan}  GATEWAY PHASE 4: Learning Progress, Heartbeat & Certificates Gate ${c.reset}`);
-  console.log(`${c.bold}${c.cyan}====================================================================${c.reset}`);
+  console.log(
+    `\n${c.bold}${c.cyan}====================================================================${c.reset}`,
+  );
+  console.log(
+    `${c.bold}${c.cyan}  GATEWAY PHASE 4: Learning Progress, Heartbeat & Certificates Gate ${c.reset}`,
+  );
+  console.log(
+    `${c.bold}${c.cyan}====================================================================${c.reset}`,
+  );
   console.log(`  Target: ${c.bold}${BASE_URL}${c.reset}\n`);
 
   const ts = Date.now();
@@ -130,12 +136,19 @@ export async function runLearningRegression() {
   // ── 1. Setup: Register Instructor, KYC Approval & Students ───────────
   await test('Register and approve instructor with published free course', async () => {
     const regRes = await req('POST', '/auth/register', { body: instructor });
-    assert(regRes.status === 201, `Failed to register instructor: ${regRes.status}`);
+    assert(
+      regRes.status === 201,
+      `Failed to register instructor: ${regRes.status}`,
+    );
     instructorToken = regRes.body.accessToken;
 
     const kycRes = await req('POST', '/api/users/me/instructor-profile', {
       headers: { Authorization: `Bearer ${instructorToken}` },
-      body: { headline: 'Learning Specialist', hourly_rate: 500, kyc_docs: ['kyc/doc.pdf'] },
+      body: {
+        headline: 'Learning Specialist',
+        hourly_rate: 500,
+        kyc_docs: ['kyc/doc.pdf'],
+      },
     });
     assert(kycRes.status === 201, `Failed to submit KYC: ${kycRes.status}`);
 
@@ -143,14 +156,18 @@ export async function runLearningRegression() {
       headers: { Authorization: `Bearer ${adminToken}` },
       body: { status: 'approved' },
     });
-    assert(approveRes.status === 200, `Failed to approve KYC: ${approveRes.status}`);
+    assert(
+      approveRes.status === 200,
+      `Failed to approve KYC: ${approveRes.status}`,
+    );
 
     // Create free course (price: 0)
     const cRes = await req('POST', '/api/courses', {
       headers: { Authorization: `Bearer ${instructorToken}` },
       body: {
         title: `Interactive Learning & Progress Lifecycle Course ${ts}`,
-        description: 'Testing progress tracking, anti-cheat, and certificate issuance.',
+        description:
+          'Testing progress tracking, anti-cheat, and certificate issuance.',
         price: 0,
       },
     });
@@ -218,9 +235,13 @@ export async function runLearningRegression() {
 
   // ── 2. Pre-Enrollment Access Denials ────────────────────────────────
   await test('Unenrolled student cannot access non-preview lesson video (403)', async () => {
-    const res = await req('GET', `/api/courses/lessons/${lesson1Id}/video-url`, {
-      headers: { Authorization: `Bearer ${otherStudentToken}` },
-    });
+    const res = await req(
+      'GET',
+      `/api/courses/lessons/${lesson1Id}/video-url`,
+      {
+        headers: { Authorization: `Bearer ${otherStudentToken}` },
+      },
+    );
     assert(res.status === 403, `Expected 403 Forbidden, got ${res.status}`);
   });
 
@@ -236,8 +257,14 @@ export async function runLearningRegression() {
     const res = await req('POST', `/api/courses/${courseId}/enroll-free`, {
       headers: { Authorization: `Bearer ${studentToken}` },
     });
-    assert([200, 201].includes(res.status), `Expected 200 or 201, got ${res.status}`);
-    assert(res.body?.purchase?.id, 'Missing purchase ID in enrollment response');
+    assert(
+      [200, 201].includes(res.status),
+      `Expected 200 or 201, got ${res.status}`,
+    );
+    assert(
+      res.body?.purchase?.id,
+      'Missing purchase ID in enrollment response',
+    );
     purchaseId = res.body.purchase.id;
   });
 
@@ -245,9 +272,18 @@ export async function runLearningRegression() {
     const res = await req('POST', `/api/courses/${courseId}/enroll-free`, {
       headers: { Authorization: `Bearer ${studentToken}` },
     });
-    assert([200, 201].includes(res.status), `Expected 200/201, got ${res.status}`);
-    assert(res.body?.alreadyEnrolled === true, 'Expected alreadyEnrolled to be true');
-    assert(res.body?.purchase?.id === purchaseId, 'Purchase ID mismatch on idempotency');
+    assert(
+      [200, 201].includes(res.status),
+      `Expected 200/201, got ${res.status}`,
+    );
+    assert(
+      res.body?.alreadyEnrolled === true,
+      'Expected alreadyEnrolled to be true',
+    );
+    assert(
+      res.body?.purchase?.id === purchaseId,
+      'Purchase ID mismatch on idempotency',
+    );
   });
 
   await test('Purchase status check returns true for enrolled student', async () => {
@@ -261,62 +297,103 @@ export async function runLearningRegression() {
 
   // ── 4. Authorized Playback ──────────────────────────────────────────
   await test('Enrolled student now receives protected video URL (200)', async () => {
-    const res = await req('GET', `/api/courses/lessons/${lesson1Id}/video-url`, {
-      headers: { Authorization: `Bearer ${studentToken}` },
-    });
+    const res = await req(
+      'GET',
+      `/api/courses/lessons/${lesson1Id}/video-url`,
+      {
+        headers: { Authorization: `Bearer ${studentToken}` },
+      },
+    );
     assert(res.status === 200, `Expected 200, got ${res.status}`);
     assert(res.body?.url, 'Missing video URL');
   });
 
   // ── 5. Watch Time Progress Heartbeat & Anti-Cheat ────────────────────
   await test('Record 40% watch progress -> progress saved but lesson incomplete', async () => {
-    const res = await req('POST', `/api/courses/lessons/${lesson1Id}/progress`, {
-      headers: { Authorization: `Bearer ${studentToken}` },
-      body: {
-        purchaseId,
-        watchedSeconds: 120,
-        totalSeconds: 300,
+    const res = await req(
+      'POST',
+      `/api/courses/lessons/${lesson1Id}/progress`,
+      {
+        headers: { Authorization: `Bearer ${studentToken}` },
+        body: {
+          purchaseId,
+          watchedSeconds: 120,
+          totalSeconds: 300,
+        },
       },
-    });
-    assert([200, 201].includes(res.status), `Expected 200/201, got ${res.status}`);
-    assert(res.body?.completed === false, 'Lesson should remain incomplete at 40%');
-    assert(res.body?.min_watch_pct === 40, `Expected 40%, got ${res.body?.min_watch_pct}%`);
+    );
+    assert(
+      [200, 201].includes(res.status),
+      `Expected 200/201, got ${res.status}`,
+    );
+    assert(
+      res.body?.completed === false,
+      'Lesson should remain incomplete at 40%',
+    );
+    assert(
+      res.body?.min_watch_pct === 40,
+      `Expected 40%, got ${res.body?.min_watch_pct}%`,
+    );
   });
 
   await test('Rapid heartbeat (< 9s) is rate-limited without database spam', async () => {
     // Calling progress immediately within milliseconds
-    const res = await req('POST', `/api/courses/lessons/${lesson1Id}/progress`, {
-      headers: { Authorization: `Bearer ${studentToken}` },
-      body: {
-        purchaseId,
-        watchedSeconds: 125,
-        totalSeconds: 300,
+    const res = await req(
+      'POST',
+      `/api/courses/lessons/${lesson1Id}/progress`,
+      {
+        headers: { Authorization: `Bearer ${studentToken}` },
+        body: {
+          purchaseId,
+          watchedSeconds: 125,
+          totalSeconds: 300,
+        },
       },
-    });
-    assert([200, 201].includes(res.status), `Expected 200/201, got ${res.status}`);
+    );
+    assert(
+      [200, 201].includes(res.status),
+      `Expected 200/201, got ${res.status}`,
+    );
     assert(res.body?.completed === false, 'Lesson should remain incomplete');
   });
 
   await test('Toggle complete endpoint sets lesson 1 to completed', async () => {
-    const res = await req('POST', `/api/courses/lessons/${lesson1Id}/toggle-complete`, {
-      headers: { Authorization: `Bearer ${studentToken}` },
-      body: { purchaseId },
-    });
-    assert([200, 201].includes(res.status), `Expected 200/201, got ${res.status}`);
+    const res = await req(
+      'POST',
+      `/api/courses/lessons/${lesson1Id}/toggle-complete`,
+      {
+        headers: { Authorization: `Bearer ${studentToken}` },
+        body: { purchaseId },
+      },
+    );
+    assert(
+      [200, 201].includes(res.status),
+      `Expected 200/201, got ${res.status}`,
+    );
     assert(res.body?.completed === true, 'Expected lesson 1 to be completed');
   });
 
   // ── 6. Reading Lesson & Manual Toggle ───────────────────────────────
   await test('Reading lesson completes immediately upon first progress check', async () => {
-    const res = await req('POST', `/api/courses/lessons/${lesson2Id}/progress`, {
-      headers: { Authorization: `Bearer ${studentToken}` },
-      body: {
-        purchaseId,
-        watchedSeconds: 0,
+    const res = await req(
+      'POST',
+      `/api/courses/lessons/${lesson2Id}/progress`,
+      {
+        headers: { Authorization: `Bearer ${studentToken}` },
+        body: {
+          purchaseId,
+          watchedSeconds: 0,
+        },
       },
-    });
-    assert([200, 201].includes(res.status), `Expected 200/201, got ${res.status}`);
-    assert(res.body?.completed === true, 'Reading lesson must complete immediately');
+    );
+    assert(
+      [200, 201].includes(res.status),
+      `Expected 200/201, got ${res.status}`,
+    );
+    assert(
+      res.body?.completed === true,
+      'Reading lesson must complete immediately',
+    );
   });
 
   // ── 7. Overall Course Progress Tracking ─────────────────────────────
@@ -325,10 +402,22 @@ export async function runLearningRegression() {
       headers: { Authorization: `Bearer ${studentToken}` },
     });
     assert(res.status === 200, `Expected 200, got ${res.status}`);
-    assert(res.body?.completionPct === 100, `Expected 100%, got ${res.body?.completionPct}%`);
-    assert(res.body?.completedLessons === 2, `Expected 2 completed lessons, got ${res.body?.completedLessons}`);
-    assert(res.body?.totalLessons === 2, `Expected 2 total lessons, got ${res.body?.totalLessons}`);
-    assert(res.body?.courseCompleted === true, 'Expected courseCompleted to be true');
+    assert(
+      res.body?.completionPct === 100,
+      `Expected 100%, got ${res.body?.completionPct}%`,
+    );
+    assert(
+      res.body?.completedLessons === 2,
+      `Expected 2 completed lessons, got ${res.body?.completedLessons}`,
+    );
+    assert(
+      res.body?.totalLessons === 2,
+      `Expected 2 total lessons, got ${res.body?.totalLessons}`,
+    );
+    assert(
+      res.body?.courseCompleted === true,
+      'Expected courseCompleted to be true',
+    );
   });
 
   // ── 8. Certificate Generation & Public Verification ────────────────
@@ -336,10 +425,16 @@ export async function runLearningRegression() {
     const res = await req('POST', `/api/certificates/courses/${courseId}`, {
       headers: { Authorization: `Bearer ${studentToken}` },
     });
-    assert([200, 201].includes(res.status), `Expected 200/201, got ${res.status}`);
+    assert(
+      [200, 201].includes(res.status),
+      `Expected 200/201, got ${res.status}`,
+    );
     assert(res.body?.certificate_number, 'Missing certificate number');
     assert(res.body?.verification_url, 'Missing verification URL');
-    assert(res.body?.student_name === `${student.first_name} ${student.last_name}`, 'Student name mismatch');
+    assert(
+      res.body?.student_name === `${student.first_name} ${student.last_name}`,
+      'Student name mismatch',
+    );
     certificateNumber = res.body.certificate_number;
   });
 
@@ -348,24 +443,40 @@ export async function runLearningRegression() {
       headers: { Authorization: `Bearer ${studentToken}` },
     });
     assert(res.status === 200, `Expected 200, got ${res.status}`);
-    assert(res.body?.certificate_number === certificateNumber, 'Certificate number mismatch');
+    assert(
+      res.body?.certificate_number === certificateNumber,
+      'Certificate number mismatch',
+    );
   });
 
   await test('Public unauthenticated verification confirms certificate authenticity', async () => {
-    const res = await req('GET', `/api/certificates/verify/${certificateNumber}`);
+    const res = await req(
+      'GET',
+      `/api/certificates/verify/${certificateNumber}`,
+    );
     assert(res.status === 200, `Expected 200, got ${res.status}`);
-    assert(res.body?.valid === true || res.body?.is_valid === true, 'Certificate verification failed');
-    assert(res.body?.certificate_number === certificateNumber, 'Verification certificate number mismatch');
+    assert(
+      res.body?.valid === true || res.body?.is_valid === true,
+      'Certificate verification failed',
+    );
+    assert(
+      res.body?.certificate_number === certificateNumber,
+      'Verification certificate number mismatch',
+    );
   });
 
   // ── Summary ─────────────────────────────────────────────────────────
-  console.log(`\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`);
+  console.log(
+    `\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`,
+  );
   return failedCount === 0;
 }
 
 // Cross-platform direct runner check (Windows + Linux + macOS compatible)
-const isDirectRun = process.argv[1] &&
-  path.resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase();
+const isDirectRun =
+  process.argv[1] &&
+  path.resolve(process.argv[1]).toLowerCase() ===
+    fileURLToPath(import.meta.url).toLowerCase();
 
 if (isDirectRun) {
   runLearningRegression()

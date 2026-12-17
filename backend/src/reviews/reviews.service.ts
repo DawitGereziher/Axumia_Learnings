@@ -43,6 +43,11 @@ export class ReviewsService {
         'Only the student who attended can review this session',
       );
     }
+    if (booking.status !== 'completed') {
+      throw new BadRequestException(
+        'You can review a session once it has taken place',
+      );
+    }
 
     const review = await this.prisma.sessionReview.upsert({
       where: { booking_id: bookingId },
@@ -104,6 +109,11 @@ export class ReviewsService {
     if (helpSession.student_id !== userId) {
       throw new ForbiddenException(
         'Only the student who requested help can review this session',
+      );
+    }
+    if (helpSession.status !== 'completed') {
+      throw new BadRequestException(
+        'You can review a session once it has been completed',
       );
     }
 

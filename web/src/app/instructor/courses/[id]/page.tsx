@@ -13,6 +13,9 @@ import DocumentUploader from '@/components/DocumentUploader';
 import MaterialUploader, { UploadedMaterial } from '@/components/instructor/MaterialUploader';
 import PackageButton from '@/components/instructor/PackageButton';
 import LessonTracksEditor from '@/components/instructor/LessonTracksEditor';
+import LessonEditForm, { API_CONTENT_TYPE, type LessonKind } from '@/components/instructor/LessonEditForm';
+import VideoUploader from '@/components/instructor/VideoUploader';
+import { responseError } from '@/lib/http';
 import { Paperclip, FileText, Trash2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -50,6 +53,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
   const [lessonDurationSec, setLessonDurationSec] = useState('');
   const [lessonRequiresProgress, setLessonRequiresProgress] = useState(true);
   const [addingLesson, setAddingLesson] = useState(false);
+  const [editingLessonId, setEditingLessonId] = useState<string | null>(null);
   
   // Sections state
   const [sections, setSections] = useState<any[]>([]);
@@ -115,7 +119,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
     try {
       const res = await authFetch(`/api/courses/${courseId}`, {
         method: 'PATCH',
-        body: JSON.stringify({ title, description, price, status, level, thumbnail }),
+        body: JSON.stringify({ title, description, price: Number(price) || 0, level, thumbnail }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -129,8 +133,6 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
           const pubData = await pubRes.json().catch(() => ({}));
           throw new Error(pubData.message || t('courseDetailsSavedBut'));
         }
-      } else if (status === 'archived' && course?.status !== 'archived') {
-        await authFetch(`/api/courses/${courseId}/archive`, { method: 'POST' });
       }
 
       setMessage(t('courseUpdatedSuccessfully'));
@@ -221,7 +223,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
         title: lessonTitle,
         description: lessonDesc,
         is_free_preview: lessonPreview,
-        content_type: lessonContentType === 'reading' ? 'text' : lessonContentType,
+        content_type: API_CONTENT_TYPE[lessonContentType as LessonKind] ?? lessonContentType,
         requires_progress: lessonContentType === 'youtube' || lessonContentType === 'video',
       };
 
@@ -232,12 +234,13 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
       if (durationS > 0) lessonData.duration_s = durationS;
 
       if (lessonContentType === 'video') {
+        if (!lessonVideoKey) throw new Error(t('uploadVideoFirst'));
         lessonData.video_key = lessonVideoKey;
       } else if (lessonContentType === 'youtube') {
         lessonData.youtube_url = lessonYoutubeUrl;
       } else if (lessonContentType === 'pdf') {
         lessonData.external_url = lessonExternalUrl;
-      } else if (lessonContentType === 'external') {
+      } else if (lessonContentType === 'link') {
         lessonData.external_url = lessonExternalUrl;
       } else if (lessonContentType === 'embedded') {
         lessonData.embed_code = lessonEmbedCode;
@@ -251,7 +254,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
         method: 'POST',
         body: JSON.stringify(lessonData),
       });
-      if (!res.ok) throw new Error(t('couldNotAddLesson'));
+      if (!res.ok) throw new Error(await responseError(res, t('couldNotAddLesson')));
       setMessage(t('lessonAddedSuccessfully'));
       setLessonTitle('');
       setLessonDesc('');
@@ -264,7 +267,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
       setLessonDurationMin('');
       setLessonDurationSec('');
       setLessonRequiresProgress(true);
-      setLessonContentType('video');
+      setLessonContentType('youtube');
       fetchCourse();
     } catch (err: any) {
       setError(err.message);
@@ -620,7 +623,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                         <option value="video">{t('directUploadedVideo')}</option>
                         <option value="reading">{t('readingArticleLectureNotes')}</option>
                         <option value="pdf">{t('pdfDocumentLesson')}</option>
-                        <option value="external">{t('externalUrl')}</option>
+                        <option value="link">{t('externalUrl')}</option>
                         <option value="embedded">{t('embeddedContent')}</option>
                       </select>
                     </div>
@@ -671,7 +674,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                     )}
 
                     {/* External URL (for external content type) */}
-                    {lessonContentType === 'external' && (
+                    {lessonContentType === 'link' && (
                       <div>
                         <label htmlFor="courses-id-externalurl" style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>
                           {t('externalUrl')}
@@ -703,18 +706,13 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                       </div>
                     )}
 
-                    {/* Video Key (for S3 video content type) */}
+                    {/* Uploaded video (I-05): the file goes to private storage and its key becomes video_key */}
                     {lessonContentType === 'video' && (
-                      <div>
-                        <label htmlFor="courses-id-s3videokey" style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: 6, display: 'block' }}>
-                          {t('s3VideoKey')}
-                        </label>
-                        <input id="courses-id-s3videokey" 
-                          className="input-field" 
-                          placeholder="videos/course-name/lesson1.mp4" 
-                          value={lessonVideoKey}
-                          onChange={e => setLessonVideoKey(e.target.value)}
-                          style={{ marginBottom: '1rem' }}
+                      <div style={{ marginBottom: '1rem' }}>
+                        <VideoUploader
+                          currentKey={lessonVideoKey || null}
+                          onUploaded={setLessonVideoKey}
+                          onCleared={() => setLessonVideoKey('')}
                         />
                       </div>
                     )}
@@ -856,6 +854,15 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                                   hasPackage={lesson.content_type === 'package'}
                                   onChanged={(msg) => { setMessage(msg); fetchCourse(); }}
                                 />
+                                <button
+                                  type="button"
+                                  aria-expanded={editingLessonId === lesson.id}
+                                  aria-controls={`edit-lesson-${lesson.id}`}
+                                  onClick={() => setEditingLessonId(editingLessonId === lesson.id ? null : lesson.id)}
+                                  style={{ padding: '0.4rem 0.8rem', borderRadius: 6, background: editingLessonId === lesson.id ? '#4f46e5' : '#374151', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '0.8rem' }}
+                                >
+                                  {editingLessonId === lesson.id ? t('close') : t('editLesson')}
+                                </button>
                                 <button 
                                   onClick={() => handleDeleteLesson(lesson.id)}
                                   style={{ background: 'none', border: 'none', color: '#fca5a5', cursor: 'pointer', fontSize: '0.8rem' }}
@@ -864,6 +871,17 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                                 </button>
                               </div>
                             </div>
+
+                            {editingLessonId === lesson.id && (
+                              <div id={`edit-lesson-${lesson.id}`}>
+                                <LessonEditForm
+                                  lesson={lesson}
+                                  sections={sections}
+                                  onSaved={(msg) => { setMessage(msg); setEditingLessonId(null); fetchCourse(); }}
+                                  onCancel={() => setEditingLessonId(null)}
+                                />
+                              </div>
+                            )}
 
                             {/* Attached Materials Chips */}
                             {lesson.materials && lesson.materials.length > 0 && (
@@ -948,7 +966,6 @@ export default function EditCoursePage({ params }: { params: Promise<{ id: strin
                           style={{ marginBottom: '1rem' }}
                         >
                           <option value="pdf">{t('pdfDocument')}</option>
-                          <option value="video">{t('videoFile')}</option>
                           <option value="image">{t('image')}</option>
                           <option value="link">{t('externalLink')}</option>
                           <option value="other">{t('otherFile')}</option>

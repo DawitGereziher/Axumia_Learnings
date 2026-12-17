@@ -1,6 +1,7 @@
 import {
   Controller,
   Get,
+  Header,
   Patch,
   Post,
   Param,
@@ -19,6 +20,12 @@ import {
   UpdateUserStatusDto,
   VerifyUserEmailDto,
 } from './dto/admin-users.dto';
+import {
+  CreateCategoryDto,
+  KycDecisionDto,
+  UpdateCategoryDto,
+  UpdateCourseStatusDto,
+} from './dto/admin-content.dto';
 import { AdminService } from './admin.service';
 import { LegacyPayoutStatusDto } from '../finance/dto/finance.dto';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -130,7 +137,7 @@ export class AdminController {
   })
   updateKyc(
     @Param('profileId') profileId: string,
-    @Body() body: { status: 'approved' | 'rejected'; notes?: string },
+    @Body() body: KycDecisionDto,
     @CurrentUser() adminUser: AuthUser,
   ) {
     return this.adminService.updateKycStatus(
@@ -165,16 +172,20 @@ export class AdminController {
     bodyFields: ['status'],
   })
   updateCourseStatus(
-    @Param('id') id: string,
-    @Body() body: { status: string },
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdateCourseStatusDto,
+    @CurrentUser() adminUser: AuthUser,
   ) {
-    return this.adminService.updateCourseStatus(id, body.status);
+    return this.adminService.updateCourseStatus(id, body.status, adminUser.id);
   }
 
   @Post('courses/:id/delete')
   @Audited('admin.course.deleted', { targetType: 'course', targetParam: 'id' })
-  deleteCourse(@Param('id') id: string) {
-    return this.adminService.deleteCourse(id);
+  deleteCourse(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() adminUser: AuthUser,
+  ) {
+    return this.adminService.deleteCourse(id, adminUser.id);
   }
 
   // ── Financial Ledger & CSV Export ──────────────────────────────────────────
@@ -193,6 +204,13 @@ export class AdminController {
 
   @Get('transactions/export-csv')
   @Audited('admin.transactions.exported')
+  @Header('Content-Type', 'text/csv; charset=utf-8')
+  @Header(
+    'Content-Disposition',
+    'attachment; filename="axumia-transactions.csv"',
+  )
+  @Header('Cache-Control', 'no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
   async exportTransactionsCsv() {
     return this.adminService.exportTransactionsCsv();
   }
@@ -208,7 +226,7 @@ export class AdminController {
     targetType: 'category',
     bodyFields: ['name', 'slug'],
   })
-  createCategory(@Body() body: { name: string; slug?: string; icon?: string }) {
+  createCategory(@Body() body: CreateCategoryDto) {
     return this.adminService.createCategory(body);
   }
 
@@ -219,8 +237,8 @@ export class AdminController {
     bodyFields: ['name', 'slug'],
   })
   updateCategory(
-    @Param('id') id: string,
-    @Body() body: { name?: string; slug?: string; icon?: string },
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdateCategoryDto,
   ) {
     return this.adminService.updateCategory(id, body);
   }
@@ -230,7 +248,7 @@ export class AdminController {
     targetType: 'category',
     targetParam: 'id',
   })
-  deleteCategory(@Param('id') id: string) {
+  deleteCategory(@Param('id', ParseUUIDPipe) id: string) {
     return this.adminService.deleteCategory(id);
   }
 
@@ -282,6 +300,7 @@ export class AdminController {
     targetParam: 'queueName',
   })
   retryFailedJobs(@Param('queueName') queueName: string) {
+    // Every queue in ALL_QUEUES (src/queue/queue.constants.ts); others answer 400.
     return this.adminService.retryFailedJobs(queueName);
   }
 }

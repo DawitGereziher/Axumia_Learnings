@@ -84,7 +84,6 @@ export default function MaterialUploader({
         is_downloadable: true,
       });
     } catch (err: any) {
-      console.error(err);
       setError(err.message || t('uploadFailedPleaseTry'));
     } finally {
       setUploading(false);

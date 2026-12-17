@@ -17,6 +17,7 @@ const emailService = require('../utils/email');
 const { createRateLimitBypass } = require('../utils/rateLimitBypass');
 const { classifyBirthDate, legalVersions } = require('../utils/age');
 const { AuthError, authenticateRequestToken, resolveSessionUser } = require('./accessToken');
+const { frontendOrigins, frontendUrl } = require('../config/frontendUrl');
 const { MemoryOAuthCodeStore } = require('./oauthCodeStore');
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -90,6 +91,8 @@ class AuthManager {
      * @param {object} [options.session]     overrides for DEFAULTS
      * @param {Function} [options.fetchImpl] fetch used by the breached-password check (tests)
      * @param {object} [options.env]         environment (defaults to process.env)
+     * @param {Function} [options.onRegistered] called with ({ id, email, first_name, role }, { method }) after a new
+     *                                          account is created (e.g. to queue a welcome email); errors are logged only
      */
     constructor(options = {}) {
         this.adapter = options.adapter || null;
@@ -102,6 +105,7 @@ class AuthManager {
         this.codeStore = options.codeStore || new MemoryOAuthCodeStore();
         this.fetchImpl = options.fetchImpl;
         this.onFailure = options.onFailure || null;
+        this.onRegistered = typeof options.onRegistered === 'function' ? options.onRegistered : null;
         this.email = options.emailService || emailService;
 
         if (!options.codeStore && this.env.NODE_ENV === 'production') {
@@ -112,7 +116,7 @@ class AuthManager {
         this.passport = passport;
         this.limiters = buildLimiters(this.env);
 
-        const corsOpts = options.cors || { origin: this.env.FRONTEND_URL || 'http://localhost:3000', credentials: true };
+        const corsOpts = options.cors || { origin: frontendOrigins(this.env.FRONTEND_URL), credentials: true };
         this.allowedOrigins = [].concat(corsOpts.origin || []).filter((o) => typeof o === 'string');
 
         this.router.use(helmet({ crossOriginResourcePolicy: false }));
@@ -147,6 +151,19 @@ class AuthManager {
         const origin = req.headers.origin;
         if (!origin || this.allowedOrigins.length === 0) return true;
         return this.allowedOrigins.includes(origin);
+    }
+
+    /** Tells the host app about a new account. Never fails the registration. */
+    async _notifyRegistered(user, method) {
+        if (!this.onRegistered || !user) return;
+        try {
+            await this.onRegistered(
+                { id: user.id, email: user.email, first_name: user.first_name || null, role: user.role },
+                { method },
+            );
+        } catch (e) {
+            console.warn('[D-auth] onRegistered hook failed (non-fatal):', e.message);
+        }
     }
 
     async _audit(req, event) {
@@ -279,23 +296,36 @@ class AuthManager {
 
     // ── OAuth ─────────────────────────────────────────────────────────────────
 
-    async _handleOAuthSuccess(rawProfile, plugin, res, req) {
-        const base = this.env.FRONTEND_URL || 'http://localhost:3000';
-        const fail = (reason) => res.redirect(`${base}/login?error=${encodeURIComponent(reason)}`);
+    _oauthFailureRedirect(res, reason) {
+        const base = frontendUrl(this.env.FRONTEND_URL);
+        return res.redirect(`${base}/login?error=${encodeURIComponent(reason)}`);
+    }
+
+    /**
+     * @param {object} [opts]
+     * @param {string|null} [opts.appBindingHash] SHA-256 (hex) of the mobile app's verifier: the code is then
+     *        redeemed with that verifier (POST /oauth/exchange {code, verifier}) instead of the browser cookie.
+     */
+    async _handleOAuthSuccess(rawProfile, plugin, res, req, opts = {}) {
+        const base = frontendUrl(this.env.FRONTEND_URL);
+        const fail = (reason) => this._oauthFailureRedirect(res, reason);
         try {
             const email = (rawProfile && rawProfile.emails && rawProfile.emails[0] && rawProfile.emails[0].value) || null;
             const provider = (rawProfile && rawProfile.provider) || plugin.name;
             const providerId = rawProfile && (rawProfile.id || rawProfile.sub);
-            if (!email || !providerId) return fail('oauth_no_email');
+            if (!providerId) return fail('oauth_failed');
 
             let userId = await this.adapter.getUserByProvider(provider, providerId);
             let user = null;
             if (!userId) {
+                // A first sign-in needs an address; later ones are found by the provider's account id.
+                if (!email) return fail('oauth_no_email');
+                const json = rawProfile._json || {};
+                const providerVerified = !(json.email_verified === false || json.verified_email === false);
                 user = await this.adapter.getUserByEmail(email);
                 if (user) {
                     // Link to an existing account only when the provider vouches for the address.
-                    const json = rawProfile._json || {};
-                    if (json.email_verified === false || json.verified_email === false) return fail('oauth_email_unverified');
+                    if (!providerVerified) return fail('oauth_email_unverified');
                 } else {
                     const names = rawProfile.name || {};
                     user = await this.adapter.createUser({
@@ -304,9 +334,11 @@ class AuthManager {
                         last_name: names.familyName || (rawProfile.displayName || '').split(' ').slice(1).join(' ') || '',
                         image: (rawProfile.photos && rawProfile.photos[0] && rawProfile.photos[0].value) || null,
                         role: 'student',
-                        is_email_verified: true,
+                        // An address the provider does not vouch for still has to be confirmed by email.
+                        is_email_verified: providerVerified,
                     });
                     await this._audit(req, { actorId: user.id, actorRole: user.role, action: 'auth.registered', targetType: 'user', targetId: user.id, metadata: { method: provider } });
+                    void this._notifyRegistered(user, provider);
                 }
                 userId = user.id;
                 await this.adapter.linkAccount(userId, provider, providerId);
@@ -315,6 +347,12 @@ class AuthManager {
             if (!user || user.status !== 'active') return fail('account_disabled');
 
             const code = randomToken(32);
+            if (opts.appBindingHash) {
+                // Mobile app (web view): no browser cookie; the app proves it started the sign-in with its verifier.
+                // The web view stops at this API page, so the website never sees (or spends) the code.
+                await this.codeStore.put(code, { userId, provider, bindingHash: opts.appBindingHash, mode: 'app' }, this.settings.oauthCodeTtlMs);
+                return res.redirect(`${req.baseUrl || ''}/oauth/app-complete?code=${encodeURIComponent(code)}`);
+            }
             const binding = randomToken(32);
             await this.codeStore.put(code, { userId, provider, bindingHash: sha256Hex(binding) }, this.settings.oauthCodeTtlMs);
 
@@ -439,6 +477,7 @@ class AuthManager {
             }
 
             await this._audit(req, { actorId: user.id, actorRole: user.role, action: 'auth.registered', targetType: 'user', targetId: user.id, metadata: { method: 'password' } });
+            void this._notifyRegistered(user, 'password');
             const body = await this._startSession(req, res, user, ['pwd'], this._wantsCookies(req) ? 'cookie' : 'body');
             return res.status(201).json({
                 message: 'Registration successful. Please verify your email.',
@@ -599,7 +638,7 @@ class AuthManager {
             const user = await this.adapter.getUserByEmail(email);
             if (user && user.status === 'active') {
                 const token = await this.adapter.createPasswordResetToken(user.id);
-                const resetUrl = `${this.env.FRONTEND_URL || 'http://localhost:3000'}/reset-password?token=${encodeURIComponent(token)}`;
+                const resetUrl = `${frontendUrl(this.env.FRONTEND_URL)}/reset-password?token=${encodeURIComponent(token)}`;
                 try {
                     await this.email.sendPasswordResetEmail(user.email, { name: user.first_name || user.email, resetUrl, appName: this.appName });
                 } catch (e) {
@@ -717,21 +756,42 @@ class AuthManager {
 
         // ── OAuth hand-off ────────────────────────────────────────────────────
 
+        // Which social sign-ins are switched on, for the sign-in screens: {google, facebook, microsoft, apple}.
+        r.get('/providers', (req, res) => {
+            const enabled = { google: false, facebook: false, microsoft: false, apple: false };
+            for (const plugin of this.plugins) {
+                enabled[plugin.name] = typeof plugin.isEnabled === 'function' ? Boolean(plugin.isEnabled()) : true;
+            }
+            res.set('Cache-Control', 'public, max-age=300');
+            return res.json(enabled);
+        });
+
+        // Where a mobile sign-in ends; the app's web view reads the code from the address and closes.
+        r.get('/oauth/app-complete', (req, res) => {
+            res.set('Cache-Control', 'no-store');
+            res.type('html').send('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
+                + '<title>Signing in</title><p style="font-family:sans-serif;text-align:center;margin-top:3rem">Return to the app to finish signing in.</p>');
+        });
+
         r.post('/oauth/exchange', authLimiter, handle('OAuth exchange', async (req, res) => {
-            const { code } = req.body || {};
+            const { code, verifier } = req.body || {};
             const names = cookies.cookieNames(this.env);
             const binding = cookies.readCookie(req, names.oauthBinding);
             res.clearCookie(names.oauthBinding, { path: '/auth/oauth', httpOnly: true, secure: cookies.cookieSecure(this.env), sameSite: 'lax' });
             if (typeof code !== 'string' || !code) return sendError(res, 400, 'VALIDATION', 'code is required');
+            if (verifier !== undefined && typeof verifier !== 'string') return sendError(res, 400, 'VALIDATION', 'verifier must be a string');
             if (!this._originAllowed(req)) return sendError(res, 403, 'ORIGIN_REJECTED', 'Origin not allowed');
 
+            // The browser proves itself with the binding cookie; the mobile app with the verifier it started with.
+            const appMode = typeof verifier === 'string';
+            const proof = appMode ? verifier : binding;
             const entry = await this.codeStore.take(code);
-            if (!entry || !binding || sha256Hex(binding) !== entry.bindingHash) {
+            if (!entry || !proof || (entry.mode === 'app') !== appMode || sha256Hex(proof) !== entry.bindingHash) {
                 return sendError(res, 401, 'OAUTH_CODE_INVALID', 'Sign-in link is invalid or expired. Please try again.');
             }
             const user = await this.adapter.getUserById(entry.userId);
             if (!user || user.status !== 'active') return sendError(res, 403, 'ACCOUNT_DISABLED', 'This account is not active.');
-            const body = await this._mfaChallengeOrSession(req, res, user, ['fed'], 'cookie');
+            const body = await this._mfaChallengeOrSession(req, res, user, ['fed'], appMode ? 'body' : 'cookie');
             if (!body.mfaRequired) {
                 await this._audit(req, { actorId: user.id, actorRole: user.role, action: 'auth.login_succeeded', targetType: 'user', targetId: user.id, metadata: { method: entry.provider || 'oauth' } });
             }
@@ -743,8 +803,10 @@ class AuthManager {
         for (const plugin of this.plugins) {
             plugin.registerStrategy(this.passport);
             plugin.registerRoutes(this.router, this.passport, {
-                onSuccess: (rawProfile, res, req) => this._handleOAuthSuccess(rawProfile, plugin, res, req),
+                onSuccess: (rawProfile, res, req, opts) => this._handleOAuthSuccess(rawProfile, plugin, res, req, opts),
                 onFailure: this.onFailure || ((err, res) => sendError(res, 401, 'OAUTH_FAILED', 'OAuth authentication failed')),
+                onFailureRedirect: (res, reason) => this._oauthFailureRedirect(res, reason),
+                env: this.env,
             });
         }
     }

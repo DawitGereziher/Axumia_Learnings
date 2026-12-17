@@ -84,7 +84,7 @@ Cross-cutting: global `ValidationPipe` (whitelist + forbid unknown), Helmet, com
 
 ## 5. Identity and access (D-auth)
 
-* Email + password (bcrypt), Google and Facebook OAuth wired in `main.ts` (Microsoft and Apple plugins exist but are not mounted).
+* Email + password (bcrypt); Google, Facebook, Microsoft and Apple sign-in wired in `main.ts`, each switched on by its settings (`docs/SIGN_IN_SETUP.md`); `GET /auth/providers` lists which are on.
 * Access token: HS256 JWT, 15 minutes, claims `id, email, name, role, isEmailVerified`, issuer `d-auth`. Shared secret `JWT_SECRET`.
 * Refresh token: 64 random bytes, stored as plain text in `refresh_tokens`, 30 days, rotated on every refresh.
 * OAuth success: tokens parked in an in-memory `Map` under a one-time code (30 s) and exchanged by the browser at `/auth/oauth/exchange`.

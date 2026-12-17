@@ -25,7 +25,6 @@ function build(before: Record<string, unknown> | null) {
     {} as never,
     {} as never,
     {} as never,
-    {} as never,
   );
   return { svc, tx, audit };
 }

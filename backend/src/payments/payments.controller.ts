@@ -174,6 +174,27 @@ export class PaymentsController {
     }
   }
 
+  /**
+   * Chapa also calls the callback URL with a GET (`?trx_ref=…&status=…`). Nothing in the query
+   * is trusted: the reference is only used to ask Chapa for the payment's real status.
+   */
+  @Public()
+  @Get('webhook/chapa')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: '[Webhook] Chapa callback (GET) — confirms with Chapa, always 200',
+  })
+  async chapaCallback(
+    @Query('trx_ref') trxRef?: string,
+    @Query('tx_ref') txRef?: string,
+  ) {
+    try {
+      return await this.payments.confirmByReference(trxRef || txRef || '');
+    } catch (_err) {
+      return { received: true, status: 'rejected' };
+    }
+  }
+
   // ── Transaction history ───────────────────────────────────────────────────────
 
   @Get('transactions')

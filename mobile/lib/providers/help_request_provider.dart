@@ -83,7 +83,8 @@ class HelpRequestProvider extends ChangeNotifier {
     return null;
   }
 
-  Future<bool> createRequest({
+  /// Posts a request. Returns null when it worked, otherwise the server's message.
+  Future<String?> createRequest({
     required String subject,
     required String description,
     required double budget,
@@ -107,12 +108,13 @@ class HelpRequestProvider extends ChangeNotifier {
     if (res.isSuccess) {
       await fetchRequests();
       await fetchMyRequests();
-      return true;
+      return null;
     }
-    return false;
+    return res.errorMessage ?? 'Could not post the request';
   }
 
-  Future<bool> submitBid({
+  /// Sends a proposal. Returns null when it worked, otherwise the server's message.
+  Future<String?> submitBid({
     required String requestId,
     required double amount,
     double estimatedHours = 1.0,
@@ -129,9 +131,9 @@ class HelpRequestProvider extends ChangeNotifier {
     if (res.isSuccess) {
       await fetchRequests();
       await fetchRequestDetail(requestId);
-      return true;
+      return null;
     }
-    return false;
+    return res.errorMessage ?? 'Could not send the proposal';
   }
 
   Future<({bool success, String? checkoutUrl, String? txRef, HelpSessionModel? session, String? errorMessage})>
@@ -151,28 +153,30 @@ class HelpRequestProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> setMeetingLink(String sessionId, String meetingLink) async {
+  /// The helper sets the meeting link. Null when it worked, otherwise the server's message.
+  Future<String?> setMeetingLink(String sessionId, String meetingLink) async {
     final res = await ApiClient.patch(
       ApiConstants.setSessionMeetingLink(sessionId),
-      body: {'meetingLink': meetingLink},
+      body: {'meetingLink': meetingLink.trim()},
     );
-    return res.isSuccess;
+    return res.isSuccess ? null : (res.errorMessage ?? 'Could not save the meeting link');
   }
 
-  Future<bool> reportHelperComplete(String sessionId, double actualHours) async {
+  /// The helper reports the work done (PATCH sessions/:id/complete {actualHours}).
+  Future<String?> reportHelperComplete(String sessionId, double actualHours) async {
     final res = await ApiClient.patch(
       ApiConstants.completeHelpSession(sessionId),
       body: {'actualHours': actualHours},
     );
-    return res.isSuccess;
+    return res.isSuccess ? null : (res.errorMessage ?? 'Could not mark the session complete');
   }
 
-  Future<bool> confirmSessionCompletion(String sessionId, bool confirmed) async {
+  /// The student confirms or disputes the helper's report.
+  Future<String?> confirmSessionCompletion(String sessionId, bool confirmed) async {
     final res = await ApiClient.patch(
       ApiConstants.confirmHelpSession(sessionId),
       body: {'confirmed': confirmed},
     );
-    return res.isSuccess;
+    return res.isSuccess ? null : (res.errorMessage ?? 'Could not update the session');
   }
 }
-

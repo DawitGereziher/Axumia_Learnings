@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_colors.dart';
 import '../../providers/instructor_provider.dart';
 import '../../l10n/app_localizations.dart';
@@ -32,8 +34,14 @@ class _InstructorEarningsScreenState extends State<InstructorEarningsScreen> wit
   void _showPayoutRequestModal(BuildContext context, double availableBalance) {
     final amountController = TextEditingController();
     final accountController = TextEditingController();
+    final codeController = TextEditingController();
     String selectedMethod = 'telebirr';
     bool isSubmitting = false;
+    // Set when the server mailed a code to confirm a new payout account.
+    String? codeMessage;
+    // Set when the account must turn on two-step sign-in first.
+    bool needsMfa = false;
+    final l10n = AppLocalizations.of(context);
 
     showModalBottomSheet(
       context: context,
@@ -105,6 +113,45 @@ class _InstructorEarningsScreenState extends State<InstructorEarningsScreen> wit
                   prefixIcon: const Icon(Icons.person_pin_rounded),
                 ),
               ),
+              if (codeMessage != null) ...[
+                const SizedBox(height: 14),
+                Text(codeMessage!, style: const TextStyle(fontSize: 12, color: AppColors.accentAmber, height: 1.4)),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: codeController,
+                  keyboardType: TextInputType.number,
+                  maxLength: 6,
+                  decoration: InputDecoration(
+                    labelText: l10n.payoutCodeLabel,
+                    prefixIcon: const Icon(Icons.pin_outlined),
+                  ),
+                ),
+              ],
+              if (needsMfa) ...[
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.warning.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.warning.withOpacity(0.3)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l10n.payoutNeedsMfa, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.4)),
+                      TextButton.icon(
+                        onPressed: () => launchUrl(
+                          Uri.parse('${ApiConstants.webBaseUrl}/settings/instructor'),
+                          mode: LaunchMode.externalApplication,
+                        ),
+                        icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                        label: Text(l10n.openOnWeb),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 20),
 
               // Submit
@@ -135,21 +182,48 @@ class _InstructorEarningsScreenState extends State<InstructorEarningsScreen> wit
                             return;
                           }
 
+                          if (codeMessage != null && codeController.text.trim().length != 6) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(l10n.payoutCodeLabel)),
+                            );
+                            return;
+                          }
+
                           setModalState(() => isSubmitting = true);
+                          final messenger = ScaffoldMessenger.of(context);
                           final res = await context.read<InstructorProvider>().requestPayout(
                                 amount: amt,
                                 method: selectedMethod,
                                 accountDetails: details,
+                                confirmationCode: codeMessage != null ? codeController.text : null,
                               );
-                          if (ctx.mounted) {
-                            Navigator.pop(ctx);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(res.success ? 'Payout request submitted successfully!' : res.errorMessage ?? 'Request failed'),
-                                backgroundColor: res.success ? AppColors.accentGreen : AppColors.error,
-                              ),
-                            );
+                          if (!ctx.mounted) return;
+                          if (res.code == 'DESTINATION_CONFIRMATION_REQUIRED') {
+                            // New payout account: ask for the mailed code, then send again.
+                            setModalState(() {
+                              isSubmitting = false;
+                              codeMessage = res.errorMessage ?? l10n.payoutCodeLabel;
+                            });
+                            return;
                           }
+                          if (res.code == 'MFA_REQUIRED') {
+                            setModalState(() {
+                              isSubmitting = false;
+                              needsMfa = true;
+                            });
+                            return;
+                          }
+                          if (res.success) {
+                            Navigator.pop(ctx);
+                          } else {
+                            setModalState(() => isSubmitting = false);
+                          }
+                          messenger.showSnackBar(
+                            SnackBar(
+                              content: Text(res.success ? 'Payout request submitted successfully!' : res.errorMessage ?? 'Request failed'),
+                              backgroundColor: res.success ? AppColors.accentGreen : AppColors.error,
+                            ),
+                          );
                         },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.accentGreen,

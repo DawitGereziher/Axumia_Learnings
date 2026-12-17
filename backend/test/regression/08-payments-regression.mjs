@@ -19,16 +19,16 @@ const getArg = (flag, def) => {
   const i = args.indexOf(flag);
   return i !== -1 && args[i + 1] ? args[i + 1] : def;
 };
-const BASE_URL = (getArg('--url', 'http://localhost:3000')).replace(/\/$/, '');
+const BASE_URL = getArg('--url', 'http://localhost:3000').replace(/\/$/, '');
 
 const c = {
-  reset:   '\x1b[0m',
-  green:   '\x1b[32m',
-  red:     '\x1b[31m',
-  yellow:  '\x1b[33m',
-  cyan:    '\x1b[36m',
-  grey:    '\x1b[90m',
-  bold:    '\x1b[1m',
+  reset: '\x1b[0m',
+  green: '\x1b[32m',
+  red: '\x1b[31m',
+  yellow: '\x1b[33m',
+  cyan: '\x1b[36m',
+  grey: '\x1b[90m',
+  bold: '\x1b[1m',
 };
 
 const TEST_BYPASS_KEY = process.env.INTERNAL_TEST_KEY || '';
@@ -39,7 +39,7 @@ async function req(method, path, { headers = {}, body, rawBody } = {}) {
     method,
     headers: {
       'Content-Type': 'application/json',
-      'Accept': 'application/json',
+      Accept: 'application/json',
       'x-internal-test-key': TEST_BYPASS_KEY,
       ...headers,
     },
@@ -80,9 +80,15 @@ export async function runPaymentsRegression() {
   passedCount = 0;
   failedCount = 0;
 
-  console.log(`\n${c.bold}${c.cyan}====================================================================${c.reset}`);
-  console.log(`${c.bold}${c.cyan}  GATEWAY PHASE 8: Chapa Payments, Webhook HMAC & Payouts Gate       ${c.reset}`);
-  console.log(`${c.bold}${c.cyan}====================================================================${c.reset}`);
+  console.log(
+    `\n${c.bold}${c.cyan}====================================================================${c.reset}`,
+  );
+  console.log(
+    `${c.bold}${c.cyan}  GATEWAY PHASE 8: Chapa Payments, Webhook HMAC & Payouts Gate       ${c.reset}`,
+  );
+  console.log(
+    `${c.bold}${c.cyan}====================================================================${c.reset}`,
+  );
   console.log(`  Target: ${c.bold}${BASE_URL}${c.reset}\n`);
 
   const ts = Date.now();
@@ -131,12 +137,19 @@ export async function runPaymentsRegression() {
   // ── 1. Setup: Register Instructor & Paid Course ─────────────────────
   await test('Register instructor, approve KYC & publish paid course (201)', async () => {
     const instRes = await req('POST', '/auth/register', { body: instructor });
-    assert(instRes.status === 201, `Failed to register instructor: ${instRes.status}`);
+    assert(
+      instRes.status === 201,
+      `Failed to register instructor: ${instRes.status}`,
+    );
     instructorToken = instRes.body.accessToken;
 
     const kycRes = await req('POST', '/api/users/me/instructor-profile', {
       headers: { Authorization: `Bearer ${instructorToken}` },
-      body: { headline: 'Fintech Specialist', hourly_rate: 600, kyc_docs: ['kyc/doc.pdf'] },
+      body: {
+        headline: 'Fintech Specialist',
+        hourly_rate: 600,
+        kyc_docs: ['kyc/doc.pdf'],
+      },
     });
     assert(kycRes.status === 201, `KYC submit failed: ${kycRes.status}`);
 
@@ -151,7 +164,8 @@ export async function runPaymentsRegression() {
       headers: { Authorization: `Bearer ${instructorToken}` },
       body: {
         title: `Enterprise Security & Payments Architecture ${ts}`,
-        description: 'Comprehensive course on financial processing and HMAC timing safety.',
+        description:
+          'Comprehensive course on financial processing and HMAC timing safety.',
         price: 1000,
       },
     });
@@ -197,22 +211,32 @@ export async function runPaymentsRegression() {
 
   // ── 2. Payment Initiation & Checkout Flow ───────────────────────────
   await test('Student initiates checkout for paid course -> creates pending transaction (201)', async () => {
-    const res = await req('POST', `/api/payments/courses/${courseId}/checkout`, {
-      headers: { Authorization: `Bearer ${studentToken}` },
-    });
-    assert([200, 201].includes(res.status), `Expected 200/201, got ${res.status}`);
+    const res = await req(
+      'POST',
+      `/api/payments/courses/${courseId}/checkout`,
+      {
+        headers: { Authorization: `Bearer ${studentToken}` },
+      },
+    );
+    assert(
+      [200, 201].includes(res.status),
+      `Expected 200/201, got ${res.status}`,
+    );
     assert(res.body?.txRef, 'Missing txRef in checkout response');
     assert(res.body?.checkoutUrl, 'Missing checkoutUrl in checkout response');
     txRef = res.body.txRef;
   });
 
   // ── 3. Transaction Polling & Ownership Gate ─────────────────────────
-  await test('Outsider student cannot poll another student\'s transaction (status: not_found)', async () => {
+  await test("Outsider student cannot poll another student's transaction (status: not_found)", async () => {
     const res = await req('GET', `/api/payments/verify/${txRef}`, {
       headers: { Authorization: `Bearer ${outsiderToken}` },
     });
     assert(res.status === 200, `Expected 200 OK, got ${res.status}`);
-    assert(res.body?.status === 'not_found', `Expected 'not_found' for unowned transaction, got ${res.body?.status}`);
+    assert(
+      res.body?.status === 'not_found',
+      `Expected 'not_found' for unowned transaction, got ${res.body?.status}`,
+    );
   });
 
   await test('Buyer student polls their pending transaction (status: pending or paid in mock mode)', async () => {
@@ -220,8 +244,14 @@ export async function runPaymentsRegression() {
       headers: { Authorization: `Bearer ${studentToken}` },
     });
     assert(res.status === 200, `Expected 200 OK, got ${res.status}`);
-    assert(['pending', 'paid'].includes(res.body?.status), `Unexpected status: ${res.body?.status}`);
-    assert(Number(res.body?.amount) === 1000, `Expected amount 1000 ETB, got ${res.body?.amount}`);
+    assert(
+      ['pending', 'paid'].includes(res.body?.status),
+      `Unexpected status: ${res.body?.status}`,
+    );
+    assert(
+      Number(res.body?.amount) === 1000,
+      `Expected amount 1000 ETB, got ${res.body?.amount}`,
+    );
   });
 
   // ── 4. Webhook Contract & Timing-Safe HMAC Verification ─────────────
@@ -229,7 +259,8 @@ export async function runPaymentsRegression() {
     const fakePayload = JSON.stringify({ tx_ref: txRef, status: 'success' });
     const res = await req('POST', '/api/payments/webhook/chapa', {
       headers: {
-        'x-chapa-signature': '0000000000000000000000000000000000000000000000000000000000000000',
+        'x-chapa-signature':
+          '0000000000000000000000000000000000000000000000000000000000000000',
       },
       rawBody: fakePayload,
     });
@@ -257,11 +288,21 @@ export async function runPaymentsRegression() {
   });
 
   await test('Attempting duplicate checkout for already-owned course is rejected (400/403)', async () => {
-    const res = await req('POST', `/api/payments/courses/${courseId}/checkout`, {
-      headers: { Authorization: `Bearer ${studentToken}` },
-    });
-    assert([400, 403].includes(res.status), `Expected 400 or 403, got ${res.status}`);
-    assert(res.body?.message?.toLowerCase().includes('already'), 'Expected already paid error message');
+    const res = await req(
+      'POST',
+      `/api/payments/courses/${courseId}/checkout`,
+      {
+        headers: { Authorization: `Bearer ${studentToken}` },
+      },
+    );
+    assert(
+      [400, 403].includes(res.status),
+      `Expected 400 or 403, got ${res.status}`,
+    );
+    assert(
+      res.body?.message?.toLowerCase().includes('already'),
+      'Expected already paid error message',
+    );
   });
 
   // ── 6. Student Transaction History & Metadata Redaction ─────────────
@@ -273,8 +314,14 @@ export async function runPaymentsRegression() {
     assert(Array.isArray(res.body?.data), 'Expected transaction data array');
     const myTx = res.body.data.find((t) => t.provider_tx_ref === txRef);
     assert(myTx, 'Created transaction must appear in history');
-    assert(Number(myTx.amount) === 1000, `Expected amount 1000, got ${myTx.amount}`);
-    assert(myTx.metadata === undefined, 'Security leak: internal metadata must be redacted from student view');
+    assert(
+      Number(myTx.amount) === 1000,
+      `Expected amount 1000, got ${myTx.amount}`,
+    );
+    assert(
+      myTx.metadata === undefined,
+      'Security leak: internal metadata must be redacted from student view',
+    );
   });
 
   // ── 7. Instructor Earnings & Financial Ledger Calculation ───────────
@@ -283,10 +330,22 @@ export async function runPaymentsRegression() {
       headers: { Authorization: `Bearer ${instructorToken}` },
     });
     assert(res.status === 200, `Expected 200 OK, got ${res.status}`);
-    assert(res.body?.grossEarned >= 1000, `Expected gross >= 1000, got ${res.body?.grossEarned}`);
-    assert(res.body?.platformFees > 0, `Expected platform fees > 0, got ${res.body?.platformFees}`);
-    assert(res.body?.availableBalance > 0, `Expected available balance > 0, got ${res.body?.availableBalance}`);
-    assert(Array.isArray(res.body?.earningsLedger), 'Expected earningsLedger array');
+    assert(
+      res.body?.grossEarned >= 1000,
+      `Expected gross >= 1000, got ${res.body?.grossEarned}`,
+    );
+    assert(
+      res.body?.platformFees > 0,
+      `Expected platform fees > 0, got ${res.body?.platformFees}`,
+    );
+    assert(
+      res.body?.availableBalance > 0,
+      `Expected available balance > 0, got ${res.body?.availableBalance}`,
+    );
+    assert(
+      Array.isArray(res.body?.earningsLedger),
+      'Expected earningsLedger array',
+    );
   });
 
   // ── 8. Payout Requests & Balance Guards ─────────────────────────────
@@ -299,7 +358,10 @@ export async function runPaymentsRegression() {
         account_details: '0911223344',
       },
     });
-    assert(res.status === 400, `Expected 400 Bad Request on overdraft, got ${res.status}`);
+    assert(
+      res.status === 400,
+      `Expected 400 Bad Request on overdraft, got ${res.status}`,
+    );
   });
 
   await test('Instructor submits valid payout request within available balance (201)', async () => {
@@ -311,9 +373,15 @@ export async function runPaymentsRegression() {
         account_details: '0911223344',
       },
     });
-    assert([200, 201].includes(res.status), `Expected 200/201, got ${res.status}`);
+    assert(
+      [200, 201].includes(res.status),
+      `Expected 200/201, got ${res.status}`,
+    );
     assert(res.body?.id, 'Missing payout ID');
-    assert(res.body?.status === 'pending', 'Initial payout status must be pending');
+    assert(
+      res.body?.status === 'pending',
+      'Initial payout status must be pending',
+    );
     assert(Number(res.body?.amount) === 500, 'Payout amount mismatch');
   });
 
@@ -335,7 +403,10 @@ export async function runPaymentsRegression() {
       headers: { Authorization: `Bearer ${adminToken}` },
     });
     assert(res.status === 200, `Expected 200 OK, got ${res.status}`);
-    assert(res.body?.abandoned !== undefined, 'Missing abandoned count in response');
+    assert(
+      res.body?.abandoned !== undefined,
+      'Missing abandoned count in response',
+    );
   });
 
   await test('Administrator issues refund for transaction (200)', async () => {
@@ -348,13 +419,17 @@ export async function runPaymentsRegression() {
   });
 
   // ── Summary ─────────────────────────────────────────────────────────
-  console.log(`\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`);
+  console.log(
+    `\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`,
+  );
   return failedCount === 0;
 }
 
 // Cross-platform direct runner check (Windows + Linux + macOS compatible)
-const isDirectRun = process.argv[1] &&
-  path.resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase();
+const isDirectRun =
+  process.argv[1] &&
+  path.resolve(process.argv[1]).toLowerCase() ===
+    fileURLToPath(import.meta.url).toLowerCase();
 
 if (isDirectRun) {
   runPaymentsRegression()
@@ -364,4 +439,3 @@ if (isDirectRun) {
       process.exit(1);
     });
 }
-

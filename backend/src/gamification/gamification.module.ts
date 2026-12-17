@@ -4,10 +4,11 @@ import { GamificationController } from './gamification.controller';
 import { GamificationService } from './gamification.service';
 
 // Self-contained gamification module.
-// Only imports PrismaModule — no coupling to courses, quizzes, or users modules.
+// Only imports PrismaModule. Courses, quizzes and bookings import it to award XP on the server.
 @Module({
   imports: [PrismaModule],
   controllers: [GamificationController],
   providers: [GamificationService],
+  exports: [GamificationService],
 })
 export class GamificationModule {}

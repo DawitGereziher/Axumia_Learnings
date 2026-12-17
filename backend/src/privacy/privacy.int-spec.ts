@@ -52,6 +52,7 @@ suite('privacy (database)', () => {
       cache as never,
       { getSignedUrl: jest.fn() } as never,
       {} as never,
+      { add: jest.fn().mockResolvedValue(undefined) } as never,
     );
 
     instructorUserId = randomUUID();

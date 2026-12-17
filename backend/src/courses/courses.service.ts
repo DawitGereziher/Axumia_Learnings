@@ -1,8 +1,10 @@
 import {
   Injectable,
+  Logger,
   NotFoundException,
   ForbiddenException,
   BadRequestException,
+  Optional,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -25,13 +27,24 @@ import {
   meetsMediaAlternative,
 } from '../text-tracks/text-track';
 import { PUBLIC_INSTRUCTOR_SELECT } from '../common/privacy/public-selects';
+import { InjectQueue } from '@nestjs/bullmq';
+import type { Queue } from 'bullmq';
+import {
+  QUEUE_NOTIFICATIONS,
+  JOB_COURSE_PUBLISHED,
+} from '../queue/queue.constants';
+import { NotificationsInboxService } from '../notifications/inbox/notifications-inbox.service';
 @Injectable()
 export class CoursesService {
+  private readonly logger = new Logger(CoursesService.name);
+
   constructor(
     private prisma: PrismaService,
     private cache: CacheService,
     private storage: StorageService,
     private versions: CourseVersionsService,
+    @InjectQueue(QUEUE_NOTIFICATIONS) private notifications: Queue,
+    @Optional() private inbox?: NotificationsInboxService,
   ) {}
 
   // ── Create ───────────────────────────────────────────────────────────────────
@@ -171,6 +184,16 @@ export class CoursesService {
       ];
     }
 
+    // Rating filter in the database, before paging, so every page and the total are right.
+    if (minRating) {
+      const rated = await this.prisma.courseReview.groupBy({
+        by: ['course_id'],
+        where: { is_hidden: false },
+        having: { overall_rating: { _avg: { gte: minRating } } },
+      });
+      where.id = { in: rated.map((r) => r.course_id) };
+    }
+
     let orderBy: Prisma.CourseOrderByWithRelationInput = { created_at: 'desc' };
     if (sort === SortOrder.PRICE_ASC) orderBy = { price: 'asc' };
     else if (sort === SortOrder.PRICE_DESC) orderBy = { price: 'desc' };
@@ -210,14 +233,9 @@ export class CoursesService {
       };
     });
 
-    // minRating filter — applied in JS after computing ratings (no stored avg_rating on Course yet)
-    const finalData = minRating
-      ? formattedData.filter((c) => c.avgRating >= minRating)
-      : formattedData;
-
     const result = {
-      data: finalData,
-      total: minRating ? finalData.length : total, // total is approximate when minRating used
+      data: formattedData,
+      total,
       page,
       limit,
     };
@@ -281,9 +299,11 @@ export class CoursesService {
 
     // Determine access level: is user the instructor, an admin, or an enrolled student?
     let hasFullAccess = false;
+    let canEdit = false;
     if (requestingUserId) {
       if (course.instructor?.user_id === requestingUserId) {
         hasFullAccess = true;
+        canEdit = true;
       } else {
         const user = await this.prisma.user.findUnique({
           where: { id: requestingUserId },
@@ -291,6 +311,7 @@ export class CoursesService {
         });
         if (user?.role === 'admin') {
           hasFullAccess = true;
+          canEdit = true;
         } else {
           const purchase = await this.prisma.coursePurchase.findUnique({
             where: {
@@ -308,8 +329,17 @@ export class CoursesService {
       }
     }
 
+    // Drafts and archived courses are only shown to their instructor, admins and people
+    // who already bought them (they keep learning after a course is archived).
+    if (course.status !== CourseStatus.PUBLISHED && !hasFullAccess) {
+      throw new NotFoundException('Course not found');
+    }
+
     // Sanitize non-preview lessons and materials to prevent content theft
-    const sanitizedLessons = (course.lessons || []).map((lesson) => {
+    const visibleLessons = canEdit
+      ? course.lessons || []
+      : (course.lessons || []).filter((l) => l.is_published !== false);
+    const sanitizedLessons = visibleLessons.map((lesson) => {
       if (hasFullAccess || lesson.is_free_preview) {
         return lesson;
       }
@@ -507,7 +537,58 @@ export class CoursesService {
     });
 
     await this.cache.delPattern('courses:list:*');
+    await this.queueCoursePublishedEmail(courseId, published.title);
     return published;
+  }
+
+  /** Tells the course's instructor it is live. A queue failure never undoes the publish. */
+  private async queueCoursePublishedEmail(courseId: string, title: string) {
+    try {
+      const owner = await this.prisma.course.findUnique({
+        where: { id: courseId },
+        select: {
+          instructor: {
+            select: { user_id: true, user: { select: { email: true } } },
+          },
+        },
+      });
+      await this.inbox?.notify(owner?.instructor.user_id, {
+        type: 'course_published',
+        title: 'Your course is live',
+        body: `"${title}" is published and in the catalogue.`,
+        link: '/instructor/courses',
+      });
+      const email = owner?.instructor.user.email;
+      if (!email) return;
+      await this.notifications.add(JOB_COURSE_PUBLISHED, {
+        email,
+        courseTitle: title,
+        courseId,
+      });
+    } catch (err) {
+      this.logger.warn(
+        `Could not queue course-published email for ${courseId}: ${(err as Error).message}`,
+      );
+    }
+  }
+
+  /** Back to draft (admin). Students who bought it keep access; it leaves the catalogue. */
+  async unpublishCourse(courseId: string) {
+    const course = await this.prisma.course.findUnique({
+      where: { id: courseId },
+      select: { id: true },
+    });
+    if (!course) throw new NotFoundException('Course not found');
+    const updated = await this.prisma.course.update({
+      where: { id: courseId },
+      data: { status: CourseStatus.DRAFT },
+    });
+    await this.invalidateListCache();
+    return updated;
+  }
+
+  async invalidateListCache() {
+    await this.cache.delPattern('courses:list:*');
   }
 
   async archiveCourse(courseId: string, instructorUserId: string) {
@@ -573,10 +654,7 @@ export class CoursesService {
     );
 
     // Optimistically save the key so it's available immediately after upload
-    const publicDomain = process.env.NEXT_PUBLIC_R2_PUBLIC_DOMAIN || '';
-    const imageUrl = publicDomain
-      ? `${publicDomain}/${key}`
-      : uploadUrl.split('?')[0];
+    const imageUrl = this.storage.getPublicUrl(key);
     await this.prisma.course.update({
       where: { id: courseId },
       data: { thumbnail: key, thumbnail_url: imageUrl },
@@ -619,7 +697,9 @@ export class CoursesService {
           where: { is_hidden: false },
           select: { overall_rating: true },
         },
+        // Refunded or revoked sales are not revenue or enrolments.
         purchases: {
+          where: { access_revoked_at: null },
           select: {
             amount_paid: true,
             completion_pct: true,

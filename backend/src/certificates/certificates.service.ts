@@ -22,6 +22,7 @@ import {
   issuerProfile,
 } from './open-badge';
 import { buildCertificatePdf } from './certificate-pdf';
+import { frontendUrl } from '../config/frontend-url';
 
 /** Watch rules for video lessons longer than a minute (kept from before phase 4). */
 const MIN_WATCH_PCT = 70;
@@ -72,10 +73,7 @@ export class CertificatesService {
   }
 
   private get webBase(): string {
-    return (this.config.get<string>('FRONTEND_URL') || 'http://localhost:3002')
-      .split(',')[0]
-      .trim()
-      .replace(/\/+$/, '');
+    return frontendUrl(this.config.get<string>('FRONTEND_URL'));
   }
 
   get issuerName(): string {
@@ -343,6 +341,12 @@ export class CertificatesService {
       orderBy: { issued_at: 'desc' },
     });
     return certs.map((c) => this.present(c));
+  }
+
+  async assertOwner(userId: string, number: string): Promise<void> {
+    const cert = await this.findByNumber(number);
+    if (!cert || cert.user_id !== userId)
+      throw new NotFoundException('Certificate not found');
   }
 
   /** The PDF, for the owner only. */

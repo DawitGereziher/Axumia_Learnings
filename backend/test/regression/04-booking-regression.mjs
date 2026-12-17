@@ -20,16 +20,16 @@ const getArg = (flag, def) => {
   const i = args.indexOf(flag);
   return i !== -1 && args[i + 1] ? args[i + 1] : def;
 };
-const BASE_URL = (getArg('--url', 'http://localhost:3000')).replace(/\/$/, '');
+const BASE_URL = getArg('--url', 'http://localhost:3000').replace(/\/$/, '');
 
 const c = {
-  reset:   '\x1b[0m',
-  green:   '\x1b[32m',
-  red:     '\x1b[31m',
-  yellow:  '\x1b[33m',
-  cyan:    '\x1b[36m',
-  grey:    '\x1b[90m',
-  bold:    '\x1b[1m',
+  reset: '\x1b[0m',
+  green: '\x1b[32m',
+  red: '\x1b[31m',
+  yellow: '\x1b[33m',
+  cyan: '\x1b[36m',
+  grey: '\x1b[90m',
+  bold: '\x1b[1m',
 };
 
 async function req(method, path, { headers = {}, body } = {}) {
@@ -38,7 +38,7 @@ async function req(method, path, { headers = {}, body } = {}) {
     method,
     headers: {
       'Content-Type': 'application/json',
-      'Accept': 'application/json',
+      Accept: 'application/json',
       ...headers,
     },
   };
@@ -71,9 +71,15 @@ function assert(condition, message) {
 }
 
 export async function runBookingRegression() {
-  console.log(`\n${c.bold}${c.cyan}================================================================${c.reset}`);
-  console.log(`${c.bold}${c.cyan}  PHASE 4 REGRESSION: 1-on-1 Tutoring, Slot Locking & Escrow   ${c.reset}`);
-  console.log(`${c.bold}${c.cyan}================================================================${c.reset}`);
+  console.log(
+    `\n${c.bold}${c.cyan}================================================================${c.reset}`,
+  );
+  console.log(
+    `${c.bold}${c.cyan}  PHASE 4 REGRESSION: 1-on-1 Tutoring, Slot Locking & Escrow   ${c.reset}`,
+  );
+  console.log(
+    `${c.bold}${c.cyan}================================================================${c.reset}`,
+  );
   console.log(`  Target: ${c.bold}${BASE_URL}${c.reset}\n`);
 
   const ts = Date.now();
@@ -116,12 +122,19 @@ export async function runBookingRegression() {
   // Setup: Register instructor and approve KYC
   await test('Register and approve instructor KYC', async () => {
     const instRes = await req('POST', '/auth/register', { body: instructor });
-    assert(instRes.status === 201, `Failed to register instructor: ${instRes.status}`);
+    assert(
+      instRes.status === 201,
+      `Failed to register instructor: ${instRes.status}`,
+    );
     instructorToken = instRes.body.accessToken;
 
     const kycRes = await req('POST', '/api/users/me/instructor-profile', {
       headers: { Authorization: `Bearer ${instructorToken}` },
-      body: { headline: 'Physics Tutor', hourly_rate: 550, kyc_docs: ['kyc/doc.pdf'] },
+      body: {
+        headline: 'Physics Tutor',
+        hourly_rate: 550,
+        kyc_docs: ['kyc/doc.pdf'],
+      },
     });
     assert(kycRes.status === 201, `Failed to submit KYC: ${kycRes.status}`);
 
@@ -129,7 +142,10 @@ export async function runBookingRegression() {
       headers: { Authorization: `Bearer ${adminToken}` },
       body: { status: 'approved' },
     });
-    assert(approveRes.status === 200, `Failed to approve KYC: ${approveRes.status}`);
+    assert(
+      approveRes.status === 200,
+      `Failed to approve KYC: ${approveRes.status}`,
+    );
   });
 
   await test('Register student 1 and student 2', async () => {
@@ -190,7 +206,10 @@ export async function runBookingRegression() {
       body: { notes: 'Attempting collision' },
     });
     assert(res.status === 400, `Expected 400, got ${res.status}`);
-    assert(res.body?.message?.includes('fully booked'), 'Expected fully booked error message');
+    assert(
+      res.body?.message?.includes('fully booked'),
+      'Expected fully booked error message',
+    );
   });
 
   // 4. Meeting Link Validation & Confirmation
@@ -234,17 +253,25 @@ export async function runBookingRegression() {
     const cancelRes = await req('DELETE', `/api/bookings/${cancelId}/cancel`, {
       headers: { Authorization: `Bearer ${studentToken1}` },
     });
-    assert(cancelRes.status === 200, `Failed to cancel booking: ${cancelRes.status}`);
+    assert(
+      cancelRes.status === 200,
+      `Failed to cancel booking: ${cancelRes.status}`,
+    );
 
     // 4. Student 2 can now book slot 2 because it was released!
     const bookRes2 = await req('POST', `/api/bookings/request/${slotId2}`, {
       headers: { Authorization: `Bearer ${studentToken2}` },
     });
-    assert(bookRes2.status === 201, `Student 2 should be able to book released slot: ${bookRes2.status}`);
+    assert(
+      bookRes2.status === 201,
+      `Student 2 should be able to book released slot: ${bookRes2.status}`,
+    );
   });
 
   // Summary
-  console.log(`\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`);
+  console.log(
+    `\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`,
+  );
   return failedCount === 0;
 }
 

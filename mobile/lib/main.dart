@@ -8,12 +8,15 @@ import 'providers/course_provider.dart';
 import 'providers/booking_provider.dart';
 import 'providers/help_request_provider.dart';
 import 'providers/instructor_provider.dart';
+import 'screens/account/account_gate.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/main_nav_screen.dart';
 import 'l10n/app_localizations.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // Opens the verify-email or privacy screen when the API asks for it.
+  AccountGate.install();
   runApp(const AxumiaMobileApp());
 }
 
@@ -41,6 +44,7 @@ class AxumiaMobileApp extends StatelessWidget {
             WidgetsBinding.instance.platformDispatcher.locales,
           );
           return MaterialApp(
+            navigatorKey: appNavigatorKey,
             onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
             debugShowCheckedModeBanner: false,
             theme: AppTheme.darkTheme,

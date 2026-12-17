@@ -59,6 +59,7 @@ suite('Captions and transcripts (database)', () => {
       cache,
       {} as StorageService,
       new CourseVersionsService(prisma),
+      { add: jest.fn().mockResolvedValue(undefined) } as never,
     );
     const mkUser = async (role: string) =>
       (

@@ -45,7 +45,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
         child: RefreshIndicator(
           onRefresh: () => courseProv.fetchCourses(),
           color: AppColors.primary,
-          child: CustomScrollView(
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (n) {
+              // Loads the next page when the list nears its end.
+              if (n.metrics.axis == Axis.vertical && n.metrics.extentAfter < 400) {
+                courseProv.loadMore();
+              }
+              return false;
+            },
+            child: CustomScrollView(
             slivers: [
               // Top Header & Search Bar
               SliverToBoxAdapter(
@@ -149,9 +157,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           separatorBuilder: (_, __) => const SizedBox(width: 8),
                           itemBuilder: (context, i) {
                             final cat = courseProv.categories[i];
-                            final isSelected = courseProv.selectedCategory == cat;
+                            final isSelected = courseProv.selectedCategory.id == cat.id;
                             return ChoiceChip(
-                              label: Text(cat),
+                              label: Text(cat.isAll ? AppLocalizations.of(context).allCategories : cat.name),
                               selected: isSelected,
                               onSelected: (_) => courseProv.setCategory(cat),
                               backgroundColor: AppColors.surface,
@@ -221,7 +229,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     ),
                   ),
                 ),
+              if (!courseProv.isLoading && courseProv.isLoadingMore)
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: 24),
+                    child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+                  ),
+                ),
             ],
+          ),
           ),
         ),
       ),

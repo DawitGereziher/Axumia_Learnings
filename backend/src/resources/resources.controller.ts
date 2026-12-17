@@ -9,6 +9,7 @@ import {
   Res,
   HttpCode,
   UseGuards,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { Response } from 'express';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
@@ -16,6 +17,7 @@ import { DAuthGuard } from '../common/guards/d-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { ResourcesService } from './resources.service';
+import { CreateResourceDto } from './dto/create-resource.dto';
 import { Public } from '../identity/identity.decorators';
 import { Audited } from '../identity/audited.decorator';
 
@@ -56,16 +58,20 @@ export class ResourcesController {
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
   @ApiOperation({
-    summary: 'Download / redirect to resource file (auth required)',
+    summary:
+      'Count a download and get the file link: { url } (a presigned URL for stored files); ?redirect=true redirects instead',
   })
-  async download(@Param('id') id: string, @Res() res: Response) {
-    const resource = await this.svc.incrementDownload(id);
-    if (!resource)
-      return res.status(404).json({ message: 'Resource not found' });
-    if (resource.file_url && resource.file_url.startsWith('http')) {
-      return res.redirect(resource.file_url);
+  async download(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('redirect') redirect: string | undefined,
+    @Res() res: Response,
+  ) {
+    const result = await this.svc.download(id);
+    res.setHeader('Cache-Control', 'no-store');
+    if (redirect === 'true' || redirect === '1') {
+      return res.redirect(result.url);
     }
-    return res.json({ message: 'Download recorded', resource });
+    return res.json(result);
   }
 
   /**
@@ -82,18 +88,7 @@ export class ResourcesController {
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({ summary: '[Admin] Create a new resource entry' })
-  async create(
-    @Body()
-    body: {
-      title: string;
-      description?: string;
-      category: string;
-      file_url: string;
-      file_size?: number;
-      file_type?: string;
-      language?: string;
-    },
-  ) {
+  async create(@Body() body: CreateResourceDto) {
     return this.svc.create(body);
   }
 
@@ -110,7 +105,7 @@ export class ResourcesController {
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('admin')
   @ApiOperation({ summary: '[Admin] Soft-delete a resource' })
-  async remove(@Param('id') id: string) {
+  async remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.svc.remove(id);
   }
 }

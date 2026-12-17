@@ -18,16 +18,16 @@ const getArg = (flag, def) => {
   const i = args.indexOf(flag);
   return i !== -1 && args[i + 1] ? args[i + 1] : def;
 };
-const BASE_URL = (getArg('--url', 'http://localhost:3000')).replace(/\/$/, '');
+const BASE_URL = getArg('--url', 'http://localhost:3000').replace(/\/$/, '');
 
 const c = {
-  reset:   '\x1b[0m',
-  green:   '\x1b[32m',
-  red:     '\x1b[31m',
-  yellow:  '\x1b[33m',
-  cyan:    '\x1b[36m',
-  grey:    '\x1b[90m',
-  bold:    '\x1b[1m',
+  reset: '\x1b[0m',
+  green: '\x1b[32m',
+  red: '\x1b[31m',
+  yellow: '\x1b[33m',
+  cyan: '\x1b[36m',
+  grey: '\x1b[90m',
+  bold: '\x1b[1m',
 };
 
 async function req(method, path, { headers = {}, body } = {}) {
@@ -36,7 +36,7 @@ async function req(method, path, { headers = {}, body } = {}) {
     method,
     headers: {
       'Content-Type': 'application/json',
-      'Accept': 'application/json',
+      Accept: 'application/json',
       'x-internal-test-key': process.env.INTERNAL_TEST_KEY || '',
       ...headers,
     },
@@ -73,9 +73,15 @@ export async function runAuthRegression() {
   passedCount = 0;
   failedCount = 0;
 
-  console.log(`\n${c.bold}${c.cyan}====================================================================${c.reset}`);
-  console.log(`${c.bold}${c.cyan}  GATEWAY PHASE 1: Authentication, Token Lifecycle & RBAC Security  ${c.reset}`);
-  console.log(`${c.bold}${c.cyan}====================================================================${c.reset}`);
+  console.log(
+    `\n${c.bold}${c.cyan}====================================================================${c.reset}`,
+  );
+  console.log(
+    `${c.bold}${c.cyan}  GATEWAY PHASE 1: Authentication, Token Lifecycle & RBAC Security  ${c.reset}`,
+  );
+  console.log(
+    `${c.bold}${c.cyan}====================================================================${c.reset}`,
+  );
   console.log(`  Target: ${c.bold}${BASE_URL}${c.reset}\n`);
 
   const ts = Date.now();
@@ -104,9 +110,15 @@ export async function runAuthRegression() {
     assert(res.status === 201, `Expected status 201, got ${res.status}`);
     assert(res.body?.accessToken, 'Expected accessToken in body');
     assert(res.body?.refreshToken, 'Expected refreshToken in body');
-    assert(res.body?.user?.email === student.email, 'User email does not match');
+    assert(
+      res.body?.user?.email === student.email,
+      'User email does not match',
+    );
     assert(res.body?.user?.role === 'student', 'User role should be student');
-    assert(!res.body?.user?.password_hash, 'Security risk: password_hash leaked in registration response');
+    assert(
+      !res.body?.user?.password_hash,
+      'Security risk: password_hash leaked in registration response',
+    );
     studentAccess = res.body.accessToken;
     studentRefresh = res.body.refreshToken;
   });
@@ -118,7 +130,7 @@ export async function runAuthRegression() {
 
   await test('Password shorter than 8 chars returns 400 Bad Request', async () => {
     const res = await req('POST', '/auth/register', {
-      body: { ...student, email: `short_${ts}@axumia.test`, password: 'short' }
+      body: { ...student, email: `short_${ts}@axumia.test`, password: 'short' },
     });
     assert(res.status === 400, `Expected 400, got ${res.status}`);
   });
@@ -126,14 +138,17 @@ export async function runAuthRegression() {
   await test('Register instructor returns 201 with instructor role', async () => {
     const res = await req('POST', '/auth/register', { body: instructor });
     assert(res.status === 201, `Expected 201, got ${res.status}`);
-    assert(res.body?.user?.role === 'instructor', 'User role should be instructor');
+    assert(
+      res.body?.user?.role === 'instructor',
+      'User role should be instructor',
+    );
     instructorAccess = res.body.accessToken;
   });
 
   // ── 2. Login Tests ──────────────────────────────────────────────────
   await test('Login with valid credentials returns 200 + tokens', async () => {
     const res = await req('POST', '/auth/login', {
-      body: { email: student.email, password: student.password }
+      body: { email: student.email, password: student.password },
     });
     assert(res.status === 200, `Expected 200, got ${res.status}`);
     assert(res.body?.accessToken, 'Missing accessToken on login');
@@ -144,14 +159,14 @@ export async function runAuthRegression() {
 
   await test('Login with incorrect password returns 401 Unauthorized', async () => {
     const res = await req('POST', '/auth/login', {
-      body: { email: student.email, password: 'WrongPassword123!' }
+      body: { email: student.email, password: 'WrongPassword123!' },
     });
     assert(res.status === 401, `Expected 401, got ${res.status}`);
   });
 
   await test('Login with non-existent email returns 401 Unauthorized', async () => {
     const res = await req('POST', '/auth/login', {
-      body: { email: `ghost_${ts}@axumia.test`, password: 'Password123!' }
+      body: { email: `ghost_${ts}@axumia.test`, password: 'Password123!' },
     });
     assert(res.status === 401, `Expected 401, got ${res.status}`);
   });
@@ -159,10 +174,13 @@ export async function runAuthRegression() {
   // ── 3. Identity & Token Verification ────────────────────────────────
   await test('/auth/me returns authenticated student with Bearer token', async () => {
     const res = await req('GET', '/auth/me', {
-      headers: { Authorization: `Bearer ${studentAccess}` }
+      headers: { Authorization: `Bearer ${studentAccess}` },
     });
     assert(res.status === 200, `Expected 200, got ${res.status}`);
-    assert(res.body?.user?.email === student.email, 'User email mismatch in /auth/me');
+    assert(
+      res.body?.user?.email === student.email,
+      'User email mismatch in /auth/me',
+    );
     assert(res.body?.user?.role === 'student', 'Role mismatch in /auth/me');
   });
 
@@ -173,9 +191,12 @@ export async function runAuthRegression() {
 
   await test('/auth/me rejects forged/malformed Bearer token with 401', async () => {
     const res = await req('GET', '/auth/me', {
-      headers: { Authorization: 'Bearer forged.token.payload' }
+      headers: { Authorization: 'Bearer forged.token.payload' },
     });
-    assert(res.status === 401, `Expected 401 for forged token, got ${res.status}`);
+    assert(
+      res.status === 401,
+      `Expected 401 for forged token, got ${res.status}`,
+    );
   });
 
   // ── 4. Token Refresh & Anti-Replay Rotation ─────────────────────────
@@ -184,7 +205,7 @@ export async function runAuthRegression() {
 
   await test('Refresh token returns new access token and rotated refresh token', async () => {
     const res = await req('POST', '/auth/refresh', {
-      body: { refreshToken: studentRefresh }
+      body: { refreshToken: studentRefresh },
     });
     assert(res.status === 200, `Expected 200, got ${res.status}`);
     assert(res.body?.accessToken, 'Missing rotated access token');
@@ -196,31 +217,40 @@ export async function runAuthRegression() {
   await test('Replaying consumed refresh token is rejected with 401', async () => {
     // studentRefresh was already consumed in previous test
     const res = await req('POST', '/auth/refresh', {
-      body: { refreshToken: studentRefresh }
+      body: { refreshToken: studentRefresh },
     });
-    assert(res.status === 401, `Expected 401 for replayed refresh token, got ${res.status}`);
+    assert(
+      res.status === 401,
+      `Expected 401 for replayed refresh token, got ${res.status}`,
+    );
   });
 
   await test('Newly rotated access token accesses /auth/me successfully', async () => {
     const res = await req('GET', '/auth/me', {
-      headers: { Authorization: `Bearer ${rotatedAccess}` }
+      headers: { Authorization: `Bearer ${rotatedAccess}` },
     });
-    assert(res.status === 200, `Expected 200 with rotated access token, got ${res.status}`);
+    assert(
+      res.status === 200,
+      `Expected 200 with rotated access token, got ${res.status}`,
+    );
   });
 
   // ── 5. RBAC & Route Protection ──────────────────────────────────────
   await test('Student token accessing /api/admin/users is blocked with 403', async () => {
     const res = await req('GET', '/api/admin/users', {
-      headers: { Authorization: `Bearer ${rotatedAccess}` }
+      headers: { Authorization: `Bearer ${rotatedAccess}` },
     });
     assert(res.status === 403, `Expected 403 Forbidden, got ${res.status}`);
   });
 
   await test('Instructor token accessing /api/admin/users is blocked with 403', async () => {
     const res = await req('GET', '/api/admin/users', {
-      headers: { Authorization: `Bearer ${instructorAccess}` }
+      headers: { Authorization: `Bearer ${instructorAccess}` },
     });
-    assert(res.status === 403, `Expected 403 Forbidden for instructor on admin route, got ${res.status}`);
+    assert(
+      res.status === 403,
+      `Expected 403 Forbidden for instructor on admin route, got ${res.status}`,
+    );
   });
 
   await test('Anonymous request to /api/admin/users is rejected with 401', async () => {
@@ -231,26 +261,30 @@ export async function runAuthRegression() {
   // ── 6. Logout & Invalidation ────────────────────────────────────────
   await test('Logout revokes refresh token with 200', async () => {
     const res = await req('POST', '/auth/logout', {
-      body: { refreshToken: rotatedRefresh }
+      body: { refreshToken: rotatedRefresh },
     });
     assert(res.status === 200, `Expected 200, got ${res.status}`);
   });
 
   await test('Revoked refresh token cannot be refreshed (401)', async () => {
     const res = await req('POST', '/auth/refresh', {
-      body: { refreshToken: rotatedRefresh }
+      body: { refreshToken: rotatedRefresh },
     });
     assert(res.status === 401, `Expected 401, got ${res.status}`);
   });
 
   // ── Summary ─────────────────────────────────────────────────────────
-  console.log(`\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`);
+  console.log(
+    `\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`,
+  );
   return failedCount === 0;
 }
 
 // Cross-platform direct runner check (Windows + Linux + macOS compatible)
-const isDirectRun = process.argv[1] &&
-  path.resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase();
+const isDirectRun =
+  process.argv[1] &&
+  path.resolve(process.argv[1]).toLowerCase() ===
+    fileURLToPath(import.meta.url).toLowerCase();
 
 if (isDirectRun) {
   runAuthRegression()

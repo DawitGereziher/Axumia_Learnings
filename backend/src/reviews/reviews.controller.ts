@@ -1,4 +1,7 @@
+import { reviewableCourseId } from './reviewable-course';
 import {
+  ConflictException,
+  ForbiddenException,
   Controller,
   Get,
   Post,
@@ -36,6 +39,26 @@ export class ReviewsController {
     private reviewsService: ReviewsService,
     private prisma: PrismaService,
   ) {}
+
+  /** Responses belong to the instructor profile, not the user account. */
+  private async assertReviewExists(reviewId: string): Promise<void> {
+    const review = await this.prisma.courseReview.findUnique({
+      where: { id: reviewId },
+      select: { id: true },
+    });
+    if (!review) throw new NotFoundException('Review not found');
+  }
+
+  private async instructorProfileIdOf(userId: string): Promise<string> {
+    const profile = await this.prisma.instructorProfile.findUnique({
+      where: { user_id: userId },
+      select: { id: true },
+    });
+    if (!profile) {
+      throw new ForbiddenException('Only instructors can respond to reviews');
+    }
+    return profile.id;
+  }
 
   // ─────────────────────────────────────────────────────────────────
   // 1-on-1 & Help Session Reviews (Teaching / Learning Style)
@@ -191,20 +214,12 @@ export class ReviewsController {
     }
 
     // Determine course
-    let courseId = body.course_id;
-    if (!courseId) {
-      const course = await this.prisma.course.findFirst({
-        where: { instructor_id: profile.id, status: 'published' },
-        select: { id: true },
-        orderBy: { created_at: 'desc' },
-      });
-      if (!course) {
-        throw new BadRequestException(
-          'Instructor has no published courses to review',
-        );
-      }
-      courseId = course.id;
-    }
+    const courseId = await reviewableCourseId(
+      this.prisma,
+      userId,
+      profile.id,
+      body.course_id,
+    );
 
     const ratingVal = Math.round(body.rating);
     const review = await this.prisma.courseReview.upsert({
@@ -302,11 +317,13 @@ export class ReviewsController {
       reviewData,
     );
     if (!validation.valid) {
-      return {
+      // 400, so clients that check the status see the reasons.
+      throw new BadRequestException({
         success: false,
+        message: validation.errors.join(' '),
         errors: validation.errors,
         warnings: validation.warnings,
-      };
+      });
     }
 
     const review = await this.reviewManagement.createCourseReview(
@@ -350,6 +367,7 @@ export class ReviewsController {
   @Post(':reviewId/helpful')
   async voteReviewHelpful(@Request() req, @Param('reviewId') reviewId: string) {
     const userId = req.user.id;
+    await this.assertReviewExists(reviewId);
 
     // Check if user already voted
     const existingVote = await this.prisma.reviewHelpfulVote.findFirst({
@@ -413,13 +431,25 @@ export class ReviewsController {
     },
   ) {
     const userId = req.user.id;
+    await this.assertReviewExists(reviewId);
+    const reason = (reportData?.reason ?? '').trim();
+    if (!reason) {
+      throw new BadRequestException('A reason is required');
+    }
+    const open = await this.prisma.reviewReport.findFirst({
+      where: { review_id: reviewId, reporter_id: userId, status: 'pending' },
+      select: { id: true },
+    });
+    if (open) {
+      throw new ConflictException('You have already reported this review');
+    }
 
     const report = await this.prisma.reviewReport.create({
       data: {
         review_id: reviewId,
         reporter_id: userId,
-        reason: reportData.reason,
-        description: reportData.description,
+        reason: reason.slice(0, 100),
+        description: reportData.description?.slice(0, 2000),
         status: 'pending',
       },
     });
@@ -533,7 +563,7 @@ export class ReviewsController {
       response: string;
     },
   ) {
-    const instructorId = req.user.id;
+    const instructorId = await this.instructorProfileIdOf(req.user.id);
     return this.instructorResponse.createInstructorResponse(
       instructorId,
       responseData.course_id,
@@ -554,7 +584,7 @@ export class ReviewsController {
       response: string;
     },
   ) {
-    const instructorId = req.user.id;
+    const instructorId = await this.instructorProfileIdOf(req.user.id);
     return this.instructorResponse.updateInstructorResponse(
       responseId,
       instructorId,
@@ -571,7 +601,7 @@ export class ReviewsController {
     @Request() req,
     @Param('responseId') responseId: string,
   ) {
-    const instructorId = req.user.id;
+    const instructorId = await this.instructorProfileIdOf(req.user.id);
     await this.instructorResponse.deleteInstructorResponse(
       responseId,
       instructorId,
@@ -586,7 +616,7 @@ export class ReviewsController {
     @Request() req,
     @Param('responseId') responseId: string,
   ) {
-    const instructorId = req.user.id;
+    const instructorId = await this.instructorProfileIdOf(req.user.id);
     return this.instructorResponse.toggleResponseVisibility(
       responseId,
       instructorId,
@@ -601,7 +631,7 @@ export class ReviewsController {
     @Request() req,
     @Query('course_id') courseId?: string,
   ) {
-    const instructorId = req.user.id;
+    const instructorId = await this.instructorProfileIdOf(req.user.id);
     return this.instructorResponse.getInstructorResponses(
       instructorId,
       courseId,

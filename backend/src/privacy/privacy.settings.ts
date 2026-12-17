@@ -5,6 +5,7 @@ import {
   PRIVACY_DEFAULTS,
   PrivacySettingName,
 } from './privacy.constants';
+import { frontendUrl } from '../config/frontend-url';
 
 /** Typed access to privacy settings, with the defaults in docs/phases/PHASE_7.md. */
 @Injectable()
@@ -42,8 +43,6 @@ export class PrivacySettings {
   }
 
   get frontendUrl(): string {
-    return (
-      this.config.get<string>('FRONTEND_URL') || 'http://localhost:3000'
-    ).replace(/\/+$/, '');
+    return frontendUrl(this.config.get<string>('FRONTEND_URL'));
   }
 }

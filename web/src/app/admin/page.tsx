@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { useTranslations, useFormatter } from 'next-intl';
 import { useModal } from '@/lib/useModal';
+import { downloadText, responseError } from '@/lib/http';
+import { RefundsPanel, ReviewReportsPanel, BookingOutcomePanel, HelpDisputesPanel } from '@/components/admin/AdminOpsPanels';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -87,6 +89,8 @@ interface Payout {
   status: string;
   method: string;
   account_details?: string | null;
+  destination_masked?: string | null;
+  notes?: string | null;
   paid_at: string | null;
   created_at: string;
   transaction?: { amount: string; currency: string; created_at: string };
@@ -99,6 +103,7 @@ interface UserRow {
   last_name: string | null;
   role: string;
   is_email_verified: boolean;
+  status?: string;
   created_at: string;
   instructorProfile: { kyc_status: string; is_active: boolean } | null;
 }
@@ -134,12 +139,28 @@ interface CategoryRow {
   _count?: { courses: number };
 }
 
-type Tab = 'stats' | 'kyc' | 'payouts' | 'users' | 'courses' | 'transactions' | 'categories';
+type Tab = 'stats' | 'kyc' | 'payouts' | 'users' | 'courses' | 'transactions' | 'categories' | 'refunds' | 'reports' | 'bookings' | 'disputes';
+type PayoutDecision = 'processing' | 'paid' | 'failed' | 'rejected';
+
+/** Which decisions the finance service accepts from each payout status. */
+const PAYOUT_NEXT: Record<string, PayoutDecision[]> = {
+  pending: ['processing', 'paid', 'rejected', 'failed'],
+  processing: ['paid', 'failed'],
+};
+
+function errMsg(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
+async function apiError(r: Response): Promise<Error> {
+  const body = await r.clone().json().catch(() => ({}));
+  return new Error(await responseError(r, body?.code || `HTTP ${r.status}`));
+}
 
 const api = {
   get: (path: string) =>
     authFetch(`${API}/api/admin${path}`).then(async (r) => {
-      if (!r.ok) throw new Error((await r.json()).message || `HTTP ${r.status}`);
+      if (!r.ok) throw await apiError(r);
       return r.json();
     }),
   post: (path: string, body?: object) =>
@@ -148,7 +169,7 @@ const api = {
       headers: { 'Content-Type': 'application/json' },
       body: body ? JSON.stringify(body) : undefined,
     }).then(async (r) => {
-      if (!r.ok) throw new Error((await r.json()).message || `HTTP ${r.status}`);
+      if (!r.ok) throw await apiError(r);
       return r.json();
     }),
   patch: (path: string, body: object) =>
@@ -157,7 +178,7 @@ const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     }).then(async (r) => {
-      if (!r.ok) throw new Error((await r.json()).message || `HTTP ${r.status}`);
+      if (!r.ok) throw await apiError(r);
       return r.json();
     }),
 };
@@ -253,8 +274,10 @@ export default function AdminPage() {
   };
 
   const [payouts, setPayouts] = useState<Payout[]>([]);
-  const [payoutDialog, setPayoutDialog] = useState<{ payout: Payout; action: 'paid' | 'failed' } | null>(null);
+  const [payoutDialog, setPayoutDialog] = useState<{ payout: Payout; action: PayoutDecision } | null>(null);
   const [payoutBusy, setPayoutBusy] = useState(false);
+  const [destinations, setDestinations] = useState<Record<string, string>>({});
+  const [destinationBusy, setDestinationBusy] = useState<string | null>(null);
 
   const [users, setUsers] = useState<UserRow[]>([]);
   const [userSearch, setUserSearch] = useState('');
@@ -301,7 +324,7 @@ export default function AdminPage() {
       const [st, q] = await Promise.all([api.get('/stats'), api.get('/queues/status')]);
       setStats(st);
       setQueues(q.queues || null);
-    } catch (e: any) { showToast(e.message, false); }
+    } catch (e) { showToast(errMsg(e), false); }
   }, [showToast]);
 
   const loadKyc = useCallback(async (filter: 'pending' | 'approved' | 'rejected' | 'all' = kycFilter) => {
@@ -314,35 +337,35 @@ export default function AdminPage() {
       }
       const data = await api.get(endpoint);
       setKyc(data || []);
-    } catch (e: any) { showToast(e.message, false); }
+    } catch (e) { showToast(errMsg(e), false); }
   }, [kycFilter, showToast]);
 
   const loadPayouts = useCallback(async () => {
-    try { setPayouts(await api.get('/payouts/all')); } catch (e: any) { showToast(e.message, false); }
+    try { setPayouts(await api.get('/payouts/all')); } catch (e) { showToast(errMsg(e), false); }
   }, [showToast]);
 
   const loadUsers = useCallback(async () => {
     const qs = new URLSearchParams({ limit: '100' });
     if (userRoleFilter) qs.set('role', userRoleFilter);
     if (userSearch) qs.set('search', userSearch);
-    try { const d = await api.get(`/users?${qs}`); setUsers(d.data || []); } catch (e: any) { showToast(e.message, false); }
+    try { const d = await api.get(`/users?${qs}`); setUsers(d.data || []); } catch (e) { showToast(errMsg(e), false); }
   }, [userSearch, userRoleFilter, showToast]);
 
   const loadCourses = useCallback(async () => {
     const qs = new URLSearchParams({ limit: '100' });
     if (courseStatusFilter) qs.set('status', courseStatusFilter);
     if (courseSearch) qs.set('search', courseSearch);
-    try { const d = await api.get(`/courses?${qs}`); setCourses(d.data || []); } catch (e: any) { showToast(e.message, false); }
+    try { const d = await api.get(`/courses?${qs}`); setCourses(d.data || []); } catch (e) { showToast(errMsg(e), false); }
   }, [courseSearch, courseStatusFilter, showToast]);
 
   const loadTransactions = useCallback(async () => {
     const qs = new URLSearchParams({ limit: '100' });
     if (txSearch) qs.set('search', txSearch);
-    try { const d = await api.get(`/transactions?${qs}`); setTransactions(d.data || []); } catch (e: any) { showToast(e.message, false); }
+    try { const d = await api.get(`/transactions?${qs}`); setTransactions(d.data || []); } catch (e) { showToast(errMsg(e), false); }
   }, [txSearch, showToast]);
 
   const loadCategories = useCallback(async () => {
-    try { setCategories(await api.get('/categories')); } catch (e: any) { showToast(e.message, false); }
+    try { setCategories(await api.get('/categories')); } catch (e) { showToast(errMsg(e), false); }
   }, [showToast]);
 
   useEffect(() => {
@@ -386,7 +409,7 @@ export default function AdminPage() {
       setKycDialog(null);
       loadKyc(kycFilter);
       loadOverview();
-    } catch (e: any) { showToast(e.message, false); }
+    } catch (e) { showToast(errMsg(e), false); }
     finally { setKycBusy(false); }
   };
 
@@ -394,13 +417,69 @@ export default function AdminPage() {
     if (!payoutDialog) return;
     setPayoutBusy(true);
     try {
-      await api.patch(`/payouts/${payoutDialog.payout.id}`, { status: payoutDialog.action, notes: note || undefined });
-      showToast(tr('payoutMarkedAs', { payoutDialogAction: payoutDialog.action ?? '' }));
+      await api.post(`/finance/payouts/${payoutDialog.payout.id}/decision`, { decision: payoutDialog.action, notes: note || undefined });
+      showToast(tr('payoutMarkedAs', { payoutDialogAction: tr(`payoutDecision.${payoutDialog.action}`) }));
       setPayoutDialog(null);
       loadPayouts();
       loadOverview();
-    } catch (e: any) { showToast(e.message, false); }
+    } catch (e) { showToast(errMsg(e), false); }
     finally { setPayoutBusy(false); }
+  };
+
+  const revealDestination = async (payoutId: string) => {
+    if (destinations[payoutId]) {
+      setDestinations(({ [payoutId]: _hidden, ...rest }) => rest);
+      return;
+    }
+    setDestinationBusy(payoutId);
+    try {
+      const d = await api.get(`/finance/payouts/${payoutId}/destination`);
+      setDestinations((prev) => ({ ...prev, [payoutId]: String(d?.destination ?? '—') }));
+    } catch (e) {
+      showToast(errMsg(e), false);
+    } finally {
+      setDestinationBusy(null);
+    }
+  };
+
+  const changeUserRole = async (u: UserRow, role: string) => {
+    if (role === u.role) return;
+    if (!confirm(tr('changeRoleConfirm', { email: u.email, role: tr(role) }))) return;
+    setUserRoleBusy(u.id);
+    try {
+      await api.patch(`/users/${u.id}/role`, { role });
+      showToast(tr('roleChanged'));
+      loadUsers();
+    } catch (e) { showToast(errMsg(e), false); }
+    finally { setUserRoleBusy(null); }
+  };
+
+  const setUserStatus = async (u: UserRow, status: 'active' | 'suspended') => {
+    let reason: string | null | undefined;
+    if (status === 'suspended') {
+      reason = prompt(tr('suspendReasonPrompt', { email: u.email }));
+      if (reason === null) return;
+    } else if (!confirm(tr('reactivateConfirm', { email: u.email }))) {
+      return;
+    }
+    setUserRoleBusy(u.id);
+    try {
+      await api.patch(`/users/${u.id}/status`, { status, ...(reason && reason.trim() ? { reason: reason.trim().slice(0, 500) } : {}) });
+      showToast(status === 'suspended' ? tr('userSuspended') : tr('userReactivated'));
+      loadUsers();
+    } catch (e) { showToast(errMsg(e), false); }
+    finally { setUserRoleBusy(null); }
+  };
+
+  const verifyUserEmail = async (u: UserRow) => {
+    if (!confirm(tr('verifyEmailConfirm', { email: u.email }))) return;
+    setUserRoleBusy(u.id);
+    try {
+      await api.patch(`/users/${u.id}/verify-email`, { is_email_verified: true });
+      showToast(tr('emailMarkedVerified'));
+      loadUsers();
+    } catch (e) { showToast(errMsg(e), false); }
+    finally { setUserRoleBusy(null); }
   };
 
   const handleCourseStatus = async (courseId: string, status: string) => {
@@ -408,7 +487,7 @@ export default function AdminPage() {
       await api.patch(`/courses/${courseId}/status`, { status });
       showToast(tr('courseStatusChangedTo', { status: status ?? '' }));
       loadCourses();
-    } catch (e: any) { showToast(e.message, false); }
+    } catch (e) { showToast(errMsg(e), false); }
   };
 
   const handleDeleteCourse = async (courseId: string) => {
@@ -417,7 +496,7 @@ export default function AdminPage() {
       await api.post(`/courses/${courseId}/delete`);
       showToast(tr('courseDeleted'));
       loadCourses();
-    } catch (e: any) { showToast(e.message, false); }
+    } catch (e) { showToast(errMsg(e), false); }
   };
 
   const handleCreateCategory = async (e: React.FormEvent) => {
@@ -430,7 +509,7 @@ export default function AdminPage() {
       setNewCatName('');
       setNewCatIcon('');
       loadCategories();
-    } catch (e: any) { showToast(e.message, false); }
+    } catch (e) { showToast(errMsg(e), false); }
     finally { setCatSubmitting(false); }
   };
 
@@ -440,20 +519,27 @@ export default function AdminPage() {
       await api.post(`/categories/${id}/delete`);
       showToast(tr('categoryDeleted'));
       loadCategories();
-    } catch (e: any) { showToast(e.message, false); }
+    } catch (e) { showToast(errMsg(e), false); }
+  };
+
+  const handleExportNewsletter = async () => {
+    try {
+      const r = await authFetch(`${API}/api/admin/newsletter/export`);
+      if (!r.ok) throw await apiError(r);
+      const csv = await r.text();
+      downloadText(csv, `axumia_newsletter_${new Date().toISOString().slice(0, 10)}.csv`);
+      showToast(tr('exportedNewsletter'));
+    } catch (e) { showToast(errMsg(e), false); }
   };
 
   const handleExportCsv = async () => {
     try {
-      const csv = await api.get('/transactions/export-csv');
-      const blob = new Blob([csv], { type: 'text/csv' });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `ethiolearn_transactions_${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
+      const r = await authFetch(`${API}/api/admin/transactions/export-csv`);
+      if (!r.ok) throw await apiError(r);
+      const csv = await r.text();
+      downloadText(csv, `axumia_transactions_${new Date().toISOString().slice(0, 10)}.csv`);
       showToast(tr('exportedCsvFile'));
-    } catch (e: any) { showToast(e.message, false); }
+    } catch (e) { showToast(errMsg(e), false); }
   };
 
   if (authLoading || !user) return null;
@@ -467,6 +553,10 @@ export default function AdminPage() {
     { id: 'courses', label: 'Courses', icon: <BookOpen size={15} /> },
     { id: 'transactions', label: 'Ledger', icon: <DollarSign size={15} /> },
     { id: 'categories', label: 'Categories', icon: <Settings size={15} /> },
+    { id: 'refunds', label: tr('tabRefunds'), icon: <DollarSign size={15} /> },
+    { id: 'reports', label: tr('tabReviewReports'), icon: <AlertTriangle size={15} /> },
+    { id: 'bookings', label: tr('tabBookings'), icon: <Calendar size={15} /> },
+    { id: 'disputes', label: tr('tabHelpDisputes'), icon: <ShieldCheck size={15} /> },
   ];
 
   return (
@@ -571,9 +661,9 @@ export default function AdminPage() {
 
       {payoutDialog && (
         <NoteDialog
-          title={payoutDialog.action === 'paid' ? tr('markPayoutPaid') : tr('markPayoutFailed')}
-          actionLabel={payoutDialog.action === 'paid' ? 'Mark Paid' : 'Mark Failed'}
-          actionColor={payoutDialog.action === 'paid' ? '#10b981' : '#ef4444'}
+          title={tr('payoutDecisionTitle', { decision: tr(`payoutDecision.${payoutDialog.action}`) })}
+          actionLabel={tr(`payoutDecision.${payoutDialog.action}`)}
+          actionColor={payoutDialog.action === 'paid' ? '#10b981' : payoutDialog.action === 'processing' ? '#818cf8' : '#ef4444'}
           onConfirm={handlePayoutAction}
           onCancel={() => setPayoutDialog(null)}
           busy={payoutBusy}
@@ -1179,7 +1269,7 @@ export default function AdminPage() {
                 </div>
               ) : (
                 <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, overflow: 'hidden' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '120px 140px 1fr 120px 180px', padding: '0.85rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '120px 140px 1fr 120px 280px', padding: '0.85rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
                     <span>{tr('amount')}</span>
                     <span>{tr('method')}</span>
                     <span>{tr('accountDetails')}</span>
@@ -1187,24 +1277,45 @@ export default function AdminPage() {
                     <span>{tr('actions')}</span>
                   </div>
                   {payouts.map((p) => (
-                    <div key={p.id} style={{ display: 'grid', gridTemplateColumns: '120px 140px 1fr 120px 180px', padding: '1rem 1.25rem', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                    <div key={p.id} style={{ display: 'grid', gridTemplateColumns: '120px 140px 1fr 120px 280px', padding: '1rem 1.25rem', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
                       <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#d4af37' }}>{tr('etb2', { pAmount: Number(p.amount) })}</div>
                       <div style={{ fontSize: '0.85rem', color: '#94a3b8', textTransform: 'capitalize' }}>{p.method.replace('_', ' ')}</div>
-                      <div style={{ fontSize: '0.82rem', color: '#64748b' }}>{p.account_details || '—'}</div>
-                      <div style={{ fontSize: '0.75rem', fontWeight: 700, color: p.status === 'paid' ? '#34d399' : p.status === 'pending' ? '#f59e0b' : '#ef4444' }}>
+                      <div style={{ fontSize: '0.82rem', color: '#64748b', display: 'flex', flexDirection: 'column', gap: '0.3rem', alignItems: 'flex-start' }}>
+                        <span style={{ fontFamily: destinations[p.id] ? 'monospace' : undefined, color: destinations[p.id] ? '#f8fafc' : '#64748b' }}>
+                          {destinations[p.id] || p.destination_masked || p.account_details || '—'}
+                        </span>
+                        {(p.status === 'pending' || p.status === 'processing') && (
+                          <button
+                            type="button"
+                            onClick={() => revealDestination(p.id)}
+                            disabled={destinationBusy === p.id}
+                            style={{ padding: '0.2rem 0.5rem', borderRadius: 6, background: 'rgba(129,140,248,0.12)', border: '1px solid rgba(129,140,248,0.35)', color: '#818cf8', fontWeight: 700, fontSize: '0.7rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
+                          >
+                            <Eye size={11} /> {destinations[p.id] ? tr('hideDestination') : tr('showDestination')}
+                          </button>
+                        )}
+                      </div>
+                      <div style={{ fontSize: '0.75rem', fontWeight: 700, color: p.status === 'paid' ? '#34d399' : p.status === 'pending' ? '#f59e0b' : p.status === 'processing' ? '#818cf8' : '#ef4444' }}>
                         {p.status.toUpperCase()}
                       </div>
-                      <div style={{ display: 'flex', gap: '0.4rem' }}>
-                        {p.status === 'pending' && (
-                          <>
-                            <button onClick={() => setPayoutDialog({ payout: p, action: 'paid' })} style={{ padding: '0.35rem 0.65rem', borderRadius: 6, background: '#10b981', border: 'none', color: '#fff', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}>
-                              {tr('markPaid')}
-                            </button>
-                            <button onClick={() => setPayoutDialog({ payout: p, action: 'failed' })} style={{ padding: '0.35rem 0.65rem', borderRadius: 6, background: 'rgba(239,68,68,0.2)', border: '1px solid rgba(239,68,68,0.4)', color: '#ef4444', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}>
-                              {tr('fail')}
-                            </button>
-                          </>
-                        )}
+                      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                        {(PAYOUT_NEXT[p.status] ?? []).map((d) => (
+                          <button
+                            key={d}
+                            type="button"
+                            onClick={() => setPayoutDialog({ payout: p, action: d })}
+                            style={{
+                              padding: '0.35rem 0.65rem', borderRadius: 6, fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer',
+                              ...(d === 'paid'
+                                ? { background: '#10b981', border: 'none', color: '#fff' }
+                                : d === 'processing'
+                                  ? { background: 'rgba(129,140,248,0.15)', border: '1px solid rgba(129,140,248,0.4)', color: '#818cf8' }
+                                  : { background: 'rgba(239,68,68,0.2)', border: '1px solid rgba(239,68,68,0.4)', color: '#ef4444' }),
+                            }}
+                          >
+                            {tr(`payoutDecision.${d}`)}
+                          </button>
+                        ))}
                       </div>
                     </div>
                   ))}
@@ -1235,25 +1346,80 @@ export default function AdminPage() {
                   <option value="instructor">{tr('instructor')}</option>
                   <option value="admin">{tr('admin')}</option>
                 </select>
+                <button
+                  type="button"
+                  onClick={handleExportNewsletter}
+                  style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.25rem', borderRadius: 10, background: '#818cf8', border: 'none', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  <Download size={16} aria-hidden="true" />{' '}{tr('exportNewsletter')}
+                </button>
               </div>
 
               <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, overflow: 'hidden' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 120px 140px', padding: '0.85rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1.2fr 140px 120px 260px', padding: '0.85rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
                   <span>{tr('user')}</span>
                   <span>{tr('email')}</span>
                   <span>{tr('role')}</span>
                   <span>{tr('joined')}</span>
+                  <span>{tr('actions')}</span>
                 </div>
-                {users.map((u) => (
-                  <div key={u.id} style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 120px 140px', padding: '0.9rem 1.25rem', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                    <div style={{ fontWeight: 700, color: '#f8fafc' }}>{u.first_name} {u.last_name || ''}</div>
-                    <div style={{ fontSize: '0.82rem', color: '#94a3b8' }}>{u.email}</div>
-                    <div style={{ fontSize: '0.75rem', fontWeight: 700, color: u.role === 'admin' ? '#d4af37' : u.role === 'instructor' ? '#818cf8' : '#34d399', textTransform: 'capitalize' }}>
-                      {u.role}
+                {users.map((u) => {
+                  const suspended = u.status === 'suspended';
+                  const busy = userRoleBusy === u.id;
+                  const isSelf = u.id === user.id;
+                  return (
+                  <div key={u.id} style={{ display: 'grid', gridTemplateColumns: '1.3fr 1.2fr 140px 120px 260px', padding: '0.9rem 1.25rem', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.04)', opacity: suspended ? 0.7 : 1 }}>
+                    <div style={{ fontWeight: 700, color: '#f8fafc' }}>
+                      {u.first_name} {u.last_name || ''}
+                      {suspended && (
+                        <span style={{ marginInlineStart: '0.5rem', fontSize: '0.65rem', fontWeight: 800, color: '#ef4444', textTransform: 'uppercase' }}>{tr('suspendedBadge')}</span>
+                      )}
                     </div>
+                    <div style={{ fontSize: '0.82rem', color: '#94a3b8' }}>
+                      {u.email}
+                      {!u.is_email_verified && (
+                        <span style={{ display: 'block', fontSize: '0.7rem', color: '#f59e0b' }}>{tr('emailNotVerified')}</span>
+                      )}
+                    </div>
+                    <select
+                      aria-label={tr('changeRoleFor', { email: u.email })}
+                      value={u.role}
+                      disabled={busy || isSelf}
+                      onChange={(e) => changeUserRole(u, e.target.value)}
+                      style={{ padding: '0.35rem 0.5rem', background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: u.role === 'admin' ? '#d4af37' : u.role === 'instructor' ? '#818cf8' : '#34d399', fontSize: '0.78rem', fontWeight: 700 }}
+                    >
+                      <option value="student">{tr('student')}</option>
+                      <option value="instructor">{tr('instructor')}</option>
+                      <option value="admin">{tr('admin')}</option>
+                    </select>
                     <div style={{ fontSize: '0.78rem', color: '#64748b' }}>{format.dateTime(new Date(u.created_at), { dateStyle: 'medium' })}</div>
+                    <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                      {!isSelf && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => setUserStatus(u, suspended ? 'active' : 'suspended')}
+                          style={{ padding: '0.3rem 0.6rem', borderRadius: 6, fontWeight: 700, fontSize: '0.72rem', cursor: 'pointer', ...(suspended
+                            ? { background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.4)', color: '#34d399' }
+                            : { background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.4)', color: '#ef4444' }) }}
+                        >
+                          {suspended ? tr('reactivate') : tr('suspend')}
+                        </button>
+                      )}
+                      {!u.is_email_verified && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => verifyUserEmail(u)}
+                          style={{ padding: '0.3rem 0.6rem', borderRadius: 6, background: 'rgba(245,158,11,0.15)', border: '1px solid rgba(245,158,11,0.4)', color: '#f59e0b', fontWeight: 700, fontSize: '0.72rem', cursor: 'pointer' }}
+                        >
+                          {tr('markEmailVerified')}
+                        </button>
+                      )}
+                    </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -1356,6 +1522,11 @@ export default function AdminPage() {
               </div>
             </div>
           )}
+
+          {tab === 'refunds' && <RefundsPanel showToast={showToast} />}
+          {tab === 'reports' && <ReviewReportsPanel showToast={showToast} />}
+          {tab === 'bookings' && <BookingOutcomePanel showToast={showToast} />}
+          {tab === 'disputes' && <HelpDisputesPanel showToast={showToast} />}
 
           {/* CATEGORIES */}
           {tab === 'categories' && (

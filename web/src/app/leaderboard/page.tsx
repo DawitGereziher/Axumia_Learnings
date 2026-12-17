@@ -4,7 +4,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import Link from 'next/link';
-import { authFetch } from '@/lib/auth';
+import { API } from '@/lib/auth';
 import {
   Trophy,
   Flame,
@@ -25,7 +25,6 @@ import { useTranslations, useFormatter } from 'next-intl';
 
 interface LeaderboardEntry {
   rank:           number;
-  user_id:        string;
   name:           string;
   avatar:         string | null;
   total_xp:       number;
@@ -47,16 +46,21 @@ export default function LeaderboardPage() {
   const t = useTranslations('pages.leaderboard');
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<'all' | 'top10' | 'streaks'>('all');
 
   useEffect(() => {
-    authFetch('/api/gamification/leaderboard')
-      .then((r) => (r.ok ? r.json() : []))
+    // Public route: works signed out, so no session or refresh is needed.
+    fetch(`${API}/api/gamification/leaderboard`)
+      .then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json();
+      })
       .then((data) => {
         setEntries(Array.isArray(data) ? data : []);
       })
-      .catch(() => {})
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -423,6 +427,10 @@ export default function LeaderboardPage() {
                   <div key={i} style={{ height: 60, borderRadius: 16, background: 'var(--bg-secondary)', animation: 'pulse 1.5s infinite' }} />
                 ))}
               </div>
+            ) : loadFailed ? (
+              <div role="alert" style={{ padding: '4rem 2rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
+                {t('loadFailed')}
+              </div>
             ) : filteredEntries.length === 0 ? (
               <div style={{ padding: '5rem 2rem', textAlign: 'center' }}>
                 <Trophy size={48} style={{ color: 'var(--text-muted)', margin: '0 auto 1rem' }} />
@@ -441,7 +449,7 @@ export default function LeaderboardPage() {
 
                   return (
                     <div
-                      key={entry.user_id}
+                      key={entry.rank}
                       style={{
                         display: 'grid',
                         gridTemplateColumns: 'clamp(60px, 8vw, 90px) minmax(200px, 1.8fr) clamp(120px, 14vw, 180px) clamp(100px, 12vw, 150px) clamp(110px, 12vw, 140px)',

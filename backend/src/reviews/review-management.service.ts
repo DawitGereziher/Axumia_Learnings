@@ -1,4 +1,6 @@
 import {
+  BadRequestException,
+  HttpException,
   Injectable,
   Logger,
   NotFoundException,
@@ -92,6 +94,7 @@ export class ReviewManagementService {
       );
       return review;
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       this.logger.error('Error creating course review:', error);
       throw new Error('Failed to create review');
     }
@@ -112,6 +115,23 @@ export class ReviewManagementService {
 
       if (review.user_id !== userId) {
         throw new ForbiddenException('You can only update your own reviews');
+      }
+
+      for (const key of [
+        'overall_rating',
+        'content_quality',
+        'instructor_quality',
+        'course_structure',
+        'value_for_money',
+      ]) {
+        const v = reviewData?.[key];
+        if (v !== undefined && v !== null) {
+          if (!Number.isInteger(v) || v < 1 || v > 5) {
+            throw new BadRequestException(
+              `${key} must be a whole number from 1 to 5`,
+            );
+          }
+        }
       }
 
       const updatedReview = await this.prisma.courseReview.update({
@@ -136,6 +156,7 @@ export class ReviewManagementService {
 
       return updatedReview;
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       this.logger.error('Error updating review:', error);
       throw new Error('Failed to update review');
     }
@@ -167,6 +188,7 @@ export class ReviewManagementService {
 
       this.logger.log(`Deleted review ${reviewId} by user ${userId}`);
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       this.logger.error('Error deleting review:', error);
       throw new Error('Failed to delete review');
     }
@@ -360,6 +382,7 @@ export class ReviewManagementService {
 
       this.logger.log(`Moderated review ${reviewId} with action: ${action}`);
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       this.logger.error('Error moderating review:', error);
       throw new Error('Failed to moderate review');
     }

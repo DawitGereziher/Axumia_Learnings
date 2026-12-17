@@ -6,6 +6,21 @@ export const QUEUE_PAYOUTS = 'payouts';
 export const QUEUE_HELP_SESSIONS = 'help-sessions';
 export const QUEUE_INTEGRATIONS = 'integrations';
 export const QUEUE_PRIVACY = 'privacy';
+export const QUEUE_BOOKINGS = 'bookings';
+
+/** Every queue registered in QueueModule; admin monitoring and retry cover all of them. */
+export const ALL_QUEUES = [
+  QUEUE_NOTIFICATIONS,
+  QUEUE_TRANSCODING,
+  QUEUE_PAYOUTS,
+  QUEUE_HELP_SESSIONS,
+  QUEUE_INTEGRATIONS,
+  QUEUE_PRIVACY,
+  QUEUE_BOOKINGS,
+] as const;
+export type QueueName = (typeof ALL_QUEUES)[number];
+
+export const JOB_BOOKINGS_AUTO_COMPLETE = 'bookings_auto_complete';
 
 // Integrations queue (phase 5): xAPI forwarding, LTI scores, clean-up
 export const JOB_INTEGRATIONS_DRAIN = 'integrations_drain';
@@ -20,3 +35,8 @@ export const JOB_BOOKING_REMINDER_24H = 'booking_reminder_24h';
 export const JOB_BOOKING_REMINDER_1H = 'booking_reminder_1h';
 export const JOB_PAYMENT_RECEIVED = 'payment_received';
 export const JOB_PAYOUT_PROCESSED = 'payout_processed';
+export const JOB_WELCOME = 'welcome';
+export const JOB_COURSE_PUBLISHED = 'course_published';
+export const JOB_BID_ACCEPTED = 'bid_accepted';
+export const JOB_BOOKING_REJECTED = 'booking_rejected';
+export const JOB_BOOKING_CANCELLED = 'booking_cancelled';

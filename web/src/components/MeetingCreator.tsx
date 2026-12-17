@@ -84,12 +84,10 @@ export default function MeetingCreator({
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        console.error('Meeting creation failed:', errorData);
         throw new Error(errorData.message || t('failedToCreateMeeting'));
       }
 
       const data = await response.json();
-      console.log('Meeting created successfully:', data);
       onMeetingCreated(data.meetingUrl, platform);
     } catch (err) {
       setError(err instanceof Error ? err.message : t('failedToCreateMeeting'));

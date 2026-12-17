@@ -4,10 +4,11 @@ import React, {
   useEffect, useRef, useState, useCallback, useMemo,
 } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import LessonQA from '@/components/learn/LessonQA';
 import { authFetch, isEmbedded } from '@/lib/auth';
+import { responseError } from '@/lib/http';
 import PackagePlayer from '@/components/PackagePlayer';
 import {
-  coursesApi,
   downloadCertificatePdf,
   type CourseProgress,
   type CourseLesson,
@@ -17,7 +18,6 @@ import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import ProtectedYouTubePlayer from '@/components/ProtectedYouTubePlayer';
 import QuizPlayer from '@/components/quiz/QuizPlayer';
-import { awardXP } from '@/components/gamification/GamificationWidget';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import Dialog from '@/components/Dialog';
 import CaptionOverlay from '@/components/media/CaptionOverlay';
@@ -30,7 +30,6 @@ import { trackDisplayName, useCaptionSources, useLessonTracks } from '@/componen
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
 function fmtDuration(s: number | null | undefined) {
   if (!s) return '';
@@ -55,8 +54,8 @@ function materialIcon(type: string) {
   return map[type] || '📎';
 }
 
-type TabId = 'overview' | 'notes' | 'materials' | 'quiz';
-const TABS: TabId[] = ['overview', 'notes', 'materials', 'quiz'];
+type TabId = 'overview' | 'notes' | 'materials' | 'quiz' | 'qa';
+const TABS: TabId[] = ['overview', 'notes', 'materials', 'quiz', 'qa'];
 
 
 // ─── Main Component ───────────────────────────────────────────────────────────
@@ -77,6 +76,8 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
   const [progress, setProgress]       = useState<CourseProgress | null>(null);
   const [activeLesson, setActiveLesson] = useState<CourseLesson | null>(null);
   const [videoUrl, setVideoUrl]         = useState('');
+  /** Second to resume the open lesson's video at, fixed when the lesson opens. */
+  const [resumeAt, setResumeAt]         = useState(0);
   const [loadingVideo, setLoadingVideo] = useState(false);
   const [pageError, setPageError]       = useState('');
 
@@ -85,6 +86,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeTab, setActiveTab]       = useState<TabId>('overview');
   const [completionToast, setCompletionToast] = useState('');
+  const [completeError, setCompleteError] = useState('');
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
   const [autoAdvanceCountdown, setAutoAdvanceCountdown] = useState<number | null>(null);
   const [togglingComplete, setTogglingComplete] = useState(false);
@@ -148,7 +150,8 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
 
     (async () => {
       try {
-        const res  = await fetch(`${API}/api/courses/${slug}`);
+        // With the session attached, so buyers can still open a course that was archived since.
+        const res  = await authFetch(`/api/courses/${slug}`);
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || t('notFound'));
         setCourse(data);
@@ -165,13 +168,15 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
         if (progRes.ok) {
           const prog: CourseProgress = await progRes.json();
           setProgress(prog);
+          // The first lesson reads its resume position from here before the effect below has run.
+          progressRef.current = prog;
 
           const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
           const targetLessonId = urlParams?.get('lesson');
           const matchingLesson = targetLessonId ? prog.lessons?.find(l => l.id === targetLessonId) : null;
           const firstUnfinished = prog.lessons?.find(l => !prog.progressMap[l.id]?.completed);
           const defaultLesson   = matchingLesson || firstUnfinished || prog.lessons?.[0];
-          if (defaultLesson) doLoadLesson(defaultLesson, courseId, prog.purchaseId);
+          if (defaultLesson) doLoadLesson(defaultLesson, courseId, prog.purchaseId ?? undefined);
         }
       } catch (e: any) {
         setPageError(e.message);
@@ -213,8 +218,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
           if (!prev?.completed) {
             setCompletionToast(`✅ ${t('lessonCompleted', { title: activeLessonRef.current?.title ?? '' })}`);
             setTimeout(() => setCompletionToast(''), 3500);
-            // Award XP non-blockingly — gamification is fire-and-forget
-            awardXP('lesson_complete', { lesson_id: lessonId, course_id: cId });
+            // XP for the lesson (and the course) is awarded by the server when it records completion.
           }
         }
       }
@@ -257,6 +261,12 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
     const pid = purchaseId || progressRef.current?.purchaseId || '';
     const cid = courseId   || courseRef.current?.id || '';
 
+    // Resume where the learner stopped, unless the lesson is finished or they stopped at the very end.
+    const saved = progressRef.current?.progressMap?.[lesson.id];
+    const watched = Math.floor(saved?.watchedS ?? 0);
+    const nearEnd = lesson.duration_s ? watched >= lesson.duration_s - 10 : false;
+    setResumeAt(saved?.completed || nearEnd || watched < 5 ? 0 : watched);
+
     // Course packages start through their own launch (PackagePlayer), not a media address.
     if ((lesson.content_type as string) === 'package') {
       setLoadingVideo(false);
@@ -266,13 +276,14 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
     try {
       const res  = await authFetch(`/api/courses/lessons/${lesson.id}/video-url`);
       const data = await res.json();
-      if (res.ok && data.url) {
-        setVideoUrl(data.url);
+      if (res.ok) {
+        if (data.url) setVideoUrl(data.url);
         if (pid) {
-          if ((lesson as any).requires_progress === false) {
+          // Reading lessons complete when opened; text lessons have no media address at all.
+          if (lesson.requires_progress === false) {
             await sendProgress(lesson.id, 0, 0, pid);
             refreshProgress(cid);
-          } else {
+          } else if (data.url) {
             startHeartbeat(lesson.id, pid);
           }
         }
@@ -461,6 +472,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
   const handleToggleComplete = async () => {
     if (!activeLesson) return;
     setTogglingComplete(true);
+    setCompleteError('');
     try {
       const pid = progress?.purchaseId;
       const res = await authFetch(`/api/courses/lessons/${activeLesson.id}/toggle-complete`, {
@@ -474,11 +486,15 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
         if (data.completed) {
           setCompletionToast(`✅ ${t('lessonMarkedComplete', { title: activeLesson.title })}`);
           setTimeout(() => setCompletionToast(''), 3000);
-          awardXP('lesson_complete', { lesson_id: activeLesson.id, course_id: cid });
         }
+      } else {
+        // e.g. 409 LESSON_COMPLETES_BY_WATCHING, or a lesson still locked behind a quiz
+        setCompleteError(await responseError(res, t('completeFailed')));
+        setTimeout(() => setCompleteError(''), 5000);
       }
     } catch {
-      /* silent */
+      setCompleteError(t('networkError'));
+      setTimeout(() => setCompleteError(''), 5000);
     } finally {
       setTogglingComplete(false);
     }
@@ -718,6 +734,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
                   videoUrl={videoUrl}
                   title={activeLesson?.title}
                   autoplay
+                  startSeconds={resumeAt}
                   style={{ borderRadius: 0, minHeight: 0, height: '100%' }}
                   onTimeUpdate={setMediaTime}
                   onProgress={(cur, dur) => {
@@ -760,6 +777,11 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
                   playsInline
                   aria-label={activeLesson?.title}
                   onTimeUpdate={(e) => setMediaTime(e.currentTarget.currentTime)}
+                  onLoadedMetadata={(e) => {
+                    // Resume where the learner stopped last time.
+                    const vid = e.currentTarget;
+                    if (resumeAt > 0 && (!vid.duration || resumeAt < vid.duration - 1)) vid.currentTime = resumeAt;
+                  }}
                   style={{ width: '100%', height: '100%', background: '#000' }}
                   onEnded={() => {
                     const vid = videoRef.current;
@@ -831,7 +853,9 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
               </div>
             </div>
 
-            {/* Toggle Completion Button */}
+            {/* Toggle Completion Button: reading lessons only; video and audio complete by being watched.
+                A staff preview records no progress, so it has no button. */}
+            {activeLesson?.requires_progress === false && !progress?.staffPreview ? (
             <button
               type="button"
               aria-pressed={isCurrentCompleted}
@@ -853,6 +877,14 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
             >
               {togglingComplete ? t('saving') : isCurrentCompleted ? <><span aria-hidden="true">✓</span> {t('completed')}</> : <><span aria-hidden="true">○</span> {t('markComplete')}</>}
             </button>
+            ) : isCurrentCompleted ? (
+              <span style={{
+                display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
+                color: '#34d399', fontSize: '0.8rem', fontWeight: 700, flexShrink: 0,
+              }}>
+                <span aria-hidden="true">✓</span> {t('completed')}
+              </span>
+            ) : null}
 
             <button
               type="button"
@@ -883,6 +915,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
                 notes:     <>{t('tabNotes')}{noteText ? <span aria-hidden="true"> •</span> : null}</>,
                 materials: materials.length > 0 ? t('tabMaterialsCount', { count: materials.length }) : t('tabMaterials'),
                 quiz:      t('tabQuiz'),
+                qa:        t('tabQa'),
               };
 
               return (
@@ -1230,7 +1263,23 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
             {/* Quiz */}
             {activeTab === 'quiz' && activeLesson && (
               <div style={{ padding: '1.25rem' }}>
-                <QuizPlayer lessonId={activeLesson.id} />
+                <QuizPlayer
+                  lessonId={activeLesson.id}
+                  onSubmitted={() => {
+                    // A passed gating quiz unlocks later lessons; re-read the locks and completion.
+                    const cid = course?.id || courseRef.current?.id;
+                    if (cid) refreshProgress(cid);
+                  }}
+                />
+              </div>
+            )}
+            {/* Q&A (L-06) */}
+            {activeTab === 'qa' && activeLesson && (
+              <LessonQA lessonId={activeLesson.id} instructorUserId={course?.instructor?.user_id ?? null} />
+            )}
+            {activeTab === 'qa' && !activeLesson && (
+              <div style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.85rem' }}>
+                {t('selectForQa')}
               </div>
             )}
             {activeTab === 'quiz' && !activeLesson && (
@@ -1306,6 +1355,19 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
           display: 'flex', alignItems: 'center', gap: '0.5rem',
         }} role="status">
           {completionToast}
+        </div>
+      )}
+      {completeError && (
+        <div style={{
+          position: 'fixed', bottom: completionToast ? '5.5rem' : '2rem', left: '50%', transform: 'translateX(-50%)',
+          background: 'linear-gradient(135deg,#b91c1c,#7f1d1d)',
+          color: '#fff', padding: '0.75rem 1.75rem', borderRadius: 12,
+          fontWeight: 700, fontSize: '0.9rem',
+          boxShadow: '0 8px 32px rgba(239,68,68,0.35)', zIndex: 9999,
+          animation: 'slideUpToast 0.3s ease',
+          display: 'flex', alignItems: 'center', gap: '0.5rem',
+        }} role="alert">
+          {completeError}
         </div>
       )}
 

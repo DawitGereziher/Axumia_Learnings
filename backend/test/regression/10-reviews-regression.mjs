@@ -18,16 +18,16 @@ const getArg = (flag, def) => {
   const i = args.indexOf(flag);
   return i !== -1 && args[i + 1] ? args[i + 1] : def;
 };
-const BASE_URL = (getArg('--url', 'http://localhost:3000')).replace(/\/$/, '');
+const BASE_URL = getArg('--url', 'http://localhost:3000').replace(/\/$/, '');
 
 const c = {
-  reset:   '\x1b[0m',
-  green:   '\x1b[32m',
-  red:     '\x1b[31m',
-  yellow:  '\x1b[33m',
-  cyan:    '\x1b[36m',
-  grey:    '\x1b[90m',
-  bold:    '\x1b[1m',
+  reset: '\x1b[0m',
+  green: '\x1b[32m',
+  red: '\x1b[31m',
+  yellow: '\x1b[33m',
+  cyan: '\x1b[36m',
+  grey: '\x1b[90m',
+  bold: '\x1b[1m',
 };
 
 const TEST_BYPASS_KEY = process.env.INTERNAL_TEST_KEY || '';
@@ -38,7 +38,7 @@ async function req(method, path, { headers = {}, body } = {}) {
     method,
     headers: {
       'Content-Type': 'application/json',
-      'Accept': 'application/json',
+      Accept: 'application/json',
       'x-internal-test-key': TEST_BYPASS_KEY,
       ...headers,
     },
@@ -75,9 +75,15 @@ export async function runReviewsRegression() {
   passedCount = 0;
   failedCount = 0;
 
-  console.log(`\n${c.bold}${c.cyan}====================================================================${c.reset}`);
-  console.log(`${c.bold}${c.cyan}  GATEWAY PHASE 10: Reviews, Verified Attendance & Anti-Tamper Gate  ${c.reset}`);
-  console.log(`${c.bold}${c.cyan}====================================================================${c.reset}`);
+  console.log(
+    `\n${c.bold}${c.cyan}====================================================================${c.reset}`,
+  );
+  console.log(
+    `${c.bold}${c.cyan}  GATEWAY PHASE 10: Reviews, Verified Attendance & Anti-Tamper Gate  ${c.reset}`,
+  );
+  console.log(
+    `${c.bold}${c.cyan}====================================================================${c.reset}`,
+  );
   console.log(`  Target: ${c.bold}${BASE_URL}${c.reset}\n`);
 
   const ts = Date.now();
@@ -134,7 +140,11 @@ export async function runReviewsRegression() {
 
     const kyc = await req('POST', '/api/users/me/instructor-profile', {
       headers: { Authorization: `Bearer ${instructorToken}` },
-      body: { headline: 'Database Architecture Specialist', hourly_rate: 700, kyc_docs: ['kyc/doc.pdf'] },
+      body: {
+        headline: 'Database Architecture Specialist',
+        hourly_rate: 700,
+        kyc_docs: ['kyc/doc.pdf'],
+      },
     });
     assert(kyc.status === 201, `KYC submission failed: ${kyc.status}`);
     instructorProfileId = kyc.body.id;
@@ -150,7 +160,8 @@ export async function runReviewsRegression() {
       headers: { Authorization: `Bearer ${instructorToken}` },
       body: {
         title: `Distributed Database Performance Tuning ${ts}`,
-        description: 'Deep dive into Postgres query planning, indexing, and locks.',
+        description:
+          'Deep dive into Postgres query planning, indexing, and locks.',
         price: 500,
       },
     });
@@ -198,21 +209,34 @@ export async function runReviewsRegression() {
     buyerToken = s1.body.accessToken;
 
     const s2 = await req('POST', '/auth/register', { body: unenrolledStudent });
-    assert(s2.status === 201, `Failed unenrolled student registration: ${s2.status}`);
+    assert(
+      s2.status === 201,
+      `Failed unenrolled student registration: ${s2.status}`,
+    );
     intruderToken = s2.body.accessToken;
 
     // Buyer purchases course
-    const payRes = await req('POST', `/api/payments/courses/${courseId}/checkout`, {
-      headers: { Authorization: `Bearer ${buyerToken}` },
-    });
-    assert([200, 201].includes(payRes.status), `Payment failed: ${payRes.status}`);
+    const payRes = await req(
+      'POST',
+      `/api/payments/courses/${courseId}/checkout`,
+      {
+        headers: { Authorization: `Bearer ${buyerToken}` },
+      },
+    );
+    assert(
+      [200, 201].includes(payRes.status),
+      `Payment failed: ${payRes.status}`,
+    );
 
     // Buyer books tutoring session
     const bookRes = await req('POST', `/api/bookings/request/${slotId}`, {
       headers: { Authorization: `Bearer ${buyerToken}` },
       body: { notes: 'Need indexing help' },
     });
-    assert([200, 201].includes(bookRes.status), `Booking failed: ${bookRes.status}`);
+    assert(
+      [200, 201].includes(bookRes.status),
+      `Booking failed: ${bookRes.status}`,
+    );
     bookingId = bookRes.body?.booking?.id;
   });
 
@@ -226,9 +250,18 @@ export async function runReviewsRegression() {
         comment: 'Spam 1 star rating attempt without purchasing.',
       },
     });
-    assert(res.status === 201, `Expected 201 handler response, got ${res.status}`);
-    assert(res.body?.success === false, 'Expected success: false for unpurchased review');
-    assert(res.body?.errors?.some((e) => e.includes('purchase')), 'Expected purchase requirement error');
+    assert(
+      res.status === 201,
+      `Expected 201 handler response, got ${res.status}`,
+    );
+    assert(
+      res.body?.success === false,
+      'Expected success: false for unpurchased review',
+    );
+    assert(
+      res.body?.errors?.some((e) => e.includes('purchase')),
+      'Expected purchase requirement error',
+    );
   });
 
   await test('Rating boundary defense: 0 and 6 stars are strictly rejected (valid: false)', async () => {
@@ -240,8 +273,14 @@ export async function runReviewsRegression() {
         comment: 'Attempting invalid 6 star rating',
       },
     });
-    assert(res.body?.success === false, 'Expected success: false for out-of-bounds rating');
-    assert(res.body?.errors?.some((e) => e.includes('between 1 and 5')), 'Expected bounds error');
+    assert(
+      res.body?.success === false,
+      'Expected success: false for out-of-bounds rating',
+    );
+    assert(
+      res.body?.errors?.some((e) => e.includes('between 1 and 5')),
+      'Expected bounds error',
+    );
   });
 
   await test('Verified buyer successfully posts authentic course review (201)', async () => {
@@ -254,11 +293,15 @@ export async function runReviewsRegression() {
         course_structure: 5,
         value_for_money: 5,
         title: 'Exceptional deep dive into PostgreSQL internals',
-        comment: 'The explanation of index scans and buffer hit ratios was crystal clear.',
+        comment:
+          'The explanation of index scans and buffer hit ratios was crystal clear.',
       },
     });
     assert(res.status === 201, `Expected 201, got ${res.status}`);
-    assert(res.body?.success === true, `Review submission failed: ${JSON.stringify(res.body?.errors)}`);
+    assert(
+      res.body?.success === true,
+      `Review submission failed: ${JSON.stringify(res.body?.errors)}`,
+    );
     assert(res.body?.review?.overall_rating === 5, 'Rating mismatch');
   });
 
@@ -271,8 +314,14 @@ export async function runReviewsRegression() {
         comment: 'Attempting duplicate review submission on same course.',
       },
     });
-    assert(res.body?.success === false, 'Expected duplicate review to be rejected');
-    assert(res.body?.errors?.some((e) => e.includes('already reviewed')), 'Expected already reviewed error');
+    assert(
+      res.body?.success === false,
+      'Expected duplicate review to be rejected',
+    );
+    assert(
+      res.body?.errors?.some((e) => e.includes('already reviewed')),
+      'Expected already reviewed error',
+    );
   });
 
   // ── 3. Public Course Rating Statistics Aggregation ──────────────────
@@ -296,29 +345,40 @@ export async function runReviewsRegression() {
   });
 
   // ── 4. 1-on-1 Tutoring Session Review & Attendance Gating ───────────
-  await test('Intruder student cannot review another student\'s booking session (403)', async () => {
-    const res = await req('POST', `/api/reviews/sessions/booking/${bookingId}`, {
-      headers: { Authorization: `Bearer ${intruderToken}` },
-      body: {
-        overall_rating: 1,
-        teaching_style_rating: 1,
-        comment: 'Fake negative review attempt',
+  await test("Intruder student cannot review another student's booking session (403)", async () => {
+    const res = await req(
+      'POST',
+      `/api/reviews/sessions/booking/${bookingId}`,
+      {
+        headers: { Authorization: `Bearer ${intruderToken}` },
+        body: {
+          overall_rating: 1,
+          teaching_style_rating: 1,
+          comment: 'Fake negative review attempt',
+        },
       },
-    });
+    );
     assert(res.status === 403, `Expected 403 Forbidden, got ${res.status}`);
   });
 
   await test('Attendee student successfully submits 1-on-1 session review (201)', async () => {
-    const res = await req('POST', `/api/reviews/sessions/booking/${bookingId}`, {
-      headers: { Authorization: `Bearer ${buyerToken}` },
-      body: {
-        overall_rating: 5,
-        teaching_style_rating: 5,
-        communication_rating: 5,
-        comment: 'Helped resolve deadlock issues in our production schema.',
+    const res = await req(
+      'POST',
+      `/api/reviews/sessions/booking/${bookingId}`,
+      {
+        headers: { Authorization: `Bearer ${buyerToken}` },
+        body: {
+          overall_rating: 5,
+          teaching_style_rating: 5,
+          communication_rating: 5,
+          comment: 'Helped resolve deadlock issues in our production schema.',
+        },
       },
-    });
-    assert([200, 201].includes(res.status), `Expected 200/201, got ${res.status}`);
+    );
+    assert(
+      [200, 201].includes(res.status),
+      `Expected 200/201, got ${res.status}`,
+    );
     assert(res.body?.overall_rating === 5, 'Overall rating mismatch');
     assert(res.body?.booking_id === bookingId, 'Booking ID mismatch');
   });
@@ -330,13 +390,17 @@ export async function runReviewsRegression() {
   });
 
   // ── Summary ─────────────────────────────────────────────────────────
-  console.log(`\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`);
+  console.log(
+    `\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`,
+  );
   return failedCount === 0;
 }
 
 // Cross-platform direct runner check (Windows + Linux + macOS compatible)
-const isDirectRun = process.argv[1] &&
-  path.resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase();
+const isDirectRun =
+  process.argv[1] &&
+  path.resolve(process.argv[1]).toLowerCase() ===
+    fileURLToPath(import.meta.url).toLowerCase();
 
 if (isDirectRun) {
   runReviewsRegression()

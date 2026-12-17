@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import SessionMonitoringIndicator from '@/components/settings/SessionMonitoringIndicator';
 import { initiateUnifiedCheckout } from '@/lib/checkout';
+import { responseError } from '@/lib/http';
 import { useTranslations, useFormatter } from 'next-intl';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
@@ -33,7 +34,7 @@ interface MyRequest {
   _count: { bids: number };
   session: {
     id: string;
-    status: 'awaiting_payment' | 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
+    status: 'awaiting_payment' | 'scheduled' | 'in_progress' | 'helper_completed' | 'completed' | 'disputed' | 'cancelled';
     meeting_link: string | null;
     actual_hours: number | null;
     started_at: string | null;
@@ -69,12 +70,15 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 function SessionBadge({ status }: { status: string }) {
+  const t = useTranslations('pages.helpRequestsMine');
   const map: Record<string, { label: string; color: string }> = {
-    awaiting_payment: { label: '💳 Escrow Required',    color: '#f59e0b' },
-    scheduled:        { label: '📅 Session Scheduled',  color: '#818cf8' },
-    in_progress:      { label: '🔴 Session Live',        color: '#f59e0b' },
-    completed:        { label: '✓ Session Completed',   color: '#10b981' },
-    cancelled:        { label: '✕ Session Cancelled',   color: '#ef4444' },
+    awaiting_payment: { label: `💳 ${t('sessionStatus.awaiting_payment')}`, color: '#f59e0b' },
+    scheduled:        { label: `📅 ${t('sessionStatus.scheduled')}`,        color: '#818cf8' },
+    in_progress:      { label: `🔴 ${t('sessionStatus.in_progress')}`,      color: '#f59e0b' },
+    helper_completed: { label: `⏳ ${t('sessionStatus.helper_completed')}`, color: '#f59e0b' },
+    completed:        { label: `✓ ${t('sessionStatus.completed')}`,         color: '#10b981' },
+    disputed:         { label: `⚠ ${t('sessionStatus.disputed')}`,          color: '#ef4444' },
+    cancelled:        { label: `✕ ${t('sessionStatus.cancelled')}`,         color: '#ef4444' },
   };
   const s = map[status] || { label: status, color: '#94a3b8' };
   return (
@@ -92,6 +96,43 @@ function RequestCard({ req, onRefresh }: { req: MyRequest; onRefresh: () => void
   const format = useFormatter();
   const t = useTranslations('pages.helpRequestsMine');
   const daysLeft = Math.ceil((new Date(req.deadline).getTime() - Date.now()) / 86400000);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState('');
+
+  const cancelRequest = async () => {
+    if (!confirm(t('cancelRequestConfirm'))) return;
+    setBusy(true);
+    setActionError('');
+    try {
+      const res = await authFetch(`${API}/api/help-requests/${req.id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(await responseError(res, t('cancelRequestFailed')));
+      onRefresh();
+    } catch (e) {
+      setActionError((e instanceof Error && e.message) || t('cancelRequestFailed'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirmSession = async (confirmed: boolean) => {
+    if (!req.session) return;
+    if (!confirm(confirmed ? t('confirmSessionConfirm') : t('disputeSessionConfirm'))) return;
+    setBusy(true);
+    setActionError('');
+    try {
+      const res = await authFetch(`${API}/api/help-requests/sessions/${req.session.id}/confirm`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirmed }),
+      });
+      if (!res.ok) throw new Error(await responseError(res, t('confirmSessionFailed')));
+      onRefresh();
+    } catch (e) {
+      setActionError((e instanceof Error && e.message) || t('confirmSessionFailed'));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <article style={{
@@ -147,6 +188,25 @@ function RequestCard({ req, onRefresh }: { req: MyRequest; onRefresh: () => void
           <strong style={{ color: '#94a3b8' }}>{req._count.bids}</strong>{' '}{t('bids')}
         </span>
       </div>
+
+      {req.status === 'open' && (
+        <div style={{ marginTop: '1rem' }}>
+          <button
+            type="button"
+            onClick={cancelRequest}
+            disabled={busy}
+            style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.3)', color: '#f87171', borderRadius: 10, padding: '0.45rem 1rem', fontSize: '0.82rem', fontWeight: 700, cursor: busy ? 'not-allowed' : 'pointer' }}
+          >
+            {busy ? t('working') : t('cancelRequest')}
+          </button>
+        </div>
+      )}
+
+      {actionError && (
+        <div role="alert" style={{ marginTop: '0.75rem', marginBottom: '0.75rem', color: '#fca5a5', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+          <AlertTriangle size={14} /> {actionError}
+        </div>
+      )}
 
       {/* Session panel — visible after bid accepted */}
       {req.session && (
@@ -225,6 +285,28 @@ function RequestCard({ req, onRefresh }: { req: MyRequest; onRefresh: () => void
               {t('waitingForInstructorTo')}
             </p>
           ) : null}
+
+          {req.session.status === 'helper_completed' && (
+            <div style={{ marginTop: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+              <p style={{ fontSize: '0.85rem', color: '#fbbf24', margin: 0, lineHeight: 1.5 }}>
+                {t('helperMarkedComplete', { hours: Number(req.session.actual_hours ?? 0) })}
+              </p>
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <button type="button" className="btn-primary" disabled={busy} onClick={() => confirmSession(true)} style={{ padding: '0.45rem 1rem', fontSize: '0.82rem', fontWeight: 700 }}>
+                  {t('confirmSession')}
+                </button>
+                <button type="button" disabled={busy} onClick={() => confirmSession(false)} style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.3)', color: '#f87171', borderRadius: 10, padding: '0.45rem 1rem', fontSize: '0.82rem', fontWeight: 700, cursor: busy ? 'not-allowed' : 'pointer' }}>
+                  {t('disputeSession')}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {req.session.status === 'disputed' && (
+            <p style={{ marginTop: '0.75rem', fontSize: '0.85rem', color: '#f87171', marginBottom: 0 }}>
+              {t('disputeUnderReview')}
+            </p>
+          )}
 
           {req.session.status === 'completed' && (
             <div style={{ marginTop: '0.75rem', display: 'flex', gap: '1.5rem', flexWrap: 'wrap', fontSize: '0.82rem' }}>

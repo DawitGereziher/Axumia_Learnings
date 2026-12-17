@@ -74,6 +74,7 @@ model User {
   wishlists                 Wishlist[]
   lessonQuestions           LessonQuestion[]
   lessonAnswers             LessonAnswer[]
+  lessonQuestionUpvotes     LessonQuestionUpvote[]
   instructorFollows         InstructorFollow[]
   accounts                  Account[]
   refreshTokens             RefreshToken[]
@@ -84,6 +85,7 @@ model User {
   consentRecords            ConsentRecord[]
   guardianConsents          GuardianConsent[]
   privacyRequests           PrivacyRequest[]
+  notifications             Notification[]
 
   @@index([deletion_scheduled_for])
   @@map("users")
@@ -575,6 +577,8 @@ model AvailabilitySlot {
   is_booked            Boolean           @default(false)
   max_participants     Int               @default(1)
   current_participants Int               @default(0)
+  // Chosen by the instructor: 1-on-1 | 1-on-many | group-class. Sets the price per student.
+  session_type         String            @default("1-on-1")
 
   bookings Booking[]
 
@@ -1219,9 +1223,24 @@ model LessonQuestion {
   created_at DateTime     @default(now()) @db.Timestamptz
   updated_at DateTime     @updatedAt @db.Timestamptz
 
-  answers LessonAnswer[]
+  answers     LessonAnswer[]
+  upvoteVotes LessonQuestionUpvote[]
 
   @@map("lesson_questions")
+}
+
+/// One upvote per user per Q&A question (L-07); `lesson_questions.upvotes` is the running count.
+model LessonQuestionUpvote {
+  id          String         @id @default(uuid()) @db.Uuid
+  question_id String         @db.Uuid
+  question    LessonQuestion @relation(fields: [question_id], references: [id], onDelete: Cascade)
+  user_id     String         @db.Uuid
+  user        User           @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  created_at  DateTime       @default(now()) @db.Timestamptz
+
+  @@unique([question_id, user_id])
+  @@index([user_id])
+  @@map("lesson_question_upvotes")
 }
 
 model LessonAnswer {
@@ -1843,4 +1862,42 @@ model PrivacyRequest {
   @@index([user_id, kind, created_at])
   @@index([status, code_expires_at])
   @@map("privacy_requests")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// In-app notifications inbox and newsletter
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// One entry in a user's in-app inbox. Written next to the matching email; push is not sent yet.
+model Notification {
+  id         String    @id @default(uuid()) @db.Uuid
+  user_id    String    @db.Uuid
+  user       User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  /// Short machine name, e.g. booking_confirmed, payout_processed, admin_session_flag
+  type       String    @db.VarChar(50)
+  title      String    @db.VarChar(200)
+  body       String
+  /// Path inside the web app (e.g. /dashboard/bookings), never an outside address
+  link       String?   @db.VarChar(500)
+  read_at    DateTime? @db.Timestamptz
+  created_at DateTime  @default(now()) @db.Timestamptz
+
+  @@index([user_id, created_at])
+  @@map("notifications")
+}
+
+/// Newsletter list kept in our own database (NEWSLETTER_PROVIDER=none).
+model NewsletterSubscriber {
+  id                String    @id @default(uuid()) @db.Uuid
+  /// Stored lower-cased
+  email             String    @unique @db.VarChar(320)
+  consent_at        DateTime  @db.Timestamptz
+  unsubscribed_at   DateTime? @db.Timestamptz
+  unsubscribe_token String    @unique @db.VarChar(64)
+  /// Where the sign-up came from, e.g. web_footer
+  source            String    @default("web_footer") @db.VarChar(50)
+  created_at        DateTime  @default(now()) @db.Timestamptz
+  updated_at        DateTime  @default(now()) @updatedAt @db.Timestamptz
+
+  @@map("newsletter_subscribers")
 }

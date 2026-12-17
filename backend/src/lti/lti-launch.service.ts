@@ -29,6 +29,7 @@ import {
 } from './lti.constants';
 import { DeepLinkItem, deepLinkResponseClaims } from './lti-messages';
 import { LtiLicenceService } from './lti-licence.service';
+import { frontendUrl } from '../config/frontend-url';
 
 export interface LoginParams {
   iss?: string;
@@ -68,9 +69,7 @@ export class LtiLaunchService {
   }
 
   private webBase(): string {
-    return (
-      this.config.get<string>('FRONTEND_URL') || 'http://localhost:3001'
-    ).replace(/\/+$/, '');
+    return frontendUrl(this.config.get<string>('FRONTEND_URL'));
   }
 
   get launchUrl(): string {

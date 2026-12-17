@@ -13,6 +13,10 @@ const APPROVED_PUBLIC = [
   'GET /',
   'GET /certificates/verify/:number',
   'GET /certificates/:number/credential',
+  // Chapa's GET callback; it only makes the server ask Chapa for the real status.
+  'GET /payments/webhook/chapa',
+  // Opens only with a five-minute signed link issued to the certificate's owner.
+  'GET /certificates/:number/pdf',
   'GET /credentials/issuer',
   'GET /credentials/jwks.json',
   'GET /credentials/achievements/:courseId',
@@ -25,10 +29,15 @@ const APPROVED_PUBLIC = [
   'GET /courses/lessons/:lessonId/tracks',
   'GET /courses/lessons/:lessonId/tracks/:trackId',
   'GET /courses/lessons/:lessonId/tracks/:trackId/vtt',
+  // Display names, avatars and XP only (X-07)
+  'GET /gamification/leaderboard',
   'GET /health',
   'GET /health/live',
   'GET /health/ready',
   'GET /help-requests',
+  // Newsletter sign-up (rate-limited, same answer for every address) and unsubscribe by emailed token
+  'POST /newsletter/subscribe',
+  'POST /newsletter/unsubscribe',
   // LTI 1.3: the platform's browser calls these before any Axumia session exists (phase 5)
   'ALL /lti/login',
   'POST /lti/launch',

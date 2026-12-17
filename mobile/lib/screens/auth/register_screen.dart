@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_colors.dart';
 import '../../providers/auth_provider.dart';
+import '../account/account_gate.dart';
 import '../../l10n/app_localizations.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -66,9 +67,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
-    if (pass.length < 6) {
+    if (pass.length < 8) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Password must be at least 6 characters')),
+        SnackBar(content: Text(AppLocalizations.of(context).passwordTooShort)),
       );
       return;
     }
@@ -108,6 +109,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         if (!mounted) return;
       }
       Navigator.of(context).pop(); // Back to main wrapper which will route to MainNav
+      // New accounts confirm their email address with the code the server mailed.
+      if (auth.user?.isEmailVerified != true) AccountGate.openVerifyEmail();
     } else if (mounted && auth.errorMessage != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -218,7 +221,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 controller: _passwordController,
                 obscureText: _obscurePassword,
                 decoration: InputDecoration(
-                  hintText: 'At least 6 characters',
+                  hintText: AppLocalizations.of(context).passwordMinHint,
                   prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
                   suffixIcon: IconButton(
                     tooltip: _obscurePassword ? AppLocalizations.of(context).showPassword : AppLocalizations.of(context).hidePassword,

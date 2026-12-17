@@ -18,16 +18,16 @@ const getArg = (flag, def) => {
   const i = args.indexOf(flag);
   return i !== -1 && args[i + 1] ? args[i + 1] : def;
 };
-const BASE_URL = (getArg('--url', 'http://localhost:3000')).replace(/\/$/, '');
+const BASE_URL = getArg('--url', 'http://localhost:3000').replace(/\/$/, '');
 
 const c = {
-  reset:   '\x1b[0m',
-  green:   '\x1b[32m',
-  red:     '\x1b[31m',
-  yellow:  '\x1b[33m',
-  cyan:    '\x1b[36m',
-  grey:    '\x1b[90m',
-  bold:    '\x1b[1m',
+  reset: '\x1b[0m',
+  green: '\x1b[32m',
+  red: '\x1b[31m',
+  yellow: '\x1b[33m',
+  cyan: '\x1b[36m',
+  grey: '\x1b[90m',
+  bold: '\x1b[1m',
 };
 
 const TEST_BYPASS_KEY = process.env.INTERNAL_TEST_KEY || '';
@@ -38,7 +38,7 @@ async function req(method, path, { headers = {}, body } = {}) {
     method,
     headers: {
       'Content-Type': 'application/json',
-      'Accept': 'application/json',
+      Accept: 'application/json',
       'x-internal-test-key': TEST_BYPASS_KEY,
       ...headers,
     },
@@ -75,9 +75,15 @@ export async function runCourseRegression() {
   passedCount = 0;
   failedCount = 0;
 
-  console.log(`\n${c.bold}${c.cyan}====================================================================${c.reset}`);
-  console.log(`${c.bold}${c.cyan}  GATEWAY PHASE 3: Courses, Curriculum & Zero-Leakage Content Gate  ${c.reset}`);
-  console.log(`${c.bold}${c.cyan}====================================================================${c.reset}`);
+  console.log(
+    `\n${c.bold}${c.cyan}====================================================================${c.reset}`,
+  );
+  console.log(
+    `${c.bold}${c.cyan}  GATEWAY PHASE 3: Courses, Curriculum & Zero-Leakage Content Gate  ${c.reset}`,
+  );
+  console.log(
+    `${c.bold}${c.cyan}====================================================================${c.reset}`,
+  );
   console.log(`  Target: ${c.bold}${BASE_URL}${c.reset}\n`);
 
   const ts = Date.now();
@@ -130,12 +136,19 @@ export async function runCourseRegression() {
   // ── 1. Setup: Register and Approve Instructor ───────────────────────
   await test('Register and KYC-approve primary instructor', async () => {
     const regRes = await req('POST', '/auth/register', { body: instructor });
-    assert(regRes.status === 201, `Failed to register instructor: ${regRes.status}`);
+    assert(
+      regRes.status === 201,
+      `Failed to register instructor: ${regRes.status}`,
+    );
     instructorToken = regRes.body.accessToken;
 
     const kycRes = await req('POST', '/api/users/me/instructor-profile', {
       headers: { Authorization: `Bearer ${instructorToken}` },
-      body: { headline: 'Web Dev Tutor', hourly_rate: 600, kyc_docs: ['kyc/sample.pdf'] },
+      body: {
+        headline: 'Web Dev Tutor',
+        hourly_rate: 600,
+        kyc_docs: ['kyc/sample.pdf'],
+      },
     });
     assert(kycRes.status === 201, `Failed to submit KYC: ${kycRes.status}`);
     const profileId = kycRes.body.id;
@@ -144,12 +157,20 @@ export async function runCourseRegression() {
       headers: { Authorization: `Bearer ${adminToken}` },
       body: { status: 'approved' },
     });
-    assert(approveRes.status === 200, `Failed to approve KYC: ${approveRes.status}`);
+    assert(
+      approveRes.status === 200,
+      `Failed to approve KYC: ${approveRes.status}`,
+    );
   });
 
   await test('Register secondary instructor and student users', async () => {
-    const otherRes = await req('POST', '/auth/register', { body: otherInstructor });
-    assert(otherRes.status === 201, `Failed other instructor: ${otherRes.status}`);
+    const otherRes = await req('POST', '/auth/register', {
+      body: otherInstructor,
+    });
+    assert(
+      otherRes.status === 201,
+      `Failed other instructor: ${otherRes.status}`,
+    );
     otherInstructorToken = otherRes.body.accessToken;
 
     const studRes = await req('POST', '/auth/register', { body: student });
@@ -163,7 +184,8 @@ export async function runCourseRegression() {
       headers: { Authorization: `Bearer ${instructorToken}` },
       body: {
         title: `Fullstack Cloud Engineering Masterclass ${ts}`,
-        description: 'Complete architecture course utilizing YouTube and Cloudflare R2.',
+        description:
+          'Complete architecture course utilizing YouTube and Cloudflare R2.',
         price: 850,
         level: 'intermediate',
         language: 'en',
@@ -172,7 +194,10 @@ export async function runCourseRegression() {
     });
     assert(res.status === 201, `Expected 201, got ${res.status}`);
     assert(res.body?.id, 'Missing course ID');
-    assert(res.body?.status === 'draft', `Expected status 'draft', got '${res.body?.status}'`);
+    assert(
+      res.body?.status === 'draft',
+      `Expected status 'draft', got '${res.body?.status}'`,
+    );
     courseId = res.body.id;
     courseSlug = res.body.slug;
   });
@@ -224,7 +249,10 @@ export async function runCourseRegression() {
     });
     assert(res.status === 201, `Expected 201, got ${res.status}`);
     assert(res.body?.id, 'Missing lesson ID');
-    assert(res.body?.is_free_preview === false, 'Lesson must not be free preview');
+    assert(
+      res.body?.is_free_preview === false,
+      'Lesson must not be free preview',
+    );
     paidLessonId = res.body.id;
   });
 
@@ -247,18 +275,25 @@ export async function runCourseRegression() {
   });
 
   await test('Instructor attaches Cloudflare R2 PDF material (201)', async () => {
-    const res = await req('POST', `/api/courses/lessons/${paidLessonId}/materials`, {
-      headers: { Authorization: `Bearer ${instructorToken}` },
-      body: {
-        title: 'System Architecture Blueprint PDF',
-        material_type: 'pdf',
-        file_url: 'https://r2.cdn.axumia.com/pdf/blueprint.pdf',
-        file_name: 'blueprint.pdf',
-        file_size: 1048576,
-        is_downloadable: true,
+    const res = await req(
+      'POST',
+      `/api/courses/lessons/${paidLessonId}/materials`,
+      {
+        headers: { Authorization: `Bearer ${instructorToken}` },
+        body: {
+          title: 'System Architecture Blueprint PDF',
+          material_type: 'pdf',
+          file_url: 'https://r2.cdn.axumia.com/pdf/blueprint.pdf',
+          file_name: 'blueprint.pdf',
+          file_size: 1048576,
+          is_downloadable: true,
+        },
       },
-    });
-    assert([200, 201].includes(res.status), `Expected 200 or 201, got ${res.status}`);
+    );
+    assert(
+      [200, 201].includes(res.status),
+      `Expected 200 or 201, got ${res.status}`,
+    );
     assert(res.body?.id, 'Missing material ID');
     materialId = res.body.id;
   });
@@ -272,11 +307,23 @@ export async function runCourseRegression() {
     for (const sec of res.body.sections) {
       for (const les of sec.lessons || []) {
         if (!les.is_free_preview) {
-          assert(les.video_key === null, `Security leak: video_key exposed on lesson ${les.id}`);
-          assert(les.youtube_video_id === null, `Security leak: youtube_video_id exposed on lesson ${les.id}`);
-          assert(les.external_url === null, `Security leak: external_url exposed on lesson ${les.id}`);
+          assert(
+            les.video_key === null,
+            `Security leak: video_key exposed on lesson ${les.id}`,
+          );
+          assert(
+            les.youtube_video_id === null,
+            `Security leak: youtube_video_id exposed on lesson ${les.id}`,
+          );
+          assert(
+            les.external_url === null,
+            `Security leak: external_url exposed on lesson ${les.id}`,
+          );
           for (const mat of les.materials || []) {
-            assert(mat.file_url === null, `Security leak: material file_url exposed on material ${mat.id}`);
+            assert(
+              mat.file_url === null,
+              `Security leak: material file_url exposed on material ${mat.id}`,
+            );
           }
         }
       }
@@ -285,31 +332,47 @@ export async function runCourseRegression() {
 
   // ── 7. Playback & Download Access Control Gates ──────────────────────
   await test('Unenrolled student is blocked from paid video with 403', async () => {
-    const res = await req('GET', `/api/courses/lessons/${paidLessonId}/video-url`, {
-      headers: { Authorization: `Bearer ${studentToken}` },
-    });
+    const res = await req(
+      'GET',
+      `/api/courses/lessons/${paidLessonId}/video-url`,
+      {
+        headers: { Authorization: `Bearer ${studentToken}` },
+      },
+    );
     assert(res.status === 403, `Expected 403 Forbidden, got ${res.status}`);
   });
 
   await test('Course instructor receives protected embed URL (200)', async () => {
-    const res = await req('GET', `/api/courses/lessons/${paidLessonId}/video-url`, {
-      headers: { Authorization: `Bearer ${instructorToken}` },
-    });
+    const res = await req(
+      'GET',
+      `/api/courses/lessons/${paidLessonId}/video-url`,
+      {
+        headers: { Authorization: `Bearer ${instructorToken}` },
+      },
+    );
     assert(res.status === 200, `Expected 200, got ${res.status}`);
     assert(res.body?.url, 'Missing video URL');
   });
 
   await test('Unenrolled student is blocked from downloading paid material with 403', async () => {
-    const res = await req('GET', `/api/courses/materials/${materialId}/download-url`, {
-      headers: { Authorization: `Bearer ${studentToken}` },
-    });
+    const res = await req(
+      'GET',
+      `/api/courses/materials/${materialId}/download-url`,
+      {
+        headers: { Authorization: `Bearer ${studentToken}` },
+      },
+    );
     assert(res.status === 403, `Expected 403 Forbidden, got ${res.status}`);
   });
 
   await test('Course instructor receives download URL for lesson material (200)', async () => {
-    const res = await req('GET', `/api/courses/materials/${materialId}/download-url`, {
-      headers: { Authorization: `Bearer ${instructorToken}` },
-    });
+    const res = await req(
+      'GET',
+      `/api/courses/materials/${materialId}/download-url`,
+      {
+        headers: { Authorization: `Bearer ${instructorToken}` },
+      },
+    );
     assert(res.status === 200, `Expected 200, got ${res.status}`);
     assert(res.body?.url, 'Missing download URL');
   });
@@ -320,7 +383,10 @@ export async function runCourseRegression() {
       headers: { Authorization: `Bearer ${instructorToken}` },
     });
     assert(res.status === 200, `Expected 200, got ${res.status}`);
-    assert(res.body?.status === 'published', `Expected status 'published', got '${res.body?.status}'`);
+    assert(
+      res.body?.status === 'published',
+      `Expected status 'published', got '${res.body?.status}'`,
+    );
   });
 
   await test('Published course is searchable in the marketplace catalog (200)', async () => {
@@ -331,13 +397,17 @@ export async function runCourseRegression() {
   });
 
   // ── Summary ─────────────────────────────────────────────────────────
-  console.log(`\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`);
+  console.log(
+    `\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`,
+  );
   return failedCount === 0;
 }
 
 // Cross-platform direct runner check (Windows + Linux + macOS compatible)
-const isDirectRun = process.argv[1] &&
-  path.resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase();
+const isDirectRun =
+  process.argv[1] &&
+  path.resolve(process.argv[1]).toLowerCase() ===
+    fileURLToPath(import.meta.url).toLowerCase();
 
 if (isDirectRun) {
   runCourseRegression()

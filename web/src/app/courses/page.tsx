@@ -68,7 +68,7 @@ function CatalogContent() {
   const [selectedLevel, setSelectedLevel] = useState(searchParams.get('level') || 'all');
   const [selectedLanguage, setSelectedLanguage] = useState(searchParams.get('language') || 'all');
   const [selectedPrice, setSelectedPrice] = useState(searchParams.get('priceRange') || 'all');
-  const [selectedRating, setSelectedRating] = useState(searchParams.get('rating') || 'all');
+  const [selectedRating, setSelectedRating] = useState(searchParams.get('minRating') || searchParams.get('rating') || 'all');
   const [selectedSort, setSelectedSort] = useState(searchParams.get('sort') || 'newest');
   const [page, setPage] = useState(Number(searchParams.get('page')) || 1);
 
@@ -96,7 +96,7 @@ function CatalogContent() {
     if (selectedLevel !== 'all') params.set('level', selectedLevel);
     if (selectedLanguage !== 'all') params.set('language', selectedLanguage);
     if (selectedPrice !== 'all') params.set('priceRange', selectedPrice);
-    if (selectedRating !== 'all') params.set('rating', selectedRating);
+    if (selectedRating !== 'all') params.set('minRating', selectedRating);
     if (selectedSort !== 'newest') params.set('sort', selectedSort);
     if (page > 1) params.set('page', String(page));
 
@@ -132,9 +132,10 @@ function CatalogContent() {
       if (selectedLevel !== 'all') params.set('level', selectedLevel);
       if (selectedLanguage !== 'all') params.set('language', selectedLanguage);
       if (selectedPrice !== 'all') params.set('priceRange', selectedPrice);
-      if (selectedRating !== 'all') params.set('rating', selectedRating);
+      if (selectedRating !== 'all') params.set('minRating', selectedRating);
 
       const res = await fetch(`${API}/api/courses?${params.toString()}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setCourses(data.data || []);
       setTotal(data.total || 0);

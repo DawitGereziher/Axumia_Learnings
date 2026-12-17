@@ -5,11 +5,13 @@ import { memoryStorage } from 'multer';
 import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
 import { StorageModule } from '../storage/storage.module';
+import { AdminModule } from '../admin/admin.module';
 
 @Module({
   imports: [
     StorageModule,
     PrivacyModule,
+    AdminModule,
     // Avatar uploads held in memory (max 5 MB), not written to disk
     MulterModule.register({ storage: memoryStorage() }),
   ],

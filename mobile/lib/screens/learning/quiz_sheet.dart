@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
+import '../../l10n/app_localizations.dart';
 import '../../models/quiz_model.dart';
 
 class QuizSheet extends StatefulWidget {
@@ -39,6 +40,14 @@ class _QuizSheetState extends State<QuizSheet> {
   Duration _clockSkew = Duration.zero;
   bool _isStarting = false;
 
+  /// The server's QUIZ_ATTEMPTS_EXHAUSTED message, shown under the start button.
+  String? _attemptsError;
+
+  bool get _attemptsUsedUp =>
+      _attemptsError != null ||
+      (_quiz != null && quizAttemptsExhausted(_quiz!.maxAttempts, _pastAttempts)) ||
+      _result?.attemptsLeft == 0;
+
   @override
   void initState() {
     super.initState();
@@ -55,6 +64,7 @@ class _QuizSheetState extends State<QuizSheet> {
     setState(() {
       _isLoading = true;
       _error = null;
+      _attemptsError = null;
     });
 
     try {
@@ -92,6 +102,12 @@ class _QuizSheetState extends State<QuizSheet> {
     setState(() => _isStarting = true);
     try {
       final res = await ApiClient.post(ApiConstants.startQuizAttempt(_quiz!.id));
+      if (!mounted) return;
+      if (res.code == 'QUIZ_ATTEMPTS_EXHAUSTED') {
+        setState(() => _attemptsError =
+            res.errorMessage ?? AppLocalizations.of(context).quizAttemptsExhausted);
+        return;
+      }
       if (!res.isSuccess || res.data == null) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -150,6 +166,7 @@ class _QuizSheetState extends State<QuizSheet> {
         },
       );
 
+      if (!mounted) return;
       if (res.isSuccess && res.data != null) {
         final attemptResult = QuizAttemptResultModel.fromJson(res.data);
         setState(() {
@@ -158,18 +175,9 @@ class _QuizSheetState extends State<QuizSheet> {
         });
         _refreshAttempts();
 
-        if (attemptResult.passed) {
-          // Award XP
-          ApiClient.post(
-            ApiConstants.awardXp,
-            body: {
-              'reason': attemptResult.score == 100 ? 'quiz_perfect' : 'quiz_passed',
-              'metadata': {'quiz_id': _quiz!.id, 'lesson_id': widget.lessonId},
-            },
-          );
-          widget.onQuizPassed?.call();
-        }
-      } else if (mounted) {
+        // The server awards the quiz XP itself when it grades a pass.
+        if (attemptResult.passed) widget.onQuizPassed?.call();
+      } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(res.errorMessage ?? 'Submission failed'), backgroundColor: AppColors.error),
         );
@@ -278,7 +286,16 @@ class _QuizSheetState extends State<QuizSheet> {
                 const Divider(height: 16),
                 _buildCriteriaRow(Icons.timer_outlined, 'Time Limit', quiz.timeLimit != null ? '${quiz.timeLimit} minutes' : 'Unlimited'),
                 const Divider(height: 16),
-                _buildCriteriaRow(Icons.replay_rounded, 'Max Attempts', '${quiz.maxAttempts} allowed (${_pastAttempts.length} used)'),
+                _buildCriteriaRow(
+                  Icons.replay_rounded,
+                  'Max Attempts',
+                  quiz.maxAttempts <= 0
+                      ? AppLocalizations.of(context).unlimitedAttempts
+                      : AppLocalizations.of(context)
+                          .attemptsAllowed
+                          .replaceAll('{max}', '${quiz.maxAttempts}')
+                          .replaceAll('{used}', '${_pastAttempts.length}'),
+                ),
               ],
             ),
           ),
@@ -288,7 +305,7 @@ class _QuizSheetState extends State<QuizSheet> {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: quiz.questionCount > 0 && !_isStarting ? _startQuiz : null,
+              onPressed: quiz.questionCount > 0 && !_isStarting && !_attemptsUsedUp ? _startQuiz : null,
               icon: const Icon(Icons.play_arrow_rounded),
               label: Text(_isStarting
                   ? 'Starting…'
@@ -303,6 +320,7 @@ class _QuizSheetState extends State<QuizSheet> {
               ),
             ),
           ),
+          if (_attemptsUsedUp) _buildAttemptsMessage(),
 
           // Past attempts
           if (_pastAttempts.isNotEmpty) ...[
@@ -344,6 +362,26 @@ class _QuizSheetState extends State<QuizSheet> {
               );
             }),
           ],
+        ],
+      ),
+    );
+  }
+
+  /// Why the quiz cannot be started again: the server's message, or ours until it sends one.
+  Widget _buildAttemptsMessage() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.info_outline_rounded, size: 16, color: AppColors.error),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              _attemptsError ?? AppLocalizations.of(context).quizAttemptsExhausted,
+              style: const TextStyle(fontSize: 12, color: AppColors.error),
+            ),
+          ),
         ],
       ),
     );
@@ -661,7 +699,7 @@ class _QuizSheetState extends State<QuizSheet> {
             children: [
               Expanded(
                 child: OutlinedButton(
-                  onPressed: _startQuiz,
+                  onPressed: _attemptsUsedUp || _isStarting ? null : _startQuiz,
                   child: const Text('Try Again'),
                 ),
               ),
@@ -677,6 +715,7 @@ class _QuizSheetState extends State<QuizSheet> {
               ),
             ],
           ),
+          if (_attemptsUsedUp) _buildAttemptsMessage(),
         ],
       ),
     );

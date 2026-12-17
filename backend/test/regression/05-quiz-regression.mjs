@@ -18,16 +18,16 @@ const getArg = (flag, def) => {
   const i = args.indexOf(flag);
   return i !== -1 && args[i + 1] ? args[i + 1] : def;
 };
-const BASE_URL = (getArg('--url', 'http://localhost:3000')).replace(/\/$/, '');
+const BASE_URL = getArg('--url', 'http://localhost:3000').replace(/\/$/, '');
 
 const c = {
-  reset:   '\x1b[0m',
-  green:   '\x1b[32m',
-  red:     '\x1b[31m',
-  yellow:  '\x1b[33m',
-  cyan:    '\x1b[36m',
-  grey:    '\x1b[90m',
-  bold:    '\x1b[1m',
+  reset: '\x1b[0m',
+  green: '\x1b[32m',
+  red: '\x1b[31m',
+  yellow: '\x1b[33m',
+  cyan: '\x1b[36m',
+  grey: '\x1b[90m',
+  bold: '\x1b[1m',
 };
 
 const TEST_BYPASS_KEY = process.env.INTERNAL_TEST_KEY || '';
@@ -38,7 +38,7 @@ async function req(method, path, { headers = {}, body } = {}) {
     method,
     headers: {
       'Content-Type': 'application/json',
-      'Accept': 'application/json',
+      Accept: 'application/json',
       'x-internal-test-key': TEST_BYPASS_KEY,
       ...headers,
     },
@@ -75,9 +75,15 @@ export async function runQuizRegression() {
   passedCount = 0;
   failedCount = 0;
 
-  console.log(`\n${c.bold}${c.cyan}====================================================================${c.reset}`);
-  console.log(`${c.bold}${c.cyan}  GATEWAY PHASE 5: Quizzes, Anti-Cheat & Assessment Gating Gate      ${c.reset}`);
-  console.log(`${c.bold}${c.cyan}====================================================================${c.reset}`);
+  console.log(
+    `\n${c.bold}${c.cyan}====================================================================${c.reset}`,
+  );
+  console.log(
+    `${c.bold}${c.cyan}  GATEWAY PHASE 5: Quizzes, Anti-Cheat & Assessment Gating Gate      ${c.reset}`,
+  );
+  console.log(
+    `${c.bold}${c.cyan}====================================================================${c.reset}`,
+  );
   console.log(`  Target: ${c.bold}${BASE_URL}${c.reset}\n`);
 
   const ts = Date.now();
@@ -145,7 +151,11 @@ export async function runQuizRegression() {
 
     const kyc1 = await req('POST', '/api/users/me/instructor-profile', {
       headers: { Authorization: `Bearer ${instructorToken}` },
-      body: { headline: 'Senior Quizmaster', hourly_rate: 600, kyc_docs: ['kyc/doc.pdf'] },
+      body: {
+        headline: 'Senior Quizmaster',
+        hourly_rate: 600,
+        kyc_docs: ['kyc/doc.pdf'],
+      },
     });
     assert(kyc1.status === 201, `Failed to submit KYC 1: ${kyc1.status}`);
 
@@ -156,13 +166,22 @@ export async function runQuizRegression() {
     assert(ap1.status === 200, `Failed to approve KYC 1: ${ap1.status}`);
 
     // 2. Outsider Instructor
-    const r2 = await req('POST', '/auth/register', { body: outsiderInstructor });
-    assert(r2.status === 201, `Failed to register outsider instructor: ${r2.status}`);
+    const r2 = await req('POST', '/auth/register', {
+      body: outsiderInstructor,
+    });
+    assert(
+      r2.status === 201,
+      `Failed to register outsider instructor: ${r2.status}`,
+    );
     outsiderToken = r2.body.accessToken;
 
     const kyc2 = await req('POST', '/api/users/me/instructor-profile', {
       headers: { Authorization: `Bearer ${outsiderToken}` },
-      body: { headline: 'Third-Party Tutor', hourly_rate: 400, kyc_docs: ['kyc/doc2.pdf'] },
+      body: {
+        headline: 'Third-Party Tutor',
+        hourly_rate: 400,
+        kyc_docs: ['kyc/doc2.pdf'],
+      },
     });
     assert(kyc2.status === 201, `Failed to submit KYC 2: ${kyc2.status}`);
 
@@ -177,7 +196,8 @@ export async function runQuizRegression() {
       headers: { Authorization: `Bearer ${instructorToken}` },
       body: {
         title: `Comprehensive Knowledge Assessment Course ${ts}`,
-        description: 'Testing quiz authoring, grading accuracy and anti-cheat answer stripping.',
+        description:
+          'Testing quiz authoring, grading accuracy and anti-cheat answer stripping.',
         price: 0,
       },
     });
@@ -226,7 +246,10 @@ export async function runQuizRegression() {
     const enr = await req('POST', `/api/courses/${courseId}/enroll-free`, {
       headers: { Authorization: `Bearer ${studentToken}` },
     });
-    assert([200, 201].includes(enr.status), `Failed student enrollment: ${enr.status}`);
+    assert(
+      [200, 201].includes(enr.status),
+      `Failed student enrollment: ${enr.status}`,
+    );
   });
 
   // ── 2. Instructor Quiz Authoring & Gating ───────────────────────────
@@ -236,7 +259,8 @@ export async function runQuizRegression() {
       body: {
         lesson_id: lessonId,
         title: 'Chapter 1 Assessment: Security & Architecture',
-        description: 'Test your grasp of anti-cheat, JWT security, and encryption.',
+        description:
+          'Test your grasp of anti-cheat, JWT security, and encryption.',
         pass_score: 75,
         max_attempts: 3,
         is_gating: true,
@@ -244,7 +268,10 @@ export async function runQuizRegression() {
     });
     assert(res.status === 201, `Expected 201 Created, got ${res.status}`);
     assert(res.body?.id, 'Missing quiz ID');
-    assert(res.body?.pass_score === 75, `Expected pass_score 75, got ${res.body?.pass_score}`);
+    assert(
+      res.body?.pass_score === 75,
+      `Expected pass_score 75, got ${res.body?.pass_score}`,
+    );
     assert(res.body?.is_gating === true, 'Expected is_gating to be true');
     quizId = res.body.id;
   });
@@ -260,7 +287,7 @@ export async function runQuizRegression() {
     assert(res.status === 409, `Expected 409 Conflict, got ${res.status}`);
   });
 
-  await test('Outsider instructor cannot add question to another instructor\'s quiz (403)', async () => {
+  await test("Outsider instructor cannot add question to another instructor's quiz (403)", async () => {
     const res = await req('POST', `/api/quizzes/${quizId}/questions`, {
       headers: { Authorization: `Bearer ${outsiderToken}` },
       body: {
@@ -278,7 +305,8 @@ export async function runQuizRegression() {
     const res = await req('POST', `/api/quizzes/${quizId}/questions`, {
       headers: { Authorization: `Bearer ${instructorToken}` },
       body: {
-        question: 'Which HTTP header prevents CSRF token stripping on cross-origin requests?',
+        question:
+          'Which HTTP header prevents CSRF token stripping on cross-origin requests?',
         type: 'multiple_choice',
         options: [
           'Authorization: Bearer <token>',
@@ -287,13 +315,17 @@ export async function runQuizRegression() {
           'Content-Type: application/json',
         ],
         correct: '2', // Sec-Fetch-Site
-        explanation: 'Sec-Fetch-Site indicates whether a request originated from the same origin or cross-site.',
+        explanation:
+          'Sec-Fetch-Site indicates whether a request originated from the same origin or cross-site.',
         points: 2,
       },
     });
     assert(res.status === 201, `Expected 201 Created, got ${res.status}`);
     assert(res.body?.id, 'Missing question ID');
-    assert(res.body?.position === 0, `Expected position 0, got ${res.body?.position}`);
+    assert(
+      res.body?.position === 0,
+      `Expected position 0, got ${res.body?.position}`,
+    );
     mcQuestionId = res.body.id;
   });
 
@@ -301,17 +333,22 @@ export async function runQuizRegression() {
     const res = await req('POST', `/api/quizzes/${quizId}/questions`, {
       headers: { Authorization: `Bearer ${instructorToken}` },
       body: {
-        question: 'JWT signature verification completely prevents replay attacks on burned refresh tokens.',
+        question:
+          'JWT signature verification completely prevents replay attacks on burned refresh tokens.',
         type: 'true_false',
         options: ['True', 'False'],
         correct: '1', // False (requires token rotation blacklist in Redis)
-        explanation: 'Stateless signatures alone cannot detect token replay; a server-side Redis burned token store is required.',
+        explanation:
+          'Stateless signatures alone cannot detect token replay; a server-side Redis burned token store is required.',
         points: 1,
       },
     });
     assert(res.status === 201, `Expected 201 Created, got ${res.status}`);
     assert(res.body?.id, 'Missing question ID');
-    assert(res.body?.position === 1, `Expected position 1, got ${res.body?.position}`);
+    assert(
+      res.body?.position === 1,
+      `Expected position 1, got ${res.body?.position}`,
+    );
     tfQuestionId = res.body.id;
   });
 
@@ -319,23 +356,32 @@ export async function runQuizRegression() {
     const res = await req('POST', `/api/quizzes/${quizId}/questions`, {
       headers: { Authorization: `Bearer ${instructorToken}` },
       body: {
-        question: 'Which relational database does AXumia Learnings use for transactional persistence?',
+        question:
+          'Which relational database does AXumia Learnings use for transactional persistence?',
         type: 'text',
         correct: 'PostgreSQL',
-        explanation: 'PostgreSQL 15 provides durable relational data storage via Prisma ORM.',
+        explanation:
+          'PostgreSQL 15 provides durable relational data storage via Prisma ORM.',
         points: 1,
       },
     });
     assert(res.status === 201, `Expected 201 Created, got ${res.status}`);
     assert(res.body?.id, 'Missing question ID');
-    assert(res.body?.position === 2, `Expected position 2, got ${res.body?.position}`);
+    assert(
+      res.body?.position === 2,
+      `Expected position 2, got ${res.body?.position}`,
+    );
     textQuestionId = res.body.id;
   });
 
   await test('Instructor reorders questions (swaps position 0 and 1)', async () => {
-    const res = await req('PATCH', `/api/quizzes/${quizId}/questions/${mcQuestionId}/reorder?direction=down`, {
-      headers: { Authorization: `Bearer ${instructorToken}` },
-    });
+    const res = await req(
+      'PATCH',
+      `/api/quizzes/${quizId}/questions/${mcQuestionId}/reorder?direction=down`,
+      {
+        headers: { Authorization: `Bearer ${instructorToken}` },
+      },
+    );
     assert(res.status === 200, `Expected 200 OK, got ${res.status}`);
   });
 
@@ -352,12 +398,24 @@ export async function runQuizRegression() {
       headers: { Authorization: `Bearer ${studentToken}` },
     });
     assert(res.status === 200, `Expected 200 OK, got ${res.status}`);
-    assert(res.body?.questions?.length === 3, `Expected 3 questions, got ${res.body?.questions?.length}`);
+    assert(
+      res.body?.questions?.length === 3,
+      `Expected 3 questions, got ${res.body?.questions?.length}`,
+    );
 
     for (const q of res.body.questions) {
-      assert(q.correct === undefined, `Anti-cheat violation: 'correct' answer leaked on question ${q.id}`);
-      assert(q.explanation === undefined, `Anti-cheat violation: 'explanation' leaked before submission on ${q.id}`);
-      assert(Array.isArray(q.options) || q.type === 'text', `Options missing on question ${q.id}`);
+      assert(
+        q.correct === undefined,
+        `Anti-cheat violation: 'correct' answer leaked on question ${q.id}`,
+      );
+      assert(
+        q.explanation === undefined,
+        `Anti-cheat violation: 'explanation' leaked before submission on ${q.id}`,
+      );
+      assert(
+        Array.isArray(q.options) || q.type === 'text',
+        `Options missing on question ${q.id}`,
+      );
       assert(q.question, `Question prompt missing on question ${q.id}`);
     }
   });
@@ -367,11 +425,20 @@ export async function runQuizRegression() {
       headers: { Authorization: `Bearer ${instructorToken}` },
     });
     assert(res.status === 200, `Expected 200 OK, got ${res.status}`);
-    assert(res.body?.questions?.length === 3, `Expected 3 questions, got ${res.body?.questions?.length}`);
+    assert(
+      res.body?.questions?.length === 3,
+      `Expected 3 questions, got ${res.body?.questions?.length}`,
+    );
 
     for (const q of res.body.questions) {
-      assert(q.correct !== undefined, `Instructor must see correct answer for question ${q.id}`);
-      assert(q.explanation !== undefined, `Instructor must see explanation for question ${q.id}`);
+      assert(
+        q.correct !== undefined,
+        `Instructor must see correct answer for question ${q.id}`,
+      );
+      assert(
+        q.explanation !== undefined,
+        `Instructor must see explanation for question ${q.id}`,
+      );
     }
   });
 
@@ -397,18 +464,27 @@ export async function runQuizRegression() {
       body: {
         time_taken: 60,
         answers: [
-          { question_id: mcQuestionId, answer: '0' },         // Wrong (correct: '2')
-          { question_id: tfQuestionId, answer: '0' },         // Wrong (correct: '1')
+          { question_id: mcQuestionId, answer: '0' }, // Wrong (correct: '2')
+          { question_id: tfQuestionId, answer: '0' }, // Wrong (correct: '1')
           { question_id: textQuestionId, answer: 'MongoDB' }, // Wrong (correct: 'PostgreSQL')
         ],
       },
     });
-    assert([200, 201].includes(res.status), `Expected 200/201, got ${res.status}`);
+    assert(
+      [200, 201].includes(res.status),
+      `Expected 200/201, got ${res.status}`,
+    );
     assert(res.body?.passed === false, 'Expected quiz attempt to fail');
     assert(res.body?.score === 0, `Expected score 0, got ${res.body?.score}`);
-    assert(res.body?.earned === 0, `Expected 0 earned points, got ${res.body?.earned}`);
+    assert(
+      res.body?.earned === 0,
+      `Expected 0 earned points, got ${res.body?.earned}`,
+    );
     // Post-submission feedback: explanations are now visible
-    assert(res.body?.answers?.every((a) => a.explanation !== undefined), 'Explanations must be included post-submission');
+    assert(
+      res.body?.answers?.every((a) => a.explanation !== undefined),
+      'Explanations must be included post-submission',
+    );
   });
 
   await test('Student retrieves past attempts history (1 attempt recorded)', async () => {
@@ -417,7 +493,10 @@ export async function runQuizRegression() {
     });
     assert(res.status === 200, `Expected 200 OK, got ${res.status}`);
     assert(Array.isArray(res.body), 'Expected attempts array');
-    assert(res.body.length === 1, `Expected 1 past attempt, got ${res.body.length}`);
+    assert(
+      res.body.length === 1,
+      `Expected 1 past attempt, got ${res.body.length}`,
+    );
     assert(res.body[0]?.passed === false, 'Expected attempt status to match');
   });
 
@@ -427,16 +506,25 @@ export async function runQuizRegression() {
       body: {
         time_taken: 50,
         answers: [
-          { question_id: mcQuestionId, answer: '2' },             // Correct (2 pts)
-          { question_id: tfQuestionId, answer: '1' },             // Correct (1 pt)
-          { question_id: textQuestionId, answer: 'postgresql' },   // Correct case-insensitive (1 pt)
+          { question_id: mcQuestionId, answer: '2' }, // Correct (2 pts)
+          { question_id: tfQuestionId, answer: '1' }, // Correct (1 pt)
+          { question_id: textQuestionId, answer: 'postgresql' }, // Correct case-insensitive (1 pt)
         ],
       },
     });
-    assert([200, 201].includes(res.status), `Expected 200/201, got ${res.status}`);
+    assert(
+      [200, 201].includes(res.status),
+      `Expected 200/201, got ${res.status}`,
+    );
     assert(res.body?.passed === true, 'Expected quiz attempt to pass');
-    assert(res.body?.score === 100, `Expected score 100, got ${res.body?.score}`);
-    assert(res.body?.earned === res.body?.total, 'Earned points must equal total points');
+    assert(
+      res.body?.score === 100,
+      `Expected score 100, got ${res.body?.score}`,
+    );
+    assert(
+      res.body?.earned === res.body?.total,
+      'Earned points must equal total points',
+    );
   });
 
   // ── 6. Max Attempts Enforcement & Security Gating ───────────────────
@@ -446,7 +534,10 @@ export async function runQuizRegression() {
       headers: { Authorization: `Bearer ${instructorToken}` },
       body: { max_attempts: 2 },
     });
-    assert(upRes.status === 200, `Failed to update quiz settings: ${upRes.status}`);
+    assert(
+      upRes.status === 200,
+      `Failed to update quiz settings: ${upRes.status}`,
+    );
 
     // 2. Student attempts 3rd submission (already has 2 attempts) -> rejected 400
     const res = await req('POST', `/api/quizzes/${quizId}/attempt`, {
@@ -456,7 +547,10 @@ export async function runQuizRegression() {
         answers: [{ question_id: mcQuestionId, answer: '2' }],
       },
     });
-    assert(res.status === 400, `Expected 400 Bad Request on exceeding max_attempts, got ${res.status}`);
+    assert(
+      res.status === 400,
+      `Expected 400 Bad Request on exceeding max_attempts, got ${res.status}`,
+    );
   });
 
   await test('Outsider instructor cannot view student quiz attempts (403)', async () => {
@@ -472,15 +566,22 @@ export async function runQuizRegression() {
     });
     assert(res.status === 200, `Expected 200 OK, got ${res.status}`);
     assert(Array.isArray(res.body), 'Expected attempts list');
-    assert(res.body.length === 2, `Expected 2 student attempts, got ${res.body.length}`);
+    assert(
+      res.body.length === 2,
+      `Expected 2 student attempts, got ${res.body.length}`,
+    );
   });
 
   // ── 7. Quiz Authoring Cleanup ───────────────────────────────────────
   await test('Instructor deletes question and entire quiz cleanly', async () => {
     // 1. Delete single question
-    const qDel = await req('DELETE', `/api/quizzes/${quizId}/questions/${textQuestionId}`, {
-      headers: { Authorization: `Bearer ${instructorToken}` },
-    });
+    const qDel = await req(
+      'DELETE',
+      `/api/quizzes/${quizId}/questions/${textQuestionId}`,
+      {
+        headers: { Authorization: `Bearer ${instructorToken}` },
+      },
+    );
     assert(qDel.status === 200, `Failed to delete question: ${qDel.status}`);
 
     // 2. Delete entire quiz
@@ -493,17 +594,24 @@ export async function runQuizRegression() {
     const notFound = await req('GET', `/api/quizzes/lesson/${lessonId}`, {
       headers: { Authorization: `Bearer ${instructorToken}` },
     });
-    assert(notFound.status === 404, `Expected 404 Not Found, got ${notFound.status}`);
+    assert(
+      notFound.status === 404,
+      `Expected 404 Not Found, got ${notFound.status}`,
+    );
   });
 
   // ── Summary ─────────────────────────────────────────────────────────
-  console.log(`\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`);
+  console.log(
+    `\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`,
+  );
   return failedCount === 0;
 }
 
 // Cross-platform direct runner check (Windows + Linux + macOS compatible)
-const isDirectRun = process.argv[1] &&
-  path.resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase();
+const isDirectRun =
+  process.argv[1] &&
+  path.resolve(process.argv[1]).toLowerCase() ===
+    fileURLToPath(import.meta.url).toLowerCase();
 
 if (isDirectRun) {
   runQuizRegression()
@@ -513,4 +621,3 @@ if (isDirectRun) {
       process.exit(1);
     });
 }
-

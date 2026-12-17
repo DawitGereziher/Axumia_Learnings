@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CourseVersionsService } from '../learning/course-versions.service';
+import { LearningGateService } from '../learning/learning-gate.service';
 import { CreateQuizDto } from './dto/create-quiz.dto';
 import { UpdateQuizDto } from './dto/update-quiz.dto';
 import { CreateQuestionDto } from './dto/create-question.dto';
@@ -63,6 +64,7 @@ export class QuizService {
   constructor(
     private prisma: PrismaService,
     private versions: CourseVersionsService,
+    private gate: LearningGateService,
   ) {}
 
   /** Quizzes and their gating flag are part of a course version (phase 4, L-06). */
@@ -381,6 +383,12 @@ export class QuizService {
       if (!purchase) {
         throw new ForbiddenException('Purchase this course to take this quiz');
       }
+      // The same lock as the lesson itself (L-09): a quiz on a locked lesson stays hidden.
+      await this.gate.assertUnlocked(userId, {
+        id: quiz.lesson.id,
+        course_id: quiz.lesson.course_id,
+        is_free_preview: quiz.lesson.is_free_preview,
+      });
     }
 
     // Sanitized quiz data for student quiz player. Timed, drawn or shuffled quizzes send

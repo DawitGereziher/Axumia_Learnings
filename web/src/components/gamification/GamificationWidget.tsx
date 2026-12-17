@@ -39,7 +39,7 @@ function getLevelProgress(totalXp: number, level: number): { current: number; ne
 }
 
 // ─── AwardXP helper (exported so other components can call it) ────────────────
-// Usage: await awardXP('lesson_complete', { lesson_id: 'abc' })
+// Lesson, quiz and course completion XP is awarded by the server itself; don't call this for those.
 
 export async function awardXP(
   reason: string,

@@ -48,7 +48,9 @@ function RegisterContent() {
       const result = await register({ ...form, accept_terms: acceptTerms, marketing_opt_in: marketing });
       await refresh();
       // Learners under the consent age ask a parent or guardian next (phase 7)
-      router.push(result?.privacy?.needs_guardian ? '/account/privacy' : '/dashboard');
+      // Then the 6-digit code that sign-up emailed (S-01); the code page continues to the next step.
+      const next = result?.privacy?.needs_guardian ? '/account/privacy' : '/dashboard';
+      router.push(`/verify-email?sent=1&redirect=${encodeURIComponent(next)}`);
     } catch (err) {
       const e = err as Error & { code?: string };
       setError(e?.code === 'TOO_YOUNG' ? t('tooYoung', { minAge: 13 }) : e?.message || t('genericError'));

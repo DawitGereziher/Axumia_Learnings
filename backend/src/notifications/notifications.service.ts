@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
 import { ConfigService } from '@nestjs/config';
+import { frontendUrl } from '../config/frontend-url';
 
 export interface EmailOptions {
   to: string;
@@ -28,6 +29,10 @@ export class NotificationsService {
         pass: config.get('SMTP_PASS') || '',
       },
     });
+  }
+
+  private webBase(): string {
+    return frontendUrl(this.config.get<string>('FRONTEND_URL'));
   }
 
   private from() {
@@ -105,6 +110,8 @@ export class NotificationsService {
       this.logger.log(`[Email Sent] To: ${to} | Subject: ${subject}`);
     } catch (err: any) {
       this.logger.error(`[Email Failed] To: ${to} | Error: ${err.message}`);
+      // Thrown on, so a queued job is retried with the queue's backoff instead of being lost.
+      throw err;
     }
   }
 
@@ -165,7 +172,7 @@ export class NotificationsService {
 
   async sendWelcomeEmail(to: string, name: string) {
     const html = `
-      <h2 style="color: #ffffff; font-size: 20px; margin-top: 0;">Welcome to Axumia, ${name}! 👋</h2>
+      <h2 style="color: #ffffff; font-size: 20px; margin-top: 0;">Welcome to Axumia${name ? `, ${escapeHtml(name)}` : ''}! 👋</h2>
       <p>We're thrilled to have you join Ethiopia's fastest-growing online learning community.</p>
       <p>Here is what you can do right away:</p>
       <ul style="padding-left: 20px; color: #cbd5e1;">
@@ -174,7 +181,7 @@ export class NotificationsService {
         <li><strong>Earn Certificates:</strong> Complete courses and get verified digital certificates.</li>
       </ul>
       <div style="margin: 28px 0; text-align: center;">
-        <a href="${this.config.get('FRONTEND_URL') || 'http://localhost:3000'}/courses" style="background: #4f46e5; color: #ffffff; padding: 12px 28px; border-radius: 8px; font-weight: 700; text-decoration: none; display: inline-block;">Explore Courses Now</a>
+        <a href="${this.webBase()}/courses" style="background: #4f46e5; color: #ffffff; padding: 12px 28px; border-radius: 8px; font-weight: 700; text-decoration: none; display: inline-block;">Explore Courses Now</a>
       </div>
     `;
     await this.sendEmail(to, 'Welcome to Axumia! 🎉', html);
@@ -190,7 +197,7 @@ export class NotificationsService {
       <p>Hello! A student (${studentName || 'Student'}) has requested a live tutoring session with you on Axumia.</p>
       <p>Please log into your instructor dashboard to confirm the session and provide your Google Meet or Zoom link.</p>
       <div style="margin: 28px 0; text-align: center;">
-        <a href="${this.config.get('FRONTEND_URL') || 'http://localhost:3000'}/dashboard" style="background: #10b981; color: #ffffff; padding: 12px 28px; border-radius: 8px; font-weight: 700; text-decoration: none; display: inline-block;">Confirm Booking</a>
+        <a href="${this.webBase()}/dashboard" style="background: #10b981; color: #ffffff; padding: 12px 28px; border-radius: 8px; font-weight: 700; text-decoration: none; display: inline-block;">Confirm Booking</a>
       </div>
     `;
     await this.sendEmail(
@@ -273,7 +280,7 @@ export class NotificationsService {
         <p style="margin: 4px 0 0; font-weight: 800; color: #34d399; font-size: 20px;">${amount} ${currency}</p>
       </div>
       <div style="margin: 28px 0; text-align: center;">
-        <a href="${this.config.get('FRONTEND_URL') || 'http://localhost:3000'}/dashboard" style="background: #4f46e5; color: #ffffff; padding: 12px 28px; border-radius: 8px; font-weight: 700; text-decoration: none; display: inline-block;">Go to My Dashboard</a>
+        <a href="${this.webBase()}/dashboard" style="background: #4f46e5; color: #ffffff; padding: 12px 28px; border-radius: 8px; font-weight: 700; text-decoration: none; display: inline-block;">Go to My Dashboard</a>
       </div>
     `;
     await this.sendEmail(
@@ -292,7 +299,8 @@ export class NotificationsService {
 
   async notifyInstructorPayout(
     email: string,
-    amount: number,
+    /** As sent: a number or a decimal string such as "98.00" */
+    amount: number | string,
     currency: string,
     phone?: string,
   ) {
@@ -317,7 +325,7 @@ export class NotificationsService {
   async notifyCoursePublished(instructorEmail: string, courseTitle: string) {
     const html = `
       <h2 style="color: #ffffff; font-size: 20px; margin-top: 0;">Course Live on Axumia! 🚀</h2>
-      <p>Congratulations! Your course <strong>${courseTitle}</strong> is now officially published and accessible to students across Ethiopia.</p>
+      <p>Congratulations! Your course <strong>${escapeHtml(courseTitle)}</strong> is now officially published and accessible to students across Ethiopia.</p>
     `;
     await this.sendEmail(
       instructorEmail,
@@ -329,8 +337,73 @@ export class NotificationsService {
   async notifyBidAccepted(email: string, requestTitle: string) {
     const html = `
       <h2 style="color: #ffffff; font-size: 20px; margin-top: 0;">Tutoring Proposal Accepted! 🎉</h2>
-      <p>Great news! A student has accepted your bid for <strong>${requestTitle}</strong>.</p>
+      <p>Great news! A student has accepted your bid for <strong>${escapeHtml(requestTitle)}</strong> and paid for the session.</p>
+      <p>Open your dashboard to add the meeting link and get started.</p>
+      <div style="margin: 28px 0; text-align: center;">
+        <a href="${this.webBase()}/dashboard" style="background: #4f46e5; color: #ffffff; padding: 12px 28px; border-radius: 8px; font-weight: 700; text-decoration: none; display: inline-block;">Open My Dashboard</a>
+      </div>
     `;
     await this.sendEmail(email, `Bid Accepted: ${requestTitle}`, html);
   }
+
+  /** To the student: the instructor turned the booking request down. */
+  async notifyBookingRejected(
+    email: string,
+    opts: { slotTime?: string; reason?: string; refunded?: boolean },
+  ) {
+    const when = opts.slotTime ? formatSlot(opts.slotTime) : null;
+    const html = `
+      <h2 style="color: #ffffff; font-size: 20px; margin-top: 0;">Booking Request Declined</h2>
+      <p>Your instructor could not take your session${when ? ` on <strong>${escapeHtml(when)}</strong>` : ''}.</p>
+      ${opts.reason ? `<p>Reason given: ${escapeHtml(opts.reason)}</p>` : ''}
+      ${opts.refunded ? '<p>Your payment is being refunded to the account you paid from.</p>' : ''}
+      <div style="margin: 28px 0; text-align: center;">
+        <a href="${this.webBase()}/instructors" style="background: #4f46e5; color: #ffffff; padding: 12px 28px; border-radius: 8px; font-weight: 700; text-decoration: none; display: inline-block;">Find Another Time</a>
+      </div>
+    `;
+    await this.sendEmail(email, 'Your booking request was declined', html);
+  }
+
+  /** A booking was cancelled: a confirmation to the student, a notice to the instructor. */
+  async notifyBookingCancelled(
+    email: string,
+    opts: {
+      slotTime?: string;
+      audience?: 'student' | 'instructor';
+      refunded?: boolean;
+    },
+  ) {
+    const when = opts.slotTime ? formatSlot(opts.slotTime) : null;
+    const slot = when ? ` on <strong>${escapeHtml(when)}</strong>` : '';
+    const body =
+      opts.audience === 'instructor'
+        ? `<p>The student cancelled their booking request for the session${slot}. The time is open for booking again.</p>`
+        : `<p>Your booking for the session${slot} is cancelled.</p>${opts.refunded ? '<p>Your payment is being refunded to the account you paid from.</p>' : ''}`;
+    const html = `
+      <h2 style="color: #ffffff; font-size: 20px; margin-top: 0;">Booking Cancelled</h2>
+      ${body}
+    `;
+    await this.sendEmail(email, 'Booking cancelled', html);
+  }
+}
+
+function escapeHtml(text: string): string {
+  return String(text).replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
+        c
+      ]!,
+  );
+}
+
+/** A slot time in East Africa Time, the platform's time zone. */
+function formatSlot(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return `${d.toLocaleString('en-GB', {
+    timeZone: 'Africa/Addis_Ababa',
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  })} (EAT)`;
 }

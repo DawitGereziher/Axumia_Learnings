@@ -5,6 +5,8 @@ import {
   IsNumber,
   Min,
   IsBoolean,
+  IsIn,
+  MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -52,4 +54,20 @@ export class ConfirmSessionDto {
   @Type(() => Boolean)
   @IsBoolean()
   confirmed: boolean;
+}
+
+export class ResolveSessionDto {
+  @ApiProperty({
+    enum: ['release', 'refund'],
+    description:
+      'release: pay the helper; refund: give the student their money back',
+  })
+  @IsIn(['release', 'refund'])
+  outcome: 'release' | 'refund';
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string;
 }

@@ -5,6 +5,7 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { useAuth } from '@/context/AuthContext';
 import { authFetch } from '@/lib/auth';
+import { responseError } from '@/lib/http';
 import { useRouter } from 'next/navigation';
 import { useTranslations, useFormatter } from 'next-intl';
 import AvatarUploader from '@/components/settings/AvatarUploader';
@@ -78,14 +79,6 @@ const SUBJECT_SUGGESTIONS = [
   'Economics', 'Statistics', 'Algebra', 'Calculus', 'Web Development', 'Mobile Development',
 ];
 
-const TIMEZONES = [
-  { value: 'Africa/Addis_Ababa', label: '🇪🇹 East Africa Time (EAT, UTC+3) — Addis Ababa' },
-  { value: 'UTC', label: '🌐 Coordinated Universal Time (UTC)' },
-  { value: 'Europe/London', label: '🇬🇧 London (GMT/BST, UTC+0/+1)' },
-  { value: 'America/New_York', label: '🇺🇸 US Eastern (EST/EDT, UTC-5/-4)' },
-  { value: 'Asia/Dubai', label: '🇦🇪 Gulf Standard Time (GST, UTC+4)' },
-];
-
 export default function InstructorSettingsPage() {
   const tr = useTranslations('pages.settingsInstructor');
   const format = useFormatter();
@@ -116,7 +109,6 @@ export default function InstructorSettingsPage() {
     bio: '',
     headline: '',
     location: '',
-    timezone: 'Africa/Addis_Ababa',
     experience_years: '',
   });
   const [skillInput, setSkillInput] = useState('');
@@ -128,8 +120,6 @@ export default function InstructorSettingsPage() {
     linkedin_url: '',
     twitter_url: '',
     youtube_url: '',
-    github_url: '',
-    telegram_handle: '',
   });
   const [coverImage, setCoverImage] = useState<string | null>(null);
   const [profileImage, setProfileImage] = useState<string | null>(null);
@@ -185,7 +175,6 @@ export default function InstructorSettingsPage() {
           bio:        inst?.bio || '',
           headline:   inst?.headline || '',
           location:   inst?.location || '',
-          timezone:   kd?.timezone || 'Africa/Addis_Ababa',
           experience_years: inst?.experience_years?.toString() || '',
         });
         setSkills(inst?.skills || []);
@@ -196,8 +185,6 @@ export default function InstructorSettingsPage() {
           linkedin_url: inst?.linkedin_url || '',
           twitter_url:  inst?.twitter_url  || '',
           youtube_url:  inst?.youtube_url  || '',
-          github_url:   kd?.github_url     || '',
-          telegram_handle: kd?.telegram_handle || '',
         });
         setCoverImage(inst?.cover_image || null);
         setProfileImage(inst?.profile_image || d.image || null);
@@ -279,7 +266,7 @@ export default function InstructorSettingsPage() {
   const saveProfile = async () => {
     setSaving(true);
     try {
-      await authFetch(`${API}/api/users/me`, {
+      const userRes = await authFetch(`${API}/api/users/me`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -288,7 +275,11 @@ export default function InstructorSettingsPage() {
           image: profileImage || undefined,
         }),
       });
-      await authFetch(`${API}/api/users/me/instructor-profile/rich`, {
+      if (!userRes.ok) {
+        showMessage('error', await responseError(userRes, tr('failedToSaveProfile')));
+        return;
+      }
+      const res = await authFetch(`${API}/api/users/me/instructor-profile/rich`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -300,6 +291,10 @@ export default function InstructorSettingsPage() {
           profile_image: profileImage ?? undefined,
         }),
       });
+      if (!res.ok) {
+        showMessage('error', await responseError(res, tr('failedToSaveProfile')));
+        return;
+      }
       showMessage('success', tr('profileAndIdentityUpdated'));
     } catch {
       showMessage('error', tr('failedToSaveProfile'));
@@ -311,11 +306,15 @@ export default function InstructorSettingsPage() {
   const saveSkills = async () => {
     setSaving(true);
     try {
-      await authFetch(`${API}/api/users/me/instructor-profile/rich`, {
+      const res = await authFetch(`${API}/api/users/me/instructor-profile/rich`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ skills, languages }),
       });
+      if (!res.ok) {
+        showMessage('error', await responseError(res, tr('failedToSaveSkills')));
+        return;
+      }
       showMessage('success', tr('skillsAndTeachingLanguages'));
     } catch {
       showMessage('error', tr('failedToSaveSkills'));
@@ -333,11 +332,15 @@ export default function InstructorSettingsPage() {
         setSaving(false);
         return;
       }
-      await authFetch(`${API}/api/users/me/instructor-profile/rich`, {
+      const res = await authFetch(`${API}/api/users/me/instructor-profile/rich`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ hourly_rate: rateVal }),
       });
+      if (!res.ok) {
+        showMessage('error', await responseError(res, tr('failedToSaveSession')));
+        return;
+      }
       showMessage('success', tr('sessionRatesUpdated'));
     } catch {
       showMessage('error', tr('failedToSaveSession'));
@@ -349,7 +352,7 @@ export default function InstructorSettingsPage() {
   const saveSocial = async () => {
     setSaving(true);
     try {
-      await authFetch(`${API}/api/users/me/instructor-profile/rich`, {
+      const res = await authFetch(`${API}/api/users/me/instructor-profile/rich`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -359,6 +362,10 @@ export default function InstructorSettingsPage() {
           youtube_url:  socialForm.youtube_url.trim()  || undefined,
         }),
       });
+      if (!res.ok) {
+        showMessage('error', await responseError(res, tr('failedToSaveSocial')));
+        return;
+      }
       showMessage('success', tr('socialProfilesUpdated'));
     } catch {
       showMessage('error', tr('failedToSaveSocial'));
@@ -622,8 +629,20 @@ export default function InstructorSettingsPage() {
               borderRadius: 24, padding: 'clamp(1.5rem, 2.5vw, 2.5rem)', minHeight: 600,
               boxShadow: '0 4px 20px rgba(0,0,0,0.03)',
             }}>
+              {!user.isEmailVerified && (
+                <div role="note" style={{
+                  background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.3)',
+                  borderRadius: 12, padding: '0.75rem 1.25rem', fontSize: '0.88rem', marginBottom: '1.25rem',
+                  display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', color: 'var(--text-primary)',
+                }}>
+                  <span>{tr('emailNotVerified')}</span>
+                  <Link href="/verify-email?redirect=/settings/instructor" style={{ fontWeight: 700, color: 'var(--accent-text, #b45309)' }}>
+                    {tr('verifyWithCode')}
+                  </Link>
+                </div>
+              )}
               {message && (
-                <div style={{
+                <div role={message.type === 'error' ? 'alert' : 'status'} style={{
                   background: message.type === 'success' ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)',
                   border: `1px solid ${message.type === 'success' ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'}`,
                   color: message.type === 'success' ? '#34d399' : '#fca5a5',
@@ -727,7 +746,7 @@ export default function InstructorSettingsPage() {
                       />
                     </div>
 
-                    {/* Location, Timezone, Experience */}
+                    {/* Location, Experience */}
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
                       <div>
                         <label htmlFor="settings-instructor-profileform-location" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>{tr('locationCity')}</label>
@@ -738,18 +757,6 @@ export default function InstructorSettingsPage() {
                           onChange={e => setProfileForm(p => ({ ...p, location: e.target.value }))}
                           placeholder={tr('addisAbabaEthiopia')}
                         />
-                      </div>
-                      <div>
-                        <label htmlFor="settings-instructor-profileform-timezone" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>{tr('primaryTimeZone')}</label>
-                        <select id="settings-instructor-profileform-timezone"
-                          style={inputStyle}
-                          value={profileForm.timezone}
-                          onChange={e => setProfileForm(p => ({ ...p, timezone: e.target.value }))}
-                        >
-                          {TIMEZONES.map(tz => (
-                            <option key={tz.value} value={tz.value}>{tz.label}</option>
-                          ))}
-                        </select>
                       </div>
                       <div>
                         <label htmlFor="settings-instructor-profileform-experience-years" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>{tr('yearsOfExperience')}</label>

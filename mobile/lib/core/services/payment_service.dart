@@ -14,13 +14,70 @@ class PaymentInitiationResult {
   final String? txRef;
   final String? errorMessage;
 
+  /// The server settled the payment already (a 100 % coupon or the development gateway), so
+  /// there is no payment page to open: the app goes straight to the result.
+  final bool isSettled;
+
   PaymentInitiationResult({
     required this.isSuccess,
     this.isDirectEnrollment = false,
     this.checkoutUrl,
     this.txRef,
     this.errorMessage,
+    this.isSettled = false,
   });
+
+  /// True when a checkout response needs no payment page: the server says it enrolled
+  /// directly, or the checkout address is already the app's own success page.
+  static bool isSettledCheckout({bool? enrolledDirectly, String? checkoutUrl}) {
+    if (enrolledDirectly == true) return true;
+    if (checkoutUrl == null || checkoutUrl.isEmpty) return false;
+    final uri = Uri.tryParse(checkoutUrl);
+    return uri != null && uri.path.endsWith('/payment-success');
+  }
+}
+
+/// A coupon the server accepted for a course (POST /api/courses/coupons/validate).
+class CouponQuote {
+  final String code;
+
+  /// percent | fixed
+  final String discountType;
+  final double discountValue;
+  final double? listPrice;
+  final double? discount;
+
+  /// The price after the discount, when the quote was made for a course.
+  final double? amount;
+
+  const CouponQuote({
+    required this.code,
+    required this.discountType,
+    required this.discountValue,
+    this.listPrice,
+    this.discount,
+    this.amount,
+  });
+
+  static double? _num(dynamic v) => v == null ? null : double.tryParse(v.toString());
+
+  factory CouponQuote.fromJson(Map<String, dynamic> json) => CouponQuote(
+        code: json['code']?.toString() ?? '',
+        discountType: json['discount_type']?.toString() ?? 'percent',
+        discountValue: _num(json['discount_value']) ?? 0,
+        listPrice: _num(json['list_price']),
+        discount: _num(json['discount']),
+        amount: _num(json['amount']),
+      );
+}
+
+class CouponValidationResult {
+  final CouponQuote? quote;
+  final String? errorMessage;
+
+  const CouponValidationResult({this.quote, this.errorMessage});
+
+  bool get isValid => quote != null;
 }
 
 class PaymentVerificationResult {
@@ -58,10 +115,12 @@ class PaymentVerificationResult {
 class PaymentService {
   /// Initiates payment across Courses, Bookings, or Help Sessions.
   /// Bypasses payment gateway for free courses.
+  /// [couponCode] applies to course checkouts only; the server reserves it there.
   static Future<PaymentInitiationResult> initiateCheckout({
     required PayableEntityType entityType,
     required String entityId,
     bool isFree = false,
+    String? couponCode,
   }) async {
     // ── Free course direct enrollment bypass ───────────────────────────────────
     if (entityType == PayableEntityType.course && isFree) {
@@ -92,7 +151,11 @@ class PaymentService {
         break;
     }
 
-    final res = await ApiClient.post(endpoint);
+    final coupon = couponCode?.trim() ?? '';
+    final body = entityType == PayableEntityType.course && coupon.isNotEmpty
+        ? <String, dynamic>{'couponCode': coupon}
+        : <String, dynamic>{};
+    final res = await ApiClient.post(endpoint, body: body);
     if (!res.isSuccess || res.data == null) {
       return PaymentInitiationResult(
         isSuccess: false,
@@ -105,11 +168,16 @@ class PaymentService {
       final checkoutUrl = data['checkoutUrl']?.toString();
       final txRef = data['txRef']?.toString();
 
-      if (checkoutUrl != null && checkoutUrl.isNotEmpty) {
+      final settled = PaymentInitiationResult.isSettledCheckout(
+        enrolledDirectly: data['enrolledDirectly'] == true,
+        checkoutUrl: checkoutUrl,
+      );
+      if (settled || (checkoutUrl != null && checkoutUrl.isNotEmpty)) {
         return PaymentInitiationResult(
           isSuccess: true,
           checkoutUrl: checkoutUrl,
           txRef: txRef,
+          isSettled: settled,
         );
       }
     }
@@ -118,6 +186,20 @@ class PaymentService {
       isSuccess: false,
       errorMessage: 'Payment gateway did not provide a valid checkout session URL.',
     );
+  }
+
+  /// Checks a coupon code for a course and returns the discounted price, without reserving it.
+  static Future<CouponValidationResult> validateCoupon(String code, String courseId) async {
+    final res = await ApiClient.post(
+      ApiConstants.validateCoupon,
+      body: {'code': code.trim(), 'courseId': courseId},
+    );
+    final data = res.data;
+    if (res.isSuccess && data is Map && data['valid'] != false) {
+      final quote = CouponQuote.fromJson(Map<String, dynamic>.from(data));
+      if (quote.code.isNotEmpty) return CouponValidationResult(quote: quote);
+    }
+    return CouponValidationResult(errorMessage: res.isSuccess ? null : res.errorMessage);
   }
 
   /// Verifies transaction status via backend ownership-safe verify endpoint

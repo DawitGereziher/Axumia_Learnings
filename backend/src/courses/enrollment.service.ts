@@ -15,6 +15,33 @@ import {
   acceptWatchTime,
   watchPercent,
 } from '../learning/progress-rules';
+import type { CoursePurchase } from '@prisma/client';
+
+/**
+ * What a user may do with a course. A learner's access comes from their purchase. The course's
+ * own instructor and admins open any course as a staff preview: they get the content without a
+ * purchase, and nothing is recorded for them (no purchase, progress, XP or certificate), so
+ * previews never show up as enrolments, revenue or on the leaderboard (C-12).
+ */
+export type CourseAccess =
+  | {
+      owned: true;
+      staffPreview: false;
+      purchaseId: string;
+      purchase: CoursePurchase;
+    }
+  | { owned: true; staffPreview: true; purchaseId: null; purchase: null };
+
+/** The answer to a progress or completion call made during a staff preview: nothing is stored. */
+function staffPreviewProgress(lessonId: string) {
+  return {
+    lesson_id: lessonId,
+    completed: false,
+    watched_s: 0,
+    min_watch_pct: 0,
+    staffPreview: true as const,
+  };
+}
 
 @Injectable()
 export class EnrollmentService {
@@ -41,36 +68,48 @@ export class EnrollmentService {
     return course?.instructor?.user_id === userId || user?.role === 'admin';
   }
 
+  private async isStaffForLesson(
+    userId: string,
+    lessonId: string,
+  ): Promise<boolean> {
+    const lesson = await this.prisma.courseLesson.findUnique({
+      where: { id: lessonId },
+      select: { course_id: true },
+    });
+    return !!lesson && (await this.isStaff(userId, lesson.course_id));
+  }
+
   // ── Ownership check ──────────────────────────────────────────────────────────
 
   /**
    * The user's access to a course, or null. A purchase whose payment was fully refunded keeps
    * its row (for history) but has access_revoked_at set and grants nothing. Settlement creates
    * the purchase in the same database transaction that records the payment, so there is no
-   * need to rebuild purchases from payment rows here.
+   * need to rebuild purchases from payment rows here. The course's own instructor and admins
+   * get a staff preview, which writes nothing (C-12).
    */
-  async checkOwnership(userId: string, courseId: string) {
+  async checkOwnership(
+    userId: string,
+    courseId: string,
+  ): Promise<CourseAccess | null> {
     const directPurchase = await this.prisma.coursePurchase.findUnique({
       where: { user_id_course_id: { user_id: userId, course_id: courseId } },
     });
-    if (directPurchase && !directPurchase.access_revoked_at)
-      return directPurchase;
-
-    // The course's own instructor and admins always have access.
-    const course = await this.prisma.course.findUnique({
-      where: { id: courseId },
-      include: { instructor: true },
-    });
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { role: true },
-    });
-    if (course?.instructor?.user_id === userId || user?.role === 'admin') {
-      return this.prisma.coursePurchase.upsert({
-        where: { user_id_course_id: { user_id: userId, course_id: courseId } },
-        create: { user_id: userId, course_id: courseId, amount_paid: 0 },
-        update: { access_revoked_at: null },
-      });
+    if (directPurchase && !directPurchase.access_revoked_at) {
+      return {
+        owned: true,
+        staffPreview: false,
+        purchaseId: directPurchase.id,
+        purchase: directPurchase,
+      };
+    }
+    if (await this.isStaff(userId, courseId)) {
+      return {
+        owned: true,
+        staffPreview: true,
+        purchaseId: null,
+        purchase: null,
+      };
     }
     return null;
   }
@@ -81,7 +120,9 @@ export class EnrollmentService {
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
     });
-    if (!course) throw new NotFoundException('Course not found');
+    if (!course || course.status !== 'published') {
+      throw new NotFoundException('Course not found');
+    }
     if (Number(course.price) !== 0) {
       throw new ForbiddenException(
         'This course requires payment. Use the checkout flow.',
@@ -90,7 +131,18 @@ export class EnrollmentService {
     const existing = await this.prisma.coursePurchase.findUnique({
       where: { user_id_course_id: { user_id: userId, course_id: courseId } },
     });
-    if (existing) return { purchase: existing, alreadyEnrolled: true };
+    if (existing && !existing.access_revoked_at) {
+      return { purchase: existing, alreadyEnrolled: true };
+    }
+    // The instructor and admins already have the course as a staff preview; no enrolment row.
+    if (await this.isStaff(userId, courseId)) {
+      return { purchase: null, alreadyEnrolled: true, staffPreview: true };
+    }
+    if (existing?.access_revoked_at) {
+      throw new ForbiddenException(
+        'Your access to this course ended after a refund. Contact support to restore it.',
+      );
+    }
 
     const purchase = await this.prisma.coursePurchase.create({
       data: { user_id: userId, course_id: courseId, amount_paid: 0 },
@@ -112,6 +164,16 @@ export class EnrollmentService {
       where: { id: purchaseId },
       select: { user_id: true, course_id: true, access_revoked_at: true },
     });
+    if (
+      !purchase ||
+      purchase.user_id !== userId ||
+      purchase.access_revoked_at
+    ) {
+      // A staff preview has no purchase of its own: answer without storing anything.
+      if (await this.isStaffForLesson(userId, lessonId)) {
+        return staffPreviewProgress(lessonId);
+      }
+    }
     if (!purchase) throw new NotFoundException('Purchase not found');
     if (purchase.user_id !== userId) {
       throw new ForbiddenException('This purchase does not belong to you');
@@ -250,6 +312,10 @@ export class EnrollmentService {
       },
       select: { id: true },
     });
+    if (!own && (await this.isStaff(userId, lesson.course_id))) {
+      // Staff preview: nothing is stored, so the lesson stays not completed.
+      return { completed: false, lessonId, staffPreview: true as const };
+    }
     if (!own || (purchaseId && purchaseId !== own.id)) {
       throw new ForbiddenException('Not enrolled in course');
     }
@@ -351,40 +417,33 @@ export class EnrollmentService {
   }
 
   async getCourseProgress(userId: string, courseId: string) {
-    let purchase = await this.prisma.coursePurchase.findUnique({
+    const purchase = await this.prisma.coursePurchase.findUnique({
       where: {
         user_id_course_id: { user_id: userId, course_id: courseId },
         access_revoked_at: null,
       },
     });
     if (!purchase) {
-      const courseRecord = await this.prisma.course.findUnique({
-        where: { id: courseId },
-        include: { instructor: true },
-      });
-      const user = await this.prisma.user.findUnique({
-        where: { id: userId },
-        select: { role: true },
-      });
-      if (
-        courseRecord?.instructor?.user_id === userId ||
-        user?.role === 'admin'
-      ) {
-        purchase = await this.prisma.coursePurchase.upsert({
-          where: {
-            user_id_course_id: { user_id: userId, course_id: courseId },
-          },
-          create: { user_id: userId, course_id: courseId, amount_paid: 0 },
-          update: {},
-        });
+      // Staff preview: the same shape with no purchase and no stored progress (C-12).
+      if (await this.isStaff(userId, courseId)) {
+        return this.buildProgress(userId, courseId, null);
       }
+      return null;
     }
-    if (!purchase) return null;
+    return this.buildProgress(userId, courseId, purchase);
+  }
 
+  private async buildProgress(
+    userId: string,
+    courseId: string,
+    purchase: CoursePurchase | null,
+  ) {
     const [lessonProgressRows, course] = await Promise.all([
-      this.prisma.lessonProgress.findMany({
-        where: { purchase_id: purchase.id },
-      }),
+      purchase
+        ? this.prisma.lessonProgress.findMany({
+            where: { purchase_id: purchase.id },
+          })
+        : Promise.resolve([]),
       this.prisma.course.findUnique({
         where: { id: courseId },
         include: {
@@ -420,7 +479,10 @@ export class EnrollmentService {
     );
 
     const publishedLessons = course?.lessons ?? [];
-    const requirements = await this.versions.requirementsFor(purchase);
+    // A staff preview follows the latest published lessons.
+    const requirements = await this.versions.requirementsFor(
+      purchase ?? { course_id: courseId, course_version: null },
+    );
     const required = new Set(requirements.required);
     const completedCount = requirements.required.filter(
       (id) => progressMap[id]?.completed,
@@ -436,11 +498,13 @@ export class EnrollmentService {
       : await this.gate.lockedLessonIds(userId, courseId);
 
     return {
-      purchaseId: purchase.id,
+      purchaseId: purchase?.id ?? null,
+      owned: true,
+      staffPreview: !purchase,
       completionPct,
       completedLessons: completedCount,
       totalLessons: required.size,
-      courseCompleted: !!purchase.completed_at,
+      courseCompleted: !!purchase?.completed_at,
       sections: course?.sections ?? [],
       lessons: publishedLessons.map((l) => ({
         ...l,
@@ -468,6 +532,13 @@ export class EnrollmentService {
       data: { user_id: userId, course_id: courseId },
     });
     return { wishlisted: true };
+  }
+
+  async removeFromWishlist(userId: string, courseId: string) {
+    await this.prisma.wishlist.deleteMany({
+      where: { user_id: userId, course_id: courseId },
+    });
+    return { wishlisted: false };
   }
 
   async getUserWishlist(userId: string) {

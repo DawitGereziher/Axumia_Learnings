@@ -5,6 +5,7 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { useAuth } from '@/context/AuthContext';
 import { authFetch } from '@/lib/auth';
+import { responseError } from '@/lib/http';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import RegionSettings from '@/components/settings/RegionSettings';
@@ -23,12 +24,6 @@ import {
   Sparkles,
   CreditCard,
   Heart,
-  Globe,
-  Bell,
-  Check,
-  Plus,
-  X,
-  Target,
   ArrowRight,
   Languages,
   ShieldCheck,
@@ -36,14 +31,8 @@ import {
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
-type Tab = 'account' | 'learning' | 'region' | 'security' | 'billing' | 'privacy';
+type Tab = 'account' | 'region' | 'security' | 'billing' | 'privacy';
 
-const LANGUAGES = ['Amharic', 'English', 'Afaan Oromo', 'Tigrinya', 'Somali', 'Arabic', 'French'];
-const INTEREST_SUGGESTIONS = [
-  'Mathematics', 'Python Programming', 'Machine Learning', 'Physics',
-  'Web Development', 'Business Strategy', 'Biology', 'Data Analysis',
-  'English Fluency', 'Graphic Design', 'Economics', 'Cybersecurity',
-];
 
 export default function StudentSettingsPage() {
   const tr = useTranslations('pages.settingsStudent');
@@ -52,12 +41,10 @@ export default function StudentSettingsPage() {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('account');
   const [saving, setSaving] = useState(false);
-  const [resending, setResending] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: 'account',  label: t('settings.tabAccount'),  icon: <User size={16} /> },
-    { id: 'learning', label: t('settings.tabLearning'),                         icon: <BookOpen size={16} /> },
     { id: 'billing',  label: t('settings.tabBilling'),                         icon: <CreditCard size={16} /> },
     { id: 'region',    label: t('settings.tabRegion'),   icon: <Languages size={16} /> },
     { id: 'security', label: t('settings.tabSecurity'),     icon: <Lock size={16} /> },
@@ -67,19 +54,10 @@ export default function StudentSettingsPage() {
   const [form, setForm] = useState({
     first_name: '',
     last_name: '',
-    phone: '',
-    preferred_language: 'English',
-    bio: '',
-    headline: '',
   });
   const [avatar, setAvatar] = useState<string | null>(null);
   const [emailVerified, setEmailVerified] = useState(false);
 
-  // Learning preferences state
-  const [interests, setInterests] = useState<string[]>(['Python Programming', 'Mathematics']);
-  const [interestInput, setInterestInput] = useState('');
-  const [studyGoal, setStudyGoal] = useState<'career' | 'academic' | 'hobby' | 'exam_prep'>('career');
-  const [dailyGoalMinutes, setDailyGoalMinutes] = useState('30');
 
   useEffect(() => {
     if (!loading && !user) router.push('/login');
@@ -92,29 +70,13 @@ export default function StudentSettingsPage() {
       .then(d => {
         if (!d) return;
         setForm({
-          first_name:         d.first_name || '',
-          last_name:          d.last_name  || '',
-          phone:              d.phone      || '',
-          preferred_language: d.preferred_language || 'English',
-          bio:                d.bio || '',
-          headline:           d.headline || '',
+          first_name: d.first_name || '',
+          last_name:  d.last_name  || '',
         });
         setAvatar(d.image || null);
         setEmailVerified(d.is_email_verified ?? false);
       })
       .catch(() => {});
-
-    // Load local stored learning preferences
-    if (typeof window !== 'undefined') {
-      const savedInterests = localStorage.getItem('student_interests');
-      if (savedInterests) {
-        try { setInterests(JSON.parse(savedInterests)); } catch {}
-      }
-      const savedGoal = localStorage.getItem('student_goal') as any;
-      if (savedGoal) setStudyGoal(savedGoal);
-      const savedMin = localStorage.getItem('student_daily_min');
-      if (savedMin) setDailyGoalMinutes(savedMin);
-    }
   }, [user]);
 
   const showMessage = (type: 'success' | 'error', text: string) => {
@@ -125,16 +87,20 @@ export default function StudentSettingsPage() {
   const saveAccount = async () => {
     setSaving(true);
     try {
-      await authFetch(`${API}/api/users/me`, {
+      // Phone is kept on the instructor profile only; users have no phone column (S-04).
+      const res = await authFetch(`${API}/api/users/me`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           first_name: form.first_name.trim(),
           last_name:  form.last_name.trim(),
-          phone:      form.phone.trim() || undefined,
           image:      avatar   ?? undefined,
         }),
       });
+      if (!res.ok) {
+        showMessage('error', await responseError(res, tr('failedToSaveChanges')));
+        return;
+      }
       showMessage('success', tr('profileAndAccountDetails'));
     } catch {
       showMessage('error', tr('failedToSaveChanges'));
@@ -143,28 +109,6 @@ export default function StudentSettingsPage() {
     }
   };
 
-  const saveLearningPreferences = () => {
-    setSaving(true);
-    localStorage.setItem('student_interests', JSON.stringify(interests));
-    localStorage.setItem('student_goal', studyGoal);
-    localStorage.setItem('student_daily_min', dailyGoalMinutes);
-    setTimeout(() => {
-      setSaving(false);
-      showMessage('success', tr('learningGoalsAndSubject'));
-    }, 300);
-  };
-
-  const addInterest = (item: string) => {
-    const t = item.trim();
-    if (t && !interests.includes(t) && interests.length < 15) {
-      setInterests(prev => [...prev, t]);
-    }
-    setInterestInput('');
-  };
-
-  const removeInterest = (item: string) => {
-    setInterests(prev => prev.filter(x => x !== item));
-  };
 
   const inputStyle: React.CSSProperties = {
     width: '100%',
@@ -338,7 +282,7 @@ export default function StudentSettingsPage() {
               boxShadow: '0 4px 20px rgba(0,0,0,0.03)',
             }}>
               {message && (
-                <div style={{
+                <div role={message.type === 'error' ? 'alert' : 'status'} style={{
                   background: message.type === 'success' ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)',
                   border: `1px solid ${message.type === 'success' ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'}`,
                   color: message.type === 'success' ? '#34d399' : '#fca5a5',
@@ -419,75 +363,21 @@ export default function StudentSettingsPage() {
                               <CheckCircle2 size={13} />{' '}{tr('verified')}
                             </span>
                           ) : (
-                            <button
-                              type="button"
-                              disabled={resending}
-                              onClick={async () => {
-                                setResending(true);
-                                try {
-                                  const res = await authFetch(`${API}/auth/resend-verification`, { method: 'POST' });
-                                  if (res.ok) showMessage('success', tr('verificationLinkSentTo'));
-                                  else showMessage('error', tr('failedToResendVerification'));
-                                } catch {
-                                  showMessage('error', tr('networkError'));
-                                } finally {
-                                  setResending(false);
-                                }
-                              }}
+                            <Link
+                              href="/verify-email?redirect=/settings/student"
                               style={{
-                                background: 'rgba(245,158,11,0.12)', color: '#f59e0b',
+                                background: 'rgba(245,158,11,0.12)', color: '#b45309',
                                 border: '1px solid rgba(245,158,11,0.3)', borderRadius: 10,
                                 padding: '0.55rem 1rem', fontSize: '0.8rem', fontWeight: 700,
-                                cursor: resending ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap',
+                                whiteSpace: 'nowrap', textDecoration: 'none',
                               }}
                             >
-                              {resending ? tr('sending') : tr('resendVerification')}
-                            </button>
+                              {tr('enterVerificationCode')}
+                            </Link>
                           )}
                         </div>
                       </div>
 
-                      {/* Phone */}
-                      <div>
-                        <label htmlFor="settings-student-form-phone" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>
-                          {tr('mobileNumberForTelebirr')}
-                        </label>
-                        <input id="settings-student-form-phone"
-                          type="tel"
-                          style={inputStyle}
-                          value={form.phone}
-                          onChange={e => setForm(p => ({ ...p, phone: e.target.value }))}
-                          placeholder="+251 91 123 4567"
-                        />
-                      </div>
-
-                      {/* Preferred Language */}
-                      <div>
-                        <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.45rem' }}>
-                          {tr('preferredLearningLanguage')}
-                        </label>
-                        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                          {LANGUAGES.map(l => {
-                            const isSel = form.preferred_language === l;
-                            return (
-                              <button
-                                key={l}
-                                type="button"
-                                onClick={() => setForm(p => ({ ...p, preferred_language: l }))}
-                                style={{
-                                  padding: '0.45rem 1rem', borderRadius: 999, fontSize: '0.82rem', fontWeight: 700,
-                                  background: isSel ? 'var(--pine-deep)' : 'var(--bg-secondary)',
-                                  color: isSel ? '#fff' : 'var(--text-secondary)',
-                                  border: `1px solid ${isSel ? 'var(--pine-deep)' : 'var(--card-border)'}`,
-                                  cursor: 'pointer', transition: 'all 0.15s',
-                                }}
-                              >
-                                {l}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
                     </div>
                   </div>
 
@@ -512,200 +402,6 @@ export default function StudentSettingsPage() {
                 </div>
               )}
 
-              {/* ════════════════════════════════════════════════════════════
-                  TAB 2: Learning Goals & Subject Interests
-                 ════════════════════════════════════════════════════════════ */}
-              {tab === 'learning' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-                  <div>
-                    <h2 style={{ fontWeight: 800, fontSize: '1.2rem', margin: '0 0 0.35rem', color: 'var(--text-primary)' }}>
-                      {tr('personalLearningPlanInterests')}
-                    </h2>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', margin: 0 }}>
-                      {tr('tailorCourseRecommendationsTutor')}
-                    </p>
-                  </div>
-
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }}>
-                    {/* Primary Study Objective */}
-                    <div style={{
-                      background: 'var(--bg-secondary)', border: '1px solid var(--card-border)',
-                      borderRadius: 18, padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.85rem',
-                    }}>
-                      <label style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                        {tr('primaryLearningObjective')}
-                      </label>
-                      {[
-                        { id: 'career', label: 'Career Transition / Tech Job Skills', desc: 'Practical software, data, or engineering mastery' },
-                        { id: 'academic', label: 'University / Secondary Academic Support', desc: 'Excel in exams and university coursework' },
-                        { id: 'exam_prep', label: 'National Exam / Certification Prep', desc: 'Targeted preparation for professional credentials' },
-                        { id: 'hobby', label: 'Personal Growth & Curiosity', desc: 'Learn for self-improvement and practical hobbies' },
-                      ].map(g => (
-                        <label
-                          key={g.id}
-                          onClick={() => setStudyGoal(g.id as any)}
-                          style={{
-                            display: 'flex', alignItems: 'flex-start', gap: '0.75rem',
-                            padding: '0.75rem 1rem', borderRadius: 12,
-                            background: studyGoal === g.id ? 'rgba(34,197,94,0.1)' : 'var(--card-bg)',
-                            border: `1px solid ${studyGoal === g.id ? '#22c55e' : 'var(--card-border)'}`,
-                            cursor: 'pointer', transition: 'all 0.15s',
-                          }}
-                        >
-                          <input
-                            type="radio"
-                            name="studyGoal"
-                            checked={studyGoal === g.id}
-                            onChange={() => setStudyGoal(g.id as any)}
-                            style={{ marginTop: 3 }}
-                          />
-                          <div>
-                            <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text-primary)' }}>{g.label}</div>
-                            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{g.desc}</div>
-                          </div>
-                        </label>
-                      ))}
-                    </div>
-
-                    {/* Daily Time Commitment */}
-                    <div style={{
-                      background: 'var(--bg-secondary)', border: '1px solid var(--card-border)',
-                      borderRadius: 18, padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem',
-                    }}>
-                      <label style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                        {tr('dailyStudyTargetStreak')}
-                      </label>
-
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-                        {['15', '30', '45', '60'].map(mins => (
-                          <button
-                            key={mins}
-                            type="button"
-                            onClick={() => setDailyGoalMinutes(mins)}
-                            style={{
-                              padding: '0.85rem', borderRadius: 12, border: '1px solid',
-                              background: dailyGoalMinutes === mins ? 'var(--pine-deep)' : 'var(--card-bg)',
-                              borderColor: dailyGoalMinutes === mins ? 'var(--pine-deep)' : 'var(--card-border)',
-                              color: dailyGoalMinutes === mins ? '#fff' : 'var(--text-primary)',
-                              fontWeight: 800, fontSize: '0.95rem', cursor: 'pointer',
-                              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
-                            }}
-                          >
-                            <span>{tr('mins', { mins: mins ?? '' })}</span>
-                            <span style={{ fontSize: '0.7rem', opacity: 0.8 }}>{tr('day')}</span>
-                          </button>
-                        ))}
-                      </div>
-
-                      <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                        {tr('completingYourDailyGoal')}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Subject Interests Section */}
-                  <div style={{
-                    background: 'var(--bg-secondary)', border: '1px solid var(--card-border)',
-                    borderRadius: 18, padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1rem',
-                  }}>
-                    <label htmlFor="settings-student-interestinput" style={{ fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                      {tr('subjectsYouWantTo')}
-                    </label>
-
-                    <div style={{ display: 'flex', gap: '0.5rem' }}>
-                      <input id="settings-student-interestinput"
-                        type="text"
-                        style={{ ...inputStyle, flex: 1 }}
-                        placeholder={tr('addASubjectInterest')}
-                        value={interestInput}
-                        onChange={e => setInterestInput(e.target.value)}
-                        onKeyDown={e => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            addInterest(interestInput);
-                          }
-                        }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => addInterest(interestInput)}
-                        style={{
-                          background: 'rgba(16,185,129,0.15)', color: '#34d399',
-                          border: '1px solid rgba(16,185,129,0.3)', borderRadius: 12,
-                          padding: '0 1.25rem', fontWeight: 700, cursor: 'pointer',
-                          display: 'inline-flex', alignItems: 'center', gap: 4,
-                        }}
-                      >
-                        <Plus size={16} />{' '}{tr('add')}
-                      </button>
-                    </div>
-
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
-                      {INTEREST_SUGGESTIONS.map(s => {
-                        const isAdded = interests.includes(s);
-                        return (
-                          <button
-                            key={s}
-                            type="button"
-                            onClick={() => isAdded ? removeInterest(s) : addInterest(s)}
-                            style={{
-                              padding: '3px 9px', borderRadius: 999, fontSize: '0.75rem',
-                              background: isAdded ? 'rgba(34,197,94,0.2)' : 'var(--card-bg)',
-                              color: isAdded ? '#22c55e' : 'var(--text-secondary)',
-                              border: `1px solid ${isAdded ? 'rgba(34,197,94,0.4)' : 'var(--card-border)'}`,
-                              cursor: 'pointer', fontWeight: isAdded ? 700 : 500,
-                            }}
-                          >
-                            {isAdded ? '✓ ' : '+ '} {s}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <div style={{
-                      display: 'flex', flexWrap: 'wrap', gap: '0.5rem',
-                      paddingTop: '0.75rem', borderTop: '1px solid var(--card-border)', minHeight: 40,
-                    }}>
-                      {interests.map(s => (
-                        <span key={s} style={{
-                          display: 'inline-flex', alignItems: 'center', gap: 6,
-                          background: 'rgba(34,197,94,0.15)', color: '#22c55e',
-                          border: '1px solid rgba(34,197,94,0.3)', borderRadius: 999,
-                          padding: '0.35rem 0.85rem', fontSize: '0.82rem', fontWeight: 700,
-                        }}>
-                          {s}
-                          <button aria-label={tr('removeInterest')}
-                            type="button"
-                            onClick={() => removeInterest(s)}
-                            style={{ background: 'none', border: 'none', color: '#22c55e', cursor: 'pointer', padding: 0 }}
-                          >
-                            <X size={13} />
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <button
-                      type="button"
-                      onClick={saveLearningPreferences}
-                      disabled={saving}
-                      style={{
-                        background: 'var(--pine-deep)', color: '#ffffff',
-                        border: 'none', borderRadius: 999,
-                        padding: '0.8rem 2rem', fontWeight: 700, fontSize: '0.9rem',
-                        cursor: saving ? 'not-allowed' : 'pointer',
-                        display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-                        boxShadow: '0 4px 14px rgba(12, 59, 46, 0.25)',
-                      }}
-                    >
-                      {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                      {saving ? tr('saving') : tr('saveLearningPreferences')}
-                    </button>
-                  </div>
-                </div>
-              )}
 
               {/* ════════════════════════════════════════════════════════════
                   TAB 3: Orders, Purchases & Receipts

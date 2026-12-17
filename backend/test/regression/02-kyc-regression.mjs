@@ -18,16 +18,16 @@ const getArg = (flag, def) => {
   const i = args.indexOf(flag);
   return i !== -1 && args[i + 1] ? args[i + 1] : def;
 };
-const BASE_URL = (getArg('--url', 'http://localhost:3000')).replace(/\/$/, '');
+const BASE_URL = getArg('--url', 'http://localhost:3000').replace(/\/$/, '');
 
 const c = {
-  reset:   '\x1b[0m',
-  green:   '\x1b[32m',
-  red:     '\x1b[31m',
-  yellow:  '\x1b[33m',
-  cyan:    '\x1b[36m',
-  grey:    '\x1b[90m',
-  bold:    '\x1b[1m',
+  reset: '\x1b[0m',
+  green: '\x1b[32m',
+  red: '\x1b[31m',
+  yellow: '\x1b[33m',
+  cyan: '\x1b[36m',
+  grey: '\x1b[90m',
+  bold: '\x1b[1m',
 };
 
 const TEST_BYPASS_KEY = process.env.INTERNAL_TEST_KEY || '';
@@ -38,7 +38,7 @@ async function req(method, path, { headers = {}, body } = {}) {
     method,
     headers: {
       'Content-Type': 'application/json',
-      'Accept': 'application/json',
+      Accept: 'application/json',
       'x-internal-test-key': TEST_BYPASS_KEY,
       ...headers,
     },
@@ -75,9 +75,15 @@ export async function runKycRegression() {
   passedCount = 0;
   failedCount = 0;
 
-  console.log(`\n${c.bold}${c.cyan}====================================================================${c.reset}`);
-  console.log(`${c.bold}${c.cyan}  GATEWAY PHASE 2: Instructor Onboarding & KYC Compliance Gate      ${c.reset}`);
-  console.log(`${c.bold}${c.cyan}====================================================================${c.reset}`);
+  console.log(
+    `\n${c.bold}${c.cyan}====================================================================${c.reset}`,
+  );
+  console.log(
+    `${c.bold}${c.cyan}  GATEWAY PHASE 2: Instructor Onboarding & KYC Compliance Gate      ${c.reset}`,
+  );
+  console.log(
+    `${c.bold}${c.cyan}====================================================================${c.reset}`,
+  );
   console.log(`  Target: ${c.bold}${BASE_URL}${c.reset}\n`);
 
   const ts = Date.now();
@@ -110,7 +116,10 @@ export async function runKycRegression() {
         password: '12345678',
       },
     });
-    assert(res.status === 200, `Failed to authenticate admin: status ${res.status}`);
+    assert(
+      res.status === 200,
+      `Failed to authenticate admin: status ${res.status}`,
+    );
     assert(res.body?.accessToken, 'Admin accessToken missing');
     assert(res.body?.user?.role === 'admin', 'Authenticated user is not admin');
     adminToken = res.body.accessToken;
@@ -165,8 +174,14 @@ export async function runKycRegression() {
       },
     });
     assert(res.status === 201, `Expected 201, got ${res.status}`);
-    assert(res.body?.kyc_status === 'submitted', `Expected submitted, got ${res.body?.kyc_status}`);
-    assert(res.body?.is_active === false, 'Expected is_active to be false initially');
+    assert(
+      res.body?.kyc_status === 'submitted',
+      `Expected submitted, got ${res.body?.kyc_status}`,
+    );
+    assert(
+      res.body?.is_active === false,
+      'Expected is_active to be false initially',
+    );
     profileId = res.body?.id;
     assert(profileId, 'Missing instructor profile id');
   });
@@ -198,7 +213,10 @@ export async function runKycRegression() {
     assert(res.status === 200, `Expected 200, got ${res.status}`);
     assert(Array.isArray(res.body), 'Expected array of pending profiles');
     const match = res.body.find((p) => p.id === profileId);
-    assert(match, `Pending applicant profile ${profileId} not found in admin queue`);
+    assert(
+      match,
+      `Pending applicant profile ${profileId} not found in admin queue`,
+    );
   });
 
   // ── 5. Admin Rejection with Audit Remarks ───────────────────────────
@@ -211,8 +229,14 @@ export async function runKycRegression() {
       },
     });
     assert(res.status === 200, `Expected 200, got ${res.status}`);
-    assert(res.body?.kyc_status === 'rejected', `Expected rejected, got ${res.body?.kyc_status}`);
-    assert(res.body?.is_active === false, 'Expected is_active to remain false after rejection');
+    assert(
+      res.body?.kyc_status === 'rejected',
+      `Expected rejected, got ${res.body?.kyc_status}`,
+    );
+    assert(
+      res.body?.is_active === false,
+      'Expected is_active to remain false after rejection',
+    );
   });
 
   // ── 6. Resubmission & Admin Approval ────────────────────────────────
@@ -222,7 +246,10 @@ export async function runKycRegression() {
       headers: { Authorization: `Bearer ${instructorToken}` },
       body: { kyc_docs: ['kyc/high-res-id.pdf'] },
     });
-    assert(resubmitRes.status === 201 || resubmitRes.status === 200, `Resubmit status: ${resubmitRes.status}`);
+    assert(
+      resubmitRes.status === 201 || resubmitRes.status === 200,
+      `Resubmit status: ${resubmitRes.status}`,
+    );
 
     // Admin Approve
     const res = await req('PATCH', `/api/admin/kyc/${profileId}`, {
@@ -230,8 +257,14 @@ export async function runKycRegression() {
       body: { status: 'approved' },
     });
     assert(res.status === 200, `Expected 200, got ${res.status}`);
-    assert(res.body?.kyc_status === 'approved', `Expected approved, got ${res.body?.kyc_status}`);
-    assert(res.body?.is_active === true, 'Expected is_active to become true on approval');
+    assert(
+      res.body?.kyc_status === 'approved',
+      `Expected approved, got ${res.body?.kyc_status}`,
+    );
+    assert(
+      res.body?.is_active === true,
+      'Expected is_active to become true on approval',
+    );
   });
 
   // ── 7. Gate Unlocked Verification ───────────────────────────────────
@@ -258,17 +291,24 @@ export async function runKycRegression() {
     });
     assert(res.status === 201, `Expected 201, got ${res.status}`);
     assert(res.body?.id, 'Missing course ID');
-    assert(res.body?.status === 'draft', `Course status should be 'draft', got '${res.body?.status}'`);
+    assert(
+      res.body?.status === 'draft',
+      `Course status should be 'draft', got '${res.body?.status}'`,
+    );
   });
 
   // ── Summary ─────────────────────────────────────────────────────────
-  console.log(`\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`);
+  console.log(
+    `\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`,
+  );
   return failedCount === 0;
 }
 
 // Cross-platform direct runner check (Windows + Linux + macOS compatible)
-const isDirectRun = process.argv[1] &&
-  path.resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase();
+const isDirectRun =
+  process.argv[1] &&
+  path.resolve(process.argv[1]).toLowerCase() ===
+    fileURLToPath(import.meta.url).toLowerCase();
 
 if (isDirectRun) {
   runKycRegression()

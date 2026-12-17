@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import MeetingCreator from '@/components/MeetingCreator';
 import { useTranslations, useFormatter } from 'next-intl';
+import { responseError } from '@/lib/http';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -36,7 +37,7 @@ interface HelpBid {
   };
   session: {
     id: string;
-    status: 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
+    status: 'awaiting_payment' | 'scheduled' | 'in_progress' | 'helper_completed' | 'completed' | 'disputed' | 'cancelled';
     meeting_link: string | null;
     actual_hours: number | null;
     started_at: string | null;
@@ -66,11 +67,16 @@ function BidStatusBadge({ status }: { status: string }) {
 }
 
 function SessionStatusBadge({ status }: { status: string }) {
+  const t = useTranslations('pages.helpRequestsMine');
+  const tb = useTranslations('pages.helpRequestsBids');
   const map: Record<string, { label: string; color: string }> = {
-    scheduled:   { label: 'Session Scheduled',   color: '#818cf8' },
-    in_progress: { label: 'Session In Progress',  color: '#f59e0b' },
-    completed:   { label: 'Session Completed',    color: '#10b981' },
-    cancelled:   { label: 'Session Cancelled',    color: '#ef4444' },
+    awaiting_payment: { label: t('sessionStatus.awaiting_payment'), color: '#f59e0b' },
+    scheduled:        { label: t('sessionStatus.scheduled'),        color: '#818cf8' },
+    in_progress:      { label: t('sessionStatus.in_progress'),      color: '#f59e0b' },
+    helper_completed: { label: tb('awaitingStudent'),               color: '#f59e0b' },
+    completed:        { label: t('sessionStatus.completed'),        color: '#10b981' },
+    disputed:         { label: t('sessionStatus.disputed'),         color: '#ef4444' },
+    cancelled:        { label: t('sessionStatus.cancelled'),        color: '#ef4444' },
   };
   const s = map[status] || { label: status, color: '#94a3b8' };
   return (
@@ -113,7 +119,7 @@ function SetLinkPanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ meetingLink: link }),
       });
-      if (!res.ok) throw new Error((await res.json()).message || t('failedToSetMeeting'));
+      if (!res.ok) throw new Error(await responseError(res, t('failedToSetMeeting')));
       onSuccess();
     } catch (e: any) { setErr(e.message); }
     finally { setBusy(false); }
@@ -132,12 +138,9 @@ function SetLinkPanel({
         onSuccess();
         setShowMeetingCreator(false);
       } else {
-        const errorData = await res.json().catch(() => ({}));
-        console.error('Failed to update session:', errorData);
-        throw new Error(errorData.message || t('failedToLinkMeeting'));
+        throw new Error(await responseError(res, t('failedToLinkMeeting')));
       }
     } catch (err: any) {
-      console.error('Error in handleMeetingCreated:', err);
       setErr(err.message);
     }
   };
@@ -240,7 +243,7 @@ function CompletePanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ actualHours: parseFloat(hours) }),
       });
-      if (!res.ok) throw new Error((await res.json()).message || t('failedToCompleteSession'));
+      if (!res.ok) throw new Error(await responseError(res, t('failedToCompleteSession')));
       onSuccess();
     } catch (e: any) { setErr(e.message); }
     finally { setBusy(false); }
@@ -321,6 +324,22 @@ export default function MyBidsPage() {
 
   const handleRefresh = () => fetchBids();
 
+  const [withdrawingId, setWithdrawingId] = useState<string | null>(null);
+  const withdrawBid = async (bidId: string) => {
+    if (!confirm(t('withdrawBidConfirm'))) return;
+    setWithdrawingId(bidId);
+    setError('');
+    try {
+      const res = await authFetch(`${API}/api/help-requests/bids/${bidId}/withdraw`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(await responseError(res, t('withdrawBidFailed')));
+      setBids(prev => prev.filter(b => b.id !== bidId));
+    } catch (e) {
+      setError((e instanceof Error && e.message) || t('withdrawBidFailed'));
+    } finally {
+      setWithdrawingId(null);
+    }
+  };
+
   if (loading) {
     return (
       <main style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -359,7 +378,7 @@ export default function MyBidsPage() {
           </div>
 
           {error && (
-            <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 12, padding: '1rem', marginBottom: '1.5rem', color: '#fca5a5', fontSize: '0.9rem' }}>
+            <div role="alert" style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 12, padding: '1rem', marginBottom: '1.5rem', color: '#fca5a5', fontSize: '0.9rem' }}>
               {error}
             </div>
           )}
@@ -440,6 +459,19 @@ export default function MyBidsPage() {
                       {bid.message}
                     </div>
 
+                    {bid.status === 'pending' && (
+                      <div style={{ marginBottom: '0.5rem' }}>
+                        <button
+                          type="button"
+                          onClick={() => withdrawBid(bid.id)}
+                          disabled={withdrawingId === bid.id}
+                          style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.3)', color: '#f87171', borderRadius: 10, padding: '0.45rem 1rem', fontSize: '0.82rem', fontWeight: 700, cursor: withdrawingId === bid.id ? 'not-allowed' : 'pointer' }}
+                        >
+                          {withdrawingId === bid.id ? t('withdrawing') : t('withdrawBid')}
+                        </button>
+                      </div>
+                    )}
+
                     {/* ── Accepted bid: session management ── */}
                     {bid.status === 'accepted' && bid.session && (
                       <div style={{
@@ -471,7 +503,7 @@ export default function MyBidsPage() {
                               <ExternalLink size={12} />{' '}{t('openMeeting')}
                             </a>
                           </div>
-                        ) : bid.session.status !== 'completed' && bid.session.status !== 'cancelled' ? (
+                        ) : ['scheduled', 'in_progress'].includes(bid.session.status) ? (
                           <SetLinkPanel 
                             sessionId={bid.session.id} 
                             onSuccess={handleRefresh}
@@ -495,6 +527,18 @@ export default function MyBidsPage() {
                               onSuccess={handleRefresh}
                             />
                           </div>
+                        )}
+
+                        {bid.session.status === 'helper_completed' && (
+                          <p style={{ marginTop: '1rem', fontSize: '0.82rem', color: '#f59e0b', marginBottom: 0 }}>
+                            {t('awaitingStudentConfirmation')}
+                          </p>
+                        )}
+
+                        {bid.session.status === 'disputed' && (
+                          <p style={{ marginTop: '1rem', fontSize: '0.82rem', color: '#f87171', marginBottom: 0 }}>
+                            {t('sessionDisputed')}
+                          </p>
                         )}
 
                         {/* Completed session info */}

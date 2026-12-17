@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Body, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { DAuthGuard } from '../common/guards/d-auth.guard';
+import { Public } from '../identity/identity.decorators';
 import {
   CurrentUser,
   AuthUser,
@@ -25,10 +26,12 @@ export class GamificationController {
 
   // ─── Public: Leaderboard ─────────────────────────────────────────────────
 
+  @Public()
   @Get('leaderboard')
-  @UseGuards(DAuthGuard)
-  @ApiBearerAuth()
-  @ApiOperation({ summary: 'Top 10 learners by XP' })
+  @ApiOperation({
+    summary:
+      'Top learners by XP (public): rank, display name, avatar, XP and level only',
+  })
   getLeaderboard() {
     return this.gamification.getLeaderboard();
   }
