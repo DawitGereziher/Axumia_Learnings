@@ -5,6 +5,9 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  HttpException,
+  HttpStatus,
+  Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectQueue } from '@nestjs/bullmq';
@@ -21,6 +24,9 @@ import { FinanceSettings } from '../finance.settings';
 import { LedgerService } from '../ledger/ledger.service';
 import { fromMinor, minorToNumber, percentOf, toMinor } from '../money';
 import { normaliseDestination } from './payout-destination';
+import { Prisma } from '@prisma/client';
+import { EmailCodeService } from '../../privacy/codes/email-code.service';
+import { REQUEST_KIND } from '../../privacy/privacy.constants';
 
 export type PayoutDecision = 'processing' | 'paid' | 'failed' | 'rejected';
 
@@ -45,6 +51,8 @@ export class PayoutsService {
     private readonly settings: FinanceSettings,
     config: ConfigService,
     @InjectQueue(QUEUE_NOTIFICATIONS) private readonly notifications: Queue,
+    /** Absent only in command-line tools, which never request payouts */
+    @Optional() private readonly codes?: EmailCodeService,
   ) {
     this.cipher = new FieldCipher(
       resolveEncryptionKey({
@@ -57,7 +65,12 @@ export class PayoutsService {
 
   async request(
     instructorUserId: string,
-    dto: { amount: number; method: string; account_details: string },
+    dto: {
+      amount: number;
+      method: string;
+      account_details: string;
+      confirmation_code?: string;
+    },
   ) {
     const profile = await this.prisma.instructorProfile.findUnique({
       where: { user_id: instructorUserId },
@@ -85,6 +98,13 @@ export class PayoutsService {
     const destination = normaliseDestination(dto.method, dto.account_details);
     const fingerprint = this.cipher.fingerprint(
       `${destination.method}:${destination.value}`,
+    );
+    await this.confirmDestination(
+      instructorUserId,
+      profile.id,
+      fingerprint,
+      destination.masked,
+      dto.confirmation_code,
     );
     const withholding = percentOf(
       amount,
@@ -161,6 +181,59 @@ export class PayoutsService {
           },
     );
     return this.present(payout);
+  }
+
+  /**
+   * Money goes only to a destination the instructor has been paid to before, or to one they
+   * confirm with a code sent to their email (rest of P-09). Without a code, this sends one and
+   * answers 428 DESTINATION_CONFIRMATION_REQUIRED, so the app can ask for it.
+   */
+  private async confirmDestination(
+    userId: string,
+    instructorId: string,
+    fingerprint: string,
+    masked: string,
+    code: string | undefined,
+  ) {
+    if (!this.codes) return;
+    const known = await this.prisma.payout.count({
+      where: {
+        instructor_id: instructorId,
+        destination_fingerprint: fingerprint,
+        status: PayoutStatus.PAID,
+      },
+    });
+    if (known > 0) return;
+    const sameDestination = (metadata: Prisma.JsonValue) =>
+      !!metadata &&
+      typeof metadata === 'object' &&
+      (metadata as Record<string, unknown>).fingerprint === fingerprint;
+    if (code) {
+      await this.codes.verify(
+        userId,
+        REQUEST_KIND.PAYOUT_DESTINATION,
+        code,
+        sameDestination,
+      );
+      return;
+    }
+    const sent = await this.codes.issue(
+      userId,
+      REQUEST_KIND.PAYOUT_DESTINATION,
+      {
+        subject: 'Confirm your new payout destination',
+        lead: `Enter this code to send payouts to ${masked} on Axumia:`,
+      },
+      { fingerprint },
+    );
+    throw new HttpException(
+      {
+        code: 'DESTINATION_CONFIRMATION_REQUIRED',
+        message: `This destination hasn't been paid to before. We emailed you a code to confirm ${masked}.`,
+        expires_at: sent.expires_at,
+      },
+      HttpStatus.PRECONDITION_REQUIRED,
+    );
   }
 
   /** Admin decisions. Failing or rejecting returns the money to the instructor's available balance. */

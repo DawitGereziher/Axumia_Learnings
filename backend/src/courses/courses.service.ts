@@ -24,6 +24,7 @@ import {
   accessibilityNeed,
   meetsMediaAlternative,
 } from '../text-tracks/text-track';
+import { PUBLIC_INSTRUCTOR_SELECT } from '../common/privacy/public-selects';
 @Injectable()
 export class CoursesService {
   constructor(
@@ -180,7 +181,7 @@ export class CoursesService {
       this.prisma.course.findMany({
         where,
         include: {
-          instructor: { include: { user: true } },
+          instructor: { select: PUBLIC_INSTRUCTOR_SELECT },
           category: true,
           _count: { select: { purchases: true, courseReviews: true } },
           courseReviews: {
@@ -238,7 +239,7 @@ export class CoursesService {
     const course = await this.prisma.course.findFirst({
       where,
       include: {
-        instructor: { include: { user: true } },
+        instructor: { select: PUBLIC_INSTRUCTOR_SELECT },
         category: true,
         sections: { orderBy: { position: 'asc' } },
         lessons: {

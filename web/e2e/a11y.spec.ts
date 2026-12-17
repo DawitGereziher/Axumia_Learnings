@@ -15,6 +15,11 @@ const PUBLIC_PAGES = [
   '/am',
   '/am/courses',
   '/ar/login',
+  // Phase 7: legal texts and the parent's consent page
+  '/privacy',
+  '/terms',
+  '/cookies',
+  '/guardian-consent?token=fixture-token',
 ];
 
 async function audit(page: Page) {
@@ -62,8 +67,15 @@ test('the first Tab reaches the skip link, and it moves focus to the main conten
 
 test('alternate language links are listed for search engines', async ({ page }) => {
   await page.goto('/courses');
-  await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveCount(1);
-  await expect(page.locator('link[rel="alternate"][hreflang="am"]')).toHaveCount(1);
+  await page.waitForLoadState('networkidle');
+  // Every alternate link with where it sits, so a duplicate can be traced from the report
+  const links = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('link[rel="alternate"]')).map(
+      (l) => `${l.parentElement?.tagName.toLowerCase()} ${l.getAttribute('hreflang')} ${l.getAttribute('href')}`,
+    ),
+  );
+  expect(links.filter((l) => l.split(' ')[1] === 'x-default'), links.join('\n')).toHaveLength(1);
+  expect(links.filter((l) => l.split(' ')[1] === 'am'), links.join('\n')).toHaveLength(1);
 });
 
 test('reduced motion is honoured', async ({ browser }) => {

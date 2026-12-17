@@ -64,6 +64,19 @@ interface KycProfile {
   created_at: string;
   updated_at: string;
   user: { email: string; first_name: string | null; last_name: string | null };
+  /** Masked numbers from the list; the full application is fetched on demand (audited) */
+  kyc?: {
+    fayda_masked: string | null;
+    tin_masked: string | null;
+    doc_count: number;
+    shared_with_profiles: string[];
+  } | null;
+}
+
+interface KycApplicationView {
+  application: (NonNullable<KycProfile['kyc_data']> & { other_docs?: string[] }) | null;
+  previews: { id_front?: string | null; id_back?: string | null; selfie?: string | null; certificate?: string | null };
+  documents: Array<{ key: string; url: string | null }>;
 }
 
 interface Payout {
@@ -226,6 +239,8 @@ export default function AdminPage() {
   const [kyc, setKyc] = useState<KycProfile[]>([]);
   const [kycDialog, setKycDialog] = useState<{ profile: KycProfile; action: 'approved' | 'rejected' } | null>(null);
   const [kycBusy, setKycBusy] = useState(false);
+  const [kycApps, setKycApps] = useState<Record<string, KycApplicationView>>({});
+  const [kycOpening, setKycOpening] = useState<string | null>(null);
   const [kycFilter, setKycFilter] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending');
   const [docModal, setDocModal] = useState<{ url: string; title: string } | null>(null);
   const modalRef2 = useModal(!!(docModal), () => { setDocModal(null); });
@@ -263,6 +278,18 @@ export default function AdminPage() {
     setToast({ msg, ok });
     setTimeout(() => setToast(null), 3500);
   }, []);
+
+  const openKycApplication = async (profileId: string) => {
+    setKycOpening(profileId);
+    try {
+      const data = (await api.get(`/kyc/${profileId}/application`)) as KycApplicationView;
+      setKycApps((prev) => ({ ...prev, [profileId]: data }));
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : tr('kycApplicationLoadFailed'), false);
+    } finally {
+      setKycOpening(null);
+    }
+  };
 
   useEffect(() => {
     if (!authLoading && !user) router.push('/login');
@@ -718,11 +745,18 @@ export default function AdminPage() {
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
                   {kyc.map((p) => {
-                    const kd = p.kyc_data || {};
-                    const fan = p.fayda_fan_number || kd.fayda_fan_number;
-                    const tin = p.tin_number || kd.tin_number;
+                    const app = kycApps[p.id];
+                    const kd = app?.application || {};
+                    const fan = kd.fayda_fan_number || p.kyc?.fayda_masked || null;
+                    const tin = kd.tin_number || p.kyc?.tin_masked || null;
                     const legalName = kd.legal_name || [p.user.first_name, p.user.last_name].filter(Boolean).join(' ').trim() || 'Instructor Applicant';
-                    const docs = p.docPreviews || {};
+                    const pv = app?.previews || {};
+                    const docs = {
+                      id_front: pv.id_front ? { url: pv.id_front } : undefined,
+                      id_back: pv.id_back ? { url: pv.id_back } : undefined,
+                      selfie: pv.selfie ? { url: pv.selfie } : undefined,
+                      certificate: pv.certificate ? { url: pv.certificate } : undefined,
+                    };
 
                     return (
                       <div
@@ -804,6 +838,20 @@ export default function AdminPage() {
 
                           {/* Action Buttons */}
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                            {!app && (
+                              <button
+                                onClick={() => openKycApplication(p.id)}
+                                disabled={kycOpening === p.id}
+                                style={{
+                                  padding: '0.55rem 1.1rem', borderRadius: 10,
+                                  background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.15)',
+                                  color: '#e2e8f0', fontWeight: 700, cursor: 'pointer',
+                                  fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem',
+                                }}
+                              >
+                                <Eye size={15} />{' '}{kycOpening === p.id ? tr('kycApplicationOpening') : tr('kycShowApplication')}
+                              </button>
+                            )}
                             <button
                               onClick={() => setKycDialog({ profile: p, action: 'approved' })}
                               style={{
@@ -851,7 +899,7 @@ export default function AdminPage() {
                             <span style={{ fontSize: '0.9rem', fontWeight: 800, color: '#ffffff', letterSpacing: '0.04em' }}>
                               {fan || tr('notProvided')}
                             </span>
-                            {fan && (
+                            {app && fan && (
                               <button
                                 onClick={() => copyToClipboard(fan, `fan-${p.id}`)}
                                 title={tr('copyFaydaAccessNumber')}
@@ -875,13 +923,13 @@ export default function AdminPage() {
                               <span style={{ fontSize: '0.88rem', fontWeight: 800, color: '#ffffff' }}>
                                 {tin}
                               </span>
-                              <button
+                              {app && <button
                                 onClick={() => copyToClipboard(tin, `tin-${p.id}`)}
                                 title={tr('copyTin')}
                                 style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 2, display: 'flex', alignItems: 'center' }}
                               >
                                 {copiedKey === `tin-${p.id}` ? <Check size={14} color="#34d399" /> : <Copy size={14} />}
-                              </button>
+                              </button>}
                             </div>
                           )}
 
@@ -897,6 +945,14 @@ export default function AdminPage() {
                             {kd.id_expiry && <span>{tr('exp', { idExpiry: kd.id_expiry ?? '' })}</span>}
                           </div>
 
+                          {(p.kyc?.shared_with_profiles?.length ?? 0) > 0 && (
+                            <div role="note" style={{ fontSize: '0.8rem', color: '#fbbf24', fontWeight: 700 }}>
+                              {tr('kycSharedNumbers', { count: p.kyc!.shared_with_profiles.length })}
+                            </div>
+                          )}
+                          {!app && (
+                            <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>{tr('kycMaskedHint')}</div>
+                          )}
                           {/* DOB & Gender */}
                           {(kd.date_of_birth || kd.gender) && (
                             <div style={{

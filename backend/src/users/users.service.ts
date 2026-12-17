@@ -12,10 +12,18 @@ import {
   SubmitKycApplicationDto,
   CreateInstructorReviewDto,
 } from './dto/instructor-profile.dto';
+import { PUBLIC_INSTRUCTOR_SELECT } from '../common/privacy/public-selects';
+import {
+  KycApplication,
+  KycVaultService,
+} from '../privacy/kyc/kyc-vault.service';
 
 @Injectable()
 export class UsersService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private readonly kycVault: KycVaultService,
+  ) {}
 
   // ── Profile ────────────────────────────────────────────────────────────────
 
@@ -83,39 +91,37 @@ export class UsersService {
 
   // ── Instructor KYC ────────────────────────────────────────────────────────
 
-  /** Create or update instructor profile (KYC submission) */
-  /** Create or update instructor profile (KYC submission) */
+  /** Create or update instructor profile (older KYC submission with document keys only) */
   async submitInstructorProfile(
     userId: string,
     dto: SubmitInstructorProfileDto,
   ) {
-    return this.prisma.instructorProfile.upsert({
+    const { kyc_docs, kyc_status: _ignored, ...profile } = dto;
+    void _ignored;
+    const row = await this.prisma.instructorProfile.upsert({
       where: { user_id: userId },
       create: {
         user_id: userId,
-        ...dto,
+        ...profile,
         kyc_status: 'submitted',
         kyc_submitted_at: new Date(),
       },
-      update: { ...dto, kyc_status: 'submitted', kyc_submitted_at: new Date() },
+      update: {
+        ...profile,
+        kyc_status: 'submitted',
+        kyc_submitted_at: new Date(),
+      },
     });
+    if (kyc_docs?.length) await this.kycVault.addDocuments(row.id, kyc_docs);
+    return row;
   }
 
-  /** International-grade KYC submission with Fayda FAN, National ID photos, and verification selfie */
+  /**
+   * KYC submission with Fayda FAN, ID photos and a verification selfie. The application is
+   * stored only encrypted (instructor_kyc); the profile keeps the review status.
+   */
   async submitKycApplication(userId: string, dto: SubmitKycApplicationDto) {
-    const allDocs = Array.from(
-      new Set(
-        [
-          dto.id_front_doc,
-          dto.id_back_doc,
-          dto.selfie_doc,
-          dto.certificate_doc,
-          ...(dto.kyc_docs || []),
-        ].filter(Boolean) as string[],
-      ),
-    );
-
-    const kycData = {
+    const application: KycApplication = {
       legal_name: dto.legal_name,
       phone: dto.phone,
       date_of_birth: dto.date_of_birth,
@@ -132,33 +138,65 @@ export class UsersService {
       id_back_doc: dto.id_back_doc,
       selfie_doc: dto.selfie_doc,
       certificate_doc: dto.certificate_doc,
+      other_docs: dto.kyc_docs,
       education_level: dto.education_level,
       institution: dto.institution,
       notes: dto.notes,
     };
+    const submittedAt = new Date();
+    const sealed = this.kycVault.sealed(application);
+    return this.prisma.$transaction(async (tx) => {
+      const workflow = {
+        kyc_status: 'submitted',
+        kyc_submitted_at: submittedAt,
+        kyc_rejection_reason: null,
+      };
+      const profile = await tx.instructorProfile.upsert({
+        where: { user_id: userId },
+        create: { user_id: userId, ...workflow },
+        update: workflow,
+      });
+      await tx.instructorKyc.upsert({
+        where: { profile_id: profile.id },
+        create: {
+          profile_id: profile.id,
+          ...sealed,
+          submitted_at: submittedAt,
+        },
+        update: { ...sealed, submitted_at: submittedAt, purge_after: null },
+      });
+      return {
+        ...profile,
+        kyc: {
+          fayda_masked: sealed.fayda_masked,
+          tin_masked: sealed.tin_masked,
+          doc_count: sealed.doc_count,
+        },
+      };
+    });
+  }
 
-    return this.prisma.instructorProfile.upsert({
+  /** The instructor's own application, decrypted, so the form can be filled in again. */
+  async getOwnKycApplication(userId: string) {
+    const profile = await this.prisma.instructorProfile.findUnique({
       where: { user_id: userId },
-      create: {
-        user_id: userId,
-        kyc_status: 'submitted',
-        kyc_docs: allDocs,
-        kyc_data: kycData,
-        fayda_fan_number: dto.fayda_fan_number || null,
-        tin_number: dto.tin_number || null,
-        kyc_submitted_at: new Date(),
-        kyc_rejection_reason: null,
-      },
-      update: {
-        kyc_status: 'submitted',
-        kyc_docs: allDocs,
-        kyc_data: kycData,
-        fayda_fan_number: dto.fayda_fan_number || null,
-        tin_number: dto.tin_number || null,
-        kyc_submitted_at: new Date(),
-        kyc_rejection_reason: null,
+      select: {
+        id: true,
+        kyc_status: true,
+        kyc_submitted_at: true,
+        kyc_reviewed_at: true,
+        kyc_rejection_reason: true,
       },
     });
+    if (!profile) return { status: 'pending', application: null };
+    const application = await this.kycVault.read(profile.id);
+    return {
+      status: profile.kyc_status,
+      submitted_at: profile.kyc_submitted_at,
+      reviewed_at: profile.kyc_reviewed_at,
+      rejection_reason: profile.kyc_rejection_reason,
+      application,
+    };
   }
 
   /**
@@ -173,7 +211,7 @@ export class UsersService {
       dto.kyc_status === 'submitted' ||
       (dto.kyc_docs && dto.kyc_docs.length > 0);
 
-    return this.prisma.instructorProfile.upsert({
+    const row = await this.prisma.instructorProfile.upsert({
       where: { user_id: userId },
       create: {
         user_id: userId,
@@ -190,7 +228,6 @@ export class UsersService {
         linkedin_url: dto.linkedin_url,
         twitter_url: dto.twitter_url,
         youtube_url: dto.youtube_url,
-        kyc_docs: dto.kyc_docs || [],
         kyc_status: isSubmittingKyc ? 'submitted' : 'pending',
         kyc_submitted_at: isSubmittingKyc ? new Date() : undefined,
       },
@@ -208,7 +245,6 @@ export class UsersService {
         linkedin_url: dto.linkedin_url,
         twitter_url: dto.twitter_url,
         youtube_url: dto.youtube_url,
-        ...(dto.kyc_docs !== undefined ? { kyc_docs: dto.kyc_docs } : {}),
         ...(isSubmittingKyc
           ? {
               kyc_status: 'submitted',
@@ -218,6 +254,10 @@ export class UsersService {
           : {}),
       },
     });
+    if (dto.kyc_docs?.length) {
+      await this.kycVault.addDocuments(row.id, dto.kyc_docs);
+    }
+    return row;
   }
 
   // ── Instructor Public Profile ──────────────────────────────────────────────
@@ -228,15 +268,8 @@ export class UsersService {
       where: {
         OR: [{ id: profileId }, { user_id: profileId }],
       },
-      include: {
-        user: {
-          select: {
-            first_name: true,
-            last_name: true,
-            image: true,
-            // email intentionally excluded from public profile
-          },
-        },
+      select: {
+        ...PUBLIC_INSTRUCTOR_SELECT,
         courses: {
           where: { status: 'published' },
           include: {
@@ -495,16 +528,7 @@ export class UsersService {
     const [data, total] = await this.prisma.$transaction([
       this.prisma.instructorProfile.findMany({
         where,
-        include: {
-          user: {
-            select: {
-              id: true,
-              first_name: true,
-              last_name: true,
-              image: true,
-            },
-          },
-        },
+        select: PUBLIC_INSTRUCTOR_SELECT,
         skip,
         take: limit,
         orderBy: { avg_rating: 'desc' },
@@ -524,7 +548,7 @@ export class UsersService {
       },
       include: {
         course: {
-          include: { instructor: { include: { user: true } } },
+          include: { instructor: { select: PUBLIC_INSTRUCTOR_SELECT } },
         },
       },
       orderBy: { created_at: 'desc' },

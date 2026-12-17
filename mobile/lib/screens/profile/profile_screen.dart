@@ -5,6 +5,8 @@ import '../../providers/auth_provider.dart';
 import '../course/wishlist_screen.dart';
 import '../gamification/leaderboard_screen.dart';
 import '../instructor/instructor_earnings_screen.dart';
+import '../../l10n/app_localizations.dart';
+import 'privacy_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -136,6 +138,16 @@ class ProfileScreen extends StatelessWidget {
               subtitle: user?.isEmailVerified == true ? 'Verified' : 'Unverified',
               trailingColor: user?.isEmailVerified == true ? AppColors.accentGreen : AppColors.accentAmber,
               onTap: () {},
+            ),
+            _SettingsTile(
+              icon: Icons.privacy_tip_outlined,
+              title: AppLocalizations.of(context).privacyTitle,
+              subtitle: AppLocalizations.of(context).privacySubtitle,
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const PrivacyScreen()),
+                );
+              },
             ),
             _SettingsTile(
               icon: Icons.favorite_border_rounded,

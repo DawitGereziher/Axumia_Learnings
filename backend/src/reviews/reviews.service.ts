@@ -5,6 +5,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { PUBLIC_INSTRUCTOR_SELECT } from '../common/privacy/public-selects';
 
 export interface CreateSessionReviewDto {
   overall_rating: number; // 1-5
@@ -72,7 +73,7 @@ export class ReviewsService {
         student: {
           select: { id: true, first_name: true, last_name: true, image: true },
         },
-        instructor: { include: { user: true } },
+        instructor: { select: PUBLIC_INSTRUCTOR_SELECT },
       },
     });
 
@@ -135,7 +136,7 @@ export class ReviewsService {
         student: {
           select: { id: true, first_name: true, last_name: true, image: true },
         },
-        instructor: { include: { user: true } },
+        instructor: { select: PUBLIC_INSTRUCTOR_SELECT },
       },
     });
 

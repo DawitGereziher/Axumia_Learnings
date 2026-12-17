@@ -1,0 +1,61 @@
+# Data map
+
+What personal data Axumia Learnings holds, where it lives, who can see it, how long it stays and what happens when someone downloads their data or deletes their account. Written for phase 7; keep it current when a table or a processor changes.
+
+Legend: **Enc** = encrypted in the database with `FieldCipher` (AES-256-GCM, one key per purpose derived from `ENCRYPTION_KEY`). **Export** = included in "Download my data". **Erase** = what account deletion does.
+
+## Identity and sign-in
+
+| Data | Where | Enc | Who sees it | Kept | Export | Erase |
+|---|---|---|---|---|---|---|
+| Name, email, photo, language, role | `users` | no | the person; admins; name and photo on public profiles of instructors | while the account exists | yes | email becomes `deleted-<id>@deleted.invalid`, name and photo cleared |
+| Password hash, token version | `users` | hashed | nobody | while the account exists | no (secrets are left out) | cleared |
+| Birth date, age status | `users` | no | the person; admins | while the account exists | yes | cleared |
+| Sessions, refresh tokens | `refresh_tokens`, D-auth tables | hashed | nobody | `RETENTION_SESSION_DAYS` after expiry | no | deleted |
+| Two-step factors, recovery codes | `user_mfa_factors`, `mfa_recovery_codes` | enc / hashed | nobody | while enabled | no | deleted |
+| Google sign-in link | `accounts` | tokens left out | nobody | while linked | provider and id only | deleted |
+
+## Consent and age
+
+| Data | Where | Enc | Who sees it | Kept | Export | Erase |
+|---|---|---|---|---|---|---|
+| Consent records (terms, privacy notice, marketing; version, time, source) | `consent_records` (append-only) | no | the person; admins | for the life of the record, as proof | yes | rows kept as proof, IP address and browser removed |
+| Parent's email and decision | `guardian_consents` | email enc; link stored as a hash | the learner sees a masked email | link: `PRIVACY_GUARDIAN_LINK_DAYS` | yes (masked) | deleted |
+| Privacy requests (exports, deletions) | `privacy_requests` | no | the person; admins | as proof of handling | yes | kept, linked to the erased id |
+| One-time codes (deletion, new payout account) | `privacy_requests.code_hash` | hashed | nobody | 15 minutes; swept daily | no | deleted |
+
+## Instructors and money
+
+| Data | Where | Enc | Who sees it | Kept | Export | Erase |
+|---|---|---|---|---|---|---|
+| KYC application (legal name, phone, birth date, address, ID type and number, Fayda FAN, TIN, document keys) | `instructor_kyc` | yes | the instructor; admins with two-step sign-in, each view audited | 5 years after the last paid payout (`RETENTION_KYC_AFTER_PAYOUT_DAYS`); rejected: `RETENTION_KYC_REJECTED_DAYS` | yes, numbers masked | kept to the retention date if any payout was paid, otherwise deleted |
+| Fayda and TIN fingerprints (HMAC) | `instructor_kyc` | keyed hash | the system, to spot reuse | with the application | no | with the application |
+| ID photos, selfie, certificate | object storage (R2) | at rest by the provider; links signed and short-lived | admins reviewing KYC | with the application | listed by name | deleted with the application |
+| Payout account (bank or mobile money number) | `payouts.destination_encrypted` (older rows: `account_details` until the backfill runs) | yes | the instructor; admins processing payouts | `RETENTION_FINANCE_DAYS` | masked | kept with the payout record (tax law) |
+| Purchases, transactions, receipts, refunds, ledger | finance tables | no | the person; admins; tax authority on request | `RETENTION_FINANCE_DAYS` | yes | kept (legal duty), linked to the erased id |
+| Instructor profile, bio, rates, availability | `instructor_profiles`, `availability_slots` | no | public | while the account exists | yes | profile anonymised; free slots deleted |
+
+## Learning and community
+
+| Data | Where | Who sees it | Kept | Export | Erase |
+|---|---|---|---|---|---|
+| Enrolments, progress, quiz attempts, certificates | course tables | the person; the course's instructor | while the account exists | yes | certificates stay verifiable under the erased id; the rest kept anonymously for course statistics |
+| SCORM, cmi5 and xAPI records, LTI links | package and LTI tables | the person; instructor | while the account exists | yes | launches, xAPI statements and LTI links deleted; attempt scores kept anonymously |
+| Reviews, comments, questions, answers, votes, reports | review and Q&A tables | public | while the account exists | yes | kept, shown as from a deleted user |
+| Help requests, bids, sessions, bookings | help and booking tables | the people in them | while the account exists | yes | kept for the other party, shown as from a deleted user |
+| Wishlist, follows, XP, badges | their tables | the person | while the account exists | yes | deleted (wishlist, follows) or kept anonymously |
+| Content access log (IP, time, lesson) | `content_access_logs` | admins (piracy checks) | `RETENTION_ACCESS_LOG_DAYS` | yes | deleted |
+| Audit log | `audit_logs` | admins | for the life of the log | entries about the person | kept (security record) |
+| Rate-limit counters | `rate_limit_records` | nobody | `RETENTION_RATE_LIMIT_DAYS` | no | expire |
+
+## Processors (people outside Axumia that handle this data)
+
+| Processor | What they get | Why |
+|---|---|---|
+| Chapa | name, email, amount, payout account | card and mobile-money payments and payouts |
+| Cloudflare (R2 storage, CDN) | uploaded files, KYC documents, course media; IP addresses in transit | storage and delivery |
+| Email provider (`SMTP_HOST`) | email address, message text | sign-up, codes, receipts, parent consent emails |
+| Google | email (only for people who sign in with Google) | sign-in |
+| YouTube | instructor's linked channel token | video hosting chosen by the instructor |
+
+Each needs a data processing agreement and, for Cloudflare, Google and YouTube, a note on transfer outside Ethiopia. See RECORDS_OF_PROCESSING.md.

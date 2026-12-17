@@ -34,6 +34,7 @@ import {
   ConfirmSessionDto,
 } from './dto/session-actions.dto';
 import { Public, RequireVerifiedEmail } from '../identity/identity.decorators';
+import { RequireParticipation } from '../privacy/age/participation.guard';
 
 @ApiTags('Help Requests')
 @ApiBearerAuth()
@@ -62,6 +63,7 @@ export class HelpRequestsController {
   // ── Student ─────────────────────────────────────────────────────────────────
 
   @Post()
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @UseGuards(DAuthGuard, RolesGuard)
   @ApiOperation({ summary: '[Student] Post a new help request' })
@@ -77,6 +79,7 @@ export class HelpRequestsController {
   }
 
   @Patch('bids/:bidId/accept')
+  @RequireParticipation()
   @UseGuards(DAuthGuard, RolesGuard)
   @ApiOperation({
     summary: '[Student] Accept a bid — creates session & triggers payment',
@@ -103,6 +106,7 @@ export class HelpRequestsController {
   }
 
   @Post(':id/bids')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('instructor', 'admin')

@@ -158,14 +158,37 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Stable reason for the last failed sign-up, e.g. TOO_YOUNG (phase 7).
+  String? _errorCode;
+  String? get errorCode => _errorCode;
+
+  /// True after a sign-up from someone under the consent age: a parent has to agree first.
+  bool _needsGuardian = false;
+  bool get needsGuardian => _needsGuardian;
+
+  /// Signs this device out without calling the server, e.g. after the account was scheduled
+  /// for deletion (the server has already ended every session).
+  Future<void> forgetSession() async {
+    await TokenStorage.clear();
+    _mfaToken = null;
+    _user = null;
+    _status = AuthStatus.unauthenticated;
+    notifyListeners();
+  }
+
   Future<bool> register({
     required String email,
     required String password,
     required String firstName,
     required String lastName,
+    required String birthDate,
+    required bool acceptTerms,
+    bool marketingOptIn = false,
     String role = 'student',
   }) async {
     _errorMessage = null;
+    _errorCode = null;
+    _needsGuardian = false;
     _setBusy(true);
 
     final res = await ApiClient.post(
@@ -176,16 +199,22 @@ class AuthProvider extends ChangeNotifier {
         'first_name': firstName.trim(),
         'last_name': lastName.trim(),
         'role': role,
+        'birth_date': birthDate,
+        'accept_terms': acceptTerms,
+        'marketing_opt_in': marketingOptIn,
       },
       requiresAuth: false,
     );
 
     if (res.isSuccess) {
+      final privacy = res.data is Map ? (res.data as Map)['privacy'] : null;
+      _needsGuardian = privacy is Map && privacy['needs_guardian'] == true;
       // Auto-login after successful registration
       _busy = false;
       return await login(email, password);
     }
 
+    _errorCode = res.code;
     _errorMessage = res.errorMessage ?? 'Failed to register account';
     _status = AuthStatus.unauthenticated;
     _setBusy(false);

@@ -8,7 +8,7 @@ import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
  * Raise CONTRACT_VERSION with the change: major for anything that breaks a client, minor for
  * additions, patch for wording.
  */
-export const CONTRACT_VERSION = '1.1.0';
+export const CONTRACT_VERSION = '1.2.0';
 
 /** Routes served at the root instead of under /api. */
 export const API_PREFIX_EXCLUDE = [

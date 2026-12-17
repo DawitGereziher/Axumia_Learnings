@@ -74,6 +74,40 @@ test('register rejects weak passwords and duplicate emails', async () => {
     assert.equal(dup.status, 409);
 });
 
+test('register records age and consent, and refuses under-13s without creating an account', async () => {
+    const { app, adapter } = setup();
+    const year = new Date().getUTCFullYear();
+    const adult = await register(app, 'adult@example.com', {
+        birth_date: `${year - 30}-01-15`, accept_terms: true, marketing_opt_in: false,
+    });
+    assert.deepEqual(adult.privacy, { age_status: 'adult', needs_guardian: false });
+    const purposes = adapter.consents.filter((c) => c.source === 'signup').map((c) => `${c.purpose}:${c.granted}`);
+    assert.deepEqual(purposes, ['terms:true', 'privacy:true', 'marketing_email:false']);
+    assert.equal(adapter.consents[0].version, '2026-12-15');
+
+    const teen = await register(app, 'teen@example.com', { birth_date: `${year - 14}-06-01`, accept_terms: true });
+    assert.deepEqual(teen.privacy, { age_status: 'minor_pending', needs_guardian: true });
+
+    const child = await request(app).post('/auth/register')
+        .send({ email: 'child@example.com', password: PASSWORD, birth_date: `${year - 10}-06-01`, accept_terms: true });
+    assert.equal(child.status, 403);
+    assert.equal(child.body.code, 'TOO_YOUNG');
+    assert.equal(await adapter.getUserByEmail('child@example.com'), null);
+
+    const noTerms = await request(app).post('/auth/register')
+        .send({ email: 'noterms@example.com', password: PASSWORD, birth_date: `${year - 30}-01-15` });
+    assert.equal(noTerms.status, 400);
+    assert.equal(noTerms.body.code, 'TERMS_REQUIRED');
+
+    const badDate = await request(app).post('/auth/register')
+        .send({ email: 'bad@example.com', password: PASSWORD, birth_date: '2001-02-30', accept_terms: true });
+    assert.equal(badDate.status, 400);
+
+    // Older apps that send neither still work; the account is asked later
+    const legacy = await register(app, 'legacy@example.com');
+    assert.deepEqual(legacy.privacy, { age_status: 'unknown', needs_guardian: false });
+});
+
 test('register never creates an admin', async () => {
     const { app } = setup();
     const body = await register(app, 'a@example.com', { role: 'admin' });

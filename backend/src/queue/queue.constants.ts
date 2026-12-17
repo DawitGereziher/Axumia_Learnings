@@ -5,6 +5,7 @@ export const QUEUE_TRANSCODING = 'transcoding';
 export const QUEUE_PAYOUTS = 'payouts';
 export const QUEUE_HELP_SESSIONS = 'help-sessions';
 export const QUEUE_INTEGRATIONS = 'integrations';
+export const QUEUE_PRIVACY = 'privacy';
 
 // Integrations queue (phase 5): xAPI forwarding, LTI scores, clean-up
 export const JOB_INTEGRATIONS_DRAIN = 'integrations_drain';

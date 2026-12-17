@@ -18,6 +18,15 @@ class ApiConstants {
     return 'http://localhost:3000';
   }
 
+  /// The web app, for pages the phone opens in the browser (privacy settings, legal texts).
+  /// Set for release builds: --dart-define=WEB_BASE_URL=https://app.example.com
+  static const String _configuredWebUrl = String.fromEnvironment('WEB_BASE_URL');
+  static String get webBaseUrl {
+    if (_configuredWebUrl.isNotEmpty) return _configuredWebUrl;
+    if (!kIsWeb && Platform.isAndroid) return 'http://10.0.2.2:3001';
+    return 'http://localhost:3001';
+  }
+
   // Cloudflare R2 Public Media Domain
   static const String r2PublicDomain =
       'https://pub-690cc2b08ff243269c59174e79778c39.r2.dev';
@@ -28,6 +37,12 @@ class ApiConstants {
   static const String refresh = '/auth/refresh';
   static const String logout = '/auth/logout';
   static const String mfaVerify = '/auth/mfa/verify';
+
+  // ── Privacy Endpoints (phase 7) ─────────────────────────────────────────────
+  static const String privacyStatus = '/api/privacy/status';
+  static const String deletionBlockers = '/api/privacy/deletion/blockers';
+  static const String deletion = '/api/privacy/deletion';
+  static const String deletionConfirm = '/api/privacy/deletion/confirm';
 
   // ── User & Profile Endpoints ────────────────────────────────────────────────
   static const String me = '/api/users/me';

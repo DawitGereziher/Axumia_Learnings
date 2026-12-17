@@ -7,6 +7,7 @@ import {
   QUEUE_PAYOUTS,
   QUEUE_HELP_SESSIONS,
   QUEUE_INTEGRATIONS,
+  QUEUE_PRIVACY,
 } from './queue.constants';
 import { buildRedisConnection } from '../config/redis.config';
 
@@ -43,6 +44,7 @@ import { buildRedisConnection } from '../config/redis.config';
       { name: QUEUE_PAYOUTS },
       { name: QUEUE_HELP_SESSIONS },
       { name: QUEUE_INTEGRATIONS },
+      { name: QUEUE_PRIVACY },
     ),
   ],
   // Workers live in their feature modules; only one consumer per queue.

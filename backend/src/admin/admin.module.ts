@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { PrivacyModule } from '../privacy/privacy.module';
 import { BullModule } from '@nestjs/bullmq';
 import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
@@ -16,6 +17,7 @@ import {
     PrismaModule,
     StorageModule,
     FinanceModule,
+    PrivacyModule,
     BullModule.registerQueue(
       { name: QUEUE_NOTIFICATIONS },
       { name: QUEUE_TRANSCODING },

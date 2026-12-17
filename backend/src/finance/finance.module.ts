@@ -14,12 +14,14 @@ import { ChapaService } from './gateway/chapa.service';
 import { PaymentGatewayService } from './gateway/payment-gateway.service';
 import { FinanceProcessor } from './finance.processor';
 import { FinanceScheduler } from './finance.scheduler';
+import { EmailCodesModule } from '../privacy/codes/email-codes.module';
 
 /**
  * Money: ledger, settlement, refunds, coupons, payouts, receipts and reconciliation.
  * Nothing outside this module writes ledger rows. See docs/phases/PHASE_3.md.
  */
 @Module({
+  imports: [EmailCodesModule],
   controllers: [FinanceController, AdminFinanceController],
   providers: [
     FinanceSettings,

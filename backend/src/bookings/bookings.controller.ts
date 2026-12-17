@@ -21,6 +21,7 @@ import {
 import { BookingsService } from './bookings.service';
 import { RequireVerifiedEmail } from '../identity/identity.decorators';
 import { Audited } from '../identity/audited.decorator';
+import { RequireParticipation } from '../privacy/age/participation.guard';
 
 @ApiTags('Bookings')
 @ApiBearerAuth()
@@ -46,6 +47,7 @@ export class BookingsController {
    * Student MUST complete payment — instructor is NOT notified until webhook fires.
    */
   @Post('request/:slotId')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @UseGuards(DAuthGuard)
   @ApiOperation({
@@ -87,6 +89,7 @@ export class BookingsController {
   // ── Instructor ───────────────────────────────────────────────────────────────
 
   @Post('slots')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('instructor', 'admin')

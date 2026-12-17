@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl';
 import RegionSettings from '@/components/settings/RegionSettings';
 import AvatarUploader from '@/components/settings/AvatarUploader';
 import SecurityPanel from '@/components/settings/SecurityPanel';
+import PrivacyPanel from '@/components/settings/PrivacyPanel';
 import Link from 'next/link';
 import {
   User,
@@ -30,11 +31,12 @@ import {
   Target,
   ArrowRight,
   Languages,
+  ShieldCheck,
 } from 'lucide-react';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
-type Tab = 'account' | 'learning' | 'region' | 'security' | 'billing';
+type Tab = 'account' | 'learning' | 'region' | 'security' | 'billing' | 'privacy';
 
 const LANGUAGES = ['Amharic', 'English', 'Afaan Oromo', 'Tigrinya', 'Somali', 'Arabic', 'French'];
 const INTEREST_SUGGESTIONS = [
@@ -59,6 +61,7 @@ export default function StudentSettingsPage() {
     { id: 'billing',  label: t('settings.tabBilling'),                         icon: <CreditCard size={16} /> },
     { id: 'region',    label: t('settings.tabRegion'),   icon: <Languages size={16} /> },
     { id: 'security', label: t('settings.tabSecurity'),     icon: <Lock size={16} /> },
+    { id: 'privacy',  label: t('settings.tabPrivacy'),  icon: <ShieldCheck size={16} /> },
   ];
 
   const [form, setForm] = useState({
@@ -776,6 +779,7 @@ export default function StudentSettingsPage() {
                  ════════════════════════════════════════════════════════════ */}
               {tab === 'region' && <RegionSettings />}
               {tab === 'security' && <SecurityPanel />}
+              {tab === 'privacy' && <PrivacyPanel />}
             </div>
           </div>
         </div>

@@ -74,7 +74,9 @@
     "contact": "Contact Support",
     "copyright": "All rights reserved.",
     "legal": "Legal",
-    "madeIn": "Made with ❤️ in Ethiopia"
+    "madeIn": "Made with ❤️ in Ethiopia",
+    "cookies": "Cookies",
+    "yourData": "Your data and privacy"
   },
   "settings": {
     "titleStudent": "Account Settings",
@@ -131,7 +133,8 @@
     "tabLearning": "Learning preferences",
     "tabBilling": "Orders and enrolments",
     "tabKyc": "KYC and Fayda ID",
-    "required": "Required"
+    "required": "Required",
+    "tabPrivacy": "Privacy"
   },
   "meta": {
     "siteName": "AXumia Learnings",
@@ -303,7 +306,12 @@
     "newPassword": "New password",
     "confirmPassword": "Confirm new password",
     "saving": "Saving…",
-    "setNewPassword": "Set new password"
+    "setNewPassword": "Set new password",
+    "birthDate": "Date of birth",
+    "birthDateHint": "We ask so we can protect younger learners. Learners under {consentAge} need a parent or guardian to approve their account.",
+    "acceptTerms": "I accept the <terms>Terms of Service</terms> and have read the <privacy>Privacy Notice</privacy>.",
+    "marketingOptIn": "Email me news about courses and offers. I can stop this at any time.",
+    "tooYoung": "You need to be at least {minAge} to create an account. A parent or guardian can create one for you."
   },
   "courseCard": {
     "defaultInstructor": "Instructor",
@@ -1158,7 +1166,12 @@
       "courses": "Courses",
       "action": "Action",
       "filterByRole": "Filter by role",
-      "filterByStatus": "Filter by status"
+      "filterByStatus": "Filter by status",
+      "kycShowApplication": "Show full application",
+      "kycApplicationOpening": "Opening…",
+      "kycApplicationLoadFailed": "Could not open the application.",
+      "kycMaskedHint": "Numbers are masked. Opening the full application is recorded in the audit log.",
+      "kycSharedNumbers": "{count, plural, one {This Fayda number or TIN is also on # other instructor profile.} other {This Fayda number or TIN is also on # other instructor profiles.}}"
     },
     "paymentFailure": {
       "paymentUnsuccessful": "Payment Unsuccessful",
@@ -1581,7 +1594,10 @@
       "registeredMobileNumber": "Registered Mobile Number",
       "cancel": "Cancel",
       "submitting": "Submitting…",
-      "submitRequest": "Submit Request"
+      "submitRequest": "Submit Request",
+      "newDestinationCodeSent": "This is a new payout account, so we emailed you a code. Enter it below to confirm.",
+      "confirmationCode": "Confirmation code",
+      "confirmationCodeHint": "Check your email. The code works for 15 minutes."
     },
     "instructorBookings": {
       "unableToLoadBookings": "Unable to load bookings",
@@ -2236,5 +2252,62 @@
       "viewSavedCourses": "View Saved Courses",
       "removeInterest": "Remove interest"
     }
+  },
+  "privacy": {
+    "pageTitle": "Your data and privacy",
+    "intro": "See and change what you have agreed to, download your data, or delete your account.",
+    "loading": "Loading your privacy settings…",
+    "loadFailed": "Your privacy settings could not be loaded. Please try again.",
+    "promptTitle": "Please confirm a few details",
+    "promptBody": "Before you can buy courses, book tutors or post, we need your date of birth and your acceptance of our current terms.",
+    "promptGuardianBody": "A parent or guardian needs to approve your account before you can buy courses, book tutors or post.",
+    "promptAction": "Review now",
+    "onboardingHeading": "Your date of birth and our terms",
+    "onboardingTermsChanged": "Our terms or privacy notice have changed. Please read and accept the new version ({version}).",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved.",
+    "guardianHeading": "Approval from a parent or guardian",
+    "guardianIntro": "Because you are under {consentAge}, a parent or guardian needs to approve your account. We will email them a link.",
+    "guardianEmail": "Parent or guardian email",
+    "guardianSend": "Send request",
+    "guardianSending": "Sending…",
+    "guardianSent": "We emailed {email}. The link works until {date}.",
+    "guardianPending": "Waiting for {email} to answer. The link works until {date}.",
+    "guardianApproved": "A parent or guardian approved your account.",
+    "marketingHeading": "Emails about courses and offers",
+    "marketingLabel": "Send me news about courses and offers",
+    "exportHeading": "Download your data",
+    "exportBody": "Get a copy of everything we hold about you as a JSON file. You can do this up to 3 times a day.",
+    "exportAction": "Download my data",
+    "exportWorking": "Preparing…",
+    "deleteHeading": "Delete your account",
+    "deleteBody": "Deleting your account removes your profile, sign-in details and learning history after {days} days. We keep payment records, linked to no name, for as long as tax law requires.",
+    "deleteBlocked": "Your account can be deleted once these are finished:",
+    "deleteStart": "Delete my account",
+    "deleteSendingCode": "Sending a code…",
+    "deleteCodeSent": "We emailed you a 6-digit code. Enter it to confirm.",
+    "deleteCode": "Code from the email",
+    "deleteConfirm": "Delete my account",
+    "deleteConfirming": "Confirming…",
+    "deleteScheduled": "Your account will be deleted on {date}. You have been signed out on every device.",
+    "deleteScheduledBanner": "Your account is set to be deleted on {date}.",
+    "keepAccount": "Keep my account",
+    "keepAccountDone": "Your account will not be deleted.",
+    "genericError": "Something went wrong. Please try again.",
+    "guardianPageTitle": "Approve a learner’s account",
+    "guardianPageLoading": "Loading the request…",
+    "guardianPageInvalid": "This link is not valid. Ask the learner to send a new request.",
+    "guardianPageExpired": "This link has expired. Ask the learner to send a new request.",
+    "guardianPageDone": "This request has already been answered.",
+    "guardianPageBody": "{name} made an account on Axumia Learnings and named you as their parent or guardian. Because they are under {consentAge}, they need your approval before they can buy courses, book tutors or post reviews and questions.",
+    "guardianPageNoName": "A learner",
+    "guardianPagePrivacy": "Please read our <privacy>Privacy Notice</privacy> to see what we do with their data.",
+    "guardianApprove": "Approve",
+    "guardianRefuse": "Do not approve",
+    "guardianApprovedDone": "Thank you. The account is approved.",
+    "guardianRefusedDone": "The account will be closed and its data deleted.",
+    "legalDraftNotice": "Draft: this text has not been reviewed by a lawyer yet.",
+    "legalLastUpdated": "Version {version}"
   }
 }

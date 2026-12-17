@@ -19,7 +19,10 @@ function RegisterContent() {
   const [form, setForm] = useState({
     email: '', password: '', first_name: '', last_name: '',
     role: initialRole,
+    birth_date: '',
   });
+  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [marketing, setMarketing] = useState(false);
   const [showPw, setShowPw]   = useState(false);
   const [error, setError]     = useState('');
   const [loading, setLoading] = useState(false);
@@ -42,10 +45,14 @@ function RegisterContent() {
     e.preventDefault();
     setError(''); setLoading(true);
     try {
-      await register(form);
+      const result = await register({ ...form, accept_terms: acceptTerms, marketing_opt_in: marketing });
       await refresh();
-      router.push('/dashboard');
-    } catch (err) { setError((err as Error)?.message || t('genericError')); }
+      // Learners under the consent age ask a parent or guardian next (phase 7)
+      router.push(result?.privacy?.needs_guardian ? '/account/privacy' : '/dashboard');
+    } catch (err) {
+      const e = err as Error & { code?: string };
+      setError(e?.code === 'TOO_YOUNG' ? t('tooYoung', { minAge: 13 }) : e?.message || t('genericError'));
+    }
     finally { setLoading(false); }
   };
 
@@ -240,6 +247,31 @@ function RegisterContent() {
               </div>
 
               <p id="reg-password-hint" style={{ color: 'var(--text-muted)', fontSize: '0.78rem', marginTop: -8 }}>{t('passwordHint')}</p>
+
+              <div>
+                <label htmlFor="reg-birth" style={{ display: 'block', fontSize: '0.83rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>{t('birthDate')}</label>
+                <input id="reg-birth" type="date" required autoComplete="bday" className="input-field"
+                  max={new Date().toISOString().slice(0, 10)} aria-describedby="reg-birth-hint"
+                  value={form.birth_date} onChange={set('birth_date')} />
+                <p id="reg-birth-hint" style={{ color: 'var(--text-muted)', fontSize: '0.78rem', marginTop: 6 }}>{t('birthDateHint', { consentAge: 16 })}</p>
+              </div>
+
+              <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: '0.85rem', color: 'var(--text-primary)', lineHeight: 1.5 }}>
+                <input id="reg-terms" type="checkbox" required checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)}
+                  style={{ marginTop: 3, minWidth: 20, minHeight: 20 }} />
+                <span>
+                  {t.rich('acceptTerms', {
+                    terms: (chunks) => <Link href="/terms" target="_blank" style={{ color: 'var(--accent-text)', textDecoration: 'underline' }}>{chunks}</Link>,
+                    privacy: (chunks) => <Link href="/privacy" target="_blank" style={{ color: 'var(--accent-text)', textDecoration: 'underline' }}>{chunks}</Link>,
+                  })}
+                </span>
+              </label>
+
+              <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                <input id="reg-marketing" type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)}
+                  style={{ marginTop: 3, minWidth: 20, minHeight: 20 }} />
+                <span>{t('marketingOptIn')}</span>
+              </label>
               {error && (
                 <div role="alert" style={{
                   background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)',
@@ -267,12 +299,6 @@ function RegisterContent() {
               </Link>
             </p>
 
-            <p style={{ textAlign: 'center', marginTop: '1rem', color: 'var(--text-muted)', fontSize: '0.75rem', lineHeight: 1.5 }}>
-              {t.rich('agreeRegister', {
-                terms: (chunks) => <Link href="#" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>{chunks}</Link>,
-                privacy: (chunks) => <Link href="#" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>{chunks}</Link>,
-              })}
-            </p>
           </div>
         </div>
       </div>

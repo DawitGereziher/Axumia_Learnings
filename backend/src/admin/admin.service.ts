@@ -10,6 +10,11 @@ import type { AuthUser } from '../common/decorators/current-user.decorator';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  KycVaultService,
+  documentKeys,
+} from '../privacy/kyc/kyc-vault.service';
+import { PrivacySettings } from '../privacy/privacy.settings';
 import { StorageService } from '../storage/storage.service';
 import {
   PayoutsService,
@@ -32,6 +37,8 @@ export class AdminService {
     @InjectQueue(QUEUE_TRANSCODING) private transcodingQueue: Queue,
     @InjectQueue(QUEUE_PAYOUTS) private payoutsQueue: Queue,
     private payouts: PayoutsService,
+    private kycVault: KycVaultService,
+    private privacySettings: PrivacySettings,
   ) {}
 
   // ── Users ─────────────────────────────────────────────────────────────────
@@ -225,68 +232,72 @@ export class AdminService {
       orderBy: { updated_at: 'desc' },
     });
 
-    return await Promise.all(
-      profiles.map(async (p) => {
-        const kycData = (p.kyc_data as any) || {};
+    // The queue shows masked numbers only; the full application is one audited read away.
+    const summaries = await this.kycVault.summaries(profiles.map((p) => p.id));
+    return profiles.map((p) => ({
+      ...p,
+      kyc: summaries.get(p.id) ?? null,
+    }));
+  }
 
-        const docKeys = Array.from(
-          new Set(
-            [
-              kycData.id_front_doc,
-              kycData.id_back_doc,
-              kycData.selfie_doc,
-              kycData.certificate_doc,
-              ...(p.kyc_docs || []),
-            ].filter(Boolean) as string[],
-          ),
-        );
-
-        const signedKycDocs = await Promise.all(
-          docKeys.map(async (docKey) => {
-            if (docKey.startsWith('http://') || docKey.startsWith('https://')) {
-              return { key: docKey, url: docKey };
-            }
-            try {
-              const url = await this.storage.getSignedUrl(docKey);
-              return { key: docKey, url };
-            } catch (err) {
-              return { key: docKey, url: null };
-            }
-          }),
-        );
-
-        const docPreviews: Record<string, string | null> = {};
-        for (const [field, key] of Object.entries({
-          id_front: kycData.id_front_doc,
-          id_back: kycData.id_back_doc,
-          selfie: kycData.selfie_doc,
-          certificate: kycData.certificate_doc,
-        })) {
-          if (!key) continue;
-          if (
-            typeof key === 'string' &&
-            (key.startsWith('http://') || key.startsWith('https://'))
-          ) {
-            docPreviews[field] = key;
-          } else if (typeof key === 'string') {
-            try {
-              docPreviews[field] = await this.storage.getSignedUrl(key);
-            } catch {
-              docPreviews[field] = null;
-            }
-          }
-        }
-
-        return {
-          ...p,
-          kyc_data: kycData,
-          fayda_fan_number: p.fayda_fan_number || kycData.fayda_fan_number,
-          tin_number: p.tin_number || kycData.tin_number,
-          signedKycDocs,
-          docPreviews,
-        };
-      }),
+  /**
+   * One instructor's full application with short-lived links to the documents. The route
+   * requires an admin with MFA and is audited; nothing else returns decrypted KYC data.
+   */
+  async getKycApplication(profileId: string) {
+    const profile = await this.prisma.instructorProfile.findUnique({
+      where: { id: profileId },
+      select: {
+        id: true,
+        user_id: true,
+        kyc_status: true,
+        kyc_submitted_at: true,
+        kyc_reviewed_at: true,
+        kyc_reviewed_by: true,
+        kyc_rejection_reason: true,
+        user: {
+          select: { id: true, email: true, first_name: true, last_name: true },
+        },
+      },
+    });
+    if (!profile) throw new NotFoundException('Instructor profile not found');
+    const application = await this.kycVault.read(profile.id);
+    const summary = (await this.kycVault.summaries([profile.id])).get(
+      profile.id,
     );
+
+    const sign = async (key?: string | null) => {
+      if (!key) return null;
+      if (key.startsWith('http://') || key.startsWith('https://')) return key;
+      try {
+        return await this.storage.getSignedUrl(key);
+      } catch {
+        return null;
+      }
+    };
+    const documents = application
+      ? await Promise.all(
+          documentKeys(application).map(async (key) => ({
+            key,
+            url: await sign(key),
+          })),
+        )
+      : [];
+    const previews = application
+      ? {
+          id_front: await sign(application.id_front_doc),
+          id_back: await sign(application.id_back_doc),
+          selfie: await sign(application.selfie_doc),
+          certificate: await sign(application.certificate_doc),
+        }
+      : {};
+    return {
+      ...profile,
+      application,
+      kyc: summary ?? null,
+      documents,
+      previews,
+    };
   }
 
   async updateKycStatus(
@@ -318,6 +329,20 @@ export class AdminService {
     const updated = await this.prisma.instructorProfile.update({
       where: { id: profileId },
       data,
+    });
+    // A rejected application is erased after the retention period unless the instructor
+    // sends a new one; an approved one is kept while they teach (docs/phases/PHASE_7.md 3.6).
+    const purgeAfter =
+      status === 'rejected'
+        ? new Date(
+            Date.now() +
+              this.privacySettings.number('RETENTION_KYC_REJECTED_DAYS') *
+                86_400_000,
+          )
+        : null;
+    await this.prisma.instructorKyc.updateMany({
+      where: { profile_id: profileId },
+      data: { purge_after: purgeAfter },
     });
 
     if (status === 'approved') {

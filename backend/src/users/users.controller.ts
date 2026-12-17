@@ -44,6 +44,7 @@ import { StorageService } from '../storage/storage.service';
 import { BadRequestException } from '@nestjs/common';
 import { Public, RequireVerifiedEmail } from '../identity/identity.decorators';
 import { Audited } from '../identity/audited.decorator';
+import { RequireParticipation } from '../privacy/age/participation.guard';
 
 @ApiTags('Users')
 @ApiBearerAuth()
@@ -166,6 +167,7 @@ export class UsersController {
   // ── Instructor: KYC ──────────────────────────────────────────────────────
 
   @Post('me/instructor-profile')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @UseGuards(DAuthGuard)
   @ApiOperation({
@@ -179,6 +181,7 @@ export class UsersController {
   }
 
   @Post('me/kyc')
+  @RequireParticipation()
   @UseGuards(DAuthGuard)
   @ApiOperation({
     summary:
@@ -189,6 +192,16 @@ export class UsersController {
     @Body() dto: SubmitKycApplicationDto,
   ) {
     return this.usersService.submitKycApplication(user.id, dto);
+  }
+
+  @Get('me/kyc')
+  @UseGuards(DAuthGuard)
+  @ApiOperation({
+    summary:
+      'Your own KYC application and its review status (decrypted for you only)',
+  })
+  async getOwnKyc(@CurrentUser() user: AuthUser) {
+    return this.usersService.getOwnKycApplication(user.id);
   }
 
   @Patch('me/instructor-profile/rich')
@@ -245,6 +258,7 @@ export class UsersController {
   // ── Public: Instructor Reviews ────────────────────────────────────────────
 
   @Post('instructors/:profileId/reviews')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @UseGuards(DAuthGuard)
   @HttpCode(HttpStatus.CREATED)

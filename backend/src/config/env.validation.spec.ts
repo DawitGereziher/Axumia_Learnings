@@ -298,4 +298,33 @@ describe('environment validation', () => {
       );
     });
   });
+  describe('privacy (phase 7)', () => {
+    it('accepts the defaults and sensible values', () => {
+      expect(collectEnvErrors(validProductionEnv())).toEqual([]);
+      expect(
+        collectEnvErrors({
+          ...validProductionEnv(),
+          PRIVACY_MIN_AGE: '13',
+          PRIVACY_CONSENT_AGE: '18',
+          LEGAL_TERMS_VERSION: '2027-01-10',
+          PRIVACY_PARTICIPATION_GATE: 'off',
+        }),
+      ).toEqual([]);
+    });
+
+    it('rejects ages in the wrong order, bad versions and an unknown gate value', () => {
+      const errors = collectEnvErrors({
+        ...validProductionEnv(),
+        PRIVACY_MIN_AGE: '16',
+        PRIVACY_CONSENT_AGE: '13',
+        LEGAL_PRIVACY_VERSION: 'v1 <script>',
+        PRIVACY_PARTICIPATION_GATE: 'maybe',
+        RETENTION_FINANCE_DAYS: '30',
+      }).join('\n');
+      expect(errors).toMatch(/PRIVACY_MIN_AGE cannot be above/);
+      expect(errors).toMatch(/LEGAL_PRIVACY_VERSION must be a short version/);
+      expect(errors).toMatch(/PRIVACY_PARTICIPATION_GATE must be on or off/);
+      expect(errors).toMatch(/RETENTION_FINANCE_DAYS/);
+    });
+  });
 });

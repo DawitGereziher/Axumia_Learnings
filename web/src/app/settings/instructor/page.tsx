@@ -10,6 +10,7 @@ import { useTranslations, useFormatter } from 'next-intl';
 import AvatarUploader from '@/components/settings/AvatarUploader';
 import RegionSettings from '@/components/settings/RegionSettings';
 import SecurityPanel from '@/components/settings/SecurityPanel';
+import PrivacyPanel from '@/components/settings/PrivacyPanel';
 import VideoIntegrationPanel from '@/components/settings/VideoIntegrationPanel';
 import DocumentUploader from '@/components/DocumentUploader';
 import Link from 'next/link';
@@ -48,11 +49,12 @@ import {
   TrendingUp,
   Percent,
   Languages,
+  Shield,
 } from 'lucide-react';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
-type Tab = 'profile' | 'skills' | 'rates' | 'social' | 'video' | 'kyc' | 'region' | 'security';
+type Tab = 'profile' | 'skills' | 'rates' | 'social' | 'video' | 'kyc' | 'region' | 'security' | 'privacy';
 
 const LANGUAGE_OPTIONS = ['Amharic', 'English', 'Afaan Oromo', 'Tigrinya', 'Somali', 'Arabic', 'French'];
 const ETHIOPIAN_REGIONS = [
@@ -101,6 +103,7 @@ export default function InstructorSettingsPage() {
     { id: 'kyc',       label: t('settings.tabKyc'),                                icon: <ShieldCheck size={16} />, badge: t('settings.required') },
     { id: 'region',    label: t('settings.tabRegion'),   icon: <Languages size={16} /> },
     { id: 'security',  label: t('settings.tabSecurity'),      icon: <Lock size={16} /> },
+    { id: 'privacy',   label: t('settings.tabPrivacy'),  icon: <Shield size={16} /> },
   ];
 
   const [profile, setProfile] = useState<any>(null);
@@ -228,6 +231,42 @@ export default function InstructorSettingsPage() {
         setSelfieDoc(inst?.selfie_url || kd.selfie_doc || null);
         setCertificateDoc(kd.certificate_doc || null);
         setKycDocs(inst?.kyc_docs || []);
+
+        // The KYC application is stored encrypted and is only returned by its own endpoint.
+        return authFetch(`${API}/api/users/me/kyc`)
+          .then(r => (r.ok ? r.json() : null))
+          .then((own: { status?: string; submitted_at?: string | null; reviewed_at?: string | null; rejection_reason?: string | null; application?: (Record<string, string | null | undefined> & { other_docs?: string[] }) | null } | null) => {
+            if (!own) return;
+            if (own.status) setKycStatus(own.status);
+            setKycRejectionReason(own.rejection_reason ?? null);
+            setKycSubmittedAt(own.submitted_at ?? null);
+            setKycReviewedAt(own.reviewed_at ?? null);
+            const app = own.application;
+            if (!app) return;
+            setKycForm(f => ({
+              ...f,
+              legal_name:          app.legal_name          || f.legal_name,
+              phone:               app.phone               || f.phone,
+              date_of_birth:       app.date_of_birth       || f.date_of_birth,
+              gender:              app.gender              || f.gender,
+              region:              app.region              || f.region,
+              residential_address: app.residential_address || f.residential_address,
+              country:             app.country             || f.country,
+              id_type:             app.id_type             || f.id_type,
+              fayda_fan_number:    app.fayda_fan_number    || f.fayda_fan_number,
+              tin_number:          app.tin_number          || f.tin_number,
+              id_number:           app.id_number           || f.id_number,
+              id_expiry:           app.id_expiry           || f.id_expiry,
+              education_level:     app.education_level     || f.education_level,
+              institution:         app.institution         || f.institution,
+              notes:               app.notes               || f.notes,
+            }));
+            if (app.id_front_doc) setIdFrontDoc(app.id_front_doc);
+            if (app.id_back_doc) setIdBackDoc(app.id_back_doc);
+            if (app.selfie_doc) setSelfieDoc(app.selfie_doc);
+            if (app.certificate_doc) setCertificateDoc(app.certificate_doc);
+            if (Array.isArray(app.other_docs)) setKycDocs(app.other_docs);
+          });
       })
       .catch(() => {});
   }, [user]);
@@ -1475,6 +1514,7 @@ export default function InstructorSettingsPage() {
                  ════════════════════════════════════════════════════════════ */}
               {tab === 'region' && <RegionSettings />}
               {tab === 'security' && <SecurityPanel />}
+              {tab === 'privacy' && <PrivacyPanel />}
             </div>
           </div>
         </div>

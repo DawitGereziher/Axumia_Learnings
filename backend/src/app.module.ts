@@ -25,6 +25,7 @@ import { LtiModule } from './lti/lti.module';
 import { PackagesModule } from './packages/packages.module';
 import { TextTracksModule } from './text-tracks/text-tracks.module';
 import { IntegrationsModule } from './integrations/integrations.module';
+import { PrivacyModule } from './privacy/privacy.module';
 import { validateEnv } from './config/env.validation';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
@@ -79,6 +80,8 @@ import { CustomThrottlerGuard } from './common/guards/custom-throttler.guard';
     PackagesModule,
     TextTracksModule,
     IntegrationsModule,
+    // Personal data protection (phase 7)
+    PrivacyModule,
   ],
   providers: [
     {
