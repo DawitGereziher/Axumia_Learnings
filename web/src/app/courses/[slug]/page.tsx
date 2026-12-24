@@ -321,21 +321,29 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
   const price = (amount: unknown) => format.number(Number(amount), 'etb');
   const instructorRating = Number(course.instructor?.avg_rating || course.instructor?.rating || 0);
   const totalLessons = course.lessons?.length || 0;
-  const freePreviewLesson = course.lessons?.find((l: any) => l.is_free_preview) || course.lessons?.[0];
+  // Only a lesson marked as a free preview is offered as the preview (not a locked first lesson).
+  const freePreviewLesson = course.lessons?.find((l: any) => l.is_free_preview) ?? null;
 
   // Group lessons by section
   const sections = course.sections || [];
   const lessonsBySection: Record<string, any[]> = {};
   const unsectionedLessons: any[] = [];
 
+  const knownSections = new Set(sections.map((s: any) => s.id));
   (course.lessons || []).forEach((lesson: any) => {
-    if (lesson.section_id) {
+    if (lesson.section_id && knownSections.has(lesson.section_id)) {
       if (!lessonsBySection[lesson.section_id]) lessonsBySection[lesson.section_id] = [];
       lessonsBySection[lesson.section_id].push(lesson);
     } else {
       unsectionedLessons.push(lesson);
     }
   });
+  // Lessons outside any section are listed after the sections, as the player shows them.
+  const outlineSections: any[] =
+    sections.length > 0 && unsectionedLessons.length > 0
+      ? [...sections, { id: '__other', title: t('otherLessons'), other: true }]
+      : sections;
+  if (outlineSections !== sections) lessonsBySection.__other = unsectionedLessons;
 
   return (
     <main style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -353,7 +361,7 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
         borderBottom: '1px solid var(--border-subtle)',
       }}>
         <div className="container">
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 360px', gap: '3rem', alignItems: 'start' }}>
+          <div className="course-page-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 360px', gap: '3rem', alignItems: 'start' }}>
             
             {/* Left Hero Details */}
             <div>
@@ -462,14 +470,23 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
           ══════════════════════════════════════════════════════════════════ */}
       <section style={{ padding: '2.5rem 0 5rem', flex: 1 }}>
         <div className="container">
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 360px', gap: '3rem', position: 'relative' }}>
+          <div className="course-page-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 360px', gap: '3rem', position: 'relative' }}>
 
             {/* LEFT COLUMN — Course Detailed Info */}
             <div style={{ minWidth: 0 }}>
               
+              {/* Draft or archived: say who sees this page (docs/COURSE_FLOW.md) */}
+              {course.status && course.status !== 'published' && (
+                <div role="note" style={{ background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(180,83,9,0.35)', borderRadius: 10, padding: '0.85rem 1.25rem', color: 'var(--text-primary)', marginBottom: '1.5rem', fontSize: '0.92rem' }}>
+                  {course.status === 'draft'
+                    ? t('draftNotice')
+                    : isOwnerOrAdmin ? t('archivedNoticeOwner') : t('archivedNotice')}
+                </div>
+              )}
+
               {/* Error Notice */}
               {error && (
-                <div role="alert" style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 10, padding: '0.85rem 1.25rem', color: '#fca5a5', marginBottom: '2rem', fontSize: '0.9rem' }}>
+                <div role="alert" style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 10, padding: '0.85rem 1.25rem', color: 'var(--text-primary)', marginBottom: '2rem', fontSize: '0.9rem' }}>
                   {error}
                 </div>
               )}
@@ -481,7 +498,7 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                   <Sparkles size={20} color="var(--accent)" aria-hidden="true" /> {t('whatYouLearn')}
                 </h2>
                 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem 1.5rem' }}>
+                <div className="course-page-two-col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem 1.5rem' }}>
                   {(course.learning_objectives as string[]).map((item: string, idx: number) => (
                     <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.65rem', fontSize: '0.92rem', lineHeight: 1.55, color: 'var(--text-secondary)' }}>
                       <CheckCircle2 size={18} color="var(--accent)" aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
@@ -533,11 +550,11 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                 ) : sections.length > 0 ? (
                   /* Render Sections Accordion */
                   <div style={{ border: '1px solid var(--card-border)', borderRadius: 12, overflow: 'hidden' }}>
-                    {sections.map((section: any, idx: number) => {
+                    {outlineSections.map((section: any, idx: number) => {
                       const secLessons = lessonsBySection[section.id] || [];
                       const isOpen = openSections[section.id] ?? true;
                       return (
-                        <div key={section.id} style={{ borderBottom: idx < sections.length - 1 ? '1px solid var(--card-border)' : 'none' }}>
+                        <div key={section.id} style={{ borderBottom: idx < outlineSections.length - 1 ? '1px solid var(--card-border)' : 'none' }}>
                           {/* Section Header */}
                           <button
                             type="button"
@@ -559,7 +576,7 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                               {isOpen ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
                               <span style={{ fontWeight: 700, fontSize: '0.98rem', color: 'var(--text-primary)' }}>
-                                {t('sectionTitle', { n: idx + 1, title: section.title })}
+                                {section.other ? section.title : t('sectionTitle', { n: idx + 1, title: section.title })}
                               </span>
                             </div>
                             <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
@@ -823,8 +840,8 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
             </div>
 
             {/* RIGHT COLUMN — Floating Sticky Udemy Sidebar Card */}
-            <div>
-              <div className="card" style={{
+            <div className="course-page-aside">
+              <div className="card course-page-card" style={{
                 position: 'sticky',
                 top: '95px',
                 marginTop: '-210px', // Pull up into top dark banner like Udemy!
@@ -860,7 +877,7 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                     alt=""
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                   />
-                  <div style={{
+                  {freePreviewLesson && <div style={{
                     position: 'absolute', inset: 0,
                     background: 'rgba(0,0,0,0.45)',
                     display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8,
@@ -876,7 +893,7 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                     <span style={{ color: '#ffffff', fontWeight: 700, fontSize: '0.85rem', textShadow: '0 2px 4px rgba(0,0,0,0.6)' }}>
                       {t('previewCourse')}
                     </span>
-                  </div>
+                  </div>}
                 </div>
 
                 {/* Pricing & CTA Card Body */}
@@ -910,6 +927,11 @@ export default function CourseSlugPage({ params }: { params: Promise<{ slug: str
                       >
                         {t('manageCourse')}
                       </button>
+                      {totalLessons > 0 && (
+                        <a href={`/courses/${slug}/learn`} className="btn-secondary" style={{ width: '100%', padding: '0.8rem', fontSize: '0.92rem', display: 'block', textAlign: 'center', textDecoration: 'none' }}>
+                          {t('openPlayer')}
+                        </a>
+                      )}
                     </div>
                   ) : purchased ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.5rem' }}>

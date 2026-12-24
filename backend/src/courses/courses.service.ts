@@ -23,9 +23,14 @@ import {
 
 import { CourseVersionsService } from '../learning/course-versions.service';
 import {
-  accessibilityNeed,
-  meetsMediaAlternative,
-} from '../text-tracks/text-track';
+  canPublish,
+  courseReadiness,
+  courseSlug,
+  normaliseList,
+  normaliseTags,
+  ReadinessItem,
+} from './course-rules';
+import { isOwnUploadKey } from '../storage/upload-policy';
 import { PUBLIC_INSTRUCTOR_SELECT } from '../common/privacy/public-selects';
 import { InjectQueue } from '@nestjs/bullmq';
 import type { Queue } from 'bullmq';
@@ -34,6 +39,17 @@ import {
   JOB_COURSE_PUBLISHED,
 } from '../queue/queue.constants';
 import { NotificationsInboxService } from '../notifications/inbox/notifications-inbox.service';
+/** Plain words for each required checklist item, for the publish error message. */
+const PUBLISH_NEEDS: Partial<Record<ReadinessItem['key'], string>> = {
+  title: 'add a title',
+  description: 'add a description',
+  category: 'choose a category',
+  lessons: 'add at least one visible lesson',
+  lessonContent: 'give every visible lesson its video, file, link or text',
+  mediaAlternatives:
+    'add captions to every video lesson and a transcript to every audio lesson',
+};
+
 @Injectable()
 export class CoursesService {
   private readonly logger = new Logger(CoursesService.name);
@@ -88,28 +104,25 @@ export class CoursesService {
       }
     }
 
-    const slug =
-      dto.title
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '') +
-      '-' +
-      Math.random().toString(36).slice(2, 8); // nanoid-style 6-char suffix
+    const slug = courseSlug(dto.title, Math.random().toString(36).slice(2, 8));
+    if (dto.thumbnail) this.assertThumbnail(dto.thumbnail, instructorUserId);
+    if (dto.thumbnail_url)
+      this.assertThumbnail(dto.thumbnail_url, instructorUserId);
 
     const course = await this.prisma.course.create({
       data: {
         title: dto.title,
         description: dto.description,
-        price: dto.price,
+        price: dto.price ?? 0,
         category_id: dto.category_id,
         level: dto.level,
         language: dto.language,
-        tags: dto.tags ?? [],
+        tags: normaliseTags(dto.tags ?? []),
         thumbnail: dto.thumbnail,
         thumbnail_url: dto.thumbnail_url ?? dto.thumbnail,
         estimated_hours: dto.estimated_hours,
-        prerequisites: dto.prerequisites ?? [],
-        learning_objectives: dto.learning_objectives ?? [],
+        prerequisites: normaliseList(dto.prerequisites ?? []),
+        learning_objectives: normaliseList(dto.learning_objectives ?? []),
         instructor_id: profile.id,
         slug,
         // ← defaults to 'draft' from schema — do NOT hardcode PUBLISHED
@@ -345,6 +358,8 @@ export class CoursesService {
       }
       return {
         ...lesson,
+        // A reading lesson's text is its content, so it is for buyers too.
+        description: lesson.content_type === 'text' ? null : lesson.description,
         video_key: null,
         hls_key: null,
         youtube_video_id: null,
@@ -384,14 +399,12 @@ export class CoursesService {
     });
     if (!course) throw new NotFoundException('Course not found');
 
-    const user = await this.prisma.user.findUnique({
-      where: { id: instructorUserId },
-      select: { role: true },
-    });
-    const isOwner = course.instructor.user_id === instructorUserId;
-    const isAdmin = user?.role === 'admin';
-    if (!isOwner && !isAdmin)
-      throw new ForbiddenException('You do not own this course');
+    await this.assertCanEdit(course, instructorUserId);
+    // A thumbnail sent back unchanged is not re-checked, so an admin can save the course.
+    if (dto.thumbnail && dto.thumbnail !== course.thumbnail)
+      this.assertThumbnail(dto.thumbnail, instructorUserId);
+    if (dto.thumbnail_url && dto.thumbnail_url !== course.thumbnail_url)
+      this.assertThumbnail(dto.thumbnail_url, instructorUserId);
 
     // Explicit field pick — instructor_id, slug cannot be changed directly
     const updated = await this.prisma.course.update({
@@ -402,9 +415,12 @@ export class CoursesService {
           ? { description: dto.description }
           : {}),
         ...(dto.price !== undefined ? { price: dto.price } : {}),
+        ...(dto.category_id !== undefined
+          ? { category_id: dto.category_id ?? null }
+          : {}),
         ...(dto.level !== undefined ? { level: dto.level } : {}),
         ...(dto.language !== undefined ? { language: dto.language } : {}),
-        ...(dto.tags !== undefined ? { tags: dto.tags } : {}),
+        ...(dto.tags !== undefined ? { tags: normaliseTags(dto.tags) } : {}),
         ...(dto.thumbnail !== undefined
           ? {
               thumbnail: dto.thumbnail,
@@ -415,18 +431,17 @@ export class CoursesService {
           ? { estimated_hours: dto.estimated_hours }
           : {}),
         ...(dto.prerequisites !== undefined
-          ? { prerequisites: dto.prerequisites }
+          ? { prerequisites: normaliseList(dto.prerequisites) }
           : {}),
         ...(dto.learning_objectives !== undefined
-          ? { learning_objectives: dto.learning_objectives }
+          ? { learning_objectives: normaliseList(dto.learning_objectives) }
           : {}),
       },
     });
 
     // Support status transition if requested in update payload
     const requestedStatus =
-      dto.status ||
-      ((dto as any).is_published ? CourseStatus.PUBLISHED : undefined);
+      dto.status || (dto.is_published ? CourseStatus.PUBLISHED : undefined);
     if (
       requestedStatus === CourseStatus.PUBLISHED &&
       course.status !== CourseStatus.PUBLISHED
@@ -455,74 +470,110 @@ export class CoursesService {
 
   // ── Publish / Archive (explicit status transitions) ───────────────────────────
 
-  async publishCourse(courseId: string, instructorUserId: string) {
+  /** The course's instructor or an admin. Returns whether the user is an admin. */
+  private async assertCanEdit(
+    course: { instructor: { user_id: string } },
+    userId: string,
+  ): Promise<boolean> {
+    if (course.instructor.user_id === userId) return false;
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    });
+    if (user?.role !== UserRole.ADMIN)
+      throw new ForbiddenException('You do not own this course');
+    return true;
+  }
+
+  /** A thumbnail is the user's own upload in the thumbnail folder, or an https address. */
+  private assertThumbnail(value: string, userId: string) {
+    const ok = /^https:\/\//i.test(value)
+      ? true
+      : !/^http:\/\//i.test(value) &&
+        isOwnUploadKey(value, userId, ['thumbnail']);
+    if (!ok) {
+      throw new BadRequestException(
+        'Upload the thumbnail yourself, or give an https address',
+      );
+    }
+  }
+
+  private async loadForReadiness(courseId: string) {
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
       include: {
         instructor: true,
+        sections: { select: { id: true, title: true } },
         lessons: {
-          where: { is_published: true },
           include: { textTracks: { select: { kind: true } } },
         },
       },
     });
     if (!course) throw new NotFoundException('Course not found');
+    return course;
+  }
 
-    const user = await this.prisma.user.findUnique({
-      where: { id: instructorUserId },
-      select: { role: true },
+  private readinessOf(
+    course: Awaited<ReturnType<CoursesService['loadForReadiness']>>,
+    isAdmin: boolean,
+  ): ReadinessItem[] {
+    return courseReadiness({
+      title: course.title,
+      description: course.description,
+      category_id: course.category_id,
+      thumbnail: course.thumbnail,
+      thumbnail_url: course.thumbnail_url,
+      price: Number(course.price),
+      learning_objectives: course.learning_objectives,
+      sections: course.sections,
+      lessons: course.lessons.map((l) => ({
+        ...l,
+        trackKinds: l.textTracks.map((t) => t.kind),
+      })),
+      instructorApproved:
+        isAdmin ||
+        (course.instructor.kyc_status === KycStatus.APPROVED &&
+          course.instructor.is_active),
     });
-    const isOwner = course.instructor.user_id === instructorUserId;
-    const isAdmin = user?.role === 'admin';
-    if (!isOwner && !isAdmin)
-      throw new ForbiddenException('You do not own this course');
+  }
+
+  /** The publish checklist (docs/COURSE_FLOW.md §3). Its required items are what publish enforces. */
+  async getReadiness(courseId: string, userId: string) {
+    const course = await this.loadForReadiness(courseId);
+    const isAdmin = await this.assertCanEdit(course, userId);
+    const items = this.readinessOf(course, isAdmin);
+    return { status: course.status, canPublish: canPublish(items), items };
+  }
+
+  async publishCourse(courseId: string, instructorUserId: string) {
+    const course = await this.loadForReadiness(courseId);
+    const isAdmin = await this.assertCanEdit(course, instructorUserId);
 
     if (course.status === CourseStatus.PUBLISHED) {
       return { message: 'Course is already published', course };
     }
 
-    if (
-      !isAdmin &&
-      (course.instructor.kyc_status !== KycStatus.APPROVED ||
-        !course.instructor.is_active)
-    ) {
+    const items = this.readinessOf(course, isAdmin);
+    const failing = items.filter((i) => i.required && !i.ok);
+    if (failing.some((i) => i.key === 'instructorApproved')) {
       throw new ForbiddenException(
         'Your instructor profile must be approved before publishing courses',
       );
     }
-
-    // Minimum publishability requirements
-    if (!course.title || !course.description) {
-      throw new BadRequestException(
-        'Course must have a title and description before publishing',
-      );
-    }
-    if (course.lessons.length === 0) {
-      throw new BadRequestException(
-        'Course must have at least one published lesson before publishing',
-      );
-    }
-
-    // WCAG 1.2.1 and 1.2.2: every video needs captions, every audio lesson a transcript (phase 6, X-02)
-    const missing = course.lessons
-      .filter(
-        (l) =>
-          !meetsMediaAlternative(
-            l.content_type,
-            l.textTracks.map((t) => t.kind),
-          ),
-      )
-      .map((l) => ({
-        lesson_id: l.id,
-        title: l.title,
-        needs: accessibilityNeed(l.content_type),
-      }));
-    if (missing.length > 0) {
+    if (failing.length === 1 && failing[0].key === 'mediaAlternatives') {
+      // WCAG 1.2.1 and 1.2.2 (phase 6, X-02); the same answer older apps already handle
       throw new BadRequestException({
         code: 'MEDIA_ALTERNATIVES_MISSING',
         message:
           'Add captions to every video lesson and a transcript to every audio lesson before publishing',
-        lessons: missing,
+        lessons: failing[0].lessons,
+      });
+    }
+    if (failing.length > 0) {
+      throw new BadRequestException({
+        code: 'COURSE_NOT_READY',
+        message: `Before publishing: ${failing.map((i) => PUBLISH_NEEDS[i.key] ?? i.key).join('; ')}`,
+        items: failing,
       });
     }
 
@@ -539,6 +590,72 @@ export class CoursesService {
     await this.cache.delPattern('courses:list:*');
     await this.queueCoursePublishedEmail(courseId, published.title);
     return published;
+  }
+
+  /** Back to draft by its instructor or an admin. Buyers keep access. */
+  async unpublishByOwner(courseId: string, userId: string) {
+    const course = await this.prisma.course.findUnique({
+      where: { id: courseId },
+      include: { instructor: true },
+    });
+    if (!course) throw new NotFoundException('Course not found');
+    await this.assertCanEdit(course, userId);
+    if (course.status !== CourseStatus.PUBLISHED) {
+      throw new BadRequestException(
+        'Only a published course can be unpublished',
+      );
+    }
+    return this.unpublishCourse(courseId);
+  }
+
+  /** An archived course goes back to draft, so it can be edited and published again. */
+  async restoreCourse(courseId: string, userId: string) {
+    const course = await this.prisma.course.findUnique({
+      where: { id: courseId },
+      include: { instructor: true },
+    });
+    if (!course) throw new NotFoundException('Course not found');
+    await this.assertCanEdit(course, userId);
+    if (course.status !== CourseStatus.ARCHIVED) {
+      throw new BadRequestException('Only an archived course can be restored');
+    }
+    const restored = await this.prisma.course.update({
+      where: { id: courseId },
+      data: { status: CourseStatus.DRAFT },
+    });
+    await this.invalidateListCache();
+    return restored;
+  }
+
+  /** Tells the instructor that an admin took their course out of the catalogue, and why. */
+  async notifyTakenDown(
+    courseId: string,
+    status: 'draft' | 'archived',
+    reason?: string,
+  ) {
+    try {
+      const course = await this.prisma.course.findUnique({
+        where: { id: courseId },
+        select: {
+          id: true,
+          title: true,
+          instructor: { select: { user_id: true } },
+        },
+      });
+      if (!course) return;
+      const what =
+        status === 'archived' ? 'archived it' : 'moved it back to draft';
+      await this.inbox?.notify(course.instructor.user_id, {
+        type: 'course_status_changed',
+        title: 'An admin changed your course',
+        body: `An admin ${what}: "${course.title}" is no longer in the catalogue.${reason?.trim() ? ` Reason: ${reason.trim()}` : ''}`,
+        link: `/instructor/courses/${course.id}`,
+      });
+    } catch (err) {
+      this.logger.warn(
+        `Could not notify the instructor of ${courseId}: ${(err as Error).message}`,
+      );
+    }
   }
 
   /** Tells the course's instructor it is live. A queue failure never undoes the publish. */
@@ -597,19 +714,11 @@ export class CoursesService {
       include: { instructor: true },
     });
     if (!course) throw new NotFoundException('Course not found');
-
-    const user = await this.prisma.user.findUnique({
-      where: { id: instructorUserId },
-      select: { role: true },
-    });
-    const isOwner = course.instructor.user_id === instructorUserId;
-    const isAdmin = user?.role === 'admin';
-    if (!isOwner && !isAdmin)
-      throw new ForbiddenException('You do not own this course');
+    await this.assertCanEdit(course, instructorUserId);
 
     const archived = await this.prisma.course.update({
       where: { id: courseId },
-      data: { status: 'archived' },
+      data: { status: CourseStatus.ARCHIVED },
     });
 
     await this.cache.delPattern('courses:list:*');

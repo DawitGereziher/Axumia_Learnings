@@ -4,7 +4,7 @@
     "contact": {},
     "description": "The Axumia Learnings platform API. Browser clients use the session cookie and send the CSRF token header on changes; apps and partners send a bearer token.",
     "title": "Axumia Learnings API",
-    "version": "1.2.0"
+    "version": "1.3.0"
   },
   "servers": [],
   "tags": [],
@@ -3002,6 +3002,43 @@
           }
         ],
         "summary": "[Instructor] Delete section (lessons moved to course root)"
+      },
+      "patch": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_updateSection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sectionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSectionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Rename a section or change its description"
       }
     },
     "/api/courses/wishlist/mine": {
@@ -3117,6 +3154,45 @@
           }
         ],
         "summary": "Check if current user has purchased this course"
+      }
+    },
+    "/api/courses/{id}/curriculum/order": {
+      "put": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_reorderCurriculum",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CurriculumOrderDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Set the order of every section and lesson, and each lesson's section"
       }
     },
     "/api/courses/{id}/enroll-free": {
@@ -3245,6 +3321,64 @@
         "summary": "[Instructor] Publish course (must have title, description, and ≥1 lesson)"
       }
     },
+    "/api/courses/{id}/readiness": {
+      "get": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_getReadiness",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Publish checklist: required items block publishing, the others are advice"
+      }
+    },
+    "/api/courses/{id}/restore": {
+      "post": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_restoreCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Restore an archived course to draft"
+      }
+    },
     "/api/courses/{id}/sections": {
       "get": {
         "tags": [
@@ -3266,7 +3400,7 @@
             "description": ""
           }
         },
-        "summary": "Get sections for a course (public)"
+        "summary": "Course outline (public for published courses; drafts only for their instructor, admins and buyers)"
       },
       "post": {
         "tags": [
@@ -3351,6 +3485,35 @@
           }
         ],
         "summary": "[Instructor] Get pre-signed R2 PUT URL for course thumbnail upload"
+      }
+    },
+    "/api/courses/{id}/unpublish": {
+      "post": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Courses_unpublishCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Back to draft: leaves the catalogue, buyers keep their access"
       }
     },
     "/api/courses/{id}/version/upgrade": {
@@ -7547,6 +7710,7 @@
             "items": {
               "type": "string"
             },
+            "maxItems": 10,
             "type": "array"
           },
           "category_id": {
@@ -7556,12 +7720,22 @@
             "type": "string"
           },
           "estimated_hours": {
+            "maximum": 1000,
             "minimum": 0,
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "language": {
+            "enum": [
+              "am",
+              "en",
+              "om",
+              "ti"
+            ],
             "examples": [
-              "Amharic"
+              "am"
             ],
             "type": "string"
           },
@@ -7569,9 +7743,15 @@
             "items": {
               "type": "string"
             },
+            "maxItems": 12,
             "type": "array"
           },
           "level": {
+            "enum": [
+              "beginner",
+              "intermediate",
+              "advanced"
+            ],
             "examples": [
               "beginner"
             ],
@@ -7581,15 +7761,18 @@
             "items": {
               "type": "string"
             },
+            "maxItems": 12,
             "type": "array"
           },
           "price": {
-            "description": "Price in ETB",
+            "default": 0,
+            "description": "Price in ETB; 0 is free",
+            "maximum": 1000000,
             "minimum": 0,
             "type": "number"
           },
           "thumbnail": {
-            "description": "S3 key or URL for thumbnail",
+            "description": "Your uploaded thumbnail key, or an https address",
             "type": "string"
           },
           "thumbnail_url": {
@@ -7601,8 +7784,7 @@
           }
         },
         "required": [
-          "title",
-          "price"
+          "title"
         ],
         "type": "object"
       },
@@ -7779,6 +7961,29 @@
         ],
         "type": "object"
       },
+      "CurriculumOrderDto": {
+        "properties": {
+          "lessons": {
+            "description": "Every lesson, in order, with its section",
+            "items": {
+              "$ref": "#/components/schemas/LessonPlacementDto"
+            },
+            "type": "array"
+          },
+          "sections": {
+            "description": "Every section id, in order",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "sections",
+          "lessons"
+        ],
+        "type": "object"
+      },
       "DeepLinkResponseDto": {
         "properties": {},
         "type": "object"
@@ -7818,6 +8023,25 @@
       },
       "LegacyPayoutStatusDto": {
         "properties": {},
+        "type": "object"
+      },
+      "LessonPlacementDto": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "section_id": {
+            "description": "Null: not in a section",
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "section_id"
+        ],
         "type": "object"
       },
       "LicenceCourseDto": {
@@ -8191,21 +8415,36 @@
             "items": {
               "type": "string"
             },
+            "maxItems": 10,
             "type": "array"
+          },
+          "category_id": {
+            "type": "string"
           },
           "description": {
             "type": "string"
           },
           "estimated_hours": {
+            "maximum": 1000,
             "minimum": 0,
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "is_published": {
+            "description": "Older apps only; use publish",
             "type": "boolean"
           },
           "language": {
+            "enum": [
+              "am",
+              "en",
+              "om",
+              "ti"
+            ],
             "examples": [
-              "Amharic"
+              "am"
             ],
             "type": "string"
           },
@@ -8213,22 +8452,36 @@
             "items": {
               "type": "string"
             },
+            "maxItems": 12,
             "type": "array"
           },
           "level": {
+            "enum": [
+              "beginner",
+              "intermediate",
+              "advanced"
+            ],
+            "examples": [
+              "beginner"
+            ],
             "type": "string"
           },
           "prerequisites": {
             "items": {
               "type": "string"
             },
+            "maxItems": 12,
             "type": "array"
           },
           "price": {
+            "default": 0,
+            "description": "Price in ETB; 0 is free",
+            "maximum": 1000000,
             "minimum": 0,
             "type": "number"
           },
           "status": {
+            "description": "Older apps only; use the publish, unpublish, archive and restore routes",
             "enum": [
               "draft",
               "published",
@@ -8237,12 +8490,14 @@
             "type": "string"
           },
           "thumbnail": {
+            "description": "Your uploaded thumbnail key, or an https address",
             "type": "string"
           },
           "thumbnail_url": {
             "type": "string"
           },
           "title": {
+            "description": "Course title",
             "type": "string"
           }
         },
@@ -8538,6 +8793,20 @@
             "type": "string"
           },
           "youtube_url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateSectionDto": {
+        "properties": {
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
             "type": "string"
           }
         },

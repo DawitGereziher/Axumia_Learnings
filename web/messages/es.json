@@ -73,10 +73,6 @@
       "allLevels": "Todos los niveles",
       "cancel": "Cancelar"
     },
-    "instructorCoursesNew": {
-      "allLevels": "Todos los niveles",
-      "free": "Gratis"
-    },
     "wishlist": {
       "free": "Gratis"
     },
@@ -99,9 +95,6 @@
       "cancel": "Cancelar"
     },
     "instructorAvailability": {
-      "cancel": "Cancelar"
-    },
-    "instructorCoursesId": {
       "cancel": "Cancelar"
     }
   },

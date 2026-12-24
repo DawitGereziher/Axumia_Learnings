@@ -8,7 +8,7 @@ import { BookOpen, Loader2, Pencil, Plus, Users, Star, Eye } from 'lucide-react'
 import Navbar from '@/components/Navbar';
 import { useAuth } from '@/context/AuthContext';
 import { authFetch } from '@/lib/auth';
-import { responseError } from '@/lib/http';
+import { readErrorBody, responseError } from '@/lib/http';
 
 interface MyCourse {
   id: string;
@@ -73,6 +73,12 @@ export default function InstructorCoursesPage() {
     try {
       const res = await authFetch(`/api/courses/${course.id}/publish`, { method: 'POST' });
       if (!res.ok) {
+        const body = await readErrorBody(res);
+        // Not ready yet: the editor's checklist shows what is left.
+        if (body.code === 'COURSE_NOT_READY' || body.code === 'MEDIA_ALTERNATIVES_MISSING') {
+          router.push(`/instructor/courses/${course.id}?tab=publish`);
+          return;
+        }
         setError(await responseError(res, t('publishFailed')));
         return;
       }
@@ -80,6 +86,22 @@ export default function InstructorCoursesPage() {
       await load();
     } catch {
       setError(t('publishFailed'));
+    } finally {
+      setPublishing(null);
+    }
+  };
+
+  const restore = async (course: MyCourse) => {
+    setPublishing(course.id);
+    setError('');
+    setNotice('');
+    try {
+      const res = await authFetch(`/api/courses/${course.id}/restore`, { method: 'POST' });
+      if (!res.ok) { setError(await responseError(res, t('restoreFailed'))); return; }
+      setNotice(t('restored', { title: course.title }));
+      await load();
+    } catch {
+      setError(t('restoreFailed'));
     } finally {
       setPublishing(null);
     }
@@ -181,6 +203,17 @@ export default function InstructorCoursesPage() {
                           aria-label={t('publishCourse', { title: c.title })}
                         >
                           {publishing === c.id ? t('publishing') : t('publish')}
+                        </button>
+                      )}
+                      {c.status === 'archived' && (
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          disabled={publishing === c.id}
+                          onClick={() => restore(c)}
+                          aria-label={t('restoreCourse', { title: c.title })}
+                        >
+                          {t('restore')}
                         </button>
                       )}
                     </div>

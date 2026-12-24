@@ -169,14 +169,19 @@ export class AdminController {
   @Audited('admin.course.status_changed', {
     targetType: 'course',
     targetParam: 'id',
-    bodyFields: ['status'],
+    bodyFields: ['status', 'reason'],
   })
   updateCourseStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateCourseStatusDto,
     @CurrentUser() adminUser: AuthUser,
   ) {
-    return this.adminService.updateCourseStatus(id, body.status, adminUser.id);
+    return this.adminService.updateCourseStatus(
+      id,
+      body.status,
+      adminUser.id,
+      body.reason,
+    );
   }
 
   @Post('courses/:id/delete')

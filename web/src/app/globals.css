@@ -1089,3 +1089,21 @@ dialog::backdrop {
   background: rgba(0, 0, 0, 0.8);
   backdrop-filter: blur(6px);
 }
+
+/* Course page: one column on phones and small tablets, the price card first */
+@media (max-width: 900px) {
+  .course-page-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 1.5rem !important;
+  }
+  .course-page-aside {
+    order: -1;
+  }
+  .course-page-card {
+    position: static !important;
+    margin-top: 0 !important;
+  }
+  .course-page-two-col {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}

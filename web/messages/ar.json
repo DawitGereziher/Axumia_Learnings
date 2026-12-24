@@ -73,10 +73,6 @@
       "allLevels": "جميع المستويات",
       "cancel": "إلغاء"
     },
-    "instructorCoursesNew": {
-      "allLevels": "جميع المستويات",
-      "free": "مجاني"
-    },
     "wishlist": {
       "free": "مجاني"
     },
@@ -99,9 +95,6 @@
       "cancel": "إلغاء"
     },
     "instructorAvailability": {
-      "cancel": "إلغاء"
-    },
-    "instructorCoursesId": {
       "cancel": "إلغاء"
     }
   },

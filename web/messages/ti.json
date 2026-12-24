@@ -73,10 +73,6 @@
       "allLevels": "ኩሎም ደረጃታት",
       "cancel": "ሰርዝ"
     },
-    "instructorCoursesNew": {
-      "allLevels": "ኩሎም ደረጃታት",
-      "free": "ብነፃ"
-    },
     "wishlist": {
       "free": "ብነፃ"
     },
@@ -99,9 +95,6 @@
       "cancel": "ሰርዝ"
     },
     "instructorAvailability": {
-      "cancel": "ሰርዝ"
-    },
-    "instructorCoursesId": {
       "cancel": "ሰርዝ"
     }
   },

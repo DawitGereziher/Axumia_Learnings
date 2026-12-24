@@ -163,6 +163,23 @@ class AppLocalizations {
     'allCategories': 'All',
     'continueLearning': 'Continue learning',
     'courseHasNoLessons': 'This course has no lessons yet.',
+    'courseNotFound': 'Course not found',
+    'aboutCourse': 'About this course',
+    'whatYoullLearn': 'What you\'ll learn',
+    'courseRequirements': 'Requirements',
+    'curriculumHeading': 'Course content',
+    'curriculumSummary': 'Sections: {sections} · Lessons: {lessons}',
+    'sectionLessonCount': 'Lessons: {count}',
+    'otherLessons': 'More lessons',
+    'lessonMinutes': '{minutes} min',
+    'totalPrice': 'Price',
+    'priceFree': 'Free',
+    'enrollForFree': 'Enrol for free',
+    'buyCourse': 'Buy course',
+    'paymentStartFailed': 'The payment couldn\'t be started. Please try again.',
+    'enrolledSuccess': 'You\'re enrolled.',
+    'courseArchivedNotice': 'This course is no longer sold. You keep your access.',
+    'courseDraftNotice': 'This course is a draft. Only its instructor and admins can see it.',
     'noPreviewLessons': 'This course has no free preview lessons. Buy it to start learning.',
     'buyToOpenLesson': 'Buy the course to open this lesson.',
     'previewLesson': 'Free preview',
@@ -314,6 +331,23 @@ class AppLocalizations {
     'allCategories': 'ሁሉም',
     'continueLearning': 'መማር ቀጥል',
     'courseHasNoLessons': 'ይህ ኮርስ ገና ትምህርቶች የሉትም።',
+    'courseNotFound': 'ኮርሱ አልተገኘም',
+    'aboutCourse': 'ስለዚህ ኮርስ',
+    'whatYoullLearn': 'የሚማሩት',
+    'courseRequirements': 'ቅድመ ሁኔታዎች',
+    'curriculumHeading': 'የኮርሱ ይዘት',
+    'curriculumSummary': 'ክፍሎች፦ {sections} · ትምህርቶች፦ {lessons}',
+    'sectionLessonCount': 'ትምህርቶች፦ {count}',
+    'otherLessons': 'ተጨማሪ ትምህርቶች',
+    'lessonMinutes': '{minutes} ደቂቃ',
+    'totalPrice': 'ዋጋ',
+    'priceFree': 'ነጻ',
+    'enrollForFree': 'በነጻ ይመዝገቡ',
+    'buyCourse': 'ኮርሱን ይግዙ',
+    'paymentStartFailed': 'ክፍያው ሊጀመር አልቻለም። እባክዎ እንደገና ይሞክሩ።',
+    'enrolledSuccess': 'ተመዝግበዋል።',
+    'courseArchivedNotice': 'ይህ ኮርስ ከእንግዲህ አይሸጥም። መዳረሻዎ ይቀጥላል።',
+    'courseDraftNotice': 'ይህ ኮርስ ረቂቅ ነው። የሚያዩት አስተማሪውና አስተዳዳሪዎች ብቻ ናቸው።',
     'noPreviewLessons': 'ይህ ኮርስ ነጻ የቅድመ እይታ ትምህርቶች የሉትም። መማር ለመጀመር ይግዙት።',
     'buyToOpenLesson': 'ይህን ትምህርት ለመክፈት ኮርሱን ይግዙ።',
     'previewLesson': 'ነጻ ቅድመ እይታ',
@@ -514,6 +548,23 @@ class AppLocalizations {
   String get allCategories => _t('allCategories');
   String get continueLearning => _t('continueLearning');
   String get courseHasNoLessons => _t('courseHasNoLessons');
+  String get courseNotFound => _t('courseNotFound');
+  String get aboutCourse => _t('aboutCourse');
+  String get whatYoullLearn => _t('whatYoullLearn');
+  String get courseRequirements => _t('courseRequirements');
+  String get curriculumHeading => _t('curriculumHeading');
+  String get curriculumSummary => _t('curriculumSummary');
+  String get sectionLessonCount => _t('sectionLessonCount');
+  String get otherLessons => _t('otherLessons');
+  String get lessonMinutes => _t('lessonMinutes');
+  String get totalPrice => _t('totalPrice');
+  String get priceFree => _t('priceFree');
+  String get enrollForFree => _t('enrollForFree');
+  String get buyCourse => _t('buyCourse');
+  String get paymentStartFailed => _t('paymentStartFailed');
+  String get enrolledSuccess => _t('enrolledSuccess');
+  String get courseArchivedNotice => _t('courseArchivedNotice');
+  String get courseDraftNotice => _t('courseDraftNotice');
   String get noPreviewLessons => _t('noPreviewLessons');
   String get buyToOpenLesson => _t('buyToOpenLesson');
   String get previewLesson => _t('previewLesson');
