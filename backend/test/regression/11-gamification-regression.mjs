@@ -391,15 +391,30 @@ export async function runGamificationRegression() {
     );
   });
 
-  await test('Public leaderboard accurately ranks student among top learners (200)', async () => {
+  await test('Public leaderboard answers in the original shape (200)', async () => {
     const res = await req('GET', '/api/gamification/leaderboard', {
       headers: { Authorization: `Bearer ${studentToken}` },
     });
     assert(res.status === 200, `Expected 200 OK, got ${res.status}`);
     assert(Array.isArray(res.body), 'Expected leaderboard array');
-    const myRank = res.body.find((l) => l.total_xp >= 120);
-    assert(myRank, 'Student with 120 XP must appear on the leaderboard');
-    assert(myRank.level === 2, 'Leaderboard level mismatch');
+  });
+
+  await test("Leaderboard standing counts the student's XP this week (200)", async () => {
+    const res = await req('GET', '/api/leaderboards/me', {
+      headers: { Authorization: `Bearer ${studentToken}` },
+    });
+    assert(res.status === 200, `Expected 200 OK, got ${res.status}`);
+    const week = res.body?.learner?.find((s) => s.period === 'week');
+    assert(week, 'Expected a standing for this week');
+    assert(
+      week.xp >= 120,
+      `Expected at least 120 leaderboard XP, got ${week.xp}`,
+    );
+    // Accounts without a confirmed email are counted but not ranked (docs/LEADERBOARD.md)
+    assert(
+      ['ranked', 'verify_email'].includes(week.status),
+      `Unexpected leaderboard status ${week.status}`,
+    );
   });
 
   // ── Summary ─────────────────────────────────────────────────────────

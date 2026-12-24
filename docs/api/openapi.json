@@ -3592,7 +3592,7 @@
             "bearer": []
           }
         ],
-        "summary": "Award XP for a learning event (called by frontend)"
+        "summary": "Award XP for a learning event (re-checked against the database)"
       }
     },
     "/api/gamification/leaderboard": {
@@ -3600,6 +3600,7 @@
         "tags": [
           "Gamification"
         ],
+        "deprecated": true,
         "operationId": "Gamification_getLeaderboard",
         "parameters": [],
         "responses": {
@@ -3607,7 +3608,7 @@
             "description": ""
           }
         },
-        "summary": "Top learners by XP (public): rank, display name, avatar, XP and level only"
+        "summary": "All-time top learners in the original shape, for older apps; use GET /leaderboards/learners"
       }
     },
     "/api/gamification/me": {
@@ -4093,6 +4094,221 @@
           }
         ],
         "summary": "[Instructor] Submit a bid on a help request"
+      }
+    },
+    "/api/leaderboards/admin/exclusions/{userId}": {
+      "delete": {
+        "tags": [
+          "Leaderboards"
+        ],
+        "operationId": "Leaderboard_lift",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Admin: put someone back on the boards"
+      },
+      "put": {
+        "tags": [
+          "Leaderboards"
+        ],
+        "operationId": "Leaderboard_exclude",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeaderboardExclusionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Admin: take someone off every board, with a reason"
+      }
+    },
+    "/api/leaderboards/instructors": {
+      "get": {
+        "tags": [
+          "Leaderboards"
+        ],
+        "operationId": "Leaderboard_instructors",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "default": "month",
+              "enum": [
+                "week",
+                "month",
+                "quarter",
+                "all"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Top instructors by teaching points for a period (learner outcomes, sessions, Q&A, weighted by rating)"
+      }
+    },
+    "/api/leaderboards/learners": {
+      "get": {
+        "tags": [
+          "Leaderboards"
+        ],
+        "operationId": "Leaderboard_learners",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "default": "week",
+              "enum": [
+                "week",
+                "month",
+                "quarter",
+                "all"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Rank only within this course (learners of the course, its instructor and admins)",
+            "in": "query",
+            "name": "course_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Top learners by leaderboard XP for a period, globally or in one course (course boards need access to the course)"
+      }
+    },
+    "/api/leaderboards/me": {
+      "get": {
+        "tags": [
+          "Leaderboards"
+        ],
+        "operationId": "Leaderboard_me",
+        "parameters": [
+          {
+            "description": "My standing within this course",
+            "in": "query",
+            "name": "course_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My learner standing for each period, my teaching standing if I teach, and the courses I can open a board for"
+      }
+    },
+    "/api/leaderboards/preferences": {
+      "get": {
+        "tags": [
+          "Leaderboards"
+        ],
+        "operationId": "Leaderboard_preferences",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My leaderboard privacy settings"
+      },
+      "put": {
+        "tags": [
+          "Leaderboards"
+        ],
+        "operationId": "Leaderboard_updatePreferences",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLeaderboardPreferencesDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change my leaderboard privacy settings"
       }
     },
     "/api/lessons/{lessonId}/package": {
@@ -7816,6 +8032,18 @@
         "properties": {},
         "type": "object"
       },
+      "LeaderboardExclusionDto": {
+        "properties": {
+          "reason": {
+            "description": "Why this person is taken off the boards",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "LegacyPayoutStatusDto": {
         "properties": {},
         "type": "object"
@@ -8254,6 +8482,24 @@
       },
       "UpdateKycStatusDto": {
         "properties": {},
+        "type": "object"
+      },
+      "UpdateLeaderboardPreferencesDto": {
+        "properties": {
+          "instructor_visible": {
+            "description": "Show me on the instructor board",
+            "type": "boolean"
+          },
+          "learner_visibility": {
+            "description": "public: name and photo; anonymous: ranked as \"Anonymous learner\"; hidden: not on public boards",
+            "enum": [
+              "public",
+              "anonymous",
+              "hidden"
+            ],
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "UpdateLessonDto": {

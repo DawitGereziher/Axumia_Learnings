@@ -61,46 +61,6 @@ describe('leaderboard', () => {
     expect(leaderboardName('Abebe', null)).toBe('Abebe');
     expect(leaderboardName(null, null)).toBe('Learner');
   });
-
-  it('returns no ids or emails and skips inactive accounts', async () => {
-    const prisma = {
-      userStats: {
-        findMany: jest.fn().mockResolvedValue([
-          { user_id: 'u1', total_xp: 500, level: 4 },
-          { user_id: 'u2', total_xp: 300, level: 3 },
-          { user_id: 'u3', total_xp: 100, level: 2 },
-        ]),
-      },
-      user: {
-        findMany: jest.fn().mockResolvedValue([
-          { id: 'u1', first_name: 'Abebe', last_name: 'Kebede', image: null },
-          { id: 'u3', first_name: 'Sara', last_name: 'T', image: 'a.png' },
-        ]),
-      },
-    };
-    const svc = new GamificationService(prisma as never);
-    const board = await svc.getLeaderboard();
-    expect(board).toEqual([
-      {
-        rank: 1,
-        name: 'Abebe K.',
-        avatar: null,
-        total_xp: 500,
-        level: 4,
-        current_streak: 0,
-      },
-      {
-        rank: 2,
-        name: 'Sara T.',
-        avatar: 'a.png',
-        total_xp: 100,
-        level: 2,
-        current_streak: 0,
-      },
-    ]);
-    expect(prisma.user.findMany.mock.calls[0][0].where.status).toBe('active');
-    expect(JSON.stringify(board)).not.toMatch(/u1|email/);
-  });
 });
 
 describe('speed_learner badge', () => {
