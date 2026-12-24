@@ -73,8 +73,10 @@ export default function LeaderboardPage() {
       })
       .then((data) => {
         if (cancelled) return;
-        if (isLearners) setLearnerResult({ key: boardKey, data: data as LearnerBoardResponse, failed: false });
-        else setInstructorResult({ key: boardKey, data: data as InstructorBoardResponse, failed: false });
+        // Anything without a list of rows counts as a failed read, never as a crash
+        const ok = !!data && Array.isArray((data as { entries?: unknown }).entries);
+        if (isLearners) setLearnerResult({ key: boardKey, data: ok ? (data as LearnerBoardResponse) : null, failed: !ok });
+        else setInstructorResult({ key: boardKey, data: ok ? (data as InstructorBoardResponse) : null, failed: !ok });
       })
       .catch(() => {
         if (cancelled) return;

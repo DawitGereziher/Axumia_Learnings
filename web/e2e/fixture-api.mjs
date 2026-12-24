@@ -13,7 +13,7 @@ const routes = [
   [/^\/api\/instructors\/?$/, () => page()],
   [/^\/api\/users\/instructors\/?$/, () => page()],
   [/^\/api\/categories/, () => []],
-  [/^\/api\/leaderboard/, () => []],
+  [/^\/api\/(gamification\/)?leaderboard\/?$/, () => []],
   // Leaderboards: a few rows so the tables are checked, not just the empty state
   [/^\/api\/leaderboards\/learners/, () => ({
     board: 'learners',
