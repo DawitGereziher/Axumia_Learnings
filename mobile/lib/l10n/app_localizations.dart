@@ -227,6 +227,53 @@ class AppLocalizations {
     'markAsRead': 'Mark as read',
     'markAllRead': 'Mark all as read',
     'loadMore': 'Load more',
+    'lbTitle': 'Leaderboards',
+    'lbLearners': 'Learners',
+    'lbInstructors': 'Instructors',
+    'lbWeek': 'This week',
+    'lbMonth': 'This month',
+    'lbQuarter': 'This quarter',
+    'lbAllTime': 'All time',
+    'lbResetsOn': 'Starts again on {date}',
+    'lbRankedCount': '{count} ranked',
+    'lbAnonymous': 'Anonymous learner',
+    'lbYou': 'You',
+    'lbLevel': 'Level {level}',
+    'lbStreakDays': '{days}d streak',
+    'lbXp': 'XP',
+    'lbPoints': 'points',
+    'lbNoRating': 'No reviews yet',
+    'lbRating': '{rating} ({count} reviews)',
+    'lbInstructorStats': '{learners} learners · {completions} completions · {sessions} sessions',
+    'lbEmptyLearners': 'No one has earned XP in this period yet. Finish a lesson to be the first.',
+    'lbEmptyInstructors': 'No instructor has teaching points in this period yet.',
+    'lbLoadFailed': 'The leaderboard could not be loaded. Pull down to try again.',
+    'lbMyPosition': 'Your position',
+    'lbMyTeaching': 'Your teaching position',
+    'lbRank': 'Rank',
+    'lbScore': 'Teaching score',
+    'lbStatusRanked': 'You are number {rank} of {total}.',
+    'lbStatusHidden': 'You are hidden from the public board. You would be number {rank}.',
+    'lbStatusVerifyEmail': 'Confirm your email address to be ranked. Your XP still counts.',
+    'lbStatusNoXp': 'You have no leaderboard XP in this period yet.',
+    'lbStatusExcluded': 'An admin has taken you off the leaderboards.',
+    'lbStatusStaff': 'Admins are not ranked.',
+    'lbStatusNoPoints': 'You have no teaching points in this period yet.',
+    'lbStatusNotApproved': 'Instructors are ranked once their identity check is approved.',
+    'lbToNextRank': '{points} more to move up a place',
+    'lbBreakdown': 'Lessons {lessons} · Quiz passes {quizzes} · Completions {courses} · Sessions {sessions} · Answers {answers} · Flagged {flagged}',
+    'lbQuality': 'Rating weight × {factor}',
+    'lbPrivacy': 'How you appear',
+    'lbVisPublic': 'Name and photo',
+    'lbVisPublicHint': 'Your first name and last initial',
+    'lbVisAnonymous': 'Anonymous',
+    'lbVisAnonymousHint': 'Ranked as "Anonymous learner"',
+    'lbVisHidden': 'Hidden',
+    'lbVisHiddenHint': 'Only you see your position',
+    'lbMinorNote': 'Accounts of learners under the age of consent are always shown anonymously.',
+    'lbShowOnInstructorBoard': 'Show me on the instructor board',
+    'lbSaveFailed': 'Your choice couldn\'t be saved. Please try again.',
+    'lbHowItWorks': 'Learners are ranked by XP earned in the period, up to a daily limit. Instructors are ranked by what their learners achieve, weighted by ratings; prices and earnings are never used.',
   };
 
   static const Map<String, String> _am = {
@@ -578,6 +625,53 @@ class AppLocalizations {
   String get markAsRead => _t('markAsRead');
   String get markAllRead => _t('markAllRead');
   String get loadMore => _t('loadMore');
+  String get lbTitle => _t('lbTitle');
+  String get lbLearners => _t('lbLearners');
+  String get lbInstructors => _t('lbInstructors');
+  String get lbWeek => _t('lbWeek');
+  String get lbMonth => _t('lbMonth');
+  String get lbQuarter => _t('lbQuarter');
+  String get lbAllTime => _t('lbAllTime');
+  String get lbResetsOn => _t('lbResetsOn');
+  String get lbRankedCount => _t('lbRankedCount');
+  String get lbAnonymous => _t('lbAnonymous');
+  String get lbYou => _t('lbYou');
+  String get lbLevel => _t('lbLevel');
+  String get lbStreakDays => _t('lbStreakDays');
+  String get lbXp => _t('lbXp');
+  String get lbPoints => _t('lbPoints');
+  String get lbNoRating => _t('lbNoRating');
+  String get lbRating => _t('lbRating');
+  String get lbInstructorStats => _t('lbInstructorStats');
+  String get lbEmptyLearners => _t('lbEmptyLearners');
+  String get lbEmptyInstructors => _t('lbEmptyInstructors');
+  String get lbLoadFailed => _t('lbLoadFailed');
+  String get lbMyPosition => _t('lbMyPosition');
+  String get lbMyTeaching => _t('lbMyTeaching');
+  String get lbRank => _t('lbRank');
+  String get lbScore => _t('lbScore');
+  String get lbStatusRanked => _t('lbStatusRanked');
+  String get lbStatusHidden => _t('lbStatusHidden');
+  String get lbStatusVerifyEmail => _t('lbStatusVerifyEmail');
+  String get lbStatusNoXp => _t('lbStatusNoXp');
+  String get lbStatusExcluded => _t('lbStatusExcluded');
+  String get lbStatusStaff => _t('lbStatusStaff');
+  String get lbStatusNoPoints => _t('lbStatusNoPoints');
+  String get lbStatusNotApproved => _t('lbStatusNotApproved');
+  String get lbToNextRank => _t('lbToNextRank');
+  String get lbBreakdown => _t('lbBreakdown');
+  String get lbQuality => _t('lbQuality');
+  String get lbPrivacy => _t('lbPrivacy');
+  String get lbVisPublic => _t('lbVisPublic');
+  String get lbVisPublicHint => _t('lbVisPublicHint');
+  String get lbVisAnonymous => _t('lbVisAnonymous');
+  String get lbVisAnonymousHint => _t('lbVisAnonymousHint');
+  String get lbVisHidden => _t('lbVisHidden');
+  String get lbVisHiddenHint => _t('lbVisHiddenHint');
+  String get lbMinorNote => _t('lbMinorNote');
+  String get lbShowOnInstructorBoard => _t('lbShowOnInstructorBoard');
+  String get lbSaveFailed => _t('lbSaveFailed');
+  String get lbHowItWorks => _t('lbHowItWorks');
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

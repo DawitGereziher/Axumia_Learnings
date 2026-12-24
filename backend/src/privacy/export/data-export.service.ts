@@ -91,6 +91,7 @@ export const EXPORT_SOURCES: Source[] = [
   u('badges', 'userBadge'),
   u('stats', 'userStats'),
   u('xp_log', 'xPLog'),
+  u('leaderboard_preferences', 'leaderboardPreference'),
   u('learning_records_xapi', 'xapiStatement'),
   u('package_attempts', 'packageAttempt'),
   u('lti_links', 'ltiUserLink'),

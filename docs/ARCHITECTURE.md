@@ -71,7 +71,8 @@ Flutter app ───────┼─> Nginx ─ /api, /auth ─> NestJS proce
 | `help-requests` | Requests, bids, accept → session, helper complete, student confirm/dispute, admin force-complete | |
 | `payments` | Chapa checkout for course/booking/help session, webhook, client-side verify, refunds, abandoned cleanup, earnings, payout requests | `transactions` row per payment; statuses are mutable |
 | `reviews` | Course reviews (validation rules), helpful votes, reports, threaded comments, instructor responses, session reviews | |
-| `gamification` | XP table, levels, badges, streaks, leaderboard; `POST /award` re-checks the DB before awarding | |
+| `gamification` | XP table, levels, badges, streaks; the server awards XP and `POST /award` re-checks the DB | |
+| `leaderboard` | Learner and instructor boards by period and course, privacy choices, admin exclusions (docs/LEADERBOARD.md) | Computed in SQL from existing records, cached 60 s |
 | `resources` | Study resource library with MIME allow-list | |
 | `storage` | Presigned PUT URLs and direct upload (50 MB) to R2; signed GET for private files | |
 | `session-monitoring` | Instructor Zoom/Google OAuth (tokens AES-GCM encrypted), meeting creation, webhooks that record start/end events and flag short sessions | |

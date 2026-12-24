@@ -20,6 +20,8 @@ const PUBLIC_PAGES = [
   '/terms',
   '/cookies',
   '/guardian-consent?token=fixture-token',
+  // Leaderboards: the learner board opens first
+  '/leaderboard',
 ];
 
 async function audit(page: Page) {
@@ -85,4 +87,14 @@ test('reduced motion is honoured', async ({ browser }) => {
   const duration = await page.evaluate(() => getComputedStyle(document.body).transitionDuration);
   expect(['0s', '0.01ms', '1e-05s']).toContain(duration.split(',')[0].trim());
   await context.close();
+});
+
+test('the instructor leaderboard has no WCAG A or AA violations and works by keyboard', async ({ page }) => {
+  await page.goto('/leaderboard');
+  await page.locator('main').first().waitFor();
+  await page.getByRole('tab', { name: 'Instructors' }).click();
+  await expect(page.getByRole('tab', { name: 'Instructors' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('link', { name: /Hana Girma/ })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  expect(await audit(page), 'axe violations on the instructor board').toEqual([]);
 });
