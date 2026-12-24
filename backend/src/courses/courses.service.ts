@@ -358,6 +358,8 @@ export class CoursesService {
       }
       return {
         ...lesson,
+        // A reading lesson's text is its content, so it is for buyers too.
+        description: lesson.content_type === 'text' ? null : lesson.description,
         video_key: null,
         hls_key: null,
         youtube_video_id: null,

@@ -38,6 +38,8 @@ const LANGUAGES = [
   { id: 'all', label: 'languageAll' },
   { id: 'am', label: 'languageAm' },
   { id: 'en', label: 'languageEn' },
+  { id: 'om', label: 'languageOm' },
+  { id: 'ti', label: 'languageTi' },
 ];
 
 const PRICE_RANGES = [

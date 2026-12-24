@@ -296,6 +296,12 @@ suite('Course creation and publishing flow (database)', () => {
       data: { user_id: learner, course_id: course.id, amount_paid: 0 },
     });
 
+    // A reading lesson's text is its content: visitors see the title only
+    const visitorView = await courses.findOne(course.slug, stranger);
+    expect(visitorView.lessons[0].description).toBeNull();
+    const buyerView = await courses.findOne(course.slug, learner);
+    expect(buyerView.lessons[0].description).toBe('Text');
+
     expect(await outcome(courses.unpublishByOwner(course.id, stranger))).toBe(
       'FORBIDDEN',
     );

@@ -1,6 +1,7 @@
 import {
   IsString,
   IsNumber,
+  IsInt,
   IsOptional,
   IsArray,
   Min,
@@ -82,10 +83,10 @@ export class CreateCourseDto {
   @MaxLength(1000)
   thumbnail_url?: string;
 
-  @ApiPropertyOptional({ minimum: 0, maximum: 1000 })
+  @ApiPropertyOptional({ minimum: 0, maximum: 1000, nullable: true })
   @IsOptional()
   @Type(() => Number)
-  @IsNumber()
+  @IsInt()
   @Min(0)
   @Max(1000)
   estimated_hours?: number;

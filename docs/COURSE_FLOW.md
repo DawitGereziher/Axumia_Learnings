@@ -40,8 +40,9 @@ public page; `/courses/[slug]/learn` is the player.
    to rename a section, or to see lessons grouped under their sections while editing.
 6. **"Unpublish" archived the course.** The button called the archive route, and an archived
    course had no way back.
-7. **Duration was typed by hand** in seconds in the wizard (300 by default), so course length
-   was usually wrong.
+7. **Duration was invented.** The wizard filled every lesson with 300 or 600 seconds unless the
+   instructor changed it, so lesson lengths on the course page were usually wrong. Length is
+   now optional, entered in minutes and seconds, and left empty unless the instructor gives it.
 8. **Lessons added to a live course went live at once**, including videos without captions,
    which skipped the publish rule. Deleting lessons could leave a live course empty.
 9. **Amharic titles made broken links.** The link (slug) kept only Latin letters, so an
@@ -66,7 +67,13 @@ public page; `/courses/[slug]/learn` is the player.
     id could read a draft's lesson titles.
 18. The catalogue's language filter offered only Amharic and English, though courses can be in
     Afaan Oromo and Tigrinya.
-19. **Mobile course page**: no "what you'll learn" or requirements, no archived notice, and
+19. **A paid reading lesson's text was public.** A reading lesson keeps its text in its
+    description, and the course page sent every lesson's description to every visitor.
+20. **Lessons outside a section disappeared** from the course page once the course had any
+    section, though the player still listed them.
+21. **The course page didn't fit a phone.** It kept two columns (content and a 360-pixel price
+    card) at every width, and the price card was pulled up over the banner.
+22. **Mobile course page**: no "what you'll learn" or requirements, no archived notice, and
     several English-only labels ("Course not found", "Buy Course", "Total Price").
 
 ## 3. The new flow
@@ -109,6 +116,9 @@ public page; `/courses/[slug]/learn` is the player.
 - "Preview this course" only shows when there is a free preview lesson.
 - The outline route answers for drafts only to the instructor, admins and buyers.
 - The catalogue can filter by all four teaching languages.
+- A reading lesson's text goes only to people who can open the lesson.
+- Lessons outside a section are listed after the sections, as "More lessons".
+- Below 900 pixels the course page has one column with the price card first.
 - Mobile course page shows what learners will learn and the requirements, the archived
   notice, and its labels come from the translation files.
 
@@ -138,4 +148,19 @@ public page; `/courses/[slug]/learn` is the player.
 - `PUT /courses/:id/curriculum/order`: the order of every section and lesson, and which
   section each lesson is in, in one call.
 - `PATCH /admin/courses/:id/status` takes an optional `reason`.
-- `GET /courses/:id/sections`: drafts only for the instructor, admins and buyers.
+- `GET /courses/:id/sections`: drafts only for the instructor, admins and buyers; the id must
+  be a course id (UUID).
+- `GET /courses/:slug`: a locked reading lesson comes without its text.
+- Course fields are checked: level, language, price, tags, lists and thumbnail (§4). The
+  contract version is now 1.3.0.
+
+## 6. Not checked
+
+- No browser could run where this was built, so the new screens were checked by type checks,
+  the translation check and the production build, not by looking at them. The accessibility
+  tests in CI cover the catalogue but not the editor or the course page.
+- The mobile changes were checked only by reading them; CI runs `flutter analyze`.
+- Amharic texts for the new screens were written for this change and should be read by a
+  native speaker. Afaan Oromo, Tigrinya and the other languages show the new parts in English.
+- The older manual scripts in `backend/test/regression` (03, 05) were already out of date with
+  the caption rule and weren't changed.

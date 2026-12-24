@@ -482,9 +482,16 @@ export default function AdminPage() {
     finally { setUserRoleBusy(null); }
   };
 
-  const handleCourseStatus = async (courseId: string, status: string) => {
+  const handleCourseStatus = async (courseId: string, status: string, wasPublished = false) => {
+    // Taking a live course down tells its instructor; the reason goes with it.
+    let reason: string | undefined;
+    if (wasPublished && status !== 'published') {
+      const answer = window.prompt(tr('courseTakeDownReason'));
+      if (answer === null) return;
+      reason = answer.trim() || undefined;
+    }
     try {
-      await api.patch(`/courses/${courseId}/status`, { status });
+      await api.patch(`/courses/${courseId}/status`, { status, reason });
       showToast(tr('courseStatusChangedTo', { status: status ?? '' }));
       loadCourses();
     } catch (e) { showToast(errMsg(e), false); }
@@ -1462,14 +1469,19 @@ export default function AdminPage() {
                     <div style={{ fontSize: '0.82rem', color: '#94a3b8' }}>{c.instructor?.user?.email}</div>
                     <div style={{ fontWeight: 700, color: '#d4af37', fontSize: '0.85rem' }}>{Number(c.price) === 0 ? tr('free') : tr('etb3', { cPrice: Number(c.price) })}</div>
                     <div style={{ fontSize: '0.75rem', fontWeight: 700, color: c.status === 'published' ? '#34d399' : '#f59e0b', textTransform: 'capitalize' }}>{c.status}</div>
-                    <div style={{ display: 'flex', gap: '0.4rem' }}>
+                    <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                       {c.status !== 'published' && (
                         <button onClick={() => handleCourseStatus(c.id, 'published')} style={{ padding: '0.3rem 0.6rem', borderRadius: 6, background: '#10b981', border: 'none', color: '#fff', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}>
                           {tr('publish')}
                         </button>
                       )}
+                      {c.status === 'published' && (
+                        <button onClick={() => handleCourseStatus(c.id, 'draft', true)} style={{ padding: '0.3rem 0.6rem', borderRadius: 6, background: 'rgba(148,163,184,0.15)', border: '1px solid rgba(148,163,184,0.4)', color: '#cbd5e1', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}>
+                          {tr('unpublishCourse')}
+                        </button>
+                      )}
                       {c.status !== 'archived' && (
-                        <button onClick={() => handleCourseStatus(c.id, 'archived')} style={{ padding: '0.3rem 0.6rem', borderRadius: 6, background: 'rgba(245,158,11,0.2)', border: '1px solid rgba(245,158,11,0.4)', color: '#f59e0b', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}>
+                        <button onClick={() => handleCourseStatus(c.id, 'archived', c.status === 'published')} style={{ padding: '0.3rem 0.6rem', borderRadius: 6, background: 'rgba(245,158,11,0.2)', border: '1px solid rgba(245,158,11,0.4)', color: '#f59e0b', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}>
                           {tr('archive')}
                         </button>
                       )}

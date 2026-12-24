@@ -157,7 +157,9 @@
     "languageAm": "አማርኛ",
     "languageEn": "እንግሊዝኛ",
     "filterLanguage": "ቋንቋ",
-    "searchLabel": "ኮርሶችን ፈልግ"
+    "searchLabel": "ኮርሶችን ፈልግ",
+    "languageOm": "አፋን ኦሮሞ",
+    "languageTi": "ትግርኛ"
   },
   "media": {
     "captions": "የጽሑፍ ትርጉም",
@@ -177,7 +179,11 @@
     "requirements": "ቅድመ ሁኔታዎች",
     "defaultInstructor": "መምህር",
     "newCourse": "አዲስ",
-    "content": "የኮርስ ይዘት"
+    "content": "የኮርስ ይዘት",
+    "draftNotice": "ይህ ኮርስ ረቂቅ ነው። ይህን ገጽ የሚያዩት እርስዎና አስተዳዳሪዎች ብቻ ናቸው።",
+    "archivedNotice": "ይህ ኮርስ ከእንግዲህ አይሸጥም። መዳረሻዎ ይቀጥላል።",
+    "otherLessons": "ተጨማሪ ትምህርቶች",
+    "openPlayer": "ማጫወቻውን ክፈት"
   },
   "learn": {
     "backToCourses": "ወደ ኮርሶች ተመለስ",
@@ -218,12 +224,6 @@
       "noPublishedCoursesYet": "እስካሁን የተለቀቀ ኮርስ የለም።",
       "new": "አዲስ"
     },
-    "instructorCoursesNew": {
-      "allLevels": "ሁሉም ደረጃዎች",
-      "free": "ነፃ",
-      "amharic": "አማርኛ",
-      "english": "እንግሊዝኛ"
-    },
     "wishlist": {
       "free": "ነፃ"
     },
@@ -250,12 +250,6 @@
     },
     "instructorAvailability": {
       "cancel": "ሰርዝ"
-    },
-    "instructorCoursesId": {
-      "cancel": "ሰርዝ",
-      "title": "ርዕስ",
-      "description": "መግለጫ",
-      "close": "ዝጋ"
     },
     "helpRequestsBids": {
       "myBids": "የእኔ ዋጋዎች",
@@ -297,6 +291,10 @@
     },
     "myCourses": {
       "completed": "ተጠናቋል"
+    },
+    "instructorCourses": {
+      "restore": "ወደ ረቂቅ መልስ",
+      "restored": "«{title}» ወደ ረቂቅ ተመልሷል።"
     }
   },
   "ui": {
@@ -338,6 +336,214 @@
     },
     "settingsVideoIntegrationPanel": {
       "saving": "እያሰቀመጠ ነው..."
+    }
+  },
+  "courseEditor": {
+    "start": {
+      "back": "ወደ ኮርሶቼ ተመለስ",
+      "title": "አዲስ ኮርስ ይጀምሩ",
+      "intro": "ጊዜያዊ ርዕስና ጥቂት መሠረታዊ መረጃዎችን ያስገቡ። ወዲያውኑ እንደ ረቂቅ እናስቀምጠዋለን፤ ሁሉንም በኋላ መቀየር ይችላሉ።",
+      "titleRequired": "ለኮርሱ ርዕስ ይስጡት።",
+      "createFailed": "ኮርሱ ሊፈጠር አልቻለም። እባክዎ እንደገና ይሞክሩ።",
+      "titleHint": "ተማሪዎች መጀመሪያ የሚያዩት ይህንን ነው። በማንኛውም ጊዜ መቀየር ይችላሉ።",
+      "afterwards": "ከዚያ መግለጫውን፣ ትምህርቶቹንና ዋጋውን ያስገባሉ። እስኪያትሙት ድረስ ኮርሱን የሚያዩት እርስዎ ብቻ ነዎት።",
+      "creating": "ረቂቁ እየተፈጠረ ነው…",
+      "create": "ረቂቅ ፍጠር",
+      "cancel": "ይቅር"
+    },
+    "labels": {
+      "title": "የኮርሱ ርዕስ",
+      "language": "የማስተማሪያ ቋንቋ",
+      "languages": {
+        "am": "አማርኛ",
+        "en": "እንግሊዝኛ",
+        "om": "አፋን ኦሮሞ",
+        "ti": "ትግርኛ"
+      },
+      "level": "ደረጃ",
+      "levels": {
+        "beginner": "ጀማሪ",
+        "intermediate": "መካከለኛ",
+        "advanced": "ከፍተኛ"
+      },
+      "category": "ምድብ",
+      "chooseLater": "በኋላ እመርጣለሁ",
+      "noCategory": "ገና ምድብ የለም",
+      "description": "መግለጫ",
+      "hours": "የሚገመት ሰዓት",
+      "objectives": "ተማሪዎች የሚማሩት",
+      "prerequisites": "ቅድመ ሁኔታዎች",
+      "tags": "መለያዎች",
+      "thumbnail": "የኮርሱ ምስል (16:9)"
+    },
+    "details": {
+      "heading": "የኮርሱ ዝርዝሮች",
+      "intro": "ጎብኚዎች ከመመዝገባቸው በፊት በኮርሱ ገጽ ላይ የሚያነቡት ይህንን ነው።",
+      "titleRequired": "ኮርሱ ርዕስ ያስፈልገዋል።",
+      "saveFailed": "ዝርዝሮቹ ሊቀመጡ አልቻሉም። እባክዎ እንደገና ይሞክሩ።",
+      "saved": "የኮርሱ ዝርዝሮች ተቀምጠዋል።",
+      "onePerLine": "በአንድ መስመር አንድ፣ እስከ {max}።",
+      "prerequisitesHint": "በአንድ መስመር አንድ። ማንም መጀመር ከቻለ ባዶ ይተዉት።",
+      "tagsHint": "በኮማ የተለዩ፣ እስከ 10። ተማሪዎች ኮርሱን በፍለጋ እንዲያገኙት ይረዳሉ።",
+      "thumbnailHint": "JPEG፣ PNG ወይም WebP። ዝርዝሮቹን ሲያስቀምጡ ይቀመጣል።",
+      "saving": "እየተቀመጠ ነው…",
+      "save": "ዝርዝሮቹን አስቀምጥ"
+    },
+    "pricing": {
+      "heading": "ዋጋ",
+      "question": "ተማሪዎች ይህን ኮርስ እንዴት ያገኙታል?",
+      "free": "ነጻ፦ የገባ ማንኛውም ሰው መመዝገብ ይችላል",
+      "paid": "የሚከፈልበት፦ ተማሪዎች ይገዙታል",
+      "priceLabel": "ዋጋ በብር (ETB)",
+      "priceInvalid": "ከ1 እስከ 1,000,000 ብር ያለ ዋጋ ያስገቡ፤ ከሁለት የአስርዮሽ አሃዝ አይበልጥ።",
+      "shownAs": "ተማሪዎች {price} ያያሉ።",
+      "priceHint": "ተማሪዎች የሚከፍሉትን ዋጋ ያስገቡ።",
+      "saveFailed": "ዋጋው ሊቀመጥ አልቻለም። እባክዎ እንደገና ይሞክሩ።",
+      "saved": "ዋጋው ተቀምጧል።",
+      "saving": "እየተቀመጠ ነው…",
+      "save": "ዋጋውን አስቀምጥ"
+    },
+    "publish": {
+      "heading": "የማተሚያ ዝርዝር",
+      "loading": "ኮርሱ እየተፈተሸ ነው…",
+      "isLive": "ኮርሱ በካታሎጉ ውስጥ ይታያል።",
+      "ready": "የሚያስፈልገው ሁሉ ተጠናቋል። ኮርሱን ማተም ይችላሉ።",
+      "requiredHeading": "የሚያስፈልጉ",
+      "adviceHeading": "የሚመከሩ",
+      "adviceIntro": "እነዚህ ከማተም አያግዱዎትም፤ ነገር ግን ያሏቸው ኮርሶች ብዙ ተማሪዎች ያገኛሉ።",
+      "done": "ተጠናቋል፦",
+      "toDo": "የሚቀር፦",
+      "suggested": "የሚመከር፦",
+      "fix": "አስተካክል",
+      "fixLabel": "አስተካክል፦ {item}",
+      "openProfile": "የአስተማሪ መገለጫዎን ይክፈቱ",
+      "items": {
+        "title": "ኮርሱ ርዕስ አለው",
+        "description": "ኮርሱ መግለጫ አለው",
+        "category": "ምድብ ተመርጧል",
+        "lessons": "ቢያንስ አንድ ትምህርት ይታያል",
+        "lessonContent": "የሚታይ እያንዳንዱ ትምህርት ቪዲዮው፣ ፋይሉ፣ ሊንኩ ወይም ጽሑፉ አለው",
+        "mediaAlternatives": "እያንዳንዱ ቪዲዮ የጽሑፍ ትርጉም (ካፕሽን)፣ እያንዳንዱ የድምፅ ትምህርት ግልባጭ አለው",
+        "instructorApproved": "የአስተማሪ መገለጫዎ ጸድቋል",
+        "thumbnail": "ኮርሱ ምስል አለው",
+        "objectives": "ተማሪዎች የሚማሩት ቢያንስ አንድ ነገር ተዘርዝሯል",
+        "descriptionLength": "መግለጫው ቢያንስ 100 ፊደላት ነው",
+        "freePreview": "የሚከፈልበት ኮርስ ነጻ ቅድመ እይታ ትምህርት አለው",
+        "emptySections": "ባዶ ክፍል የለም"
+      }
+    },
+    "kinds": {
+      "youtube": "የዩቲዩብ ቪዲዮ",
+      "video": "የተሰቀለ ቪዲዮ",
+      "reading": "ንባብ",
+      "pdf": "የPDF ሰነድ",
+      "link": "የድር ሊንክ",
+      "embedded": "የተካተተ ይዘት",
+      "package": "የSCORM ወይም cmi5 ጥቅል"
+    },
+    "addLesson": {
+      "formLabel": "አዲስ ትምህርት",
+      "liveNote": "ኮርሱ ታትሟል፤ ስለዚህ አዲሱ ትምህርት ተደብቆ ይጀምራል። ሲዘጋጅ ያትሙት።",
+      "title": "የትምህርቱ ርዕስ",
+      "kind": "የትምህርቱ ዓይነት",
+      "youtubeUrl": "የዩቲዩብ ሊንክ",
+      "uploadPdf": "PDFውን ይስቀሉ",
+      "change": "ቀይር",
+      "linkUrl": "የድር አድራሻ",
+      "embedCode": "የማካተቻ ኮድ",
+      "readingText": "የትምህርቱ ጽሑፍ",
+      "description": "አጭር መግለጫ (አማራጭ)",
+      "duration": "ርዝመት (አማራጭ)",
+      "minutes": "ደቂቃ",
+      "minutesShort": "ደቂቃ",
+      "seconds": "ሰከንድ",
+      "secondsShort": "ሰከንድ",
+      "freePreview": "ነጻ ቅድመ እይታ፦ ጎብኚዎች ከመመዝገባቸው በፊት ይህን ትምህርት ማየት ይችላሉ",
+      "titleRequired": "ለትምህርቱ ርዕስ ይስጡት።",
+      "needText": "የትምህርቱን ጽሑፍ ይጻፉ።",
+      "needYoutube": "የዩቲዩብ ሊንኩን ያስገቡ።",
+      "needVideo": "መጀመሪያ ቪዲዮውን ይስቀሉ።",
+      "needPdf": "መጀመሪያ PDFውን ይስቀሉ።",
+      "needLink": "በhttps:// የሚጀምር የድር አድራሻ ያስገቡ",
+      "needEmbed": "የማካተቻ ኮዱን ያስገቡ።",
+      "failed": "ትምህርቱ ሊጨመር አልቻለም። እባክዎ እንደገና ይሞክሩ።",
+      "added": "«{title}» ትምህርት ተጨምሯል።",
+      "addedHidden": "«{title}» ትምህርት ተጨምሯል። እስኪያትሙት ድረስ ተደብቋል።",
+      "adding": "እየተጨመረ ነው…",
+      "add": "ትምህርት ጨምር",
+      "cancel": "ይቅር"
+    },
+    "curriculum": {
+      "heading": "የትምህርት ቅደም ተከተል",
+      "intro": "ትምህርቶችን በክፍሎች ያደራጁ። ተማሪዎች በዚህ ቅደም ተከተል ያልፋሉ።",
+      "saving": "እየተቀመጠ ነው…",
+      "emptyTitle": "ገና ትምህርት የለም",
+      "emptyBody": "የመጀመሪያ ትምህርትዎን ይጨምሩ። በማንኛውም ጊዜ ትምህርቶችን በክፍሎች ማደራጀት ይችላሉ።",
+      "addFirstLesson": "የመጀመሪያውን ትምህርት ጨምር",
+      "noSectionHeading": "በክፍል ውስጥ ያልሆኑ ትምህርቶች",
+      "sectionEmpty": "በዚህ ክፍል ውስጥ ገና ትምህርት የለም።",
+      "sectionName": "የክፍሉ ስም",
+      "rename": "ስም ቀይር",
+      "save": "አስቀምጥ",
+      "cancel": "ይቅር",
+      "addLesson": "ትምህርት ጨምር",
+      "newSection": "አዲስ ክፍል",
+      "addSection": "ክፍል ጨምር",
+      "badgeHidden": "ተደብቋል",
+      "badgePreview": "ነጻ ቅድመ እይታ",
+      "badgeNeedsCaptions": "ካፕሽን ያስፈልገዋል",
+      "badgeNoContent": "ገና ይዘት የለም",
+      "noSection": "በክፍል ውስጥ አይደለም",
+      "edit": "አርትዕ",
+      "captions": "ካፕሽን",
+      "editQuiz": "ፈተናውን አርትዕ",
+      "addQuiz": "ፈተና ጨምር",
+      "show": "አሳይ",
+      "publishLesson": "ትምህርቱን አትም",
+      "hide": "ደብቅ",
+      "delete": "ሰርዝ",
+      "file": "ፋይል",
+      "sectionRenamed": "የክፍሉ ስም ተቀይሯል።",
+      "fileAdded": "ፋይሉ ተጨምሯል።",
+      "captionsChanged": "ካፕሽኑ ተዘምኗል።"
+    },
+    "page": {
+      "loading": "ኮርሱ እየተጫነ ነው…",
+      "loadFailed": "ኮርሱ ሊጫን አልቻለም።",
+      "backToCourses": "ኮርሶቼ",
+      "created": "ረቂቅዎ ተቀምጧል። ዝርዝሮቹንና ትምህርቶቹን ያስገቡ፤ ከዚያ ከዝርዝሩ ያትሙ።",
+      "status": {
+        "draft": "ረቂቅ",
+        "published": "ታትሟል",
+        "archived": "ተቀምጧል"
+      },
+      "statusMeans": {
+        "draft": "የሚያዩት እርስዎና አስተዳዳሪዎች ብቻ ናቸው።",
+        "published": "በካታሎጉ ውስጥ ይታያል።",
+        "archived": "ከእንግዲህ አይሸጥም። የገዙት ተማሪዎች መዳረሻቸውን ይይዛሉ።"
+      },
+      "publish": "አትም",
+      "unpublish": "ከህትመት አውጣ",
+      "archive": "አስቀምጥ (ማህደር)",
+      "restore": "ወደ ረቂቅ መልስ",
+      "working": "እየሰራ ነው…",
+      "viewPage": "የኮርሱ ገጽ",
+      "openPlayer": "ማጫወቻውን ክፈት",
+      "notReady": "ኮርሱ ለማተም ገና ዝግጁ አይደለም። የሚቀረውን ዝርዝሩ ያሳያል።",
+      "actionFailed": "አልተሳካም። እባክዎ እንደገና ይሞክሩ።",
+      "done": {
+        "publish": "ኮርሱ ታትሟል፤ በካታሎጉ ውስጥ ይታያል።",
+        "unpublish": "ኮርሱ ወደ ረቂቅ ተመልሷል፤ ከካታሎጉ ወጥቷል።",
+        "archive": "ኮርሱ በማህደር ተቀምጧል።",
+        "restore": "ኮርሱ ወደ ረቂቅ ተመልሷል።"
+      },
+      "tabs": {
+        "details": "ዝርዝሮች",
+        "curriculum": "ትምህርቶች",
+        "pricing": "ዋጋ",
+        "publish": "ማተም",
+        "reviews": "ግምገማዎች"
+      }
     }
   }
 }
