@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Patch,
+  Put,
   Delete,
   Param,
   Body,
@@ -34,6 +35,7 @@ import { AddLessonDto } from './dto/add-lesson.dto';
 import { UpdateLessonDto } from './dto/update-lesson.dto';
 import { AddSectionDto } from './dto/add-section.dto';
 import { AddMaterialDto } from './dto/add-material.dto';
+import { CurriculumOrderDto, UpdateSectionDto } from './dto/curriculum.dto';
 import {
   RecordProgressDto,
   AddQuestionDto,
@@ -146,6 +148,66 @@ export class CoursesController {
     return this.courses.publishCourse(id, user.id);
   }
 
+  @Get(':id/readiness')
+  @ApiBearerAuth()
+  @UseGuards(DAuthGuard, RolesGuard)
+  @Roles('instructor', 'admin')
+  @ApiOperation({
+    summary:
+      '[Instructor] Publish checklist: required items block publishing, the others are advice',
+  })
+  getReadiness(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.courses.getReadiness(id, user.id);
+  }
+
+  @Post(':id/unpublish')
+  @ApiBearerAuth()
+  @UseGuards(DAuthGuard, RolesGuard)
+  @Roles('instructor', 'admin')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      '[Instructor] Back to draft: leaves the catalogue, buyers keep their access',
+  })
+  unpublishCourse(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.courses.unpublishByOwner(id, user.id);
+  }
+
+  @Post(':id/restore')
+  @ApiBearerAuth()
+  @UseGuards(DAuthGuard, RolesGuard)
+  @Roles('instructor', 'admin')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: '[Instructor] Restore an archived course to draft' })
+  restoreCourse(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.courses.restoreCourse(id, user.id);
+  }
+
+  @Put(':id/curriculum/order')
+  @ApiBearerAuth()
+  @UseGuards(DAuthGuard, RolesGuard)
+  @Roles('instructor', 'admin')
+  @ApiOperation({
+    summary:
+      "[Instructor] Set the order of every section and lesson, and each lesson's section",
+  })
+  reorderCurriculum(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+    @Body() dto: CurriculumOrderDto,
+  ) {
+    return this.lessons.reorderCurriculum(id, user.id, dto);
+  }
+
   @Delete(':id')
   @ApiBearerAuth()
   @UseGuards(DAuthGuard, RolesGuard)
@@ -250,9 +312,15 @@ export class CoursesController {
 
   @Public()
   @Get(':id/sections')
-  @ApiOperation({ summary: 'Get sections for a course (public)' })
-  getSections(@Param('id') courseId: string) {
-    return this.lessons.getCourseSections(courseId);
+  @ApiOperation({
+    summary:
+      'Course outline (public for published courses; drafts only for their instructor, admins and buyers)',
+  })
+  getSections(
+    @Param('id', ParseUUIDPipe) courseId: string,
+    @CurrentUser() user?: AuthUser,
+  ) {
+    return this.lessons.getCourseSections(courseId, user?.id);
   }
 
   @Post(':id/sections')
@@ -266,6 +334,21 @@ export class CoursesController {
     @Body() dto: AddSectionDto,
   ) {
     return this.lessons.addSection(courseId, user.id, dto);
+  }
+
+  @Patch('sections/:sectionId')
+  @ApiBearerAuth()
+  @UseGuards(DAuthGuard, RolesGuard)
+  @Roles('instructor', 'admin')
+  @ApiOperation({
+    summary: '[Instructor] Rename a section or change its description',
+  })
+  updateSection(
+    @Param('sectionId', ParseUUIDPipe) sectionId: string,
+    @CurrentUser() user: AuthUser,
+    @Body() dto: UpdateSectionDto,
+  ) {
+    return this.lessons.updateSection(sectionId, user.id, dto);
   }
 
   @Delete('sections/:sectionId')

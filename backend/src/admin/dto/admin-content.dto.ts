@@ -16,6 +16,12 @@ export const ADMIN_COURSE_STATUSES = [
 export class UpdateCourseStatusDto {
   @IsIn(ADMIN_COURSE_STATUSES)
   status!: (typeof ADMIN_COURSE_STATUSES)[number];
+
+  /** Told to the instructor when an admin unpublishes or archives the course. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  reason?: string;
 }
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

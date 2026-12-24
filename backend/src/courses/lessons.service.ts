@@ -17,6 +17,13 @@ import { AddSectionDto } from './dto/add-section.dto';
 import { AddMaterialDto } from './dto/add-material.dto';
 import { CourseVersionsService } from '../learning/course-versions.service';
 import { LearningGateService } from '../learning/learning-gate.service';
+import { meetsMediaAlternative } from '../text-tracks/text-track';
+import {
+  checkCurriculumOrder,
+  lessonHasContent,
+  lessonPositions,
+} from './course-rules';
+import { CurriculumOrderDto, UpdateSectionDto } from './dto/curriculum.dto';
 
 @Injectable()
 export class LessonsService {
@@ -72,6 +79,105 @@ export class LessonsService {
     });
     if (!section || section.course_id !== courseId) {
       throw new BadRequestException('That section is not part of this course');
+    }
+  }
+
+  /**
+   * Renumbers every lesson of a course in the order learners meet them: sections in their
+   * order, then lessons outside a section. Lessons keep their order within a group.
+   */
+  private async renumberLessons(courseId: string) {
+    const [sections, lessons] = await Promise.all([
+      this.prisma.courseSection.findMany({
+        where: { course_id: courseId },
+        orderBy: [{ position: 'asc' }, { created_at: 'asc' }],
+        select: { id: true },
+      }),
+      this.prisma.courseLesson.findMany({
+        where: { course_id: courseId },
+        orderBy: [{ position: 'asc' }, { created_at: 'asc' }],
+        select: { id: true, section_id: true, position: true },
+      }),
+    ]);
+    const next = lessonPositions(
+      sections.map((s) => s.id),
+      lessons,
+    );
+    const changed = lessons.filter(
+      (l) => next.get(l.id)!.position !== l.position,
+    );
+    if (changed.length === 0) return;
+    await this.prisma.$transaction(
+      changed.map((l) =>
+        this.prisma.courseLesson.update({
+          where: { id: l.id },
+          data: { position: next.get(l.id)!.position },
+        }),
+      ),
+    );
+  }
+
+  /** The next free position at the end of a list. */
+  private async nextPosition(
+    table: 'lesson' | 'section',
+    courseId: string,
+  ): Promise<number> {
+    const agg =
+      table === 'lesson'
+        ? await this.prisma.courseLesson.aggregate({
+            where: { course_id: courseId },
+            _max: { position: true },
+          })
+        : await this.prisma.courseSection.aggregate({
+            where: { course_id: courseId },
+            _max: { position: true },
+          });
+    return (agg._max.position ?? 0) + 1;
+  }
+
+  /**
+   * A lesson that becomes visible on a live course must have its content and, for video and
+   * audio, its captions or transcript, the same rules as publishing the course (X-02).
+   */
+  private async assertCanShowOnLiveCourse(lessonId: string) {
+    const lesson = await this.prisma.courseLesson.findUniqueOrThrow({
+      where: { id: lessonId },
+      include: { textTracks: { select: { kind: true } } },
+    });
+    const kinds = lesson.textTracks.map((t) => t.kind);
+    if (!lessonHasContent({ ...lesson, trackKinds: kinds })) {
+      throw new BadRequestException({
+        code: 'LESSON_CONTENT_MISSING',
+        message:
+          "Add the lesson's video, file, link or text before publishing it",
+      });
+    }
+    if (!meetsMediaAlternative(lesson.content_type, kinds)) {
+      throw new BadRequestException({
+        code: 'MEDIA_ALTERNATIVES_MISSING',
+        message:
+          'Add captions to this video, or a transcript to this audio lesson, before publishing it',
+        lessons: [{ lesson_id: lesson.id, title: lesson.title }],
+      });
+    }
+  }
+
+  /** A live course keeps at least one visible lesson; it has to be unpublished first. */
+  private async assertNotLastVisible(courseId: string, lessonId: string) {
+    const course = await this.prisma.course.findUnique({
+      where: { id: courseId },
+      select: { status: true },
+    });
+    if (course?.status !== 'published') return;
+    const others = await this.prisma.courseLesson.count({
+      where: { course_id: courseId, is_published: true, id: { not: lessonId } },
+    });
+    if (others === 0) {
+      throw new BadRequestException({
+        code: 'LAST_VISIBLE_LESSON',
+        message:
+          'This is the only visible lesson of a published course. Unpublish the course first.',
+      });
     }
   }
 
@@ -149,31 +255,36 @@ export class LessonsService {
     });
     await this.assertCanEditCourse(course, instructorUserId);
     await this.assertSectionInCourse(dto.section_id, courseId);
+    // On a live course a new lesson starts hidden; publishing it runs the caption check.
+    const live = course!.status === 'published';
 
     const lessonData: any = {
       course_id: courseId,
       title: dto.title,
       description: dto.description,
-      position: dto.position ?? 1,
+      position: dto.position ?? (await this.nextPosition('lesson', courseId)),
       is_free_preview: dto.is_free_preview ?? false,
       content_type: ContentType.YOUTUBE,
       storage_type: 'youtube',
       section_id: dto.section_id ?? undefined,
       duration_s: dto.duration_s ?? null,
       requires_progress: dto.requires_progress ?? true,
-      is_published: true,
+      is_published: !live,
       ...this.contentColumns(dto, instructorUserId),
     };
 
-    const lesson = await this.prisma.courseLesson.create({ data: lessonData });
+    const created = await this.prisma.courseLesson.create({ data: lessonData });
 
     await this.prisma.course.update({
       where: { id: courseId },
       data: { total_lessons: { increment: 1 } },
     });
+    await this.renumberLessons(courseId);
     await this.onCurriculumChanged(courseId, instructorUserId);
 
-    return lesson;
+    return this.prisma.courseLesson.findUniqueOrThrow({
+      where: { id: created.id },
+    });
   }
 
   async updateLesson(
@@ -222,10 +333,33 @@ export class LessonsService {
       delete changed.embed_code;
     Object.assign(data, this.contentColumns(changed, instructorUserId));
 
-    const updated = await this.prisma.courseLesson.update({
+    const live = lesson.course.status === 'published';
+    if (live && lesson.is_published && dto.is_published === false) {
+      await this.assertNotLastVisible(lesson.course_id, lessonId);
+    }
+
+    let updated = await this.prisma.courseLesson.update({
       where: { id: lessonId },
       data,
     });
+    if (live && !lesson.is_published && dto.is_published === true) {
+      try {
+        await this.assertCanShowOnLiveCourse(lessonId);
+      } catch (err) {
+        // The other changes are kept; the lesson stays hidden.
+        await this.prisma.courseLesson.update({
+          where: { id: lessonId },
+          data: { is_published: false },
+        });
+        throw err;
+      }
+    }
+    if (dto.section_id !== undefined || dto.position !== undefined) {
+      await this.renumberLessons(lesson.course_id);
+      updated = await this.prisma.courseLesson.findUniqueOrThrow({
+        where: { id: lessonId },
+      });
+    }
     await this.onCurriculumChanged(lesson.course_id, instructorUserId);
     return updated;
   }
@@ -241,6 +375,9 @@ export class LessonsService {
       instructorUserId,
       'Not authorized to delete this lesson',
     );
+    if (lesson.is_published) {
+      await this.assertNotLastVisible(lesson.course_id, lessonId);
+    }
     const deleted = await this.prisma.courseLesson.delete({
       where: { id: lessonId },
     });
@@ -248,6 +385,7 @@ export class LessonsService {
       where: { id: lesson.course_id, total_lessons: { gt: 0 } },
       data: { total_lessons: { decrement: 1 } },
     });
+    await this.renumberLessons(lesson.course_id);
     await this.onCurriculumChanged(lesson.course_id, instructorUserId);
     return deleted;
   }
@@ -269,11 +407,88 @@ export class LessonsService {
         course_id: courseId,
         title: dto.title,
         description: dto.description,
-        position: dto.position ?? 1,
+        position:
+          dto.position ?? (await this.nextPosition('section', courseId)),
       },
     });
+    if (dto.position !== undefined) await this.renumberLessons(courseId);
     await this.onCurriculumChanged(courseId, instructorUserId);
     return section;
+  }
+
+  /** Renames a section or changes its description. */
+  async updateSection(
+    sectionId: string,
+    userId: string,
+    dto: UpdateSectionDto,
+  ) {
+    const section = await this.prisma.courseSection.findUnique({
+      where: { id: sectionId },
+      include: { course: { include: { instructor: true } } },
+    });
+    if (!section) throw new NotFoundException('Section not found');
+    await this.assertCanEditCourse(section.course, userId);
+    const updated = await this.prisma.courseSection.update({
+      where: { id: sectionId },
+      data: {
+        ...(dto.title !== undefined ? { title: dto.title } : {}),
+        ...(dto.description !== undefined
+          ? { description: dto.description || null }
+          : {}),
+      },
+    });
+    await this.onCurriculumChanged(section.course_id, userId);
+    return updated;
+  }
+
+  /**
+   * Sets the order of every section and lesson of a course, and the section of each lesson,
+   * in one step. The whole curriculum is sent, so a stale editor can't scramble it.
+   */
+  async reorderCurriculum(
+    courseId: string,
+    userId: string,
+    dto: CurriculumOrderDto,
+  ) {
+    const course = await this.prisma.course.findUnique({
+      where: { id: courseId },
+      include: {
+        instructor: true,
+        sections: { select: { id: true } },
+        lessons: { select: { id: true } },
+      },
+    });
+    await this.assertCanEditCourse(course, userId);
+    const problem = checkCurriculumOrder(
+      {
+        sections: course!.sections.map((s) => s.id),
+        lessons: course!.lessons.map((l) => l.id),
+      },
+      dto,
+    );
+    if (problem) {
+      throw new BadRequestException({
+        code: 'CURRICULUM_CHANGED',
+        message: `${problem}. Reload the page and try again.`,
+      });
+    }
+    const positions = lessonPositions(dto.sections, dto.lessons);
+    await this.prisma.$transaction([
+      ...dto.sections.map((id, i) =>
+        this.prisma.courseSection.update({
+          where: { id },
+          data: { position: i + 1 },
+        }),
+      ),
+      ...[...positions].map(([id, p]) =>
+        this.prisma.courseLesson.update({
+          where: { id },
+          data: { position: p.position, section_id: p.section_id },
+        }),
+      ),
+    ]);
+    await this.onCurriculumChanged(courseId, userId);
+    return this.getCourseSections(courseId, userId);
   }
 
   async deleteSection(sectionId: string, instructorUserId: string) {
@@ -297,10 +512,30 @@ export class LessonsService {
       data: { section_id: null },
     });
     await this.prisma.courseSection.delete({ where: { id: sectionId } });
+    await this.renumberLessons(section.course_id);
     await this.onCurriculumChanged(section.course_id, instructorUserId);
   }
 
-  async getCourseSections(courseId: string) {
+  /**
+   * The outline. A draft or archived course's outline is only for its instructor, admins
+   * and buyers.
+   */
+  async getCourseSections(courseId: string, userId?: string) {
+    const course = await this.prisma.course.findUnique({
+      where: { id: courseId },
+      select: {
+        id: true,
+        status: true,
+        instructor: { select: { user_id: true } },
+      },
+    });
+    if (!course) throw new NotFoundException('Course not found');
+    if (
+      course.status !== 'published' &&
+      !(await this.canSeeHidden(course, userId))
+    ) {
+      throw new NotFoundException('Course not found');
+    }
     return this.prisma.courseSection.findMany({
       where: { course_id: courseId },
       orderBy: { position: 'asc' },
@@ -322,6 +557,24 @@ export class LessonsService {
         },
       },
     });
+  }
+
+  private async canSeeHidden(
+    course: { id: string; instructor: { user_id: string } },
+    userId?: string,
+  ): Promise<boolean> {
+    if (!userId) return false;
+    if (course.instructor.user_id === userId) return true;
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true },
+    });
+    if (user?.role === 'admin') return true;
+    const purchase = await this.prisma.coursePurchase.findFirst({
+      where: { user_id: userId, course_id: course.id, access_revoked_at: null },
+      select: { id: true },
+    });
+    return !!purchase;
   }
 
   // ── Materials ────────────────────────────────────────────────────────────────

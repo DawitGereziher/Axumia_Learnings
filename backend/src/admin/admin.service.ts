@@ -544,15 +544,25 @@ export class AdminService {
     courseId: string,
     status: 'draft' | 'published' | 'archived',
     adminUserId: string,
+    reason?: string,
   ) {
     if (status === 'published') {
       const result = await this.courses.publishCourse(courseId, adminUserId);
       return 'course' in result && 'message' in result ? result.course : result;
     }
-    if (status === 'archived') {
-      return this.courses.archiveCourse(courseId, adminUserId);
+    const before = await this.prisma.course.findUnique({
+      where: { id: courseId },
+      select: { status: true },
+    });
+    const changed =
+      status === 'archived'
+        ? await this.courses.archiveCourse(courseId, adminUserId)
+        : await this.courses.unpublishCourse(courseId);
+    // The instructor hears about a course an admin took out of the catalogue.
+    if (before?.status === 'published') {
+      await this.courses.notifyTakenDown(courseId, status, reason);
     }
-    return this.courses.unpublishCourse(courseId);
+    return changed;
   }
 
   /**
