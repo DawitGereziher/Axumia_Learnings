@@ -110,6 +110,12 @@ class ApiConstants {
   // ── Gamification Endpoints ──────────────────────────────────────────────────
   static const String myGamificationStats = '/api/gamification/me';
   static const String leaderboard = '/api/gamification/leaderboard';
+
+  // ── Leaderboards (docs/LEADERBOARD.md) ──────────────────────────────────────
+  static String learnerBoard(String period) => '/api/leaderboards/learners?period=$period';
+  static String instructorBoard(String period) => '/api/leaderboards/instructors?period=$period';
+  static const String leaderboardStanding = '/api/leaderboards/me';
+  static const String leaderboardPreferences = '/api/leaderboards/preferences';
   static String courseWishlist(String courseId) => '/api/courses/$courseId/wishlist';
 
   // ── Quiz Endpoints ──────────────────────────────────────────────────────────

@@ -14,6 +14,36 @@ const routes = [
   [/^\/api\/users\/instructors\/?$/, () => page()],
   [/^\/api\/categories/, () => []],
   [/^\/api\/leaderboard/, () => []],
+  // Leaderboards: a few rows so the tables are checked, not just the empty state
+  [/^\/api\/leaderboards\/learners/, () => ({
+    board: 'learners',
+    period: 'week',
+    starts_at: '2030-01-06T21:00:00.000Z',
+    resets_at: '2030-01-13T21:00:00.000Z',
+    course: null,
+    daily_xp_cap: 500,
+    total_ranked: 3,
+    entries: [
+      { rank: 1, name: 'Abebe K.', avatar: null, anonymous: false, xp: 480, level: 4, current_streak: 6, is_me: false },
+      { rank: 2, name: null, avatar: null, anonymous: true, xp: 300, level: 3, current_streak: 0, is_me: false },
+      { rank: 2, name: 'Sara T.', avatar: null, anonymous: false, xp: 300, level: 3, current_streak: 2, is_me: false },
+    ],
+  })],
+  [/^\/api\/leaderboards\/instructors/, () => ({
+    board: 'instructors',
+    period: 'month',
+    starts_at: '2029-12-31T21:00:00.000Z',
+    resets_at: '2030-01-31T21:00:00.000Z',
+    learner_cap: 100,
+    total_ranked: 1,
+    entries: [
+      {
+        rank: 1, instructor_id: '00000000-0000-4000-8000-000000000001', name: 'Hana Girma', avatar: null,
+        headline: 'Mathematics teacher', score: 412, average_rating: 4.8, review_count: 37, learners: 21,
+        course_completions: 6, sessions_delivered: 9, published_courses: 3, is_me: false,
+      },
+    ],
+  })],
   [/^\/health/, () => ({ status: 'ok' })],
   // Phase 7: a parent's consent link that is still waiting for an answer
   [/^\/api\/privacy\/guardian\/[^/]+$/, () => ({

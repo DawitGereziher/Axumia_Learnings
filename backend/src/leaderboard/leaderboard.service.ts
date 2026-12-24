@@ -256,6 +256,7 @@ export class LeaderboardService {
       starts_at: board.bounds.from,
       resets_at: board.bounds.resets_at,
       course,
+      daily_xp_cap: this.settings.dailyXpCap,
       total_ranked: board.ranked.length,
       entries: board.ranked
         .slice(0, this.settings.size)
@@ -551,6 +552,7 @@ export class LeaderboardService {
       period,
       starts_at: board.bounds.from,
       resets_at: board.bounds.resets_at,
+      learner_cap: this.settings.learnerCap,
       total_ranked: board.ranked.length,
       entries: board.ranked.slice(0, this.settings.size).map((s) => ({
         rank: s.rank,
