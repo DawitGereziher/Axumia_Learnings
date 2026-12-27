@@ -23,7 +23,7 @@ new features. Change the order whenever you like.
 
 | # | Part | Status | Today | Professional level means | PR |
 |---|---|---|---|---|---|
-| 1 | **Logging and monitoring** | 🔴 | Plain Nest console lines, no request ID that ties one request's lines together, no error reporting, no metrics; `/health/live` and `/health/ready` exist | JSON logs with a request ID on every line and in every response, secrets and personal data redacted, error tracking (Sentry-compatible) switched on by a setting, Prometheus metrics for requests, queues and payments, slow-request and crash alerts ready to wire to a pager | — |
+| 1 | **Logging and monitoring** | ✅ | Done in #13: request IDs on every log line, response and error; JSON logs with secrets and emails removed; `/metrics` for Prometheus (requests, payments, queues, process); 8 alerts; Sentry-compatible error tracking | Request IDs, structured logs, metrics, alerts and error tracking. **Needs you:** a log store, Prometheus, `METRICS_TOKEN`, and a Sentry/GlitchTip DSN if you want error tracking | #13 |
 | 2 | **Automated tests and CI** | 🟡 | 47 unit specs, 8 database specs, Playwright accessibility checks, D-auth tests; 1,027 lint warnings; Flutter tests exist but CI only runs `analyze`; the old "194 tests" regression suite isn't run | Flutter tests in CI, coverage measured with a floor, regression suite or its replacement in CI, lint warnings paid down module by module and turned into errors, README badges that match CI | — |
 | 3 | **Deploy and infrastructure** | 🟡 | Dockerfiles run as non-root; K8s has limits and 2 replicas for API and web; Postgres and Redis are single in-cluster pods with no backups; workers run inside the API | Managed Postgres with point-in-time recovery and a restore drill, separate worker deployment, HPA, PodDisruptionBudget, NetworkPolicy, image and dependency scanning in CI. **Needs you:** choice of database and hosting provider | — |
 | 4 | **Search and catalogue** | 🟡 | Filters work after the audit; search uses `contains`, the `search_vector` column is never filled | Postgres full-text search with ranking, indexes, Amharic-friendly matching, typo-tolerant suggestions, fast filters and sort | — |
@@ -60,4 +60,8 @@ new features. Change the order whenever you like.
 
 ## Done
 
-Nothing yet. Each part moves here with its pull request once it reaches professional level.
+| # | Part | Pull request | Checks |
+|---|---|---|---|
+| 1 | Logging and monitoring | #13 | all passing |
+
+Each part is listed here once its pull request has passing checks; merging is yours.
