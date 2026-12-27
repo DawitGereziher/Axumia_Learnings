@@ -51,6 +51,7 @@ const SAMPLE: { [E in NotificationEvent]: Parameters<(typeof en)[E]>[0] } = {
     outcome: 'refund',
     note: 'The session did not take place',
   },
+  message_received: { sender: 'Abebe' },
 };
 
 describe('notification catalog (part 8)', () => {

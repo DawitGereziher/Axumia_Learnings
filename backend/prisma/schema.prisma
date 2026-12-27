@@ -406,8 +406,8 @@ model CourseLesson {
   video_key        String? // S3 key for direct upload
   hls_key          String? // S3 key for transcoded HLS
   /// Transcoding of an uploaded video into HLS (part 17): queued | processing | ready | failed
-  transcode_status String?   @db.VarChar(20)
-  transcode_error  String?   @db.VarChar(500)
+  transcode_status String? @db.VarChar(20)
+  transcode_error  String? @db.VarChar(500)
   /// The video_key the HLS was made from, so a newer upload never shows an older video
   transcoded_from  String?
   poster_key       String?
@@ -1243,23 +1243,23 @@ model ReconciliationItem {
 // Per-Lesson Q&A System
 // ─────────────────────────────────────────────────────────────────────────────
 model LessonQuestion {
-  id         String        @id @default(uuid()) @db.Uuid
+  id            String        @id @default(uuid()) @db.Uuid
   /// Every question belongs to a course; a lesson only when it is about one (part 23)
-  course_id  String        @db.Uuid
-  course     Course        @relation(fields: [course_id], references: [id], onDelete: Cascade)
-  lesson_id  String?       @db.Uuid
-  lesson     CourseLesson? @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
-  user_id    String        @db.Uuid
-  user       User          @relation(fields: [user_id], references: [id])
-  title      String
-  details    String
-  upvotes    Int           @default(0)
+  course_id     String        @db.Uuid
+  course        Course        @relation(fields: [course_id], references: [id], onDelete: Cascade)
+  lesson_id     String?       @db.Uuid
+  lesson        CourseLesson? @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
+  user_id       String        @db.Uuid
+  user          User          @relation(fields: [user_id], references: [id])
+  title         String
+  details       String
+  upvotes       Int           @default(0)
   /// Hidden by the course's instructor or an admin; only they and the author still see it
-  is_hidden     Boolean   @default(false)
-  hidden_reason String?   @db.VarChar(300)
-  edited_at     DateTime? @db.Timestamptz
-  created_at DateTime      @default(now()) @db.Timestamptz
-  updated_at DateTime      @updatedAt @db.Timestamptz
+  is_hidden     Boolean       @default(false)
+  hidden_reason String?       @db.VarChar(300)
+  edited_at     DateTime?     @db.Timestamptz
+  created_at    DateTime      @default(now()) @db.Timestamptz
+  updated_at    DateTime      @updatedAt @db.Timestamptz
 
   answers     LessonAnswer[]
   upvoteVotes LessonQuestionUpvote[]
@@ -1284,17 +1284,17 @@ model LessonQuestionUpvote {
 }
 
 model LessonAnswer {
-  id          String         @id @default(uuid()) @db.Uuid
-  question_id String         @db.Uuid
-  question    LessonQuestion @relation(fields: [question_id], references: [id], onDelete: Cascade)
-  user_id     String         @db.Uuid
-  user        User           @relation(fields: [user_id], references: [id])
-  answer      String
-  is_accepted Boolean        @default(false)
-  is_hidden     Boolean   @default(false)
-  hidden_reason String?   @db.VarChar(300)
-  edited_at     DateTime? @db.Timestamptz
-  created_at  DateTime       @default(now()) @db.Timestamptz
+  id            String         @id @default(uuid()) @db.Uuid
+  question_id   String         @db.Uuid
+  question      LessonQuestion @relation(fields: [question_id], references: [id], onDelete: Cascade)
+  user_id       String         @db.Uuid
+  user          User           @relation(fields: [user_id], references: [id])
+  answer        String
+  is_accepted   Boolean        @default(false)
+  is_hidden     Boolean        @default(false)
+  hidden_reason String?        @db.VarChar(300)
+  edited_at     DateTime?      @db.Timestamptz
+  created_at    DateTime       @default(now()) @db.Timestamptz
 
   @@index([question_id])
   @@map("lesson_answers")
@@ -2023,4 +2023,71 @@ model HelpDisputeEvidence {
 
   @@index([session_id])
   @@map("help_dispute_evidence")
+}
+
+/// A private conversation between two people about one course, booking or help request
+/// (platform checklist part 26). user_a_id sorts before user_b_id, so a pair has one
+/// conversation per context.
+model Conversation {
+  id              String          @id @default(uuid()) @db.Uuid
+  context_type    String          @db.VarChar(20)
+  context_id      String          @db.Uuid
+  user_a_id       String          @db.Uuid
+  user_b_id       String          @db.Uuid
+  started_by      String          @db.Uuid
+  last_message_at DateTime?       @db.Timestamptz
+  a_last_read_at  DateTime?       @db.Timestamptz
+  b_last_read_at  DateTime?       @db.Timestamptz
+  created_at      DateTime        @default(now()) @db.Timestamptz
+  messages        DirectMessage[]
+
+  @@unique([context_type, context_id, user_a_id, user_b_id])
+  @@index([user_a_id, last_message_at])
+  @@index([user_b_id, last_message_at])
+  @@map("conversations")
+}
+
+model DirectMessage {
+  id              String                @id @default(uuid()) @db.Uuid
+  conversation_id String                @db.Uuid
+  conversation    Conversation          @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+  sender_id       String                @db.Uuid
+  body            String                @db.VarChar(4000)
+  /// Set when the sender deletes it or an admin removes it after a report; the text is cleared
+  removed_at      DateTime?             @db.Timestamptz
+  removed_by      String?               @db.VarChar(10)
+  created_at      DateTime              @default(now()) @db.Timestamptz
+  reports         DirectMessageReport[]
+
+  @@index([conversation_id, created_at])
+  @@index([sender_id, created_at])
+  @@map("direct_messages")
+}
+
+model DirectMessageReport {
+  id          String        @id @default(uuid()) @db.Uuid
+  message_id  String        @db.Uuid
+  message     DirectMessage @relation(fields: [message_id], references: [id], onDelete: Cascade)
+  reporter_id String        @db.Uuid
+  reason      String        @db.VarChar(30)
+  details     String?       @db.VarChar(1000)
+  status      String        @default("pending") @db.VarChar(20)
+  decided_by  String?       @db.Uuid
+  decided_at  DateTime?     @db.Timestamptz
+  created_at  DateTime      @default(now()) @db.Timestamptz
+
+  @@unique([message_id, reporter_id])
+  @@index([status, created_at])
+  @@map("direct_message_reports")
+}
+
+/// One person stops another from messaging them. Either side can still read old messages.
+model UserBlock {
+  blocker_id String   @db.Uuid
+  blocked_id String   @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz
+
+  @@id([blocker_id, blocked_id])
+  @@index([blocked_id])
+  @@map("user_blocks")
 }

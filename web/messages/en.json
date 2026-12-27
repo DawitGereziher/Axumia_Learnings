@@ -28,7 +28,9 @@
     "myBids": "My bids",
     "notifications": "Notifications",
     "notificationsUnread": "Notifications, {count, plural, one {# unread} other {# unread}}",
-    "certificates": "My certificates"
+    "certificates": "My certificates",
+    "messages": "Messages",
+    "messagesUnread": "{count, plural, one {Messages, # unread} other {Messages, # unread}}"
   },
   "hero": {
     "badge": "🌍 The Premier Global & Ethiopian E-Learning Hub — AXumia Learnings",
@@ -648,7 +650,9 @@
         "previous": "Previous lesson",
         "help": "Show these shortcuts"
       }
-    }
+    },
+    "messageInstructor": "Message the instructor",
+    "messageInstructorHint": "For something private. Questions others could use go in the Q&A below."
   },
   "ui": {
     "ssoButtons": {
@@ -1559,7 +1563,8 @@
       "clearFlag": "Clear flag",
       "flagCleared": "Flag cleared; the payout can go ahead",
       "clearFlagConfirm": "Clear the flag and let {instructor}'s payout for this session go ahead?",
-      "noFlaggedSessions": "No flagged sessions. Every finished session can be paid out."
+      "noFlaggedSessions": "No flagged sessions. Every finished session can be paid out.",
+      "navMessageReports": "Message reports"
     },
     "paymentFailure": {
       "paymentUnsuccessful": "Payment Unsuccessful",
@@ -1698,7 +1703,8 @@
       },
       "addToCalendar": "Add to calendar",
       "changeTime": "Change time",
-      "calendarFailed": "Couldn't get the calendar file. Try again."
+      "calendarFailed": "Couldn't get the calendar file. Try again.",
+      "messageInstructor": "Message"
     },
     "wishlist": {
       "yourPersonal": "Your personal",
@@ -1891,7 +1897,8 @@
       "axumiaEscrowProtection": "Axumia Escrow Protection",
       "fundsAreSecuredIn": "Funds are secured in escrow upon offer acceptance. Payment is only disbursed to the instructor after you confirm completion and review the delivered assistance.",
       "helperRating": "★ {average} from {count, plural, one {# session} other {# sessions}}",
-      "helperNoRating": "No session ratings yet"
+      "helperNoRating": "No session ratings yet",
+      "messageHelper": "Message"
     },
     "helpRequestsMine": {
       "viewDetails": "View Details",
@@ -1946,7 +1953,8 @@
       "disputeReasonLabel": "What went wrong?",
       "disputeReasonPlaceholder": "For example: the helper didn't join, or the session ended early.",
       "disputeReasonHint": "The helper and our support team read this. You can add screenshots or files once it is sent.",
-      "sendDispute": "Send dispute"
+      "sendDispute": "Send dispute",
+      "messageHelper": "Message the helper"
     },
     "helpRequestsBids": {
       "failedToSetMeeting": "Failed to set meeting link",
@@ -1989,7 +1997,8 @@
       "awaitingStudentConfirmation": "You marked this session complete. Waiting for the student to confirm (automatic after 24 hours).",
       "sessionDisputed": "The student reported a problem with this session. An admin is reviewing it.",
       "awaitingStudent": "Awaiting student confirmation",
-      "autoConfirmAt": "If the student does nothing, it confirms itself on {at}."
+      "autoConfirmAt": "If the student does nothing, it confirms itself on {at}.",
+      "messageStudent": "Message the student"
     },
     "instructorPayouts": {
       "failedToLoadPayout": "Failed to load payout data",
@@ -2083,7 +2092,8 @@
         "no_show": "No-show"
       },
       "movedByStudent": "The student moved this session to this new time. Confirm it to send the meeting link.",
-      "addToCalendar": "Add to calendar"
+      "addToCalendar": "Add to calendar",
+      "messageStudent": "Message the student"
     },
     "instructorAvailability": {
       "couldNotCreateSlot": "Could not create slot",
@@ -2821,6 +2831,22 @@
       "downloadCredential": "Signed credential",
       "credentialHelp": "The signed Open Badges file, for digital wallets and other systems that check credentials",
       "actionFailed": "That didn't work. Try again."
+    },
+    "adminMessageReports": {
+      "title": "Reported messages",
+      "intro": "Each report shows the message and the messages within an hour of it. Removing a message clears its text for both people.",
+      "loading": "Loading reports",
+      "empty": "No reports are waiting.",
+      "reporterSaid": "The reporter added: {details}",
+      "aroundIt": "Messages around the reported one",
+      "reporter": "Reporter",
+      "reported": "Reported person",
+      "thisOne": "reported",
+      "remove": "Remove the message",
+      "dismiss": "Keep it",
+      "removeConfirm": "Remove this message for both people?",
+      "removed": "The message was removed.",
+      "dismissed": "The report was closed and the message kept."
     }
   },
   "privacy": {
@@ -2955,6 +2981,10 @@
       "account": {
         "name": "Your account",
         "hint": "Sign-in codes, password and payout account changes, and other security messages"
+      },
+      "messages": {
+        "name": "Messages",
+        "hint": "When someone sends you a private message"
       }
     },
     "digestTitle": "Summary email",
@@ -3046,5 +3076,62 @@
     "uploadFailed": "The file couldn't be added.",
     "saveFailed": "Your answer couldn't be saved.",
     "loadFailed": "The dispute couldn't be loaded."
+  },
+  "messages": {
+    "title": "Messages",
+    "conversations": "Conversations",
+    "message": "Message",
+    "openFailed": "The conversation couldn't be opened.",
+    "loadFailed": "Your messages couldn't be loaded.",
+    "emptyTitle": "No messages yet",
+    "emptyBody": "You can message an instructor from a course you are taking, or the other person in a booking or help request.",
+    "someone": "Someone",
+    "youPrefix": "You: ",
+    "removedShort": "Message removed",
+    "unreadCount": "{count, plural, one {# unread message} other {# unread messages}}",
+    "loadMore": "Show more",
+    "aboutCourse": "About the course {title}",
+    "aboutBooking": "About the session on {when}",
+    "aboutBookingNoTime": "About a booked session",
+    "aboutHelpRequest": "About the help request \"{title}\"",
+    "allConversations": "All conversations",
+    "conversationWith": "Conversation with {name}",
+    "block": "Block",
+    "unblock": "Unblock",
+    "blockConfirm": "Block {name}? They won't be able to message you, and you won't be able to message them until you unblock them.",
+    "blocked": "Blocked. They can't message you now.",
+    "unblocked": "Unblocked.",
+    "blockFailed": "That couldn't be changed.",
+    "safetyNote": "Keep payments in Axumia Learnings, where they are protected. Never share passwords or codes. Report anything that worries you.",
+    "messagesLog": "Messages",
+    "olderMessages": "Show older messages",
+    "startHint": "Say hello to {name}. Only the two of you can see this conversation.",
+    "removed": "This message was removed.",
+    "removedByAdmin": "Support removed this message.",
+    "removedDeleted": "This message was removed when the account was deleted.",
+    "remove": "Remove my message",
+    "removeConfirm": "Remove this message? The other person will see that a message was removed.",
+    "removeFailed": "The message couldn't be removed.",
+    "report": "Report this message",
+    "reportReason": "Why are you reporting it?",
+    "reportDetails": "Anything else support should know (optional)",
+    "sendReport": "Send report",
+    "reported": "Thanks. Support will look at it.",
+    "reportFailed": "The report couldn't be sent.",
+    "reason": {
+      "harassment": "Harassment or bullying",
+      "spam": "Spam",
+      "scam": "A scam or fraud",
+      "inappropriate": "Inappropriate content",
+      "off_platform_payment": "Asking to pay outside Axumia",
+      "other": "Something else"
+    },
+    "seen": "Seen",
+    "placeholder": "Write to {name}",
+    "send": "Send",
+    "sendFailed": "Your message couldn't be sent.",
+    "youBlocked": "You blocked this person. Unblock them to send a message.",
+    "cantSend": "You can't send messages in this conversation.",
+    "pick": "Choose a conversation to read it."
   }
 }

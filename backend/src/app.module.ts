@@ -18,6 +18,7 @@ import { HealthModule } from './health/health.module';
 import { ResourcesModule } from './resources/resources.module';
 import { SessionMonitoringModule } from './session-monitoring/session-monitoring.module';
 import { HelpRequestsModule } from './help-requests/help-requests.module';
+import { MessagingModule } from './messaging/messaging.module';
 import { ContentModule } from './content/content.module';
 import { CommonModule } from './common/common.module';
 import { IdentityModule } from './identity/identity.module';
@@ -77,6 +78,7 @@ import { CustomThrottlerGuard } from './common/guards/custom-throttler.guard';
     AdminModule,
     ResourcesModule,
     HelpRequestsModule,
+    MessagingModule,
     SessionMonitoringModule,
     HealthModule,
     QuizModule,

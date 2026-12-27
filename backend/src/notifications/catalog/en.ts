@@ -260,6 +260,15 @@ export const en: Catalog = {
       ...(note ? [`The reason they gave: ${note}`] : []),
     ],
   }),
+  message_received: ({ sender }) => ({
+    title: sender ? `New message from ${sender}` : 'You have a new message',
+    body: 'Open your messages to read it and reply.',
+    subject: sender ? `New message from ${sender}` : 'You have a new message',
+    paragraphs: [
+      'You have a new private message on Axumia Learnings. Open your messages to read it and reply.',
+    ],
+    cta: { label: 'Open messages', href: '/messages' },
+  }),
 };
 
 export const enLayout: LayoutStrings = {
@@ -273,6 +282,7 @@ export const enLayout: LayoutStrings = {
     payouts: 'payouts',
     courses: 'your courses',
     help: 'help requests',
+    messages: 'messages',
     account: 'your account',
   },
   digestSubject: (count) =>

@@ -305,6 +305,17 @@ export class AccountDeletionService {
       await tx.notificationSetting.deleteMany({ where });
       await tx.pushDevice.deleteMany({ where });
       await tx.lessonNote.deleteMany({ where });
+      // Private messages they sent lose their text; the other person sees that one was removed
+      await tx.directMessage.updateMany({
+        where: { sender_id: userId, removed_at: null },
+        data: { body: '', removed_at: new Date(), removed_by: 'deleted' },
+      });
+      await tx.userBlock.deleteMany({
+        where: { OR: [{ blocker_id: userId }, { blocked_id: userId }] },
+      });
+      await tx.directMessageReport.deleteMany({
+        where: { reporter_id: userId },
+      });
       await tx.newsletterSubscriber.deleteMany({
         where: { email: user.email.trim().toLowerCase() },
       });

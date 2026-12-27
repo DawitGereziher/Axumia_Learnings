@@ -8,10 +8,11 @@ import { useTranslations } from 'next-intl';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import ThemeToggle from '@/components/ThemeToggle';
 import NotificationBell from '@/components/NotificationBell';
+import MessagesLink from '@/components/messages/MessagesLink';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 
-import { Settings, LogOut, ShieldCheck, Wallet, Search, Heart, Trophy, BookOpen, LifeBuoy, Gavel, Bell, Award } from 'lucide-react';
+import { Settings, LogOut, ShieldCheck, Wallet, Search, Heart, Trophy, BookOpen, LifeBuoy, Gavel, Bell, Award, MessageSquare } from 'lucide-react';
 
 const getFullUrl = (url?: string | null) => {
   if (!url) return null;
@@ -171,6 +172,7 @@ export default function Navbar() {
 
             {user ? (
               <>
+                <MessagesLink />
                 <NotificationBell />
                 <Link href="/my-courses" className="btn-ghost" style={{ padding: '0.45rem 1rem', fontSize: '0.85rem', fontWeight: 600, borderRadius: 999 }}>
                   {t('nav.myLearning')}
@@ -408,6 +410,9 @@ export default function Navbar() {
               </Link>
               <Link href="/certificates" className="btn-ghost" style={{ textAlign: 'center', padding: '0.65rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
                 <Award size={15} aria-hidden="true" /> {t('nav.certificates')}
+              </Link>
+              <Link href="/messages" className="btn-ghost" style={{ textAlign: 'center', padding: '0.65rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+                <MessageSquare size={15} aria-hidden="true" /> {t('nav.messages')}
               </Link>
               <Link href="/dashboard" className="btn-ghost" style={{ textAlign: 'center', padding: '0.65rem' }}>
                 {t('nav.dashboard')}

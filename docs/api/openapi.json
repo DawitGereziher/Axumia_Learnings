@@ -4873,6 +4873,374 @@
         "summary": "Signed Deep Linking response to post back to the LMS"
       }
     },
+    "/api/messages/admin/reports": {
+      "get": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_reports",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Admin] Reported messages waiting for a decision, with the messages around each"
+      }
+    },
+    "/api/messages/admin/reports/{id}/decision": {
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_decide",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideReportDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Admin] Remove the reported message, or dismiss the report"
+      }
+    },
+    "/api/messages/blocks/mine": {
+      "get": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_blocks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "People I have blocked"
+      }
+    },
+    "/api/messages/blocks/{userId}": {
+      "delete": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_unblock",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Let someone message you again"
+      },
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_block",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Stop someone from messaging you"
+      }
+    },
+    "/api/messages/conversations": {
+      "get": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My conversations, most recent first, 30 a page"
+      },
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_start",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartConversationDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Open the conversation about a course, booking or help request, starting it if new"
+      }
+    },
+    "/api/messages/conversations/{id}": {
+      "get": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One conversation with a page of messages, oldest first; pass before to go back"
+      }
+    },
+    "/api/messages/conversations/{id}/messages": {
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_send",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendMessageDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send a message (up to 4000 characters)"
+      }
+    },
+    "/api/messages/conversations/{id}/read": {
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_read",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark a conversation read"
+      }
+    },
+    "/api/messages/unread-count": {
+      "get": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_unread",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "How many messages wait for me"
+      }
+    },
+    "/api/messages/{messageId}": {
+      "delete": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "messageId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a message you sent"
+      }
+    },
+    "/api/messages/{messageId}/report": {
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "messageId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportMessageDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report a message to support"
+      }
+    },
     "/api/newsletter/subscribe": {
       "post": {
         "tags": [
@@ -8884,6 +9252,10 @@
         ],
         "type": "object"
       },
+      "DecideReportDto": {
+        "properties": {},
+        "type": "object"
+      },
       "DeepLinkResponseDto": {
         "properties": {},
         "type": "object"
@@ -9079,6 +9451,10 @@
         },
         "type": "object"
       },
+      "ReportMessageDto": {
+        "properties": {},
+        "type": "object"
+      },
       "ReportReviewDto": {
         "properties": {
           "description": {
@@ -9199,6 +9575,10 @@
         "properties": {},
         "type": "object"
       },
+      "SendMessageDto": {
+        "properties": {},
+        "type": "object"
+      },
       "SessionCodeDto": {
         "properties": {},
         "type": "object"
@@ -9213,6 +9593,10 @@
         "required": [
           "meetingLink"
         ],
+        "type": "object"
+      },
+      "StartConversationDto": {
+        "properties": {},
         "type": "object"
       },
       "SubmitAttemptDto": {
@@ -9621,7 +10005,8 @@
                 "payments",
                 "payouts",
                 "courses",
-                "help"
+                "help",
+                "messages"
               ],
               "type": "string"
             },
@@ -9635,7 +10020,8 @@
                 "payments",
                 "payouts",
                 "courses",
-                "help"
+                "help",
+                "messages"
               ],
               "type": "string"
             },

@@ -11,6 +11,7 @@ export const NOTIFICATION_CATEGORIES = [
   'payouts',
   'courses',
   'help',
+  'messages',
 ] as const;
 export type NotificationCategory =
   (typeof NOTIFICATION_CATEGORIES)[number] | 'account';
@@ -44,6 +45,7 @@ export interface EventParams {
     outcome: 'release' | 'refund';
     note?: string;
   };
+  message_received: { sender: string };
 }
 export type NotificationEvent = keyof EventParams;
 
@@ -74,6 +76,7 @@ export const EVENT_CATEGORY: Record<NotificationEvent, NotificationCategory> = {
   // Money is held on a dispute, so both notices always go out
   help_session_disputed: 'account',
   help_dispute_resolved: 'account',
+  message_received: 'messages',
 };
 
 /** One notification written out: inbox and push use title and body, email the rest too. */

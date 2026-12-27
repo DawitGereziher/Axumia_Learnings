@@ -246,6 +246,15 @@ export const am: Catalog = {
       ...(note ? [`የሰጡት ምክንያት፦ ${note}`] : []),
     ],
   }),
+  message_received: ({ sender }) => ({
+    title: sender ? `ከ${sender} አዲስ መልእክት` : 'አዲስ መልእክት አለዎት',
+    body: 'ለማንበብና ለመመለስ መልእክቶችዎን ይክፈቱ።',
+    subject: sender ? `ከ${sender} አዲስ መልእክት` : 'አዲስ መልእክት አለዎት',
+    paragraphs: [
+      'በAxumia Learnings ላይ አዲስ የግል መልእክት አለዎት። ለማንበብና ለመመለስ መልእክቶችዎን ይክፈቱ።',
+    ],
+    cta: { label: 'መልእክቶችን ክፈት', href: '/messages' },
+  }),
 };
 
 export const amLayout: LayoutStrings = {
@@ -258,6 +267,7 @@ export const amLayout: LayoutStrings = {
     payouts: 'የአስተማሪ ክፍያዎች',
     courses: 'ኮርሶችዎ',
     help: 'የእገዛ ጥያቄዎች',
+    messages: 'መልእክቶች',
     account: 'መለያዎ',
   },
   digestSubject: (count) =>

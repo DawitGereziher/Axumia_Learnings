@@ -5,6 +5,7 @@ import React, {
 } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import LessonQA from '@/components/learn/LessonQA';
+import MessageButton from '@/components/messages/MessageButton';
 import { API, authFetch, isEmbedded } from '@/lib/auth';
 import { attachHls, isHls } from '@/lib/hls';
 import { SPEEDS, ShortcutsDialog, SpeedSelect, saveSpeed, savedSpeed, usePlayerShortcuts } from '@/components/learn/PlayerControls';
@@ -1389,6 +1390,12 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
               </div>
             )}
             {/* Q&A (L-06) */}
+            {activeTab === 'qa' && course?.id && course?.instructor?.user_id && user && user.id !== course.instructor.user_id && (
+              <div style={{ padding: '1rem 1.25rem 0', display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                <MessageButton contextType="course" contextId={course.id} label={t('messageInstructor')} compact />
+                <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{t('messageInstructorHint')}</span>
+              </div>
+            )}
             {activeTab === 'qa' && activeLesson && (
               <LessonQA lessonId={activeLesson.id} courseId={course?.id ?? null} instructorUserId={course?.instructor?.user_id ?? null} />
             )}
