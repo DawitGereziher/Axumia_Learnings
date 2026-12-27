@@ -3,6 +3,7 @@ import { PrivacyModule } from '../privacy/privacy.module';
 import { MulterModule } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { UsersController } from './users.controller';
+import { InstructorOnboardingService } from './onboarding/instructor-onboarding.service';
 import { AccountSessionsService } from './sessions/account-sessions.service';
 import { UsersService } from './users.service';
 import { StorageModule } from '../storage/storage.module';
@@ -17,7 +18,11 @@ import { AdminModule } from '../admin/admin.module';
     MulterModule.register({ storage: memoryStorage() }),
   ],
   controllers: [UsersController],
-  providers: [UsersService, AccountSessionsService],
+  providers: [
+    UsersService,
+    AccountSessionsService,
+    InstructorOnboardingService,
+  ],
   exports: [UsersService],
 })
 export class UsersModule {}

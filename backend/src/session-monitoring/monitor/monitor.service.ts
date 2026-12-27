@@ -473,6 +473,7 @@ export class MonitorService {
         title: 'Tutoring session needs review',
         body: `Booking ${bookingId} needs review: ${reason}. The instructor's payout is held until an admin clears the flag.`,
         link: '/admin/sessions',
+        area: 'support',
       });
     } catch (err) {
       this.logger.error(

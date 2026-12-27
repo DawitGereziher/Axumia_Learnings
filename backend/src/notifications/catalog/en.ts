@@ -150,6 +150,37 @@ export const en: Catalog = {
     ],
     cta: { label: 'Open my payouts', href: '/instructor/payouts' },
   }),
+  kyc_submitted: () => ({
+    title: 'We received your identity check',
+    body: 'We received your identity check. An admin usually reviews it within two working days, and we will tell you the result.',
+    subject: 'We received your identity check',
+    paragraphs: [
+      'Thank you. We received your identity check and an admin will review it, usually within two working days.',
+      'We will email you when it is approved, or tell you exactly what to fix.',
+    ],
+    cta: { label: 'See your progress', href: '/settings/instructor?tab=kyc' },
+  }),
+  kyc_approved: () => ({
+    title: 'You are verified and can teach',
+    body: 'Your identity check is approved. You can now publish courses and take tutoring sessions.',
+    subject: 'You are verified on Axumia',
+    paragraphs: [
+      'Your identity check is approved, and your instructor profile now shows as verified.',
+      'You can publish courses and open times for tutoring sessions.',
+    ],
+    cta: { label: 'Start teaching', href: '/instructor/courses' },
+  }),
+  kyc_rejected: ({ reason }) => ({
+    title: 'Your identity check needs changes',
+    body: `Your identity check was not approved${reason ? `: ${reason}` : '.'} You can fix it and send it again.`,
+    subject: 'Your identity check needs changes',
+    paragraphs: [
+      'Your identity check was not approved yet.',
+      ...(reason ? [`What to fix: ${reason}`] : []),
+      'You can correct it and send it again from your instructor settings.',
+    ],
+    cta: { label: 'Fix and send again', href: '/settings/instructor?tab=kyc' },
+  }),
 };
 
 export const enLayout: LayoutStrings = {

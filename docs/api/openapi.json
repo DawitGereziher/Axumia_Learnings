@@ -7152,6 +7152,26 @@
         "summary": "Get student dashboard: enrolled courses with progress, upcoming bookings, certificates, XP"
       }
     },
+    "/api/users/me/instructor-onboarding": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "Users_instructorOnboarding",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My steps from sign-up to teaching: profile, photo, identity check, first course"
+      }
+    },
     "/api/users/me/instructor-profile": {
       "post": {
         "tags": [

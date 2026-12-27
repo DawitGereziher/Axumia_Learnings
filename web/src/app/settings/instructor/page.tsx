@@ -11,6 +11,7 @@ import { useTranslations, useFormatter } from 'next-intl';
 import AvatarUploader from '@/components/settings/AvatarUploader';
 import RegionSettings from '@/components/settings/RegionSettings';
 import SecurityPanel from '@/components/settings/SecurityPanel';
+import OnboardingChecklist from '@/components/instructor/OnboardingChecklist';
 import PrivacyPanel from '@/components/settings/PrivacyPanel';
 import VideoIntegrationPanel from '@/components/settings/VideoIntegrationPanel';
 import DocumentUploader from '@/components/DocumentUploader';
@@ -84,8 +85,17 @@ export default function InstructorSettingsPage() {
   const format = useFormatter();
   const { user, loading } = useAuth();
   const t = useTranslations();
+  const tOnboarding = useTranslations('instructorOnboarding');
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('profile');
+
+  // Links such as /settings/instructor?tab=kyc (from emails and the onboarding steps) open that tab
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get('tab');
+    const tabs: Tab[] = ['profile', 'skills', 'rates', 'social', 'video', 'kyc', 'region', 'security', 'privacy'];
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the tab from the address once
+    if (wanted && (tabs as string[]).includes(wanted)) setTab(wanted as Tab);
+  }, []);
 
   const TABS: { id: Tab; label: string; icon: React.ReactNode; badge?: string }[] = [
     { id: 'profile',   label: t('settings.tabProfile'), icon: <User size={16} /> },
@@ -553,7 +563,7 @@ export default function InstructorSettingsPage() {
                   fontWeight: 800, fontSize: '0.82rem', textTransform: 'uppercase',
                   color: kycStatus === 'approved' ? '#34d399' : kycStatus === 'submitted' ? '#fbbf24' : '#fca5a5',
                 }}>
-                  ● {kycStatus}
+                  ● {tOnboarding(`status.${['pending', 'submitted', 'approved', 'rejected'].includes(kycStatus) ? kycStatus : 'pending'}`)}
                 </div>
               </div>
               <div style={{ width: 1, height: 28, background: 'var(--overlay-2)' }} />
@@ -1295,6 +1305,7 @@ export default function InstructorSettingsPage() {
                  ════════════════════════════════════════════════════════════ */}
               {tab === 'kyc' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+                  <OnboardingChecklist always />
                   {/* Status Banner */}
                   {kycStatus === 'approved' && (
                     <div style={{

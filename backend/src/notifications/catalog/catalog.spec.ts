@@ -24,6 +24,9 @@ const SAMPLE: { [E in NotificationEvent]: Parameters<(typeof en)[E]>[0] } = {
   course_published: { title: 'Go' },
   payout_processed: { amount: '98', currency: 'ETB' },
   payout_failed: { amount: '98', reason: 'bank' },
+  kyc_submitted: {},
+  kyc_approved: {},
+  kyc_rejected: { reason: 'The ID photo is blurred' },
 };
 
 describe('notification catalog (part 8)', () => {

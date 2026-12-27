@@ -5,6 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useTranslations, useFormatter } from 'next-intl';
 import { authFetch } from '@/lib/auth';
 import Link from 'next/link';
+import OnboardingChecklist from '@/components/instructor/OnboardingChecklist';
 import { useRouter, useSearchParams } from 'next/navigation';
 import PageTemplate from '@/components/PageTemplate';
 import GamificationWidget from '@/components/gamification/GamificationWidget';
@@ -280,7 +281,8 @@ function InstructorDashboardView({ user }: any) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '3rem' }}>
-      
+      <OnboardingChecklist />
+
       {/* Instructor Stat Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem' }}>
         <div className="card" style={{ padding: '1.5rem' }}>

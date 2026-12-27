@@ -30,6 +30,9 @@ export interface EventParams {
   course_published: { title: string };
   payout_processed: { amount: string; currency: string };
   payout_failed: { amount: string; reason?: string };
+  kyc_submitted: Record<string, never>;
+  kyc_approved: Record<string, never>;
+  kyc_rejected: { reason?: string };
 }
 export type NotificationEvent = keyof EventParams;
 
@@ -48,6 +51,9 @@ export const EVENT_CATEGORY: Record<NotificationEvent, NotificationCategory> = {
   course_published: 'courses',
   payout_processed: 'payouts',
   payout_failed: 'payouts',
+  kyc_submitted: 'account',
+  kyc_approved: 'account',
+  kyc_rejected: 'account',
 };
 
 /** One notification written out: inbox and push use title and body, email the rest too. */

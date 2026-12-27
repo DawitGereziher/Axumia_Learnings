@@ -2805,5 +2805,53 @@
     "unsubscribeInvalid": "This link is not valid. Open your notification settings to choose what you get.",
     "unsubscribeError": "Could not change this right now. Please try again later.",
     "chooseOthers": "Choose other notification settings"
+  },
+  "instructorOnboarding": {
+    "title": "Your steps to start teaching",
+    "titleDone": "You're ready to teach",
+    "progress": "{done} of {total} done",
+    "optional": "optional",
+    "stepDone": "done",
+    "stepToDo": "to do",
+    "fixAndResend": "Fix and send again",
+    "profile": {
+      "title": "Write your profile",
+      "todo": "Add a headline and a bio of at least two sentences, so learners know what you teach.",
+      "done": "Your headline and bio are in.",
+      "action": "Write it"
+    },
+    "photo": {
+      "title": "Add a photo",
+      "todo": "A clear photo of your face helps learners trust you.",
+      "done": "Your photo is in.",
+      "action": "Add a photo"
+    },
+    "identity": {
+      "title": "Verify your identity",
+      "pending": "Send your ID and a selfie. An admin checks them, usually within two working days.",
+      "submitted": "Sent. An admin is checking it, usually within two working days. We'll email you the result.",
+      "approved": "Verified. Your profile shows the verified badge.",
+      "rejected": "Not approved yet. Fix what the reviewer asked for and send it again.",
+      "reason": "What to fix: {reason}",
+      "action": "Start"
+    },
+    "teach": {
+      "title": "Publish a course or open tutoring times",
+      "todo": "Publish your first course, or open times for live tutoring sessions. You can do this once you're verified.",
+      "done": "Learners can find you.",
+      "action": "Create a course"
+    },
+    "payout": {
+      "title": "Get paid",
+      "todo": "When you have earnings, request a payout to your bank or mobile money account.",
+      "done": "You've requested a payout.",
+      "action": "Open payouts"
+    },
+    "status": {
+      "pending": "Not sent",
+      "submitted": "In review",
+      "approved": "Verified",
+      "rejected": "Needs changes"
+    }
   }
 }
