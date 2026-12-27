@@ -24,7 +24,8 @@ export class NotificationsInboxController {
   @ApiQuery({
     name: 'locale',
     required: false,
-    description: 'Language to show entries in; defaults to the account language',
+    description:
+      'Language to show entries in; defaults to the account language',
   })
   list(
     @CurrentUser('id') userId: string,
