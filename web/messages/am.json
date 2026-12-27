@@ -30,7 +30,8 @@
     "notificationsUnread": "ማሳወቂያዎች፣ {count, plural, one {# ያልተነበበ} other {# ያልተነበቡ}}",
     "certificates": "የእኔ ሰርተፍኬቶች",
     "messages": "መልእክቶች",
-    "messagesUnread": "{count, plural, one {መልእክቶች፣ # ያልተነበበ} other {መልእክቶች፣ # ያልተነበቡ}}"
+    "messagesUnread": "{count, plural, one {መልእክቶች፣ # ያልተነበበ} other {መልእክቶች፣ # ያልተነበቡ}}",
+    "analytics": "የኮርስ ትንታኔ"
   },
   "hero": {
     "badge": "🌍 የኢትዮጵያ እና ዓለም አቀፍ ትምህርት መድረክ",
@@ -2888,5 +2889,52 @@
     "downloadFailed": "መግለጫው ሊወርድ አልቻለም።",
     "loading": "ገቢዎ እየተጫነ ነው",
     "loadFailed": "የገቢ ሪፖርትዎ ሊጫን አልቻለም።"
+  },
+  "courseAnalytics": {
+    "title": "የኮርስ ትንታኔ",
+    "intro": "ተማሪዎች እያንዳንዱን ኮርስ እንዴት እንደሚያልፉ። በጊዜ ሂደት ያለው ገቢ በ",
+    "earningsLink": "የገቢ ገጹ ላይ ነው።",
+    "loadFailed": "የኮርስ ትንታኔዎ ሊጫን አልቻለም።",
+    "notYours": "የዚህን ኮርስ ትንታኔ ማየት የሚችሉት አስተማሪው ብቻ ናቸው።",
+    "noCourses": "እስካሁን ኮርስ የለዎትም",
+    "createCourse": "ኮርስ ይፍጠሩ",
+    "course": "ኮርስ",
+    "enrolled": "ተማሪዎች",
+    "last30": "በ30 ቀናት አዲስ",
+    "completion": "ያጠናቀቁ",
+    "rating": "ደረጃ",
+    "noRating": "እስካሁን ደረጃ የለም",
+    "pct": "{value}%",
+    "status": {
+      "draft": "ረቂቅ",
+      "archived": "በማህደር የተቀመጠ"
+    },
+    "allCourses": "ሁሉም ኮርሶች",
+    "completedLearners": "ኮርሱን ያጠናቀቁ",
+    "active30": "ባለፉት 30 ቀናት ንቁ",
+    "ratingValue": "★ {average} ከ{count}",
+    "enrolmentsByMonth": "አዲስ ተማሪዎች በወር",
+    "noEnrolments": "ባለፉት 12 ወራት ማንም አልተመዘገበም።",
+    "month": "ወር",
+    "newLearners": "አዲስ ተማሪዎች",
+    "finishedSoFar": "ከእነሱ ያጠናቀቁ",
+    "lessonByLesson": "ትምህርት በትምህርት",
+    "lessonHint": "እያንዳንዱን ትምህርት የጀመሩና ያጠናቀቁ ተማሪዎች ብዛት፣ ከተመዘገቡት ሁሉ አንጻር።",
+    "biggestDrop": "ብዙ ተማሪዎች የሚያቆሙት \"{lesson}\" ላይ ነው፦ ከዚያ በፊት ያለውን ትምህርት ካጠናቀቁት {share}% ይህን አያጠናቅቁም ({lost} ሰዎች)።",
+    "noLessons": "ይህ ኮርስ የታተመ ትምህርት የለውም።",
+    "lesson": "ትምህርት",
+    "started": "የጀመሩ",
+    "finishedShare": "ያጠናቀቁ",
+    "quizzes": "ፈተናዎች",
+    "noQuizzes": "ይህ ኮርስ ፈተና የለውም።",
+    "quiz": "ፈተና",
+    "learners": "ተማሪዎች",
+    "attempts": "ሙከራዎች",
+    "averageScore": "አማካይ ውጤት",
+    "passedFirstTry": "በመጀመሪያ ሙከራ ያለፉ",
+    "passedEventually": "ያለፉ",
+    "passMark": "ማለፊያ {score}%",
+    "ratings": "ደረጃዎች",
+    "stars": "{count, plural, one {# ኮከብ} other {# ኮከቦች}}"
   }
 }

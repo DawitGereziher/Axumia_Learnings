@@ -12,7 +12,7 @@ import MessagesLink from '@/components/messages/MessagesLink';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 
-import { Settings, LogOut, ShieldCheck, Wallet, Search, Heart, Trophy, BookOpen, LifeBuoy, Gavel, Bell, Award, MessageSquare } from 'lucide-react';
+import { Settings, LogOut, ShieldCheck, Wallet, Search, Heart, Trophy, BookOpen, LifeBuoy, Gavel, Bell, Award, MessageSquare, BarChart3 } from 'lucide-react';
 
 const getFullUrl = (url?: string | null) => {
   if (!url) return null;
@@ -243,6 +243,11 @@ export default function Navbar() {
                     {(user.role === 'instructor' || user.role === 'admin') && (
                       <Link id="nav-help-bids-link" href="/help-requests/bids" style={dropdownItemStyle}>
                         <Gavel size={15} aria-hidden="true" /> {t('nav.myBids')}
+                      </Link>
+                    )}
+                    {(user.role === 'instructor') && (
+                      <Link id="nav-analytics-link" href="/instructor/analytics" style={dropdownItemStyle}>
+                        <BarChart3 size={15} aria-hidden="true" /> {t('nav.analytics')}
                       </Link>
                     )}
                     {(user.role === 'instructor') && (

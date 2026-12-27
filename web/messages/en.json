@@ -30,7 +30,8 @@
     "notificationsUnread": "Notifications, {count, plural, one {# unread} other {# unread}}",
     "certificates": "My certificates",
     "messages": "Messages",
-    "messagesUnread": "{count, plural, one {Messages, # unread} other {Messages, # unread}}"
+    "messagesUnread": "{count, plural, one {Messages, # unread} other {Messages, # unread}}",
+    "analytics": "Course analytics"
   },
   "hero": {
     "badge": "🌍 The Premier Global & Ethiopian E-Learning Hub — AXumia Learnings",
@@ -3164,5 +3165,52 @@
     "downloadFailed": "The statement couldn't be downloaded.",
     "loading": "Loading your earnings",
     "loadFailed": "Your earnings report couldn't be loaded."
+  },
+  "courseAnalytics": {
+    "title": "Course analytics",
+    "intro": "How learners move through each course. Revenue over time is on",
+    "earningsLink": "the earnings page.",
+    "loadFailed": "Your course analytics couldn't be loaded.",
+    "notYours": "Only the instructor of this course can see its analytics.",
+    "noCourses": "You have no courses yet",
+    "createCourse": "Create a course",
+    "course": "Course",
+    "enrolled": "Learners",
+    "last30": "New in 30 days",
+    "completion": "Finished",
+    "rating": "Rating",
+    "noRating": "No ratings yet",
+    "pct": "{value}%",
+    "status": {
+      "draft": "draft",
+      "archived": "archived"
+    },
+    "allCourses": "All courses",
+    "completedLearners": "Finished the course",
+    "active30": "Active in the last 30 days",
+    "ratingValue": "★ {average} from {count}",
+    "enrolmentsByMonth": "New learners by month",
+    "noEnrolments": "No one has enrolled in the last 12 months.",
+    "month": "Month",
+    "newLearners": "New learners",
+    "finishedSoFar": "Of them, finished",
+    "lessonByLesson": "Lesson by lesson",
+    "lessonHint": "How many learners started and finished each lesson, as a share of everyone enrolled.",
+    "biggestDrop": "Most learners stop at \"{lesson}\": {share}% of those who finished the lesson before it don't finish this one ({lost} people).",
+    "noLessons": "This course has no published lessons.",
+    "lesson": "Lesson",
+    "started": "Started",
+    "finishedShare": "Finished",
+    "quizzes": "Quizzes",
+    "noQuizzes": "This course has no quizzes.",
+    "quiz": "Quiz",
+    "learners": "Learners",
+    "attempts": "Attempts",
+    "averageScore": "Average score",
+    "passedFirstTry": "Passed first try",
+    "passedEventually": "Passed",
+    "passMark": "Pass mark {score}%",
+    "ratings": "Ratings",
+    "stars": "{count, plural, one {# star} other {# stars}}"
   }
 }

@@ -4735,6 +4735,43 @@
         "summary": "[Instructor] Submit a bid on a help request"
       }
     },
+    "/api/instructor/courses/{courseId}/analytics": {
+      "get": {
+        "tags": [
+          "Instructor analytics"
+        ],
+        "operationId": "CourseAnalytics_forCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] One course: enrolments by month, completion, progress lesson by lesson, quiz results and ratings"
+      }
+    },
     "/api/lessons/{lessonId}/package": {
       "delete": {
         "tags": [
