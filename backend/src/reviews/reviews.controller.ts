@@ -304,9 +304,11 @@ export class ReviewsController {
    * Create a course review
    */
   @Post('course/:courseId')
+  // Limits count per network address, which many people can share on a mobile network, so they
+  // only stop bursts; one review per course and one open report per person are kept by the data
   @Throttle({
-    short: { limit: 2, ttl: 1000 },
-    long: { limit: 10, ttl: 3_600_000 },
+    short: { limit: 5, ttl: 1000 },
+    long: { limit: 30, ttl: 60_000 },
   })
   @RequireParticipation()
   @RequireVerifiedEmail()
@@ -387,7 +389,7 @@ export class ReviewsController {
   @Post(':reviewId/helpful')
   @Throttle({
     short: { limit: 5, ttl: 1000 },
-    long: { limit: 120, ttl: 3_600_000 },
+    long: { limit: 30, ttl: 60_000 },
   })
   async voteReviewHelpful(@Request() req, @Param('reviewId') reviewId: string) {
     const userId = req.user.id;
@@ -446,8 +448,8 @@ export class ReviewsController {
   @Post(':reviewId/report')
   @HttpCode(HttpStatus.CREATED)
   @Throttle({
-    short: { limit: 2, ttl: 1000 },
-    long: { limit: 20, ttl: 3_600_000 },
+    short: { limit: 5, ttl: 1000 },
+    long: { limit: 30, ttl: 60_000 },
   })
   async reportReview(
     @Request() req,
@@ -531,8 +533,8 @@ export class ReviewsController {
    */
   @Post(':reviewId/comments')
   @Throttle({
-    short: { limit: 2, ttl: 1000 },
-    long: { limit: 30, ttl: 3_600_000 },
+    short: { limit: 5, ttl: 1000 },
+    long: { limit: 30, ttl: 60_000 },
   })
   @RequireParticipation()
   @RequireVerifiedEmail()
