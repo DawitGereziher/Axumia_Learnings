@@ -46,7 +46,7 @@ new features. Change the order whenever you like.
 | 21 | **Leaderboard, XP, streaks and badges** | 🔵 | Rebuilt in #10 | Covered by #10 | #10 |
 | 22 | **Reviews and ratings** | ✅ | Done in #29: reports take a reason (spam, abuse, fake, off topic, personal details, other), three reports flag a review and alert support, hiding records the moderator's reason, settles every open report and tells the reviewer, instructors hear about new reviews, burst limits on writing, reporting, voting and replying, review lists capped at 50 a page. Rating breakdown, sort and filter were already there | Ask for the reason in the admin panel's hide button once #11 merges | #29 |
 | 23 | **Lesson Q&A and discussions** | ✅ | Done in #30: Q&A follows course access (free previews stay readable), questions about the whole course, views for all, unanswered and my questions, editing and deleting your own posts, instructors and admins hide or delete posts and pick one best answer, notices for new questions and answers, a posting limit, and a Q&A tab on the phone | — | #30 |
-| 24 | **Tutoring bookings and live sessions** | 🟡 | Slots, server-set prices, Zoom/Meet links, reminders, auto-complete, no-show refunds, session monitoring for Zoom | Calendar view, time-zone-safe booking, reschedule, ICS invites, Meet monitoring. **Needs you:** Google Workspace credentials for Meet | — |
+| 24 | **Tutoring bookings and live sessions** | ✅ | Done in #31: students move a booking to another free time of the same kind and price (up to twice, until 24 hours before), the instructor confirms again and is told, and both can add a session to their calendar with an .ics file. Times show in the viewer's own time zone. **Still needs you:** Google Workspace credentials for Meet monitoring | Reschedule and calendar file on the phone | #31 |
 | 25 | **Help-request marketplace** | 🟡 | Post, bid, accept, pay into escrow, complete, release or dispute; admin resolves | Ratings for helpers, dispute evidence upload, time limits shown, search and filters | — |
 | 26 | **Messaging** | 🔴 | Doesn't exist: learners and instructors can't message each other in the app | Direct messages tied to a course, booking or help request, with reporting and blocking. **Needs you:** do you want this? | — |
 | 27 | **Checkout, payments and receipts** | ✅ | Phase 3: double-entry ledger, Chapa re-verification, idempotent checkout, coupons, refunds revoke access, receipts, daily reconciliation | Done in code. **Needs you:** live Chapa keys, refund policy text, tax registration details | — |
@@ -80,5 +80,6 @@ new features. Change the order whenever you like.
 | 20 | Certificates | #28 (on #27) | all passing |
 | 22 | Reviews and ratings | #29 (on #28) | all passing |
 | 23 | Lesson Q&A and discussions | #30 (on #29) | all passing |
+| 24 | Tutoring bookings and live sessions | #31 (on #30) | all passing |
 
 Each part is listed here once its pull request has passing checks; merging is yours. From part 2 on, each pull request is stacked on the one before, so they merge in order without conflicts.
