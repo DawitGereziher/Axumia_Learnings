@@ -84,13 +84,14 @@ export default function EarningsReport() {
         </div>
 
         <div style={{ position: 'relative', marginTop: '1rem' }}>
-          <div role="img" aria-label={t('chartLabel')} style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: H, borderBottom: '1px solid var(--card-border)' }}>
+          <div role="group" aria-label={t('chartLabel')} style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: H, borderBottom: '1px solid var(--card-border)' }}>
             {data.months.map((m, i) => {
               const h = m.net > 0 ? Math.max(3, Math.round((m.net / max) * (H - 8))) : 0;
               return (
                 <div
                   key={m.month}
                   tabIndex={0}
+                  role="img"
                   aria-label={t('barLabel', { month: monthLabel(m.month, 'long'), net: etb(m.net) })}
                   onMouseEnter={() => setHover(i)}
                   onMouseLeave={() => setHover(null)}
