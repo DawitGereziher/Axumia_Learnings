@@ -9,6 +9,9 @@ import React, { Suspense } from 'react';
 import PageTemplate from '@/components/PageTemplate';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import JsonLd from '@/lib/seo/JsonLd';
+import { siteUrl } from '@/lib/seo/public-api';
+import { websiteSchema } from '@/lib/seo/schema';
 import Highlight from '@/components/Highlight';
 import {
   Video, UserCheck, Wallet,
@@ -71,9 +74,12 @@ const howItWorks = [
 export default async function HomePage() {
   const { courses: featuredCourses, total: courseCount } = await getFeaturedCourses();
   const t = await getTranslations('home');
+  const tMeta = await getTranslations('meta');
+  const site = siteUrl();
 
   return (
     <PageTemplate fullWidth={true}>
+      {site && <JsonLd data={websiteSchema(site, tMeta('siteName'))} />}
 
       {/* 1. Hero — client component (search input) */}
       <HeroSection courseCount={courseCount} />

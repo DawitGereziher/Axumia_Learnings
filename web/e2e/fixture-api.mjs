@@ -7,11 +7,47 @@ const webOrigin = process.env.E2E_WEB_ORIGIN || 'http://localhost:3100';
 
 const page = (data = []) => ({ data, total: data.length, page: 1, limit: 12, totalPages: 0, meta: { total: data.length, page: 1, limit: 12 } });
 
+// One published course and one instructor, for the search-engine checks (e2e/seo.spec.ts)
+const instructorUser = { id: 'u-1', first_name: 'Hanna', last_name: 'Tesfaye', image: null };
+const course = {
+  id: '11111111-1111-4111-8111-111111111111',
+  slug: 'amharic-for-beginners',
+  title: 'Amharic for Beginners',
+  description: '<p>Learn to read and write Fidel, greet people and hold a simple conversation.</p>',
+  price: '450.00',
+  currency: 'ETB',
+  language: 'am',
+  level: 'beginner',
+  status: 'published',
+  thumbnail: null,
+  updated_at: '2026-12-01T00:00:00.000Z',
+  avgRating: 4.6,
+  _count: { reviews: 12, purchases: 40 },
+  instructor: { id: 'p-1', user_id: 'u-1', headline: 'Amharic teacher', user: instructorUser },
+  lessons: [],
+  sections: [],
+  courseReviews: [],
+};
+const instructor = {
+  id: 'p-1',
+  user_id: 'u-1',
+  headline: 'Amharic teacher',
+  bio: 'I have taught Amharic to adults for nine years.',
+  is_active: true,
+  skills: ['Amharic', 'Ge\'ez'],
+  updated_at: '2026-12-01T00:00:00.000Z',
+  user: instructorUser,
+  courses: [],
+  reviews: [],
+};
+
 const routes = [
-  [/^\/api\/courses\/?$/, () => page()],
+  [/^\/api\/courses\/?$/, (url) => (url.searchParams.get('limit') === '100' ? page([course]) : page())],
+  [/^\/api\/courses\/amharic-for-beginners$/, () => course],
+  [/^\/api\/users\/instructors\/p-1\/public$/, () => instructor],
   [/^\/api\/courses\/categories/, () => []],
   [/^\/api\/instructors\/?$/, () => page()],
-  [/^\/api\/users\/instructors\/?$/, () => page()],
+  [/^\/api\/users\/instructors\/?$/, (url) => (url.searchParams.get('limit') === '100' ? page([instructor]) : page())],
   [/^\/api\/categories/, () => []],
   [/^\/api\/leaderboard/, () => []],
   [/^\/health/, () => ({ status: 'ok' })],
@@ -40,7 +76,7 @@ http
     if (req.method === 'GET') {
       for (const [pattern, body] of routes) {
         if (pattern.test(url.pathname)) {
-          res.writeHead(200).end(JSON.stringify(body()));
+          res.writeHead(200).end(JSON.stringify(body(url)));
           return;
         }
       }

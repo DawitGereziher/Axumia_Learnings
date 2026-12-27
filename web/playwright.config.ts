@@ -29,7 +29,7 @@ export default defineConfig({
     {
       command: `npx next start -p ${WEB_PORT}`,
       port: WEB_PORT,
-      env: { API_INTERNAL_URL: `http://localhost:${API_PORT}` },
+      env: { API_INTERNAL_URL: `http://localhost:${API_PORT}`, SITE_URL: `http://localhost:${WEB_PORT}` },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },

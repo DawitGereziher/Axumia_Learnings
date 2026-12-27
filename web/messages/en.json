@@ -146,7 +146,17 @@
     "siteName": "AXumia Learnings",
     "title": "AXumia Learnings — Premier Online Learning Platform",
     "description": "Book live 1-on-1 tutoring sessions or enroll in expert-led courses with AXumia Learnings. Pay via Telebirr, CBE Birr, or card. Learn in Amharic, English, or global languages.",
-    "ogDescription": "Learn from premier instructors. Live tutoring & expert-led courses on AXumia Learnings."
+    "ogDescription": "Learn from premier instructors. Live tutoring & expert-led courses on AXumia Learnings.",
+    "catalogTitle": "Browse courses",
+    "catalogDescription": "Find online courses in Amharic, Afaan Oromoo, Tigrinya and English, from beginner to advanced, taught by verified instructors.",
+    "instructorsTitle": "Find an instructor",
+    "instructorsDescription": "Browse verified instructors on AXumia Learnings, see their courses and reviews, and book a live session.",
+    "courseDescription": "{title}: an online course by {instructor} on AXumia Learnings.",
+    "instructorDescription": "{name} teaches on AXumia Learnings. See their courses and reviews, and book a live session.",
+    "instructorFallback": "Instructor",
+    "breadcrumbHome": "Home",
+    "breadcrumbCourses": "Courses",
+    "breadcrumbInstructors": "Instructors"
   },
   "a11y": {
     "skipToContent": "Skip to main content",
