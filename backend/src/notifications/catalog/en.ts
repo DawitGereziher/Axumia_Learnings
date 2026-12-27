@@ -181,6 +181,26 @@ export const en: Catalog = {
     ],
     cta: { label: 'Fix and send again', href: '/settings/instructor?tab=kyc' },
   }),
+  review_received: ({ course, rating }) => ({
+    title: 'New review on your course',
+    body: `A learner rated "${course}" ${rating} out of 5.`,
+    subject: `New ${rating}-star review: ${course}`,
+    paragraphs: [
+      `A learner left a ${rating} out of 5 review on "${course}".`,
+      'You can read it and reply from your course page. A short, kind reply helps other learners decide.',
+    ],
+    cta: { label: 'Read the review', href: '/instructor/courses' },
+  }),
+  review_hidden: ({ course, reason }) => ({
+    title: 'Your review was hidden',
+    body: `Your review of "${course}" was hidden by our moderators${reason ? `: ${reason}` : '.'}`,
+    subject: 'Your review was hidden',
+    paragraphs: [
+      `Your review of "${course}" no longer shows on the course page.`,
+      ...(reason ? [`The reason our moderators gave: ${reason}`] : []),
+      'If you think this was a mistake, reply to this email and we will look at it again.',
+    ],
+  }),
 };
 
 export const enLayout: LayoutStrings = {

@@ -6043,6 +6043,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewReportDecisionDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "description": ""
@@ -6614,6 +6624,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerateReviewDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "description": ""
@@ -6637,6 +6657,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportReviewDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "description": ""
@@ -8399,6 +8429,27 @@
         "properties": {},
         "type": "object"
       },
+      "ModerateReviewDto": {
+        "properties": {
+          "action": {
+            "enum": [
+              "hide",
+              "show",
+              "feature",
+              "unfeature"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 300,
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
       "NoShowDto": {
         "properties": {
           "who": {
@@ -8495,6 +8546,29 @@
         },
         "type": "object"
       },
+      "ReportReviewDto": {
+        "properties": {
+          "description": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "spam",
+              "offensive",
+              "fake",
+              "off_topic",
+              "personal_info",
+              "other"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "RequestBookingDto": {
         "properties": {
           "notes": {
@@ -8524,6 +8598,27 @@
         },
         "required": [
           "outcome"
+        ],
+        "type": "object"
+      },
+      "ReviewReportDecisionDto": {
+        "properties": {
+          "resolution": {
+            "maxLength": 300,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "approved",
+              "rejected",
+              "resolved",
+              "dismissed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
         ],
         "type": "object"
       },

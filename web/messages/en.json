@@ -719,7 +719,9 @@
       "loadingReviews": "Loading reviews...",
       "noReviewsYetBe": "No reviews yet. Be the first to review this course!",
       "sortReviews": "Sort reviews",
-      "filterByRating": "Filter by rating"
+      "filterByRating": "Filter by rating",
+      "reportSignIn": "Sign in to report a review.",
+      "reportFailed": "Couldn't send the report. Try again."
     },
     "reviewsCommentThread": {
       "failedToFetchComments": "Failed to fetch comments",
@@ -1213,6 +1215,24 @@
       "when": "When",
       "aLearner": "A learner",
       "timedOut": "Time ran out"
+    },
+    "reportReview": {
+      "title": "Report this review",
+      "intro": "Tell our moderators what's wrong. The review stays up until they decide.",
+      "reasonLegend": "Reason",
+      "reasons": {
+        "spam": "Spam or advertising",
+        "offensive": "Rude, hateful or harassing",
+        "fake": "Fake or not about a real experience",
+        "off_topic": "Not about this course",
+        "personal_info": "Shares someone's personal details",
+        "other": "Something else"
+      },
+      "details": "More details (optional)",
+      "cancel": "Cancel",
+      "send": "Send report",
+      "sending": "Sending…",
+      "pickReason": "Choose a reason."
     }
   },
   "pages": {

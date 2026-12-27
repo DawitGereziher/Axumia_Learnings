@@ -719,7 +719,9 @@
       "loadingReviews": "ግምገማዎችን በመጫን ላይ...",
       "noReviewsYetBe": "እስካሁን ምንም ግምገማ የለም። ይህን ኮርስ የሚገመግሙ የመጀመሪያው ይሁኑ!",
       "sortReviews": "ግምገማዎችን ደርድር",
-      "filterByRating": "በደረጃ አጣራ"
+      "filterByRating": "በደረጃ አጣራ",
+      "reportSignIn": "ግምገማ ሪፖርት ለማድረግ ይግቡ።",
+      "reportFailed": "ሪፖርቱን መላክ አልተቻለም። እንደገና ይሞክሩ።"
     },
     "reviewsCommentThread": {
       "failedToFetchComments": "አስተያየቶችን ማምጣት አልተቻለም",
@@ -1213,6 +1215,24 @@
       "when": "መቼ",
       "aLearner": "አንድ ተማሪ",
       "timedOut": "ጊዜው አልቋል"
+    },
+    "reportReview": {
+      "title": "ይህን ግምገማ ሪፖርት ያድርጉ",
+      "intro": "ምን እንደተሳሳተ ለአወያዮቻችን ይንገሩ። እስኪወስኑ ድረስ ግምገማው ይቆያል።",
+      "reasonLegend": "ምክንያት",
+      "reasons": {
+        "spam": "አይፈለጌ ወይም ማስታወቂያ",
+        "offensive": "ጨዋነት የጎደለው፣ የጥላቻ ወይም ትንኮሳ",
+        "fake": "ሐሰተኛ ወይም ስለ እውነተኛ ልምድ ያልሆነ",
+        "off_topic": "ስለዚህ ኮርስ ያልሆነ",
+        "personal_info": "የሌላ ሰውን የግል መረጃ ያጋራል",
+        "other": "ሌላ ነገር"
+      },
+      "details": "ተጨማሪ ዝርዝር (አማራጭ)",
+      "cancel": "ይቅር",
+      "send": "ሪፖርት ላክ",
+      "sending": "በመላክ ላይ…",
+      "pickReason": "ምክንያት ይምረጡ።"
     }
   },
   "pages": {

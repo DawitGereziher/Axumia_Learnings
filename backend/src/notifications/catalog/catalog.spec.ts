@@ -27,6 +27,11 @@ const SAMPLE: { [E in NotificationEvent]: Parameters<(typeof en)[E]>[0] } = {
   kyc_submitted: {},
   kyc_approved: {},
   kyc_rejected: { reason: 'The ID photo is blurred' },
+  review_received: { course: 'Intro to Ge’ez', rating: 4 },
+  review_hidden: {
+    course: 'Intro to Ge’ez',
+    reason: 'It shared a phone number',
+  },
 };
 
 describe('notification catalog (part 8)', () => {

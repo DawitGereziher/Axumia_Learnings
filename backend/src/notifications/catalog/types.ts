@@ -33,6 +33,8 @@ export interface EventParams {
   kyc_submitted: Record<string, never>;
   kyc_approved: Record<string, never>;
   kyc_rejected: { reason?: string };
+  review_received: { course: string; rating: number };
+  review_hidden: { course: string; reason?: string };
 }
 export type NotificationEvent = keyof EventParams;
 
@@ -54,6 +56,9 @@ export const EVENT_CATEGORY: Record<NotificationEvent, NotificationCategory> = {
   kyc_submitted: 'account',
   kyc_approved: 'account',
   kyc_rejected: 'account',
+  review_received: 'courses',
+  // A moderation notice is always sent, like other account messages
+  review_hidden: 'account',
 };
 
 /** One notification written out: inbox and push use title and body, email the rest too. */

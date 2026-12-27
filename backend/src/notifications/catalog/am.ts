@@ -171,6 +171,26 @@ export const am: Catalog = {
     ],
     cta: { label: 'አስተካክለው እንደገና ይላኩ', href: '/settings/instructor?tab=kyc' },
   }),
+  review_received: ({ course, rating }) => ({
+    title: 'በኮርስዎ ላይ አዲስ ግምገማ',
+    body: `አንድ ተማሪ "${course}"ን ከ5 ${rating} ሰጥተዋል።`,
+    subject: `አዲስ የ${rating} ኮከብ ግምገማ፦ ${course}`,
+    paragraphs: [
+      `አንድ ተማሪ በ"${course}" ላይ ከ5 ${rating} የሆነ ግምገማ ትተዋል።`,
+      'ከኮርስ ገጽዎ ማንበብና መመለስ ይችላሉ። አጭርና ደግ መልስ ሌሎች ተማሪዎች እንዲወስኑ ይረዳል።',
+    ],
+    cta: { label: 'ግምገማውን ያንብቡ', href: '/instructor/courses' },
+  }),
+  review_hidden: ({ course, reason }) => ({
+    title: 'ግምገማዎ ተደብቋል',
+    body: `ስለ "${course}" የጻፉት ግምገማ በአወያዮቻችን ተደብቋል${reason ? `፦ ${reason}` : '።'}`,
+    subject: 'ግምገማዎ ተደብቋል',
+    paragraphs: [
+      `ስለ "${course}" የጻፉት ግምገማ በኮርሱ ገጽ ላይ ከእንግዲህ አይታይም።`,
+      ...(reason ? [`አወያዮቻችን የሰጡት ምክንያት፦ ${reason}`] : []),
+      'ስህተት ነው ብለው ካሰቡ ለዚህ ኢሜይል ይመልሱ፣ እንደገና እናየዋለን።',
+    ],
+  }),
 };
 
 export const amLayout: LayoutStrings = {
