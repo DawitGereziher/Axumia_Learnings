@@ -212,6 +212,16 @@ export const am: Catalog = {
     ],
     cta: { label: 'መልሱን ያንብቡ', href: '/my-courses' },
   }),
+  booking_rescheduled: ({ slot, from_slot, student }) => ({
+    title: 'አንድ ክፍለ ጊዜ ወደ አዲስ ሰዓት ተዛውሯል',
+    body: `${student ?? 'አንድ ተማሪ'} ክፍለ ጊዜያቸውን${from_slot ? ` ከ${from_slot}` : ''}${slot ? ` ወደ ${slot}` : ''} አዛውረዋል። እባክዎ አዲሱን ሰዓት ያረጋግጡ።`,
+    subject: 'አንድ ክፍለ ጊዜ ወደ አዲስ ሰዓት ተዛውሯል',
+    paragraphs: [
+      `${student ?? 'አንድ ተማሪ'} ክፍለ ጊዜያቸውን${from_slot ? ` ከ${from_slot}` : ''}${slot ? ` ወደ ${slot}` : ''} አዛውረዋል።`,
+      'የድሮው ሰዓት እንደገና ለመመዝገብ ክፍት ነው። እንደበፊቱ አዲሱን ሰዓት ያረጋግጡና የስብሰባ ሊንኩን ያክሉ።',
+    ],
+    cta: { label: 'ቦታ ማስያዣዎቼን ክፈት', href: '/instructor/bookings' },
+  }),
 };
 
 export const amLayout: LayoutStrings = {

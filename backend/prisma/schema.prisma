@@ -626,6 +626,8 @@ model Booking {
   session_ended_at    DateTime?         @db.Timestamptz
   session_duration_m  Int? // actual duration in minutes (computed from events)
   session_flag        String? // null | "short_session" | "early_end" | "no_start" | "unmonitored"
+  /// Times the student moved the session to another slot (part 24); capped by the service
+  reschedule_count    Int               @default(0)
   created_at          DateTime          @default(now()) @db.Timestamptz
   updated_at          DateTime          @updatedAt @db.Timestamptz
 

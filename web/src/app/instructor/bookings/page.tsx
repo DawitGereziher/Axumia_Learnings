@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Navbar from '@/components/Navbar';
 import { authFetch } from '@/lib/auth';
 import { responseError } from '@/lib/http';
+import { downloadCalendarFile } from '@/components/bookings/RescheduleDialog';
 import Link from 'next/link';
 import {
   Calendar, Clock, CheckCircle2, XCircle, AlertCircle,
@@ -322,6 +323,23 @@ function BookingCard({ booking, onUpdated, onCancelled }: {
           }}>
             {t('joinMeeting')}
           </a>
+        </div>
+      )}
+
+      {/* Moved sessions and the calendar file (part 24) */}
+      {(booking.status === 'pending' || booking.status === 'confirmed') && (
+        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap', fontSize: '0.8rem' }}>
+          {(booking.reschedule_count ?? 0) > 0 && booking.status === 'pending' && (
+            <span style={{ color: 'var(--warning)', fontWeight: 600 }}>{t('movedByStudent')}</span>
+          )}
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={() => { void downloadCalendarFile(booking.id); }}
+            style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem', borderRadius: 8 }}
+          >
+            {t('addToCalendar')}
+          </button>
         </div>
       )}
     </article>

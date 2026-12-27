@@ -37,6 +37,7 @@ export interface EventParams {
   review_hidden: { course: string; reason?: string };
   qa_question_asked: { course: string; question: string };
   qa_question_answered: { question: string; by_instructor?: boolean };
+  booking_rescheduled: { slot?: string; from_slot?: string; student?: string };
 }
 export type NotificationEvent = keyof EventParams;
 
@@ -63,6 +64,7 @@ export const EVENT_CATEGORY: Record<NotificationEvent, NotificationCategory> = {
   review_hidden: 'account',
   qa_question_asked: 'courses',
   qa_question_answered: 'courses',
+  booking_rescheduled: 'bookings',
 };
 
 /** One notification written out: inbox and push use title and body, email the rest too. */

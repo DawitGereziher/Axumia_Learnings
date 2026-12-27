@@ -1259,6 +1259,19 @@
       "send": "Send report",
       "sending": "Sending…",
       "pickReason": "Choose a reason."
+    },
+    "reschedule": {
+      "title": "Move this session",
+      "introPending": "Pick another free time with the same instructor. The instructor confirms the new time.",
+      "introConfirmed": "Pick another free time with the same instructor. The session goes back to them to confirm, and they'll send the meeting link again. You can move it up to 24 hours before it starts, twice at most.",
+      "loading": "Finding free times…",
+      "none": "This instructor has no other free times of the same length right now. You can keep this time, or cancel and book again later.",
+      "pick": "New time",
+      "cancel": "Keep this time",
+      "confirm": "Move session",
+      "saving": "Moving…",
+      "failed": "Couldn't move the session. Try again.",
+      "done": "The session moved. The instructor will confirm the new time."
     }
   },
   "pages": {
@@ -1677,7 +1690,10 @@
         "completed": "Completed",
         "cancelled": "Cancelled",
         "no_show": "No-show"
-      }
+      },
+      "addToCalendar": "Add to calendar",
+      "changeTime": "Change time",
+      "calendarFailed": "Couldn't get the calendar file. Try again."
     },
     "wishlist": {
       "yourPersonal": "Your personal",
@@ -2051,7 +2067,9 @@
         "completed": "Completed",
         "cancelled": "Cancelled",
         "no_show": "No-show"
-      }
+      },
+      "movedByStudent": "The student moved this session to this new time. Confirm it to send the meeting link.",
+      "addToCalendar": "Add to calendar"
     },
     "instructorAvailability": {
       "couldNotCreateSlot": "Could not create slot",

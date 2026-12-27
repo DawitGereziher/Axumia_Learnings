@@ -226,6 +226,16 @@ export const en: Catalog = {
     ],
     cta: { label: 'Read the answer', href: '/my-courses' },
   }),
+  booking_rescheduled: ({ slot, from_slot, student }) => ({
+    title: 'A session moved to a new time',
+    body: `${student ?? 'A student'} moved their session${from_slot ? ` from ${from_slot}` : ''}${slot ? ` to ${slot}` : ''}. Please confirm the new time.`,
+    subject: 'A session moved to a new time',
+    paragraphs: [
+      `${student ?? 'A student'} moved their session${from_slot ? ` from ${from_slot}` : ''}${slot ? ` to ${slot}` : ''}.`,
+      'The old time is open for booking again. Confirm the new time and add the meeting link, as you did before.',
+    ],
+    cta: { label: 'Open my bookings', href: '/instructor/bookings' },
+  }),
 };
 
 export const enLayout: LayoutStrings = {

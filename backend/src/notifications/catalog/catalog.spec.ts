@@ -40,6 +40,11 @@ const SAMPLE: { [E in NotificationEvent]: Parameters<(typeof en)[E]>[0] } = {
     question: 'What does ፊደል mean?',
     by_instructor: true,
   },
+  booking_rescheduled: {
+    slot: '2026-12-30T07:00:00Z',
+    from_slot: '2026-12-29T07:00:00Z',
+    student: 'Abebe',
+  },
 };
 
 describe('notification catalog (part 8)', () => {

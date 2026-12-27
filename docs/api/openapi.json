@@ -1764,6 +1764,35 @@
         "summary": "[Instructor] Delete a slot that has no bookings"
       }
     },
+    "/api/bookings/{id}/calendar.ics": {
+      "get": {
+        "tags": [
+          "Bookings"
+        ],
+        "operationId": "Bookings_calendarFile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The session as a calendar file (student or instructor)"
+      }
+    },
     "/api/bookings/{id}/cancel": {
       "delete": {
         "tags": [
@@ -1937,6 +1966,45 @@
           }
         ],
         "summary": "[Instructor] Reject a pending booking (triggers student refund)"
+      }
+    },
+    "/api/bookings/{id}/reschedule": {
+      "post": {
+        "tags": [
+          "Bookings"
+        ],
+        "operationId": "Bookings_rescheduleBooking",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RescheduleBookingDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Student] Move a session to another free time of the same instructor; the instructor confirms again"
       }
     },
     "/api/certificates": {
@@ -8875,6 +8943,18 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "RescheduleBookingDto": {
+        "properties": {
+          "slot_id": {
+            "description": "The new slot",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slot_id"
+        ],
         "type": "object"
       },
       "ResolveSessionDto": {
