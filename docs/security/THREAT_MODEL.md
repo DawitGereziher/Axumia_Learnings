@@ -47,7 +47,7 @@ The rows use STRIDE: **S**poofing, **T**ampering, **R**epudiation, **I**nformati
 | Privacy | Data kept or shown longer than needed | I | Data map, export and deletion, retention jobs, phone numbers and email addresses masked in logs | — |
 | Web pages | Script injection | T, E | CSP with a fresh nonce per page and `strict-dynamic`, no `unsafe-inline` scripts, user text never rendered as HTML | — |
 | API | Denial of service, scraping | D | Per-IP throttles, per-user limits in the database for posting, page sizes capped, file size limits on uploads | A CDN or WAF in front of the API |
-| Dependencies | A library with a known hole | T, E | Dependency review on every pull request, an audit of what ships, Dependabot updates, image scan in CI | Clear the high findings the audit lists today |
+| Dependencies | A library with a known hole | T, E | Dependency review on every pull request, an audit of what ships, Dependabot updates, image scan in CI | Two moderate findings left in build tools and the job queue (glob and minimatch under the Nest CLI, cron-parser under BullMQ), which need major upgrades |
 | Secrets | A key committed to the repository | I | GitHub secret scanning with push protection, secrets only in k8s secrets | Rotate keys on a schedule |
 | Repudiation | "I never did that" | R | Audit log of admin and money actions, ledger entries are never edited, consent records kept as proof | — |
 
