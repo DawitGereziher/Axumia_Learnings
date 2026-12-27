@@ -8,6 +8,12 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  inRankOrder,
+  parseSearch,
+  searchCourseIds,
+  type SearchMatches,
+} from './course-search';
 import { CacheService } from '../common/services/cache.service';
 import { StorageService } from '../storage/storage.service';
 import { CreateCourseDto } from './dto/create-course.dto';
@@ -171,16 +177,14 @@ export class CoursesService {
       } as any;
     }
 
-    if (search) {
+    // Full-text search, ranked, with a close-spelling fallback (course-search.ts).
+    const parsed = parseSearch(search);
+    let matches: SearchMatches | null = null;
+    if (parsed) {
+      matches = await searchCourseIds(this.prisma, parsed);
       where.AND = [
         ...(Array.isArray(where.AND) ? where.AND : []),
-        {
-          OR: [
-            { title: { contains: search, mode: 'insensitive' } },
-            { description: { contains: search, mode: 'insensitive' } },
-            { tags: { has: search.toLowerCase() } },
-          ],
-        },
+        { id: { in: matches.ids } },
       ];
     }
 
@@ -200,24 +204,44 @@ export class CoursesService {
     else if (sort === SortOrder.POPULAR)
       orderBy = { purchases: { _count: 'desc' } };
 
-    const [data, total] = await this.prisma.$transaction([
-      this.prisma.course.findMany({
+    const include = {
+      instructor: { select: PUBLIC_INSTRUCTOR_SELECT },
+      category: true,
+      _count: { select: { purchases: true, courseReviews: true } },
+      courseReviews: {
+        where: { is_hidden: false },
+        select: { overall_rating: true },
+      },
+    } satisfies Prisma.CourseInclude;
+
+    let data: Prisma.CourseGetPayload<{ include: typeof include }>[];
+    let total: number;
+    if (matches && !query.sort) {
+      // Best match first: page through the ranked ids that pass the other filters.
+      const passing = await this.prisma.course.findMany({
         where,
-        include: {
-          instructor: { select: PUBLIC_INSTRUCTOR_SELECT },
-          category: true,
-          _count: { select: { purchases: true, courseReviews: true } },
-          courseReviews: {
-            where: { is_hidden: false },
-            select: { overall_rating: true },
-          },
-        },
-        skip,
-        take: limit,
-        orderBy,
-      }),
-      this.prisma.course.count({ where }),
-    ]);
+        select: { id: true },
+      });
+      const ranked = inRankOrder(passing, matches.ids);
+      total = ranked.length;
+      const pageIds = ranked.slice(skip, skip + limit).map((r) => r.id);
+      const rows = await this.prisma.course.findMany({
+        where: { id: { in: pageIds } },
+        include,
+      });
+      data = inRankOrder(rows, pageIds);
+    } else {
+      [data, total] = await this.prisma.$transaction([
+        this.prisma.course.findMany({
+          where,
+          include,
+          skip,
+          take: limit,
+          orderBy,
+        }),
+        this.prisma.course.count({ where }),
+      ]);
+    }
 
     const formattedData = data.map((c) => {
       const ratings = c.courseReviews?.map((cr) => cr.overall_rating) ?? [];
@@ -238,6 +262,8 @@ export class CoursesService {
       total,
       page,
       limit,
+      // Present with a search: true when these are close spellings, not exact matches.
+      ...(matches ? { fuzzy: matches.fuzzy } : {}),
     };
     await this.cache.set(cacheKey, result, 300); // 5-minute TTL
     return result;

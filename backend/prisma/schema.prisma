@@ -338,7 +338,10 @@ model Course {
   level         String            @default("beginner") // beginner | intermediate | advanced
   language      String            @default("am") // am | en
   tags          String[]
-  search_vector String? // Postgres tsvector (managed by trigger)
+  /// Full-text search document: title, tags, objectives and description in English (stemmed)
+  /// and as-written words (Amharic, Afaan Oromo, Tigrinya). Kept current by the trigger in
+  /// migration 20261227000000_course_search; never written by the app.
+  search_vector Unsupported("tsvector")?
   created_at    DateTime          @default(now()) @db.Timestamptz
   updated_at    DateTime          @updatedAt @db.Timestamptz
 
@@ -371,6 +374,11 @@ model Course {
   courseReviews      CourseReview[]
   wishlists          Wishlist[]
 
+  @@index([status, created_at(sort: Desc)])
+  @@index([category_id])
+  @@index([instructor_id])
+  @@index([search_vector], type: Gin)
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "courses_title_trgm_idx")
   @@map("courses")
 }
 

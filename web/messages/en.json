@@ -352,6 +352,8 @@
     "sortPopular": "Most popular",
     "sortPriceAsc": "Price, low to high",
     "sortPriceDesc": "Price, high to low",
+    "sortRelevance": "Best match",
+    "fuzzyNotice": "No exact matches for “{search}”. These courses have similar names.",
     "filterLevel": "Course level",
     "filterLanguage": "Language",
     "filterPrice": "Price",
