@@ -866,7 +866,12 @@
       "starting": "በመጀመር ላይ…",
       "resumeQuiz": "ፈተናውን ቀጥል",
       "startQuiz": "ፈተናውን ጀምር",
-      "youVeUsedAll": "ለዚህ ፈተና ያሉዎትን {maxAttempts} ሙከራዎች በሙሉ ተጠቅመዋል።"
+      "youVeUsedAll": "ለዚህ ፈተና ያሉዎትን {maxAttempts} ሙከራዎች በሙሉ ተጠቅመዋል።",
+      "chooseAllThatApply": "የሚመለከታቸውን ሁሉ ይምረጡ።",
+      "gradedSavedAnswers": "ከማስገባትዎ በፊት ጊዜው አልቋል፣ ስለዚህ ከዚያ በፊት የተቀመጡት መልሶች ታርመዋል።",
+      "savingAnswers": "መልሶችዎን በማስቀመጥ ላይ…",
+      "answersSaved": "መልሶች ተቀምጠዋል። ይህን ገጽ ቢዘጉም ሲመለሱ እዚህ ይገኛሉ።",
+      "answersNotSaved": "መልሶችዎን ማስቀመጥ አልተቻለም። ከማስገባትዎ በፊት ግንኙነትዎን ያረጋግጡ።"
     },
     "quizQuizBuilder": {
       "questionType": "የጥያቄ ዓይነት",
@@ -950,7 +955,13 @@
       "deleteQuestion": "ጥያቄውን ሰርዝ",
       "noQuestionsYet": "እስካሁን ምንም ጥያቄ የለም",
       "clickAddQuestionTo": "ፈተናዎን ለመገንባት \"ጥያቄ ጨምር\"ን ይጫኑ።",
-      "removeOption": "አማራጩን አስወግድ"
+      "removeOption": "አማራጩን አስወግድ",
+      "multipleSelect": "የሚመለከታቸውን ሁሉ ምረጥ",
+      "answerOptionsSelectAll": "የመልስ አማራጮች (ትክክለኛዎቹን ሁሉ ምልክት ያድርጉ)",
+      "markAsCorrectOption": "አማራጭ {option}ን እንደ ትክክለኛ መልስ ምልክት አድርግ",
+      "typeShortChoice": "አንድ መልስ",
+      "typeShortSelect": "የሚመለከቱ ሁሉ",
+      "typeShortTrueFalse": "እውነት/ሐሰት"
     },
     "settingsAvatarUploader": {
       "uploadCourseThumbnail": "የኮርስ ምስል ጫን",
@@ -1174,6 +1185,29 @@
       "othersConfirm": "ከሌሎች መሣሪያዎችና አሳሾች ሁሉ ይውጡ? እዚህ እንደገቡ ይቆያሉ።",
       "signedOutOne": "{device} ወጥቷል።",
       "signedOutOthers": "{count, plural, =0 {ሌላ የገባ መሣሪያ አልነበረም።} one {ከ# ሌላ መሣሪያ ወጥተዋል።} other {ከ# ሌሎች መሣሪያዎች ወጥተዋል።}}"
+    },
+    "quizResults": {
+      "show": "ተማሪዎች እንዴት እየሰሩ እንደሆነ ይመልከቱ",
+      "hide": "ውጤቶችን ደብቅ",
+      "loading": "ውጤቶችን በመጫን ላይ…",
+      "loadFailed": "ውጤቶቹን መጫን አልተቻለም። እንደገና ይሞክሩ።",
+      "none": "እስካሁን ማንም ይህን ፈተና አልወሰደም።",
+      "passed": "ያለፉ ተማሪዎች",
+      "averageScore": "አማካይ ውጤት",
+      "passMark": "የማለፊያ ነጥብ {score}%",
+      "attempts": "ሙከራዎች",
+      "averageTime": "አማካይ ጊዜ",
+      "minutes": "{minutes} ደቂቃ",
+      "byQuestion": "በጥያቄ ትክክለኛ መልሶች",
+      "answeredBy": "{count, plural, one {አንድ ጊዜ ተመልሷል} other {# ጊዜ ተመልሷል}}",
+      "worthALook": "እንደገና መታየት ያለበት",
+      "recent": "የቅርብ ጊዜ ሙከራዎች",
+      "learner": "ተማሪ",
+      "attempt": "ሙከራ",
+      "score": "ውጤት",
+      "when": "መቼ",
+      "aLearner": "አንድ ተማሪ",
+      "timedOut": "ጊዜው አልቋል"
     }
   },
   "pages": {

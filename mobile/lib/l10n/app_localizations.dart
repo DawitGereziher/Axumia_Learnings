@@ -240,6 +240,9 @@ class AppLocalizations {
     'resourcesCount': 'Resources ({count})',
     'markDone': 'Mark done',
     'lessonDone': 'Done',
+    'chooseAllThatApply': 'Choose all that apply.',
+    'typeYourAnswer': 'Type your answer here',
+    'quizGradedSaved': 'Time ran out before you submitted, so the answers saved before then were graded.',
   };
 
   static const Map<String, String> _am = {
@@ -454,6 +457,9 @@ class AppLocalizations {
     'resourcesCount': 'ግብዓቶች ({count})',
     'markDone': 'እንደተጠናቀቀ ምልክት አድርግ',
     'lessonDone': 'ተጠናቋል',
+    'chooseAllThatApply': 'የሚመለከታቸውን ሁሉ ይምረጡ።',
+    'typeYourAnswer': 'መልስዎን እዚህ ይጻፉ',
+    'quizGradedSaved': 'ከማስገባትዎ በፊት ጊዜው አልቋል፣ ስለዚህ ከዚያ በፊት የተቀመጡት መልሶች ታርመዋል።',
   };
 
   static const Map<String, Map<String, String>> _all = {
@@ -674,6 +680,9 @@ class AppLocalizations {
   String get resourcesCount => _t('resourcesCount');
   String get markDone => _t('markDone');
   String get lessonDone => _t('lessonDone');
+  String get chooseAllThatApply => _t('chooseAllThatApply');
+  String get typeYourAnswer => _t('typeYourAnswer');
+  String get quizGradedSaved => _t('quizGradedSaved');
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

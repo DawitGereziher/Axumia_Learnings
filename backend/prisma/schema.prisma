@@ -1370,6 +1370,10 @@ model QuizAttempt {
   option_orders  Json?
   // Answer key copied at start, so later edits do not change this attempt's grade
   answer_key     Json?
+  // { questionId: answer as shown } saved while the attempt is open, so a reload or a lost
+  // connection keeps them; graded if time runs out before the learner submits (part 19)
+  saved_answers  Json?
+  saved_at       DateTime? @db.Timestamptz
 
   score        Int? // 0–100 percentage, rounded down; null while in progress
   passed       Boolean?

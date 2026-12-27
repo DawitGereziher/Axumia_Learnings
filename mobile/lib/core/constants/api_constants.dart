@@ -127,6 +127,9 @@ class ApiConstants {
   /// Starts a server-timed attempt, or resumes the open one (phase 4).
   static String startQuizAttempt(String quizId) => '/api/quizzes/$quizId/attempts';
   static String submitQuizAttempt(String quizId) => '/api/quizzes/$quizId/attempt';
+  /// Answers given so far on an open attempt (PUT); graded if time runs out first.
+  static String saveQuizAnswers(String quizId, String attemptId) =>
+      '/api/quizzes/$quizId/attempts/$attemptId/answers';
   static String myQuizAttempts(String quizId) => '/api/quizzes/$quizId/attempts/mine';
 
   // ── 1-on-1 Tutoring & Booking Endpoints ─────────────────────────────────────

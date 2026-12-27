@@ -866,7 +866,12 @@
       "starting": "Starting…",
       "resumeQuiz": "Resume Quiz",
       "startQuiz": "Start Quiz",
-      "youVeUsedAll": "You’ve used all {maxAttempts} attempt(s) for this quiz."
+      "youVeUsedAll": "You’ve used all {maxAttempts} attempt(s) for this quiz.",
+      "chooseAllThatApply": "Choose all that apply.",
+      "gradedSavedAnswers": "Time ran out before you submitted, so the answers saved before then were graded.",
+      "savingAnswers": "Saving your answers…",
+      "answersSaved": "Answers saved. If you close this page, they'll be here when you come back.",
+      "answersNotSaved": "Couldn't save your answers. Check your connection before you submit."
     },
     "quizQuizBuilder": {
       "questionType": "Question Type",
@@ -950,7 +955,13 @@
       "deleteQuestion": "Delete question",
       "noQuestionsYet": "No questions yet",
       "clickAddQuestionTo": "Click \"Add Question\" to build your quiz.",
-      "removeOption": "Remove option"
+      "removeOption": "Remove option",
+      "multipleSelect": "Choose all that apply",
+      "answerOptionsSelectAll": "Answer options (tick every right answer)",
+      "markAsCorrectOption": "Mark option {option} as a right answer",
+      "typeShortChoice": "One answer",
+      "typeShortSelect": "All that apply",
+      "typeShortTrueFalse": "True/false"
     },
     "settingsAvatarUploader": {
       "uploadCourseThumbnail": "Upload course thumbnail",
@@ -1174,6 +1185,29 @@
       "othersConfirm": "Sign out of every other device and browser? You stay signed in here.",
       "signedOutOne": "{device} is signed out.",
       "signedOutOthers": "{count, plural, =0 {No other devices were signed in.} one {Signed out of # other device.} other {Signed out of # other devices.}}"
+    },
+    "quizResults": {
+      "show": "See how learners are doing",
+      "hide": "Hide results",
+      "loading": "Loading results…",
+      "loadFailed": "Couldn't load the results. Try again.",
+      "none": "No one has taken this quiz yet.",
+      "passed": "Learners who passed",
+      "averageScore": "Average score",
+      "passMark": "Pass mark {score}%",
+      "attempts": "Attempts",
+      "averageTime": "Average time",
+      "minutes": "{minutes} min",
+      "byQuestion": "Right answers by question",
+      "answeredBy": "{count, plural, one {Answered once} other {Answered # times}}",
+      "worthALook": "worth a second look",
+      "recent": "Recent attempts",
+      "learner": "Learner",
+      "attempt": "Attempt",
+      "score": "Score",
+      "when": "When",
+      "aLearner": "A learner",
+      "timedOut": "Time ran out"
     }
   },
   "pages": {

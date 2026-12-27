@@ -5559,6 +5559,53 @@
         "summary": "Get the current student's attempts for a quiz"
       }
     },
+    "/api/quizzes/{id}/attempts/{attemptId}/answers": {
+      "put": {
+        "tags": [
+          "Quizzes"
+        ],
+        "operationId": "Quiz_saveAnswers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "attemptId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAnswersDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save the answers given so far on an open attempt. If time runs out before you submit, these are graded."
+      }
+    },
     "/api/quizzes/{id}/qti": {
       "get": {
         "tags": [
@@ -5779,6 +5826,35 @@
           }
         ],
         "summary": "Move a question up or down (instructor)"
+      }
+    },
+    "/api/quizzes/{id}/results": {
+      "get": {
+        "tags": [
+          "Quizzes"
+        ],
+        "operationId": "Quiz_getResults",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "How a quiz is going: pass rate, average score and how often each question is answered right (instructor)"
       }
     },
     "/api/resources": {
@@ -8164,6 +8240,7 @@
           "type": {
             "enum": [
               "multiple_choice",
+              "multiple_select",
               "true_false",
               "text"
             ],
@@ -8464,6 +8541,20 @@
         ],
         "type": "object"
       },
+      "SaveAnswersDto": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/SubmittedAnswerDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "answers"
+        ],
+        "type": "object"
+      },
       "SaveLessonNoteDto": {
         "properties": {},
         "type": "object"
@@ -8663,7 +8754,7 @@
       "SubmittedAnswerDto": {
         "properties": {
           "answer": {
-            "description": "For choice questions, the index of the option as shown in this attempt; for text, the answer",
+            "description": "For choice questions, the index of the option as shown in this attempt (for multiple_select, every picked index joined by commas, e.g. \"0,2\"); for text, the answer",
             "type": "string"
           },
           "question_id": {
@@ -9016,6 +9107,7 @@
           "type": {
             "enum": [
               "multiple_choice",
+              "multiple_select",
               "true_false",
               "text"
             ],

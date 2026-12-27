@@ -210,5 +210,8 @@
   "curriculumCount": "ሥርዓተ ትምህርት ({count})",
   "resourcesCount": "ግብዓቶች ({count})",
   "markDone": "እንደተጠናቀቀ ምልክት አድርግ",
-  "lessonDone": "ተጠናቋል"
+  "lessonDone": "ተጠናቋል",
+  "chooseAllThatApply": "የሚመለከታቸውን ሁሉ ይምረጡ።",
+  "typeYourAnswer": "መልስዎን እዚህ ይጻፉ",
+  "quizGradedSaved": "ከማስገባትዎ በፊት ጊዜው አልቋል፣ ስለዚህ ከዚያ በፊት የተቀመጡት መልሶች ታርመዋል።"
 }
