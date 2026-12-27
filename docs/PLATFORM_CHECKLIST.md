@@ -35,7 +35,7 @@ new features. Change the order whenever you like.
 | 10 | **Web design and layout** | ✅ | Done in #22: about 60 screens and the admin console use theme colours, so the light theme no longer shows light text on white; shared loading, empty and error states; a CI check against fixed dark-theme colours; CI checks for sideways scrolling at 360 px and light-theme contrast (`docs/DESIGN_SYSTEM.md`) | **Needs you:** a click through a few screens in the light theme. The course pages and editor move to tokens after #11 | #22 |
 | 11 | **Sign-up, sign-in and accounts** | ✅ | Phase 2 and the audit: secure cookies, CSRF, MFA, hashed refresh tokens, breached-password check, email verification, Google/Facebook/Microsoft/Apple | Done in code. **Needs you:** Microsoft and Apple credentials (`docs/SIGN_IN_SETUP.md`); native Apple sign-in may be needed for App Store review | — |
 | 12 | **Profiles and settings** | ✅ | Done in #23: the real list of signed-in devices (it was made up), sign out one device or everywhere else, photos cropped, resized and stripped of camera data before upload, plain upload errors; time zone and language were already in one place | — | #23 |
-| 13 | **Instructor onboarding and verification (KYC)** | 🟡 | Encrypted KYC, admin approval, teaching gated on approval | Guided onboarding checklist, clear status and rejection reasons, re-submission, payout details step, emails at each step | — |
+| 13 | **Instructor onboarding and verification (KYC)** | ✅ | Done in #24: a guided checklist (profile, photo, identity check, first course, payout details) on the dashboard and in settings; emails and inbox notices in English and Amharic when an application is submitted, approved or turned down, with the reason; identity-check admins are told of each new application | — | #24 |
 | 14 | **Privacy and data protection** | ✅ | Phase 7: export, deletion, consent records, retention jobs, age gate, guardian consent, encrypted fields | Done in code. **Needs you:** legal review of the privacy policy and terms | — |
 | 15 | **Course creation and editor** | 🔵 | Rebuilt in #11 | Covered by #11 | #11 |
 | 16 | **Course page** | 🔵 | Rebuilt in #11 | Covered by #11 | #11 |
@@ -73,5 +73,6 @@ new features. Change the order whenever you like.
 | 9 | Admin console | #21 (on #20) | all passing |
 | 10 | Web design and layout | #22 (on #21) | all passing |
 | 12 | Profiles and settings | #23 (on #22) | all passing |
+| 13 | Instructor onboarding and verification | #24 (on #23) | all passing |
 
 Each part is listed here once its pull request has passing checks; merging is yours. From part 2 on, each pull request is stacked on the one before, so they merge in order without conflicts.
