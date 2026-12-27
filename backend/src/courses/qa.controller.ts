@@ -88,8 +88,8 @@ export class QaController {
   @RequireParticipation()
   @RequireVerifiedEmail()
   @Throttle({
-    short: { limit: 2, ttl: 1000 },
-    long: { limit: 20, ttl: 3_600_000 },
+    short: { limit: 5, ttl: 1000 },
+    long: { limit: 30, ttl: 60_000 },
   })
   @ApiOperation({
     summary: 'Ask about the course as a whole, or one of its lessons',
