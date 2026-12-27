@@ -136,7 +136,15 @@ export default function LanguageSwitcher() {
                     textAlign: 'start',
                   }}
                 >
-                  <span>{opt.nativeName}</span>
+                  <span style={{ display: 'flex', flexDirection: 'column' }}>
+                    <span>{opt.nativeName}</span>
+                    {!opt.complete && (
+                      // In the reader's current language, so they know what to expect before switching
+                      <span lang={language} dir={direction(language)} style={{ fontSize: '0.7rem', fontWeight: 400, color: 'var(--text-secondary)' }}>
+                        {t('partial')}
+                      </span>
+                    )}
+                  </span>
                   {selected && <Check size={14} aria-hidden="true" />}
                 </button>
               </li>

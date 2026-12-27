@@ -173,7 +173,8 @@
   "language": {
     "label": "Language",
     "choose": "Choose a language",
-    "current": "Current language: {name}"
+    "current": "Current language: {name}",
+    "partial": "Partly translated"
   },
   "errors": {
     "title": "Something went wrong",
@@ -895,9 +896,7 @@
       "exportQti": "Export QTI",
       "downloadTheQuestionsAs": "Download the questions as a QTI 3.0 package for another platform",
       "deleteQuiz": "Delete Quiz",
-      "notImported": "not imported:",
-      "was": " was",
-      "sWere": "s were",
+      "qtiNotImported": "{count, plural, one {# question was not imported:} other {# questions were not imported:}}",
       "quizTitle": "Quiz Title *",
       "eGModule1": "e.g. Module 1 Review Quiz",
       "descriptionOptional": "Description (optional)",
@@ -2025,7 +2024,7 @@
       "addRequirement": "+ Add Requirement",
       "requirement": "Requirement {i}",
       "step5LiveCourse": "Step 5: Live Course Preview",
-      "hereIsHowYour": "Here is how your course listing will look to students on EthioLearn.",
+      "hereIsHowYour": "Here is how your course listing will look to students on Axumia.",
       "coursePreview": "Course Preview",
       "untitledCourse": "Untitled Course",
       "courseDescriptionPreview": "Course description preview...",
@@ -2281,7 +2280,7 @@
       "mentors": "mentors.",
       "handPickedCertifiedProfessors": "Hand-picked certified professors and tech industry veterans available for 1-on-1 tutoring.",
       "etbHr": "{hourlyRate} ETB/hr",
-      "utEnimAdMinim": "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.",
+      "noBio": "This instructor hasn’t written a bio yet.",
       "reviews": "({iReviewsCount} reviews)",
       "bookSession": "Book Session →",
       "previousPage": "Previous Page",
@@ -2372,7 +2371,7 @@
       "lastName": "Last Name",
       "lastName2": "Last name",
       "professionalHeadline": "Professional Headline",
-      "eGSeniorSoftware": "e.g. Senior Software Engineer &amp; CS University Lecturer",
+      "eGSeniorSoftware": "e.g. Senior Software Engineer & CS University Lecturer",
       "aboutTeachingPhilosophy": "About & Teaching Philosophy",
       "introduceYourTeachingStyle": "Introduce your teaching style, past student successes, and what makes your approach effective...",
       "locationCity": "Location / City",

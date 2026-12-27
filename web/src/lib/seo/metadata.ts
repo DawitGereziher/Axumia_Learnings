@@ -3,7 +3,7 @@
  * when a page sets its own, so pages build them with these helpers to keep the site-wide parts.
  */
 import type { Metadata } from 'next';
-import { locales, localisedPath, type Locale } from '@/i18n/locales';
+import { completeLocales, locales, localisedPath, type Locale } from '@/i18n/locales';
 import { siteUrl } from './public-api';
 
 /** Open Graph wants language_TERRITORY */
@@ -34,14 +34,17 @@ export function disallowedPaths(): string[] {
   return [...base, ...locales.filter((l) => l !== 'en').flatMap((l) => base.map((p) => `/${l}${p}`))];
 }
 
-/** canonical plus one hreflang address per language and x-default (Google's guidance). */
+/**
+ * canonical plus one hreflang address per fully translated language and x-default (Google's
+ * guidance). A partly translated language is left out: its pages are mostly English.
+ */
 export function alternatesFor(locale: Locale, path: string): Metadata['alternates'] {
   const site = siteUrl();
   if (!site) return undefined;
   return {
     canonical: `${site}${localisedPath(locale, path)}`,
     languages: {
-      ...Object.fromEntries(locales.map((l) => [l, `${site}${localisedPath(l, path)}`])),
+      ...Object.fromEntries(completeLocales.map((l) => [l, `${site}${localisedPath(l, path)}`])),
       'x-default': `${site}${path}`,
     },
   };

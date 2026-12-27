@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { locales, localisedPath } from '@/i18n/locales';
+import { completeLocales, localisedPath } from '@/i18n/locales';
 import { getPublic, siteUrl } from '@/lib/seo/public-api';
 
 // Built when asked for, from API answers cached for an hour (getPublic), so new courses show up
@@ -38,7 +38,7 @@ function entry(site: string, path: string, extra: Omit<MetadataRoute.Sitemap[num
   return {
     url: `${site}${path}`,
     alternates: {
-      languages: Object.fromEntries(locales.map((l) => [l, `${site}${localisedPath(l, path)}`])),
+      languages: Object.fromEntries(completeLocales.map((l) => [l, `${site}${localisedPath(l, path)}`])),
     },
     ...extra,
   };

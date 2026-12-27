@@ -265,7 +265,7 @@ export default function InstructorsPage() {
                             lineHeight: 1.5, marginBottom: '1rem',
                             display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
                           }}>
-                            {i.bio || tr('utEnimAdMinim')}
+                            {i.bio || tr('noBio')}
                           </p>
 
                           {/* Rating & Reviews (Real Data) */}
