@@ -143,6 +143,7 @@ export default function InstructorEarningsPage() {
     <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)', display: 'flex', flexDirection: 'column' }}>
       <Navbar />
 
+      <main id="main-content" tabIndex={-1} style={{ flex: 1 }}>
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <div style={{
         paddingTop: 90, paddingBottom: '2.5rem',
@@ -331,6 +332,8 @@ export default function InstructorEarningsPage() {
 
         </div>
       </div>
+
+      </main>
 
       {/* ── Request Payout Modal ───────────────────────────────────────── */}
       {showPayoutModal && (

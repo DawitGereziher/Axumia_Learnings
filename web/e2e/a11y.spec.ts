@@ -99,6 +99,9 @@ test('the language prefix sets lang and dir', async ({ page }) => {
 
 test('the first Tab reaches the skip link, and it moves focus to the main content', async ({ page }) => {
   await page.goto('/courses');
+  // A loading view can briefly sit beside the page; wait until the page alone is there
+  await page.waitForLoadState('networkidle');
+  await expect(page.locator('#main-content')).toHaveCount(1);
   await page.keyboard.press('Tab');
   const skip = page.locator('a[href="#main-content"]');
   await expect(skip).toBeFocused();
