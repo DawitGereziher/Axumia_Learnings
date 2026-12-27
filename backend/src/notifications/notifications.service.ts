@@ -269,10 +269,12 @@ ${escapeHtml(layout.footerWhy)}<br>
         const isProd = this.config.get('NODE_ENV') === 'production';
         if (isProd) {
           this.logger.error(
-            `[SMTP Config Error] Cannot send email to ${to} — SMTP_USER is not configured in production.`,
+            `[SMTP Config Error] Cannot send email to ${maskAddress(to)} — SMTP_USER is not configured in production.`,
           );
         } else {
-          this.logger.warn(`[SMTP Mock] Email to ${to} | Subject: ${subject}`);
+          this.logger.warn(
+            `[SMTP Mock] Email to ${maskAddress(to)} | Subject: ${subject}`,
+          );
         }
         return;
       }
@@ -284,9 +286,13 @@ ${escapeHtml(layout.footerWhy)}<br>
         ...(opts.text ? { text: opts.text } : {}),
         ...(opts.headers ? { headers: opts.headers } : {}),
       });
-      this.logger.log(`[Email Sent] To: ${to} | Subject: ${subject}`);
+      this.logger.log(
+        `[Email Sent] To: ${maskAddress(to)} | Subject: ${subject}`,
+      );
     } catch (err: any) {
-      this.logger.error(`[Email Failed] To: ${to} | Error: ${err.message}`);
+      this.logger.error(
+        `[Email Failed] To: ${maskAddress(to)} | Error: ${err.message}`,
+      );
       // Thrown on, so a queued job is retried with the queue's backoff instead of being lost.
       throw err;
     }
@@ -303,11 +309,13 @@ ${escapeHtml(layout.footerWhy)}<br>
       const isProd = this.config.get('NODE_ENV') === 'production';
       if (isProd) {
         this.logger.error(
-          `[AfroMessage Config Error] Cannot send SMS to ${phone} — AFROMESSAGE_TOKEN is not configured in production.`,
+          `[AfroMessage Config Error] Cannot send SMS to ${maskPhone(phone)} — AFROMESSAGE_TOKEN is not configured in production.`,
         );
       } else {
+        // The text can hold a sign-in code, so it is logged only on a developer's own machine
+        const showText = this.config.get('NODE_ENV') === 'development';
         this.logger.log(
-          `[AfroMessage Mock SMS] To: ${phone} | Text: "${message}"`,
+          `[AfroMessage Mock SMS] To: ${maskPhone(phone)}${showText ? ` | Text: "${message}"` : ''}`,
         );
       }
       return;
@@ -337,13 +345,27 @@ ${escapeHtml(layout.footerWhy)}<br>
         );
       }
 
-      this.logger.log(`[AfroMessage SMS Sent] To: ${formattedPhone}`);
+      this.logger.log(
+        `[AfroMessage SMS Sent] To: ${maskPhone(formattedPhone)}`,
+      );
     } catch (err: any) {
       this.logger.error(
-        `[AfroMessage SMS Failed] To: ${phone} | Error: ${err.message}`,
+        `[AfroMessage SMS Failed] To: ${maskPhone(phone)} | Error: ${err.message}`,
       );
     }
   }
+}
+
+/** An email address as logs show it: the first letter and the domain. */
+export function maskAddress(email: string): string {
+  const [name, domain] = String(email).split('@');
+  return domain ? `${name.charAt(0)}•••@${domain}` : '•••';
+}
+
+/** A phone number as logs show it: only the last two digits (checklist part 32). */
+export function maskPhone(phone: string): string {
+  const digits = String(phone).replace(/\D/g, '');
+  return digits.length <= 2 ? '••' : `••••${digits.slice(-2)}`;
 }
 
 function escapeHtml(text: string): string {

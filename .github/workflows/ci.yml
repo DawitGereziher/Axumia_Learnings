@@ -17,6 +17,36 @@ env:
   NODE_VERSION: 22
 
 jobs:
+  # ── Security: new dependencies and known holes (checklist part 32) ─────────
+  # A pull request may not add a dependency with a known high or critical hole. The audit
+  # fails on critical ones in what ships, and lists the rest in the job summary so they are
+  # seen; Dependabot (.github/dependabot.yml) opens the updates. Secret scanning with push
+  # protection is on in the repository settings.
+  security:
+    name: Security — dependency review and audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: New dependencies have no high or critical holes
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: never
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Audit what ships (backend, web, D-auth)
+        run: |
+          status=0
+          for dir in backend web D-auth; do
+            echo "## $dir" >> "$GITHUB_STEP_SUMMARY"
+            (cd "$dir" && npm audit --omit=dev --audit-level=high) > "/tmp/audit-$dir.txt" 2>&1 || true
+            tail -n 3 "/tmp/audit-$dir.txt" >> "$GITHUB_STEP_SUMMARY"
+            (cd "$dir" && npm audit --omit=dev --audit-level=critical) > /dev/null 2>&1 || { echo "::error::$dir has a critical dependency hole"; status=1; }
+          done
+          exit $status
+
   # ── Backend ────────────────────────────────────────────────────────────────
   backend:
     name: Backend — type check, lint, test, build
@@ -157,7 +187,7 @@ jobs:
         run: npm run test:int -- --ci
 
   # ── API end to end ─────────────────────────────────────────────────────────
-  # The 12 gateway suites (backend/test/regression) against the built API, a fresh
+  # The 13 gateway suites (backend/test/regression) against the built API, a fresh
   # database and Redis: sign-up to certificate, bookings, help escrow, payments, payouts.
   api-e2e:
     name: API — end-to-end gateway suites
@@ -231,7 +261,7 @@ jobs:
       - name: Create the gateway administrator (two-step verification on)
         run: npm run test:api:seed -- --url http://localhost:3000
 
-      - name: Run the 12 gateway suites
+      - name: Run the 13 gateway suites
         run: npm run test:api -- --url http://localhost:3000
 
       - name: API log
