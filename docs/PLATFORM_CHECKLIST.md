@@ -53,10 +53,10 @@ new features. Change the order whenever you like.
 | 28 | **Instructor earnings and payouts** | ✅ | Done in #34: net earnings by month for the last year with a table view, totals for each course and service, the days held money becomes available, and a yearly statement to download (every sale, refund, fee and payout with tax withheld), all from the ledger in the instructor's time zone. **Still needs you:** tax registration details before the statement can be an official tax document | Earnings charts on the phone | #34 |
 | 29 | **Instructor analytics** | ✅ | Done in #35: a Course analytics page for every course, and a detail page per course with new learners by month, completion, learners active in the last 30 days, how many started and finished each lesson with the lesson where most stop, each quiz's attempts, average score and pass rates, and star ratings. Revenue over time is on the earnings page (#34) | Analytics on the phone | #35 |
 | 30 | **E-learning standards (LTI, SCORM/cmi5, xAPI, QTI)** | ✅ | Phase 5, reviewed again for part 30 with nothing to change: LTI 1.3 with deep linking, grades and rosters, per-platform keys; SCORM 1.2, SCORM 2004 and cmi5 packages on a separate content host; xAPI; QTI import and export, including the multiple-choice-with-several-answers type added in #27 | **Needs you:** 1EdTech certification, if you want the logo | (phase 5) |
-| 31 | **Accessibility** | 🟡 | Phase 6: axe checks in CI on public pages, captions required | Axe checks on signed-in pages too, manual keyboard and screen-reader pass of key journeys, accessibility statement | — |
-| 32 | **Security** | 🟡 | Phases 1–2 and the audit closed the known holes | Dependency and secret scanning in CI, security headers checked in tests, a written threat model, an outside penetration test before launch | — |
-| 33 | **Organisations and teams (B2B)** | 🔴 | Doesn't exist | Organisations with seats, admins, SSO and reports. **Needs you:** is this in scope for launch? | — |
-| 34 | **Documentation** | 🟡 | Architecture, gap analysis, roadmap, phase notes, operations notes; README still describes old test numbers | README that matches the code, setup guide, runbooks for incidents, payments and restores | — |
+| 31 | **Accessibility** | ✅ | Done in #36: axe checks now cover signed-in pages (messages, certificates, course analytics, earnings) and a keyboard-only conversation. They found and fixed three real problems: the account button's name, a missing main landmark on earnings, and chart bars screen readers couldn't read. There is now an accessibility statement in English and Amharic, and a guide to the manual pass | **Needs you:** a person to do the manual pass with NVDA, VoiceOver and TalkBack (steps in docs/ACCESSIBILITY.md) | #36 |
+| 32 | **Security** | ✅ | Done in #37: CSP and security headers tested on the website and by a 13th gateway suite; dependency audit in CI, with review of new dependencies; Dependabot; phone numbers and email addresses masked in logs; a written threat model | **Needs you:** turn on the dependency graph so new dependencies are reviewed; decide on the 18 high-rated dependency updates; book the outside penetration test (scope in docs/security/THREAT_MODEL.md) | #37 |
+| 33 | **Organisations and teams (B2B)** | ✅ | Done in #38: organisations with seats set by an admin, invitations by email that say what the organisation will see, owners and admins, course hand-outs that never touch courses people paid for, and a progress report with a CSV | **Needs you:** single sign-on needs each organisation's identity-provider details; pricing if organisations should buy seats on the site | #38 |
+| 34 | **Documentation** | ✅ | Done in #39: a setup guide with every CI check, runbooks for incidents, payments, payouts and restores, a README that matches the code with an index of every document, and the missing settings in .env.example. It also fixed email sign-in, because the code read SMTP_PASS while .env.example said SMTP_PASSWORD | — | #39 |
 
 ## Done
 
@@ -86,5 +86,9 @@ new features. Change the order whenever you like.
 | 28 | Instructor earnings and payouts | #34 (on #33) | all passing |
 | 29 | Instructor analytics | #35 (on #34) | all passing |
 | 30 | E-learning standards | reviewed, no change | — |
+| 31 | Accessibility | #36 (on #35) | all passing |
+| 32 | Security | #37 (on #36) | all passing |
+| 33 | Organisations and teams | #38 (on #37) | all passing |
+| 34 | Documentation | #39 (on #38) | all passing |
 
 Each part is listed here once its pull request has passing checks; merging is yours. From part 2 on, each pull request is stacked on the one before, so they merge in order without conflicts.
