@@ -24,7 +24,7 @@ new features. Change the order whenever you like.
 | # | Part | Status | Today | Professional level means | PR |
 |---|---|---|---|---|---|
 | 1 | **Logging and monitoring** | ✅ | Done in #13: request IDs on every log line, response and error; JSON logs with secrets and emails removed; `/metrics` for Prometheus (requests, payments, queues, process); 8 alerts; Sentry-compatible error tracking | Request IDs, structured logs, metrics, alerts and error tracking. **Needs you:** a log store, Prometheus, `METRICS_TOKEN`, and a Sentry/GlitchTip DSN if you want error tracking | #13 |
-| 2 | **Automated tests and CI** | 🟡 | 47 unit specs, 8 database specs, Playwright accessibility checks, D-auth tests; 1,027 lint warnings; Flutter tests exist but CI only runs `analyze`; the old "194 tests" regression suite isn't run | Flutter tests in CI, coverage measured with a floor, regression suite or its replacement in CI, lint warnings paid down module by module and turned into errors, README badges that match CI | — |
+| 2 | **Automated tests and CI** | ✅ | Done in #14: the 12 end-to-end API suites pass again (200 checks) and run in CI against the built API, Postgres and Redis; `flutter test` in CI; unit coverage floor; lint warnings capped at 815 so they only go down; README matches CI. Found and fixed a buyer-facing leak of internal payment details | Every layer tested in CI with gates. Next: pay the lint warnings down module by module and raise the coverage floor as parts add tests | #14 |
 | 3 | **Deploy and infrastructure** | 🟡 | Dockerfiles run as non-root; K8s has limits and 2 replicas for API and web; Postgres and Redis are single in-cluster pods with no backups; workers run inside the API | Managed Postgres with point-in-time recovery and a restore drill, separate worker deployment, HPA, PodDisruptionBudget, NetworkPolicy, image and dependency scanning in CI. **Needs you:** choice of database and hosting provider | — |
 | 4 | **Search and catalogue** | 🟡 | Filters work after the audit; search uses `contains`, the `search_vector` column is never filled | Postgres full-text search with ranking, indexes, Amharic-friendly matching, typo-tolerant suggestions, fast filters and sort | — |
 | 5 | **Public pages: SEO and speed** | 🔴 | 47 of 52 web pages are client-only, so crawlers and slow 3G phones see empty pages; no sitemap or robots file; little page metadata | Server-rendered home, catalogue, course, instructor and certificate pages, sitemap and robots, per-page titles and descriptions, Open Graph and course structured data, cache headers, good Core Web Vitals | — |
@@ -63,5 +63,6 @@ new features. Change the order whenever you like.
 | # | Part | Pull request | Checks |
 |---|---|---|---|
 | 1 | Logging and monitoring | #13 | all passing |
+| 2 | Automated tests and CI | #14 (on #13) | all passing |
 
-Each part is listed here once its pull request has passing checks; merging is yours.
+Each part is listed here once its pull request has passing checks; merging is yours. From part 2 on, each pull request is stacked on the one before, so they merge in order without conflicts.
