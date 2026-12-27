@@ -314,7 +314,7 @@ export default function HelpRequestDetailPage() {
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
                             <div style={{
                               width: 44, height: 44, borderRadius: '50%', background: 'var(--pine-deep)',
-                              color: 'var(--highlight-text)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                              color: '#fde047', display: 'flex', alignItems: 'center', justifyContent: 'center',
                               fontWeight: 800, fontSize: '1rem', border: '2px solid var(--card-border)', flexShrink: 0,
                             }}>
                               {bid.helper?.user?.first_name?.[0] || '?'}

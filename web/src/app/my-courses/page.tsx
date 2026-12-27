@@ -127,7 +127,7 @@ export default function StudentMyLearningPage() {
                 background: 'var(--overlay-2)', border: '1px solid rgba(255, 255, 255, 0.2)',
                 borderRadius: 999, padding: '0.35rem 1.1rem', fontSize: '0.75rem',
                 fontWeight: 800, letterSpacing: '0.2em', textTransform: 'uppercase',
-                color: 'var(--highlight-text)', marginBottom: '1.25rem',
+                color: '#fde047', marginBottom: '1.25rem',
               }}>
                 <Sparkles size={14} /> M Y  L E A R N I N G  H U B
               </div>
@@ -135,10 +135,10 @@ export default function StudentMyLearningPage() {
               <h1 style={{
                 fontFamily: 'Outfit, sans-serif', fontWeight: 800,
                 fontSize: 'clamp(2rem, 3.8vw, 3rem)', lineHeight: 1.15,
-                color: 'var(--text-primary)', marginBottom: '1rem', letterSpacing: '-0.02em',
+                color: '#ffffff', marginBottom: '1rem', letterSpacing: '-0.02em',
               }}>
                 {t('welcomeBackKeepYour')}{' '}
-                <span style={{ position: 'relative', display: 'inline-block', color: 'var(--highlight-text)' }}>
+                <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
                   {t('momentumGoing')}
                   <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3" fill="none" />
@@ -161,7 +161,7 @@ export default function StudentMyLearningPage() {
                 padding: '1.25rem 1.75rem', borderRadius: 24, textAlign: 'center', minWidth: 130,
                 backdropFilter: 'blur(10px)',
               }}>
-                <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1 }}>{totalCourses}</div>
+                <div style={{ fontSize: '2rem', fontWeight: 800, color: '#ffffff', lineHeight: 1 }}>{totalCourses}</div>
                 <div style={{ fontSize: '0.8rem', color: 'rgba(255, 255, 255, 0.8)', fontWeight: 700, marginTop: 6, textTransform: 'uppercase', letterSpacing: '0.08em' }}>{t('enrolled')}</div>
               </div>
               <div style={{
@@ -169,8 +169,8 @@ export default function StudentMyLearningPage() {
                 padding: '1.25rem 1.75rem', borderRadius: 24, textAlign: 'center', minWidth: 130,
                 backdropFilter: 'blur(10px)',
               }}>
-                <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--highlight-text)', lineHeight: 1 }}>{completedCourses.length}</div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--highlight-text)', fontWeight: 700, marginTop: 6, textTransform: 'uppercase', letterSpacing: '0.08em' }}>{t('completed')}</div>
+                <div style={{ fontSize: '2rem', fontWeight: 800, color: '#fde047', lineHeight: 1 }}>{completedCourses.length}</div>
+                <div style={{ fontSize: '0.8rem', color: '#fde047', fontWeight: 700, marginTop: 6, textTransform: 'uppercase', letterSpacing: '0.08em' }}>{t('completed')}</div>
               </div>
             </div>
           </div>

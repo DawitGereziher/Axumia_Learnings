@@ -244,7 +244,7 @@ export default function HelpRequestMarketplacePage() {
                 background: 'var(--overlay-2)', border: '1px solid rgba(255, 255, 255, 0.2)',
                 borderRadius: 999, padding: '0.35rem 1rem', fontSize: '0.75rem',
                 fontWeight: 800, letterSpacing: '0.15em', textTransform: 'uppercase',
-                color: 'var(--highlight-text)', marginBottom: '1.25rem',
+                color: '#fde047', marginBottom: '1.25rem',
               }}>
                 <Sparkles size={14} /> 1 - O N - 1  A S S I S T A N C E  M A R K E T P L A C E
               </div>
@@ -252,10 +252,10 @@ export default function HelpRequestMarketplacePage() {
               <h1 style={{
                 fontFamily: 'Outfit, sans-serif', fontWeight: 800,
                 fontSize: 'clamp(2rem, 3.8vw, 3.2rem)', lineHeight: 1.15,
-                color: 'var(--text-primary)', marginBottom: '1rem', letterSpacing: '-0.02em',
+                color: '#ffffff', marginBottom: '1rem', letterSpacing: '-0.02em',
               }}>
                 {t('getPersonalizedHelpFrom')}{' '}
-                <span style={{ position: 'relative', display: 'inline-block', color: 'var(--highlight-text)' }}>
+                <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
                   {t('verifiedEthiopianTutors')}
                   <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3" fill="none" />
@@ -292,7 +292,7 @@ export default function HelpRequestMarketplacePage() {
                   style={{
                     display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
                     background: 'var(--overlay-2)', border: '1px solid rgba(255, 255, 255, 0.25)',
-                    borderRadius: 999, padding: '0.85rem 1.6rem', color: 'var(--text-primary)',
+                    borderRadius: 999, padding: '0.85rem 1.6rem', color: '#ffffff',
                     fontSize: '0.9rem', fontWeight: 700, cursor: 'pointer',
                   }}
                 >

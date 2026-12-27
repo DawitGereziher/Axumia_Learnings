@@ -205,11 +205,11 @@ export default function InstructorPayoutsPage() {
                 display: 'inline-flex', alignItems: 'center', gap: 6,
                 background: 'var(--overlay-2)', border: '1px solid rgba(255, 255, 255, 0.2)',
                 borderRadius: 999, padding: '0.25rem 0.85rem', fontSize: '0.72rem',
-                color: 'var(--highlight-text)', fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '0.75rem',
+                color: '#fde047', fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '0.75rem',
               }}>
                 <Sparkles size={13} /> F I N A N C E  &amp;  E A R N I N G S
               </div>
-              <h1 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: 'clamp(1.8rem, 3.5vw, 2.6rem)', color: 'var(--text-primary)', margin: '0 0 0.5rem', letterSpacing: '-0.02em' }}>
+              <h1 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: 'clamp(1.8rem, 3.5vw, 2.6rem)', color: '#ffffff', margin: '0 0 0.5rem', letterSpacing: '-0.02em' }}>
                 {t('earningsPayoutManagement')}
               </h1>
               <p style={{ color: 'rgba(255, 255, 255, 0.85)', fontSize: '0.95rem', margin: 0, lineHeight: 1.5 }}>
@@ -224,7 +224,7 @@ export default function InstructorPayoutsPage() {
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: '0.45rem',
                   background: 'var(--overlay-2)', border: '1px solid rgba(255,255,255,0.2)',
-                  borderRadius: 14, padding: '0.75rem 1.25rem', color: 'var(--text-primary)',
+                  borderRadius: 14, padding: '0.75rem 1.25rem', color: '#ffffff',
                   fontSize: '0.86rem', fontWeight: 700, cursor: 'pointer', transition: 'all 0.15s',
                 }}
               >
@@ -623,7 +623,7 @@ export default function InstructorPayoutsPage() {
                         position: 'absolute', insetInlineEnd: '0.6rem', top: '50%', transform: 'translateY(-50%)',
                         background: 'var(--pine-deep)', border: 'none',
                         borderRadius: 8, padding: '0.35rem 0.75rem', fontSize: '0.72rem',
-                        fontWeight: 800, color: 'var(--highlight-text)', cursor: 'pointer',
+                        fontWeight: 800, color: '#fde047', cursor: 'pointer',
                       }}
                     >
                       {t('max')}

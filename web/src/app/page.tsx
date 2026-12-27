@@ -225,7 +225,7 @@ export default async function HomePage() {
                     background: 'linear-gradient(135deg, #0c3b2e 0%, #15805a 100%)',
                     border: '1px solid rgba(253, 224, 71, 0.35)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    color: 'var(--highlight-text)',
+                    color: '#fde047',
                     boxShadow: '0 6px 16px rgba(12, 59, 46, 0.35)',
                   }}>
                     {icon}

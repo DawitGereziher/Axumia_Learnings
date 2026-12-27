@@ -101,7 +101,7 @@ export default function BookSessionPage() {
                 background: 'var(--overlay-2)', border: '1px solid rgba(255, 255, 255, 0.2)',
                 borderRadius: 999, padding: '0.35rem 1.1rem', fontSize: '0.75rem',
                 fontWeight: 800, letterSpacing: '0.2em', textTransform: 'uppercase',
-                color: 'var(--highlight-text)', marginBottom: '1.25rem',
+                color: '#fde047', marginBottom: '1.25rem',
               }}>
                 <GraduationCap size={14} /> P R I V A T E  M E N T O R S H I P
               </div>
@@ -109,10 +109,10 @@ export default function BookSessionPage() {
               <h1 style={{
                 fontFamily: 'Outfit, sans-serif', fontWeight: 800,
                 fontSize: 'clamp(2rem, 4vw, 3.2rem)', lineHeight: 1.15,
-                color: 'var(--text-primary)', marginBottom: '1rem', letterSpacing: '-0.02em',
+                color: '#ffffff', marginBottom: '1rem', letterSpacing: '-0.02em',
               }}>
                 {tr('bookA1On')}{' '}
-                <span style={{ position: 'relative', display: 'inline-block', color: 'var(--highlight-text)' }}>
+                <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
                   {tr('anExpert')}
                   <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3" fill="none" />
@@ -130,9 +130,9 @@ export default function BookSessionPage() {
               {/* Session type info chips */}
               <div style={{ display: 'flex', justifyContent: 'center', gap: '0.65rem', flexWrap: 'wrap', marginBottom: '2rem' }}>
                 {[
-                  { icon: <User size={13} />, label: '1-on-1 Private Mentoring', color: 'var(--highlight-text)', bg: 'rgba(253, 224, 71, 0.15)' },
+                  { icon: <User size={13} />, label: '1-on-1 Private Mentoring', color: '#fde047', bg: 'rgba(253, 224, 71, 0.15)' },
                   { icon: <Users size={13} />, label: 'Small Group (Save 40%)', color: 'var(--success)', bg: 'rgba(134, 239, 172, 0.15)' },
-                  { icon: <GraduationCap size={13} />, label: 'Group Masterclass (Save 60%)', color: 'var(--highlight-text)', bg: 'rgba(253, 224, 71, 0.15)' },
+                  { icon: <GraduationCap size={13} />, label: 'Group Masterclass (Save 60%)', color: '#fde047', bg: 'rgba(253, 224, 71, 0.15)' },
                 ].map(c => (
                   <span key={c.label} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: c.bg, color: c.color, border: `1px solid ${c.color}40`, borderRadius: 999, padding: '0.4rem 1rem', fontSize: '0.8rem', fontWeight: 700 }}>
                     {c.icon} {c.label}
@@ -257,7 +257,7 @@ export default function BookSessionPage() {
             <div style={{ textAlign: 'center', padding: '5rem 2rem', background: 'var(--card-bg)', border: '1px dashed var(--card-border)', borderRadius: 20 }}>
               <Search size={48} color="var(--text-secondary)" style={{ margin: '0 auto 1rem' }} />
               <h3 style={{ color: 'var(--text-secondary)', fontWeight: 700 }}>{t('instructors.noInstructors')}</h3>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', marginTop: '0.5rem' }}>{tr('tryAdjustingYourSearch')}</p>
+              <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.88rem', marginTop: '0.5rem' }}>{tr('tryAdjustingYourSearch')}</p>
               {hasFilters && <button onClick={clearFilters} className="btn-primary" style={{ marginTop: '1.5rem', padding: '0.65rem 1.4rem', borderRadius: 12, background: 'var(--pine-deep)' }}>{tr('clearFilters2')}</button>}
             </div>
           ) : (

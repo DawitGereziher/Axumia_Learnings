@@ -226,7 +226,7 @@ function BookingCard({ booking, onUpdated, onCancelled }: {
             background: 'linear-gradient(135deg, #0c3b2e 0%, #15805a 100%)',
             border: '2px solid rgba(253, 224, 71, 0.4)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: '1rem', fontWeight: 700, color: 'var(--highlight-text)',
+            fontSize: '1rem', fontWeight: 700, color: '#fde047',
           }}>
             {booking.student?.first_name?.[0]?.toUpperCase() || <User size={18} />}
           </div>

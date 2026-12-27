@@ -511,17 +511,17 @@ export default function InstructorSettingsPage() {
                 background: 'var(--overlay-2)', border: '1px solid rgba(255, 255, 255, 0.2)',
                 borderRadius: 999, padding: '0.25rem 0.8rem', fontSize: '0.72rem',
                 fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase',
-                color: 'var(--highlight-text)', marginBottom: '0.5rem',
+                color: '#fde047', marginBottom: '0.5rem',
               }}>
                 <Sparkles size={13} /> E D U C A T O R  S T U D I O
               </div>
               <h1 style={{
                 fontFamily: 'Outfit, sans-serif', fontWeight: 800,
                 fontSize: 'clamp(1.6rem, 3vw, 2.2rem)', lineHeight: 1.15,
-                color: 'var(--text-primary)', margin: '0 0 0.35rem', letterSpacing: '-0.02em',
+                color: '#ffffff', margin: '0 0 0.35rem', letterSpacing: '-0.02em',
               }}>
                 {tr('instructorStudio')}{' '}
-                <span style={{ position: 'relative', display: 'inline-block', color: 'var(--highlight-text)' }}>
+                <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
                   {tr('profileHub')}
                   <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
@@ -529,7 +529,7 @@ export default function InstructorSettingsPage() {
                 </span>
               </h1>
               <p style={{ color: 'rgba(255, 255, 255, 0.85)', fontSize: '0.88rem', margin: 0 }}>
-                {user.email} · <span style={{ color: 'var(--highlight-text)', fontWeight: 700 }}>
+                {user.email} · <span style={{ color: '#fde047', fontWeight: 700 }}>
                   {kycStatus === 'approved' ? tr('verifiedInstructor') : tr('instructorProfile')}
                 </span>
               </p>
@@ -544,7 +544,7 @@ export default function InstructorSettingsPage() {
             }}>
               <div>
                 <div style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.7)', textTransform: 'uppercase' }}>{tr('hourlyRate')}</div>
-                <div style={{ fontWeight: 800, color: 'var(--highlight-text)', fontSize: '1.1rem' }}>{ratesForm.hourly_rate} ETB</div>
+                <div style={{ fontWeight: 800, color: '#fde047', fontSize: '1.1rem' }}>{ratesForm.hourly_rate} ETB</div>
               </div>
               <div style={{ width: 1, height: 28, background: 'var(--overlay-2)' }} />
               <div>
@@ -561,7 +561,7 @@ export default function InstructorSettingsPage() {
                 <Link
                   href="/instructor/courses"
                   style={{
-                    background: 'var(--overlay-2)', color: 'var(--text-primary)',
+                    background: 'var(--overlay-2)', color: '#ffffff',
                     borderRadius: 999, padding: '0.35rem 0.9rem', fontSize: '0.75rem',
                     fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4,
                   }}

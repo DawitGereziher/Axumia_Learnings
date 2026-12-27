@@ -300,7 +300,7 @@ function QuestionForm({
           style={{
             padding: '0.6rem 1.4rem', borderRadius: 10, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer',
             background: 'linear-gradient(135deg, #0c3b2e, #15805a)',
-            color: 'var(--highlight-text)', border: '1px solid rgba(253,224,71,0.3)',
+            color: '#fde047', border: '1px solid rgba(253,224,71,0.3)',
             opacity: saving || !form.question.trim() ? 0.6 : 1,
           }}
         >
@@ -697,7 +697,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
                 padding: '0.55rem 1.15rem', borderRadius: 10, cursor: 'pointer',
                 fontWeight: 600, fontSize: '0.88rem',
                 background: 'linear-gradient(135deg, #0c3b2e, #15805a)',
-                color: 'var(--highlight-text)', border: '1px solid rgba(253,224,71,0.3)',
+                color: '#fde047', border: '1px solid rgba(253,224,71,0.3)',
               }}
             >
               {t('addQuestion')}
@@ -830,7 +830,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
               style={{
                 padding: '0.65rem 1.5rem', borderRadius: 10, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer',
                 background: 'linear-gradient(135deg, #0c3b2e, #15805a)',
-                color: 'var(--highlight-text)', border: '1px solid rgba(253,224,71,0.3)',
+                color: '#fde047', border: '1px solid rgba(253,224,71,0.3)',
                 opacity: saving || !title.trim() ? 0.6 : 1,
               }}
             >

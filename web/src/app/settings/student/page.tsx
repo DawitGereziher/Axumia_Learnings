@@ -168,17 +168,17 @@ export default function StudentSettingsPage() {
                 background: 'var(--overlay-2)', border: '1px solid rgba(255, 255, 255, 0.2)',
                 borderRadius: 999, padding: '0.25rem 0.8rem', fontSize: '0.72rem',
                 fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase',
-                color: 'var(--highlight-text)', marginBottom: '0.5rem',
+                color: '#fde047', marginBottom: '0.5rem',
               }}>
                 <Sparkles size={13} /> S T U D E N T  A C C O U N T
               </div>
               <h1 style={{
                 fontFamily: 'Outfit, sans-serif', fontWeight: 800,
                 fontSize: 'clamp(1.6rem, 3vw, 2.2rem)', lineHeight: 1.15,
-                color: 'var(--text-primary)', margin: '0 0 0.35rem', letterSpacing: '-0.02em',
+                color: '#ffffff', margin: '0 0 0.35rem', letterSpacing: '-0.02em',
               }}>
                 {tr('studentAccount')}{' '}
-                <span style={{ position: 'relative', display: 'inline-block', color: 'var(--highlight-text)' }}>
+                <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
                   {tr('preferences')}
                   <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
@@ -186,7 +186,7 @@ export default function StudentSettingsPage() {
                 </span>
               </h1>
               <p style={{ color: 'rgba(255, 255, 255, 0.85)', fontSize: '0.88rem', margin: 0 }}>
-                {user.email} · <span style={{ color: 'var(--highlight-text)', fontWeight: 700 }}>{tr('activeStudentLearner')}</span>
+                {user.email} · <span style={{ color: '#fde047', fontWeight: 700 }}>{tr('activeStudentLearner')}</span>
               </p>
             </div>
 
@@ -195,7 +195,7 @@ export default function StudentSettingsPage() {
               <Link
                 href="/my-courses"
                 style={{
-                  background: 'var(--overlay-2)', color: 'var(--text-primary)',
+                  background: 'var(--overlay-2)', color: '#ffffff',
                   borderRadius: 999, padding: '0.45rem 1.1rem', fontSize: '0.82rem',
                   fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6,
                 }}
@@ -205,7 +205,7 @@ export default function StudentSettingsPage() {
               <Link
                 href="/wishlist"
                 style={{
-                  background: 'var(--overlay-2)', color: 'var(--highlight-text)',
+                  background: 'var(--overlay-2)', color: '#fde047',
                   borderRadius: 999, padding: '0.45rem 1.1rem', fontSize: '0.82rem',
                   fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6,
                 }}

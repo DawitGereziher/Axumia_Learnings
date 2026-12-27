@@ -177,7 +177,7 @@ export default function GamificationWidget({ compact = false }: GamificationWidg
           background: 'linear-gradient(135deg, #0c3b2e, #15805a)',
           border: '2px solid rgba(253,224,71,0.4)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: '0.8rem', fontWeight: 800, color: 'var(--highlight-text)',
+          fontSize: '0.8rem', fontWeight: 800, color: '#fde047',
         }}>
           {stats.level}
         </div>

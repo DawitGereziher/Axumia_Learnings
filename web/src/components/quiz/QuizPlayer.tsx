@@ -546,7 +546,7 @@ export default function QuizPlayer({ lessonId, onSubmitted }: QuizPlayerProps) {
             padding: '0.9rem 2rem', borderRadius: 12, fontWeight: 700,
             fontSize: '1rem', cursor: submitting ? 'not-allowed' : 'pointer',
             background: 'linear-gradient(135deg, #0c3b2e, #15805a)',
-            color: 'var(--highlight-text)', border: '1px solid rgba(253,224,71,0.3)',
+            color: '#fde047', border: '1px solid rgba(253,224,71,0.3)',
             opacity: submitting ? 0.7 : 1, transition: 'opacity 0.2s',
           }}
         >
@@ -632,7 +632,7 @@ export default function QuizPlayer({ lessonId, onSubmitted }: QuizPlayerProps) {
           style={{
             padding: '1rem 2rem', borderRadius: 14, fontWeight: 700, fontSize: '1rem',
             cursor: 'pointer', background: 'linear-gradient(135deg, #0c3b2e, #15805a)',
-            color: 'var(--highlight-text)', border: '1px solid rgba(253,224,71,0.3)',
+            color: '#fde047', border: '1px solid rgba(253,224,71,0.3)',
             transition: 'transform 0.15s, box-shadow 0.15s',
           }}
           onMouseEnter={(e) => {
