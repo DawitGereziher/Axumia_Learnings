@@ -32,9 +32,9 @@ new features. Change the order whenever you like.
 | 7 | **Mobile app release** | ✅ | Done in #19: crash reports from the phone and web apps to the API's error tracking, release signing that refuses a debug key, dev, staging and production settings files, HTTPS required in release builds, the real app icon and name, and an Android release build in CI | **Needs you:** the upload key and store listings (`docs/MOBILE_RELEASE.md`). Offline lessons are in part 18; instructor screens on the phone in part 24 | #19 |
 | 8 | **Notifications** | ✅ | Done in #20: every notification written in English and Amharic, email and push turned on or off per kind, a daily or weekly summary email, one-click unsubscribe in every email, push through Firebase (off until set up), session times in the reader's time zone | **Needs you:** a Firebase project to switch push on (`docs/NOTIFICATIONS.md`) | #20 |
 | 9 | **Admin console** | ✅ | Done in #21: a page per area, admins limited to Support, Identity checks, Finance or Content and enforced on the server, paged lists, an audit log viewer, and a page to release payouts held by flagged sessions (`docs/ADMIN.md`) | — | #21 |
-| 10 | **Web design and layout** | 🟡 | Not yet reviewed screen by screen; no browser available here, so screens are judged from code | One design system (colours, type, spacing, buttons, forms, empty and error states), consistent page layout and navigation, checked on phone widths | — |
+| 10 | **Web design and layout** | ✅ | Done in #22: about 60 screens and the admin console use theme colours, so the light theme no longer shows light text on white; shared loading, empty and error states; a CI check against fixed dark-theme colours; CI checks for sideways scrolling at 360 px and light-theme contrast (`docs/DESIGN_SYSTEM.md`) | **Needs you:** a click through a few screens in the light theme. The course pages and editor move to tokens after #11 | #22 |
 | 11 | **Sign-up, sign-in and accounts** | ✅ | Phase 2 and the audit: secure cookies, CSRF, MFA, hashed refresh tokens, breached-password check, email verification, Google/Facebook/Microsoft/Apple | Done in code. **Needs you:** Microsoft and Apple credentials (`docs/SIGN_IN_SETUP.md`); native Apple sign-in may be needed for App Store review | — |
-| 12 | **Profiles and settings** | 🟡 | Student and instructor settings and mobile edit profile work after the audit | Profile photo upload and crop, public instructor profile polish, time zone and language in one place, account sessions list with "sign out everywhere" | — |
+| 12 | **Profiles and settings** | ✅ | Done in #23: the real list of signed-in devices (it was made up), sign out one device or everywhere else, photos cropped, resized and stripped of camera data before upload, plain upload errors; time zone and language were already in one place | — | #23 |
 | 13 | **Instructor onboarding and verification (KYC)** | 🟡 | Encrypted KYC, admin approval, teaching gated on approval | Guided onboarding checklist, clear status and rejection reasons, re-submission, payout details step, emails at each step | — |
 | 14 | **Privacy and data protection** | ✅ | Phase 7: export, deletion, consent records, retention jobs, age gate, guardian consent, encrypted fields | Done in code. **Needs you:** legal review of the privacy policy and terms | — |
 | 15 | **Course creation and editor** | 🔵 | Rebuilt in #11 | Covered by #11 | #11 |
@@ -71,5 +71,7 @@ new features. Change the order whenever you like.
 | 7 | Mobile app release | #19 (on #18) | all passing |
 | 8 | Notifications | #20 (on #19) | all passing |
 | 9 | Admin console | #21 (on #20) | all passing |
+| 10 | Web design and layout | #22 (on #21) | all passing |
+| 12 | Profiles and settings | #23 (on #22) | all passing |
 
 Each part is listed here once its pull request has passing checks; merging is yours. From part 2 on, each pull request is stacked on the one before, so they merge in order without conflicts.
