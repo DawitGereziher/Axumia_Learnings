@@ -931,16 +931,17 @@
       "removeOption": "አማራጩን አስወግድ"
     },
     "settingsAvatarUploader": {
-      "failedToGetUpload": "የመጫኛ አድራሻ ማግኘት አልተቻለም ({resStatus})፦ {errBody}",
-      "backendDidNotReturn": "አገልጋዩ የመጫኛ አድራሻ አልመለሰም — በbackend/.env ውስጥ ያሉትን የR2 ምስክርነቶች ያረጋግጡ",
-      "r2UploadFailedCheck": "ወደ R2 መጫን አልተሳካም ({uploadResStatus})፦ {uploadResStatusText}። የR2 ባልዲዎ CORS ፖሊሲ ከዚህ ምንጭ PUTን እንደሚፈቅድ ያረጋግጡ።",
       "uploadCourseThumbnail": "የኮርስ ምስል ጫን",
       "uploadCoverPhoto": "የሽፋን ፎቶ ጫን",
       "uploadPhoto": "ፎቶ ጫን",
       "uploading": "በመጫን ላይ...",
       "change": "ቀይር",
-      "dragDropOrClick": "ይጎትቱ እና ይጣሉ ወይም ለመጫን ይጫኑ · JPG፣ PNG፣ WEBP",
-      "uploadFailed": "መጫን አልተሳካም — {uploadError}"
+      "dragDropOrClick": "ይጎትቱና ይልቀቁ ወይም ለመጫን ይጫኑ · JPG፣ PNG፣ WebP ወይም HEIC፣ እስከ 15 ሜባ። እንዲገጥም ይከረከማል።",
+      "uploadFailed": "መጫን አልተሳካም — {uploadError}",
+      "tooLarge": "ያ ፎቶ ከ15 ሜባ በላይ ነው። እባክዎ ትንሽ ይምረጡ።",
+      "notImage": "እባክዎ JPG፣ PNG፣ WebP ወይም HEIC ፎቶ ይምረጡ።",
+      "unreadable": "ያንን ፎቶ መክፈት አልተቻለም። እባክዎ ሌላ ይሞክሩ።",
+      "uploadUnavailable": "ፎቶውን አሁን መጫን አልተቻለም። እባክዎ ትንሽ ቆይተው እንደገና ይሞክሩ።"
     },
     "settingsTwoStepVerification": {
       "somethingWentWrongPlease": "የሆነ ችግር ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።",
@@ -1015,10 +1016,6 @@
     },
     "settingsSecurityPanel": {
       "failedToUpdatePassword": "የይለፍ ቃሉን ማዘመን አልተቻለም",
-      "thisWillInvalidateAll": "ይህ በሌሎች አሳሾች እና የሞባይል መሣሪያዎች ላይ ያሉትን ሁሉንም የገቡ ክፍለ ጊዜዎች ያቋርጣል። ይቀጥሉ?",
-      "allOtherDeviceSessions": "የሌሎች መሣሪያዎች ክፍለ ጊዜዎች በሙሉ በተሳካ ሁኔታ ተቋርጠዋል።",
-      "failedToRevokeOther": "ሌሎቹን ክፍለ ጊዜዎች ማቋረጥ አልተቻለም።",
-      "networkErrorWhileRevoking": "ክፍለ ጊዜዎችን በማቋረጥ ላይ የአውታረ መረብ ስህተት ተፈጥሯል።",
       "accountSecurityStatusHigh": "የመለያ ደህንነት ሁኔታ፦ ከፍተኛ ጥበቃ",
       "sessionsUseSecureCookies": "ክፍለ ጊዜዎች በእያንዳንዱ እድሳት የሚቀየሩ ደህንነታቸው የተጠበቀ ኩኪዎችን ይጠቀማሉ፣ የይለፍ ቃሎች በbcrypt ይመሰጠራሉ፣ ባለ ሁለት ደረጃ ማረጋገጫም ከታች ይገኛል።",
       "tls13Active": "TLS 1.3 በሥራ ላይ",
@@ -1040,11 +1037,6 @@
       "updatePassword": "ይለፍ ቃል አዝምን",
       "activeDeviceSessions": "ንቁ የመሣሪያ ክፍለ ጊዜዎች",
       "manageWhereYourAccount": "መለያዎ አሁን የገባባቸውን ቦታዎች ያስተዳድሩ።",
-      "currentDesktopBrowser": "የአሁኑ የኮምፒውተር አሳሽ",
-      "windowsAddisAbabaEt": "Windows · አዲስ አበባ፣ ET · አሁን ንቁ",
-      "thisDevice": "ይህ መሣሪያ",
-      "revoking": "በማቋረጥ ላይ…",
-      "revokeAllOtherSessions": "ሌሎቹን ክፍለ ጊዜዎች በሙሉ አቋርጥ",
       "dangerZoneAccountTermination": "አደገኛ ክፍል፦ መለያ መዝጋት",
       "deletingYourAccountPermanently": "መለያዎን መሰረዝ መገለጫዎን፣ የኮርስ ሂደትዎን፣ ያስገቧቸውን የቤት ሥራዎች እና የአስጠኚነት ዝርዝሮችዎን እስከመጨረሻው ያስወግዳል። ይህ ሊቀለበስ አይችልም።",
       "requestAccountDeletion": "መለያ እንዲሰረዝ ጠይቅ",
@@ -1138,6 +1130,22 @@
       "errorTitle": "የሆነ ችግር ተፈጥሯል",
       "errorBody": "ይህ አልተጫነም። ግንኙነትዎን አረጋግጠው እንደገና ይሞክሩ።",
       "retry": "እንደገና ይሞክሩ"
+    },
+    "signedInDevices": {
+      "loading": "መሣሪያዎችዎን በመጫን ላይ…",
+      "loadError": "የገቡባቸውን ቦታዎች መጫን አልተቻለም። እባክዎ እንደገና ይሞክሩ።",
+      "actionError": "ያንን ማስወጣት አልተቻለም። እባክዎ እንደገና ይሞክሩ።",
+      "deviceOn": "{browser} በ{os}",
+      "unknownDevice": "ያልታወቀ መሣሪያ",
+      "lastActive": "ንቁ የነበረው {when}",
+      "signedIn": "የገቡት {when}",
+      "thisDevice": "ይህ መሣሪያ",
+      "signOut": "ውጣ",
+      "signOutDevice": "{device}ን አስወጣ",
+      "signOutOthers": "ከሌሎቹ ሁሉ ውጣ",
+      "othersConfirm": "ከሌሎች መሣሪያዎችና አሳሾች ሁሉ ይውጡ? እዚህ እንደገቡ ይቆያሉ።",
+      "signedOutOne": "{device} ወጥቷል።",
+      "signedOutOthers": "{count, plural, =0 {ሌላ የገባ መሣሪያ አልነበረም።} one {ከ# ሌላ መሣሪያ ወጥተዋል።} other {ከ# ሌሎች መሣሪያዎች ወጥተዋል።}}"
     }
   },
   "pages": {

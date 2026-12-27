@@ -931,16 +931,17 @@
       "removeOption": "Remove option"
     },
     "settingsAvatarUploader": {
-      "failedToGetUpload": "Failed to get upload URL ({resStatus}): {errBody}",
-      "backendDidNotReturn": "Backend did not return an uploadUrl — check R2 credentials in backend/.env",
-      "r2UploadFailedCheck": "R2 upload failed ({uploadResStatus}): {uploadResStatusText}. Check that your R2 bucket CORS policy allows PUT from this origin.",
       "uploadCourseThumbnail": "Upload course thumbnail",
       "uploadCoverPhoto": "Upload cover photo",
       "uploadPhoto": "Upload photo",
       "uploading": "Uploading...",
       "change": "Change",
-      "dragDropOrClick": "Drag & drop or click to upload · JPG, PNG, WEBP",
-      "uploadFailed": "Upload failed — {uploadError}"
+      "dragDropOrClick": "Drag and drop or click to upload · JPG, PNG, WebP or HEIC, up to 15 MB. It is cropped to fit.",
+      "uploadFailed": "Upload failed — {uploadError}",
+      "tooLarge": "That photo is over 15 MB. Please pick a smaller one.",
+      "notImage": "Please pick a JPG, PNG, WebP or HEIC photo.",
+      "unreadable": "That photo couldn't be opened. Please try another one.",
+      "uploadUnavailable": "The photo couldn't be uploaded right now. Please try again in a moment."
     },
     "settingsTwoStepVerification": {
       "somethingWentWrongPlease": "Something went wrong. Please try again.",
@@ -1015,10 +1016,6 @@
     },
     "settingsSecurityPanel": {
       "failedToUpdatePassword": "Failed to update password",
-      "thisWillInvalidateAll": "This will invalidate all other logged-in sessions across other browsers and mobile devices. Continue?",
-      "allOtherDeviceSessions": "All other device sessions have been revoked successfully.",
-      "failedToRevokeOther": "Failed to revoke other sessions.",
-      "networkErrorWhileRevoking": "Network error while revoking sessions.",
       "accountSecurityStatusHigh": "Account Security Status: High Protection",
       "sessionsUseSecureCookies": "Sessions use secure cookies that rotate on every refresh, passwords are hashed with bcrypt, and two-step verification is available below.",
       "tls13Active": "TLS 1.3 Active",
@@ -1040,11 +1037,6 @@
       "updatePassword": "Update Password",
       "activeDeviceSessions": "Active Device Sessions",
       "manageWhereYourAccount": "Manage where your account is currently signed in.",
-      "currentDesktopBrowser": "Current Desktop Browser",
-      "windowsAddisAbabaEt": "Windows · Addis Ababa, ET · Active Now",
-      "thisDevice": "THIS DEVICE",
-      "revoking": "Revoking…",
-      "revokeAllOtherSessions": "Revoke All Other Sessions",
       "dangerZoneAccountTermination": "Danger Zone: Account Termination",
       "deletingYourAccountPermanently": "Deleting your account permanently removes your profile, enrolled course progress, submitted assignments, and tutor listings. This action is irreversible.",
       "requestAccountDeletion": "Request Account Deletion",
@@ -1138,6 +1130,22 @@
       "errorTitle": "Something went wrong",
       "errorBody": "This didn't load. Check your connection and try again.",
       "retry": "Try again"
+    },
+    "signedInDevices": {
+      "loading": "Loading your devices…",
+      "loadError": "Could not load where you're signed in. Please try again.",
+      "actionError": "Could not sign that out. Please try again.",
+      "deviceOn": "{browser} on {os}",
+      "unknownDevice": "Unknown device",
+      "lastActive": "Active {when}",
+      "signedIn": "signed in {when}",
+      "thisDevice": "This device",
+      "signOut": "Sign out",
+      "signOutDevice": "Sign out {device}",
+      "signOutOthers": "Sign out everywhere else",
+      "othersConfirm": "Sign out of every other device and browser? You stay signed in here.",
+      "signedOutOne": "{device} is signed out.",
+      "signedOutOthers": "{count, plural, =0 {No other devices were signed in.} one {Signed out of # other device.} other {Signed out of # other devices.}}"
     }
   },
   "pages": {

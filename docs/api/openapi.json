@@ -7310,6 +7310,75 @@
         "summary": "Get current user course purchases"
       }
     },
+    "/api/users/me/sessions": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "Users_listMySessions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The devices and browsers my account is signed in on"
+      }
+    },
+    "/api/users/me/sessions/sign-out-others": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "Users_signOutOtherSessions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sign out everywhere except here"
+      }
+    },
+    "/api/users/me/sessions/{id}": {
+      "delete": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "Users_signOutSession",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sign out one device or browser"
+      }
+    },
     "/api/xapi/statements": {
       "get": {
         "tags": [

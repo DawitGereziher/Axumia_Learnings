@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { authFetch } from '@/lib/auth';
 import { useTranslations } from 'next-intl';
 import TwoStepVerification from './TwoStepVerification';
+import SignedInDevices from './SignedInDevices';
 import {
   Lock,
   AlertTriangle,
@@ -33,10 +34,6 @@ export default function SecurityPanel() {
   const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [savingPassword, setSavingPassword] = useState(false);
   const [passwordMsg, setPasswordMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-
-  // Sessions state
-  const [revokingSessions, setRevokingSessions] = useState(false);
-  const [sessionMsg, setSessionMsg] = useState<string | null>(null);
 
   // Danger zone state
   const [showDelete, setShowDelete] = useState(false);
@@ -95,24 +92,6 @@ export default function SecurityPanel() {
     }
   };
 
-  const handleRevokeAllSessions = async () => {
-    if (!confirm(tr('thisWillInvalidateAll'))) return;
-    setRevokingSessions(true);
-    setSessionMsg(null);
-    try {
-      const res = await authFetch(`${API}/auth/logout-all`, { method: 'POST' });
-      if (res.ok) {
-        setSessionMsg(tr('allOtherDeviceSessions'));
-      } else {
-        const d = await res.json().catch(() => ({}));
-        setSessionMsg(d.error || tr('failedToRevokeOther'));
-      }
-    } catch {
-      setSessionMsg(tr('networkErrorWhileRevoking'));
-    } finally {
-      setRevokingSessions(false);
-    }
-  };
 
   const inputStyle: React.CSSProperties = {
     width: '100%',
@@ -336,64 +315,7 @@ export default function SecurityPanel() {
               </div>
             </div>
 
-            {sessionMsg && (
-              <div style={{
-                background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)',
-                color: 'var(--success)', borderRadius: 10, padding: '0.65rem 0.9rem', fontSize: '0.82rem',
-                marginBottom: '1rem',
-              }}>
-                {sessionMsg}
-              </div>
-            )}
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.25rem' }}>
-              <div style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                padding: '0.75rem 1rem', background: 'var(--card-bg)', borderRadius: 12,
-                border: '1px solid var(--card-border)',
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                  <div style={{
-                    width: 32, height: 32, borderRadius: 8,
-                    background: 'rgba(56,189,248,0.15)', color: 'var(--info)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  }}>
-                    <Laptop size={16} />
-                  </div>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: '0.86rem', color: 'var(--text-primary)' }}>
-                      {tr('currentDesktopBrowser')}
-                    </div>
-                    <div style={{ color: 'var(--text-secondary)', fontSize: '0.75rem' }}>
-                      {tr('windowsAddisAbabaEt')}
-                    </div>
-                  </div>
-                </div>
-                <span style={{
-                  background: 'rgba(16,185,129,0.15)', color: 'var(--success)',
-                  borderRadius: 999, padding: '2px 8px', fontSize: '0.7rem', fontWeight: 800,
-                }}>
-                  {tr('thisDevice')}
-                </span>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleRevokeAllSessions}
-              disabled={revokingSessions}
-              style={{
-                background: 'transparent',
-                border: '1px solid rgba(239,68,68,0.3)',
-                color: 'var(--error)', borderRadius: 10,
-                padding: '0.6rem 1.1rem', fontSize: '0.82rem', fontWeight: 700,
-                cursor: revokingSessions ? 'not-allowed' : 'pointer',
-                display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-              }}
-            >
-              {revokingSessions ? <Loader2 size={14} className="animate-spin" /> : <LogOut size={14} />}
-              {revokingSessions ? tr('revoking') : tr('revokeAllOtherSessions')}
-            </button>
+            <SignedInDevices />
           </div>
         </div>
       </div>

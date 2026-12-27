@@ -11,7 +11,7 @@ Legend: **Enc** = encrypted in the database with `FieldCipher` (AES-256-GCM, one
 | Name, email, photo, language, role (and for admins, the console areas they may use) | `users` | no | the person; admins; name and photo on public profiles of instructors | while the account exists | yes | email becomes `deleted-<id>@deleted.invalid`, name and photo cleared |
 | Password hash, token version | `users` | hashed | nobody | while the account exists | no (secrets are left out) | cleared |
 | Birth date, age status | `users` | no | the person; admins | while the account exists | yes | cleared |
-| Sessions, refresh tokens | `refresh_tokens`, D-auth tables | hashed | nobody | `RETENTION_SESSION_DAYS` after expiry | no | deleted |
+| Sessions, refresh tokens (with the browser, IP address and times of each sign-in) | `refresh_tokens`, D-auth tables | tokens hashed | the person, as their list of signed-in devices (no tokens) | `RETENTION_SESSION_DAYS` after expiry | no | deleted |
 | Two-step factors, recovery codes | `user_mfa_factors`, `mfa_recovery_codes` | enc / hashed | nobody | while enabled | no | deleted |
 | Google sign-in link | `accounts` | tokens left out | nobody | while linked | provider and id only | deleted |
 

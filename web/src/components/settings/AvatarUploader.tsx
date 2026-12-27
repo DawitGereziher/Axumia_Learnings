@@ -4,6 +4,7 @@ import React, { useRef, useState } from 'react';
 import { Camera, Pencil, Loader2 } from 'lucide-react';
 import { authFetch } from '@/lib/auth';
 import { useTranslations } from 'next-intl';
+import { ImageError, prepareImage } from '@/lib/image';
 
 interface AvatarUploaderProps {
   currentUrl?: string | null;
@@ -44,10 +45,19 @@ export default function AvatarUploader({
 
   const [uploadError, setUploadError] = useState<string | null>(null);
 
-  const handleFile = async (file: File) => {
-    if (!file.type.startsWith('image/')) return;
+  const handleFile = async (picked: File) => {
     setUploading(true);
     setUploadError(null);
+    let file: File;
+    try {
+      // Cropped to the shape it's shown in, resized, and saved again without camera metadata
+      file = await prepareImage(picked, aspectRatio);
+    } catch (err) {
+      const code = err instanceof ImageError ? err.code : 'unreadable';
+      setUploadError(t(code === 'too_large' ? 'tooLarge' : code === 'not_image' ? 'notImage' : 'unreadable'));
+      setUploading(false);
+      return;
+    }
     const localUrl = URL.createObjectURL(file);
     setPreview(localUrl); // show immediately for UX
 
@@ -68,14 +78,15 @@ export default function AvatarUploader({
       });
 
       if (!res.ok) {
-        const errBody = await res.text();
-        throw new Error(t('failedToGetUpload', { resStatus: res.status ?? '', errBody: errBody ?? '' }));
+        console.warn('Upload address request failed', res.status);
+        throw new Error(t('uploadUnavailable'));
       }
 
       const data = await res.json();
 
       if (!data.uploadUrl) {
-        throw new Error(t('backendDidNotReturn'));
+        console.warn('The API returned no upload address');
+        throw new Error(t('uploadUnavailable'));
       }
 
       // 2. Upload file directly to Cloudflare R2 via pre-signed PUT URL
@@ -86,7 +97,8 @@ export default function AvatarUploader({
       });
 
       if (!uploadRes.ok) {
-        throw new Error(t('r2UploadFailedCheck', { uploadResStatus: uploadRes.status ?? '', uploadResStatusText: uploadRes.statusText ?? '' }));
+        console.warn('Photo upload failed', uploadRes.status, uploadRes.statusText);
+        throw new Error(t('uploadUnavailable'));
       }
 
       // 3. Update preview with public CDN URL and trigger callback
@@ -173,7 +185,7 @@ export default function AvatarUploader({
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif"
         style={{ display: 'none' }}
         onChange={e => e.target.files?.[0] && handleFile(e.target.files[0])}
       />
