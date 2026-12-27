@@ -12,6 +12,7 @@
 
 import { fileURLToPath } from 'url';
 import path from 'path';
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from './lib/admin.mjs';
 
 const args = process.argv.slice(2);
 const getArg = (flag, def) => {
@@ -108,8 +109,8 @@ export async function runResourcesRegression() {
   await test('Authenticate administrator via /auth/login', async () => {
     const res = await req('POST', '/auth/login', {
       body: {
-        email: 'dawitgebreegziabiher@outlook.com',
-        password: '12345678',
+        email: ADMIN_EMAIL,
+        password: ADMIN_PASSWORD,
       },
     });
     assert(res.status === 200, `Admin login failed: ${res.status}`);
@@ -128,7 +129,7 @@ export async function runResourcesRegression() {
     const res = await req('POST', '/api/resources', {
       body: {
         title: 'Unauthorized Document',
-        category: 'general',
+        category: 'other',
         file_url: 'https://r2.cdn.axumia.com/pdf/unauth.pdf',
       },
     });
@@ -140,7 +141,7 @@ export async function runResourcesRegression() {
       headers: { Authorization: `Bearer ${studentToken}` },
       body: {
         title: 'Student Upload Attempt',
-        category: 'general',
+        category: 'other',
         file_url: 'https://r2.cdn.axumia.com/pdf/student.pdf',
       },
     });
@@ -154,7 +155,7 @@ export async function runResourcesRegression() {
         title: `Ethiopian Heritage & Modern Computing Workbook ${ts}`,
         description:
           'Bilingual engineering guide with practical exercises in Amharic and English.',
-        category: 'engineering',
+        category: 'it',
         language: 'am',
         file_url: 'https://r2.cdn.axumia.com/resources/heritage_computing.pdf',
         file_size: 4500000,
@@ -177,7 +178,7 @@ export async function runResourcesRegression() {
     assert(Array.isArray(res.body?.data), 'Expected resources array');
     const found = res.body.data.find((r) => r.id === resourceId);
     assert(found, 'Created resource must appear in public search results');
-    assert(found.category === 'engineering', 'Category mismatch');
+    assert(found.category === 'it', 'Category mismatch');
   });
 
   await test('Filter resources by language (language=am) returns target resource', async () => {

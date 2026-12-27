@@ -133,12 +133,12 @@ async function main() {
   );
   if (allPassed) {
     console.log(
-      `\n  ${c.green}${c.bold}ALL 12 GATEWAY RELEASE SUITES PASSED! PRODUCTION RELEASE APPROVED.${c.reset}\n`,
+      `\n  ${c.green}${c.bold}All 12 gateway suites passed.${c.reset}\n`,
     );
     process.exit(0);
   } else {
     console.log(
-      `\n  ${c.red}${c.bold}GATEWAY REGRESSION DETECTED! RELEASE MUST BE BLOCKED.${c.reset}\n`,
+      `\n  ${c.red}${c.bold}A gateway suite failed: see the steps marked FAIL above.${c.reset}\n`,
     );
     process.exit(1);
   }

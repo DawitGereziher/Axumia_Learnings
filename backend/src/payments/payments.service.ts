@@ -784,7 +784,17 @@ export class PaymentsService {
       }),
       this.prisma.transaction.count({ where: { user_id: userId } }),
     ]);
-    return { data, total, page: current, limit: take };
+    // metadata holds internal checkout details (commission rate, coupon reservation keys);
+    // the buyer sees only what was bought.
+    return {
+      data: data.map(({ metadata, ...t }) => ({
+        ...t,
+        item: purchasedItem(metadata),
+      })),
+      total,
+      page: current,
+      limit: take,
+    };
   }
 
   // ── Instructor earnings and payouts ─────────────────────────────────────────
@@ -915,4 +925,24 @@ export class PaymentsService {
         `http://localhost:${this.config.get<string>('PORT') || 3000}`,
     };
   }
+}
+
+/** The buyer-facing description of what a transaction paid for. */
+export function purchasedItem(metadata: unknown): {
+  type: string | null;
+  id: string | null;
+  title: string | null;
+  slug: string | null;
+} {
+  const meta =
+    metadata && typeof metadata === 'object'
+      ? (metadata as Record<string, unknown>)
+      : {};
+  const text = (v: unknown) => (typeof v === 'string' ? v : null);
+  return {
+    type: text(meta.entity_type),
+    id: text(meta.entity_id),
+    title: text(meta.item_title),
+    slug: text(meta.course_slug),
+  };
 }

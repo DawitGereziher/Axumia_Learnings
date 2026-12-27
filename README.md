@@ -9,8 +9,7 @@
 
 ---
 
-[![Platform Status](https://img.shields.io/badge/Platform_Status-Production_Ready-brightgreen.svg)](#-release-gateway--regression-test-suite)
-[![Release Gateway](https://img.shields.io/badge/Gateway_Tests-194%2F194_Passed-success.svg)](backend/test/regression/run-all.mjs)
+[![CI](https://github.com/DawitGereziher/Axumia_Learnings/actions/workflows/ci.yml/badge.svg)](https://github.com/DawitGereziher/Axumia_Learnings/actions/workflows/ci.yml)
 [![Backend](https://img.shields.io/badge/Backend-NestJS_11-E0234E?logo=nestjs&logoColor=white)](backend/)
 [![Web](https://img.shields.io/badge/Web-Next.js_15_App_Router-black?logo=next.js&logoColor=white)](web/)
 [![Mobile](https://img.shields.io/badge/Mobile-Flutter_3.12-02569B?logo=flutter&logoColor=white)](mobile/)
@@ -36,7 +35,7 @@
    - [D. Gamification, Quizzes & Verified Certificates](#d-gamification-quizzes--verified-certificates)
 6. [Security, Anti-Tamper & Zero-Leakage Architecture](#-security-anti-tamper--zero-leakage-architecture)
 7. [Monorepo Codebase Layout](#-monorepo-codebase-layout)
-8. [Release Gateway & Regression Test Suite](#-release-gateway--regression-test-suite)
+8. [Tests](#-tests)
 9. [Local Development & Quickstart](#-local-development--quickstart)
    - [Using Docker Compose (Recommended)](#1-docker-compose-all-in-one-recommended)
    - [Running the Flutter Mobile Application](#2-running-the-flutter-mobile-app)
@@ -323,7 +322,7 @@ Axumia_Learnings/
 │   │   ├── transcoding/             # HLS video conversion pipelines
 │   │   └── users/                   # Profiles, roles & KYC document uploads
 │   └── test/
-│       └── regression/              # The 12 Master Release Gateway suites (194 tests)
+│       └── regression/              # The 12 end-to-end gateway suites (200 checks), run in CI
 │           ├── 01-auth-regression.mjs
 │           ├── 02-kyc-regression.mjs
 │           ├── 03-course-regression.mjs
@@ -384,43 +383,50 @@ Axumia_Learnings/
 
 ---
 
-## 🚦 Release Gateway & Regression Test Suite
+## 🚦 Tests
 
-Before any build or branch can be approved for production release, it must successfully pass the **Master 12-Domain Release Gateway**.
+Every pull request runs these in CI (`.github/workflows/ci.yml`); a red check blocks the merge.
 
-This custom-engineered regression suite runs natively across **Windows, Linux, and macOS** with zero external test runner dependencies. It executes real end-to-end HTTP/HTTPS calls against live endpoints with no mocked tokens.
+| Check | What it covers | Where |
+| :--- | :--- | :--- |
+| Backend unit tests | Services, rules and guards, with a coverage floor (`jest.coverageThreshold` in `backend/package.json`) | `backend/src/**/*.spec.ts` |
+| Database tests | Money (ledger, refunds, payouts, coupons), learning, privacy, LTI, packages, QTI and captions against a real Postgres | `backend/src/**/*.int-spec.ts` |
+| End-to-end gateway suites | The built API with a fresh database and Redis: 12 suites, 200 checks | `backend/test/regression/` |
+| D-auth tests | Sign-in, sessions, two-step verification, password rules, social sign-in | `D-auth/test/` |
+| Migrations | Every migration applies to an empty database and matches `schema.prisma` | CI job `migrations` |
+| API contract | The OpenAPI document matches the code | `docs/api/openapi.json` |
+| Web | Type check, translations, build, axe accessibility checks (WCAG 2.2 AA) | `web/e2e/` |
+| Mobile | `flutter analyze` and `flutter test` | `mobile/test/` |
+| Lint | No errors; warnings capped (CI step "Lint") so they can only go down | |
 
-### Verification Matrix (194 / 194 Tests Passing)
+### End-to-end gateway suites
 
-| Gateway Phase | Test Suite Script | Scope & Threat Model Defended | Assertions | Result |
-| :---: | :--- | :--- | :---: | :---: |
-| **01** | `01-auth-regression.mjs` | Token lifecycle, rotation, replaying protection, RBAC isolation. | 18 | `✔ PASS` |
-| **02** | `02-kyc-regression.mjs` | Instructor document upload, admin audit queue, rejection/approval. | 14 | `✔ PASS` |
-| **03** | `03-course-regression.mjs` | Curriculum authoring, preview lessons, zero-leakage media gating. | 17 | `✔ PASS` |
-| **04** | `04-learning-regression.mjs` | Video heartbeat persistence, sequential completion, certificate gates. | 17 | `✔ PASS` |
-| **05** | `05-quiz-regression.mjs` | Anti-cheat answer scrubbing, time limits, cooldowns, pass thresholds. | 21 | `✔ PASS` |
-| **06** | `06-tutoring-regression.mjs` | 1-on-1 slot booking, concurrency double-booking locks, reschedule limits. | 22 | `✔ PASS` |
-| **07** | `07-help-escrow-regression.mjs` | Help requests, tutor bidding, multi-step escrow funding and release. | 21 | `✔ PASS` |
-| **08** | `08-payments-regression.mjs` | Chapa transactions, webhook HMAC SHA-256, instructor ledger & payouts. | 18 | `✔ PASS` |
-| **09** | `09-resources-regression.mjs` | Community uploads, file extension whitelisting, rate-limited downloads. | 13 | `✔ PASS` |
-| **10** | `10-reviews-regression.mjs` | Verified buyer & attendee gating, 1-5 star bounds, rating stats. | 12 | `✔ PASS` |
-| **11** | `11-gamification-regression.mjs` | Uncompleted lesson XP rejection, streak anti-tamper, leaderboard ranking. | 11 | `✔ PASS` |
-| **12** | `12-storage-monitoring-regression.mjs` | R2 presigned URLs, MIME whitelist, path traversal defense, session health. | 10 | `✔ PASS` |
-| **TOTAL** | **run-all.mjs** | **Complete Full-Platform End-to-End Release Gate** | **194 / 194** | **`✔ 100% PASS`** |
+| # | Suite | Scope | Checks |
+| :---: | :--- | :--- | :---: |
+| 01 | `01-auth-regression.mjs` | Token lifecycle, rotation, replay protection, role isolation | 18 |
+| 02 | `02-kyc-regression.mjs` | Instructor identity check, admin queue, rejection and approval | 14 |
+| 03 | `03-course-regression.mjs` | Curriculum authoring, drafts hidden, paid media gated, publishing | 18 |
+| 04 | `04-learning-regression.mjs` | Watch-time anti-cheat, completion, certificates | 18 |
+| 05 | `05-quiz-regression.mjs` | Answer scrubbing, attempt limits, grading | 21 |
+| 06 | `06-tutoring-regression.mjs` | Slots, double-booking locks, payment before confirmation | 22 |
+| 07 | `07-help-escrow-regression.mjs` | Help requests, bids, escrow funding and release | 21 |
+| 08 | `08-payments-regression.mjs` | Chapa checkout, webhook signatures, earnings hold, payouts with two-step and destination code | 21 |
+| 09 | `09-resources-regression.mjs` | Study resources, roles, downloads | 13 |
+| 10 | `10-reviews-regression.mjs` | Verified buyers and attendees, rating bounds, statistics | 13 |
+| 11 | `11-gamification-regression.mjs` | Server-awarded XP, anti-tamper, leaderboard | 11 |
+| 12 | `12-storage-monitoring-regression.mjs` | Upload URLs, file types, path traversal, session health | 10 |
 
-### Executing the Regression Gateway
+They need a throwaway database: they sign up accounts, and `test/regression/lib/harness.mjs` stands in for
+the person where the real flow needs them (confirming the email, typing a two-step code, adding captions).
 
 ```bash
-# Run all 12 gateway suites sequentially
-node backend/test/regression/run-all.mjs
-
-# Or test against a specific remote/staging host
-node backend/test/regression/run-all.mjs --url https://staging.axumia.com
-
-# Target any individual domain on demand
-node backend/test/regression/10-reviews-regression.mjs
-node backend/test/regression/11-gamification-regression.mjs
-node backend/test/regression/12-storage-monitoring-regression.mjs
+# API running with NODE_ENV other than production and an INTERNAL_TEST_KEY of 32+ characters
+cd backend
+export DATABASE_URL=postgresql://... INTERNAL_TEST_KEY=...   # same values as the API
+npm run test:api:seed -- --url http://localhost:3000          # admin with two-step verification
+npm run test:api -- --url http://localhost:3000               # all 12 suites
+node test/regression/10-reviews-regression.mjs --url http://localhost:3000   # one suite
+REGRESSION_DEBUG=1 npm run test:api -- --url http://localhost:3000           # print failing answers
 ```
 
 ---

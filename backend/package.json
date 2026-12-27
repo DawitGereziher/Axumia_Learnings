@@ -19,8 +19,8 @@
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "test:int": "jest --config ./test/jest-int.json --runInBand",
-    "test:regression": "jest --config ./test/jest-regression.json",
     "test:api": "node test/regression/run-all.mjs",
+    "test:api:seed": "node test/regression/seed-admin.mjs",
     "lint:fix": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
     "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\"",
     "typecheck": "tsc --noEmit",
@@ -119,7 +119,24 @@
       "^.+\\.ts$": "ts-jest"
     },
     "collectCoverageFrom": [
-      "**/*.ts"
+      "**/*.ts",
+      "!**/*.int-spec.ts",
+      "!**/*.module.ts",
+      "!**/dto/**",
+      "!main.ts"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "lines": 39,
+        "statements": 39,
+        "functions": 29,
+        "branches": 27
+      }
+    },
+    "coverageReporters": [
+      "text-summary",
+      "json-summary",
+      "lcov"
     ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node",

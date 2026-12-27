@@ -54,11 +54,22 @@ jobs:
       - name: Formatting
         run: npm run format:check
 
-      - name: Lint
-        run: npm run lint
+      # Warnings are capped so they can only go down; lower the number as modules are cleaned up.
+      - name: Lint (no errors, at most 815 warnings)
+        run: npm run lint -- --max-warnings 815
 
-      - name: Unit tests
-        run: npm test -- --ci --passWithNoTests
+      # Fails when coverage drops below the floor in package.json (jest.coverageThreshold).
+      - name: Unit tests with coverage
+        run: npm test -- --ci --coverage
+
+      - name: Keep the coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend/coverage/
+          retention-days: 14
+          if-no-files-found: ignore
 
       - name: Build
         run: npm run build
@@ -145,6 +156,88 @@ jobs:
           FINANCE_TEST_DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: npm run test:int -- --ci
 
+  # ── API end to end ─────────────────────────────────────────────────────────
+  # The 12 gateway suites (backend/test/regression) against the built API, a fresh
+  # database and Redis: sign-up to certificate, bookings, help escrow, payments, payouts.
+  api-e2e:
+    name: API — end-to-end gateway suites
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NODE_ENV: test
+      PORT: 3000
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=public
+      REDIS_HOST: localhost
+      REDIS_PORT: 6379
+      # Throwaway values for this job only
+      JWT_SECRET: ci-only-jwt-secret-0123456789abcdef0123456789
+      INTERNAL_TEST_KEY: ci-only-internal-test-key-0123456789abcdef
+      LOG_LEVEL: warn
+      REGRESSION_DEBUG: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            D-auth/package-lock.json
+
+      - name: Install D-auth dependencies
+        working-directory: ./D-auth
+        run: npm ci --no-audit --no-fund
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm run db:generate
+      - run: npm run db:migrate:deploy
+      - run: npm run build
+
+      - name: Start the API
+        run: |
+          nohup node dist/main.js > api.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -fs http://localhost:3000/health/ready > /dev/null && exit 0
+            sleep 2
+          done
+          echo "API did not become ready"; tail -100 api.log; exit 1
+
+      - name: Create the gateway administrator (two-step verification on)
+        run: npm run test:api:seed -- --url http://localhost:3000
+
+      - name: Run the 12 gateway suites
+        run: npm run test:api -- --url http://localhost:3000
+
+      - name: API log
+        if: failure()
+        run: tail -300 api.log
+
   # ── Web ────────────────────────────────────────────────────────────────────
   frontend:
     name: Web — type check and build
@@ -216,7 +309,7 @@ jobs:
 
   # ── Mobile ─────────────────────────────────────────────────────────────────
   mobile:
-    name: Mobile — analyze
+    name: Mobile — analyze and test
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -237,3 +330,6 @@ jobs:
       # Errors fail the build; existing warnings and hints are reported but do not, until they are cleaned up.
       - name: Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Unit and widget tests
+        run: flutter test
