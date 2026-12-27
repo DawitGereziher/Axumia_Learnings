@@ -243,6 +243,9 @@ class AppLocalizations {
     'chooseAllThatApply': 'Choose all that apply.',
     'typeYourAnswer': 'Type your answer here',
     'quizGradedSaved': 'Time ran out before you submitted, so the answers saved before then were graded.',
+    'copyCertificateLink': 'Copy link',
+    'certificateLinkCopied': 'Link copied. Anyone with it can check the certificate.',
+    'addToLinkedIn': 'Add to LinkedIn',
   };
 
   static const Map<String, String> _am = {
@@ -460,6 +463,9 @@ class AppLocalizations {
     'chooseAllThatApply': 'የሚመለከታቸውን ሁሉ ይምረጡ።',
     'typeYourAnswer': 'መልስዎን እዚህ ይጻፉ',
     'quizGradedSaved': 'ከማስገባትዎ በፊት ጊዜው አልቋል፣ ስለዚህ ከዚያ በፊት የተቀመጡት መልሶች ታርመዋል።',
+    'copyCertificateLink': 'ሊንኩን ቅዳ',
+    'certificateLinkCopied': 'ሊንኩ ተቀድቷል። ያለው ማንኛውም ሰው ሰርተፍኬቱን ማረጋገጥ ይችላል።',
+    'addToLinkedIn': 'ወደ LinkedIn አክል',
   };
 
   static const Map<String, Map<String, String>> _all = {
@@ -683,6 +689,9 @@ class AppLocalizations {
   String get chooseAllThatApply => _t('chooseAllThatApply');
   String get typeYourAnswer => _t('typeYourAnswer');
   String get quizGradedSaved => _t('quizGradedSaved');
+  String get copyCertificateLink => _t('copyCertificateLink');
+  String get certificateLinkCopied => _t('certificateLinkCopied');
+  String get addToLinkedIn => _t('addToLinkedIn');
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

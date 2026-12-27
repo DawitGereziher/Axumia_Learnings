@@ -213,5 +213,8 @@
   "lessonDone": "Done",
   "chooseAllThatApply": "Choose all that apply.",
   "typeYourAnswer": "Type your answer here",
-  "quizGradedSaved": "Time ran out before you submitted, so the answers saved before then were graded."
+  "quizGradedSaved": "Time ran out before you submitted, so the answers saved before then were graded.",
+  "copyCertificateLink": "Copy link",
+  "certificateLinkCopied": "Link copied. Anyone with it can check the certificate.",
+  "addToLinkedIn": "Add to LinkedIn"
 }

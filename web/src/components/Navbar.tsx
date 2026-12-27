@@ -11,7 +11,7 @@ import NotificationBell from '@/components/NotificationBell';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 
-import { Settings, LogOut, ShieldCheck, Wallet, Search, Heart, Trophy, BookOpen, LifeBuoy, Gavel, Bell } from 'lucide-react';
+import { Settings, LogOut, ShieldCheck, Wallet, Search, Heart, Trophy, BookOpen, LifeBuoy, Gavel, Bell, Award } from 'lucide-react';
 
 const getFullUrl = (url?: string | null) => {
   if (!url) return null;
@@ -221,6 +221,9 @@ export default function Navbar() {
                     <Link id="nav-wishlist-link" href="/wishlist" style={dropdownItemStyle}>
                       <Heart size={15} aria-hidden="true" /> {t('nav.wishlist')}
                     </Link>
+                    <Link id="nav-certificates-link" href="/certificates" style={dropdownItemStyle}>
+                      <Award size={15} aria-hidden="true" /> {t('nav.certificates')}
+                    </Link>
                     <Link id="nav-leaderboard-link" href="/leaderboard" style={dropdownItemStyle}>
                       <Trophy size={15} aria-hidden="true" /> {t('nav.leaderboard')}
                     </Link>
@@ -402,6 +405,9 @@ export default function Navbar() {
               </Link>
               <Link href="/wishlist" className="btn-ghost" style={{ textAlign: 'center', padding: '0.65rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
                 <Heart size={16} aria-hidden="true" /> {t('nav.wishlist')}
+              </Link>
+              <Link href="/certificates" className="btn-ghost" style={{ textAlign: 'center', padding: '0.65rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+                <Award size={15} aria-hidden="true" /> {t('nav.certificates')}
               </Link>
               <Link href="/dashboard" className="btn-ghost" style={{ textAlign: 'center', padding: '0.65rem' }}>
                 {t('nav.dashboard')}

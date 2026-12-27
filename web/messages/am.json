@@ -27,7 +27,8 @@
     "myHelpRequests": "የእኔ የእገዛ ጥያቄዎች",
     "myBids": "የእኔ ጨረታዎች",
     "notifications": "ማሳወቂያዎች",
-    "notificationsUnread": "ማሳወቂያዎች፣ {count, plural, one {# ያልተነበበ} other {# ያልተነበቡ}}"
+    "notificationsUnread": "ማሳወቂያዎች፣ {count, plural, one {# ያልተነበበ} other {# ያልተነበቡ}}",
+    "certificates": "የእኔ ሰርተፍኬቶች"
   },
   "hero": {
     "badge": "🌍 የኢትዮጵያ እና ዓለም አቀፍ ትምህርት መድረክ",
@@ -156,7 +157,11 @@
     "instructorFallback": "አስተማሪ",
     "breadcrumbHome": "መነሻ",
     "breadcrumbCourses": "ኮርሶች",
-    "breadcrumbInstructors": "አስተማሪዎች"
+    "breadcrumbInstructors": "አስተማሪዎች",
+    "certificateTitle": "{name} {course}ን አጠናቀዋል",
+    "certificateRevokedTitle": "ሰርተፍኬት {number} ተሰርዟል",
+    "certificateTitleFallback": "የሰርተፍኬት ማረጋገጫ",
+    "certificateDescription": "ሰርተፍኬት {number}፣ በ{issuer} የተሰጠ። እውነተኛ መሆኑን ለማረጋገጥ ሊንኩን ይክፈቱ።"
   },
   "a11y": {
     "skipToContent": "ወደ ዋናው ይዘት ይዝለሉ",
@@ -2439,6 +2444,29 @@
         "published": "የታተመ",
         "archived": "በማህደር የገባ"
       }
+    },
+    "certificates": {
+      "title": "የእኔ ሰርተፍኬቶች",
+      "intro": "ሰርተፍኬቶችዎን ያውርዱ፣ እያንዳንዳቸው እውነተኛ መሆናቸውን የሚያረጋግጠውን ሊንክ ያጋሩ፣ ወይም ወደ LinkedIn ያክሉ።",
+      "loadFailed": "ሰርተፍኬቶችዎን መጫን አልተቻለም።",
+      "emptyTitle": "እስካሁን ሰርተፍኬት የለም",
+      "emptyBody": "ሰርተፍኬቱን ለማግኘት ኮርስ ያጠናቅቁ። ልክ እንደተሰጠ እዚህ ይታያል።",
+      "goToCourses": "ወደ ኮርሶቼ ሂድ",
+      "untitledCourse": "ኮርስ",
+      "issued": "የተሰጠበት {date}",
+      "valid": "የሚሰራ",
+      "revoked": "የተሰረዘ",
+      "revokedBecause": "ተሰርዟል፦ {reason}",
+      "downloadPdf": "PDF አውርድ",
+      "preparing": "በማዘጋጀት ላይ…",
+      "openVerification": "የማረጋገጫ ገጽ",
+      "copyLink": "ሊንኩን ቅዳ",
+      "copied": "ሊንኩ ተቀድቷል። ያለው ማንኛውም ሰው ሰርተፍኬቱን ማረጋገጥ ይችላል።",
+      "addToLinkedIn": "ወደ LinkedIn አክል",
+      "opensNewTab": "(በአዲስ ትር ይከፈታል)",
+      "downloadCredential": "የተፈረመ ምስክርነት",
+      "credentialHelp": "ለዲጂታል ቦርሳዎች እና ምስክርነትን ለሚያረጋግጡ ሌሎች ሥርዓቶች የተፈረመው የOpen Badges ፋይል",
+      "actionFailed": "አልተሳካም። እንደገና ይሞክሩ።"
     }
   },
   "privacy": {

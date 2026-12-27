@@ -213,5 +213,8 @@
   "lessonDone": "ተጠናቋል",
   "chooseAllThatApply": "የሚመለከታቸውን ሁሉ ይምረጡ።",
   "typeYourAnswer": "መልስዎን እዚህ ይጻፉ",
-  "quizGradedSaved": "ከማስገባትዎ በፊት ጊዜው አልቋል፣ ስለዚህ ከዚያ በፊት የተቀመጡት መልሶች ታርመዋል።"
+  "quizGradedSaved": "ከማስገባትዎ በፊት ጊዜው አልቋል፣ ስለዚህ ከዚያ በፊት የተቀመጡት መልሶች ታርመዋል።",
+  "copyCertificateLink": "ሊንኩን ቅዳ",
+  "certificateLinkCopied": "ሊንኩ ተቀድቷል። ያለው ማንኛውም ሰው ሰርተፍኬቱን ማረጋገጥ ይችላል።",
+  "addToLinkedIn": "ወደ LinkedIn አክል"
 }

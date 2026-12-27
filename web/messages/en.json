@@ -27,7 +27,8 @@
     "myHelpRequests": "My help requests",
     "myBids": "My bids",
     "notifications": "Notifications",
-    "notificationsUnread": "Notifications, {count, plural, one {# unread} other {# unread}}"
+    "notificationsUnread": "Notifications, {count, plural, one {# unread} other {# unread}}",
+    "certificates": "My certificates"
   },
   "hero": {
     "badge": "🌍 The Premier Global & Ethiopian E-Learning Hub — AXumia Learnings",
@@ -156,7 +157,11 @@
     "instructorFallback": "Instructor",
     "breadcrumbHome": "Home",
     "breadcrumbCourses": "Courses",
-    "breadcrumbInstructors": "Instructors"
+    "breadcrumbInstructors": "Instructors",
+    "certificateTitle": "{name} completed {course}",
+    "certificateRevokedTitle": "Certificate {number} was revoked",
+    "certificateTitleFallback": "Certificate check",
+    "certificateDescription": "Certificate {number}, issued by {issuer}. Open the link to check that it is genuine."
   },
   "a11y": {
     "skipToContent": "Skip to main content",
@@ -2715,6 +2720,29 @@
         "published": "Published",
         "archived": "Archived"
       }
+    },
+    "certificates": {
+      "title": "My certificates",
+      "intro": "Download your certificates, share the link that proves each one is genuine, or add them to LinkedIn.",
+      "loadFailed": "Couldn't load your certificates.",
+      "emptyTitle": "No certificates yet",
+      "emptyBody": "Finish a course to earn its certificate. It shows here as soon as it's issued.",
+      "goToCourses": "Go to my courses",
+      "untitledCourse": "Course",
+      "issued": "Issued {date}",
+      "valid": "Valid",
+      "revoked": "Revoked",
+      "revokedBecause": "Revoked: {reason}",
+      "downloadPdf": "Download PDF",
+      "preparing": "Preparing…",
+      "openVerification": "Verification page",
+      "copyLink": "Copy link",
+      "copied": "Link copied. Anyone with it can check the certificate.",
+      "addToLinkedIn": "Add to LinkedIn",
+      "opensNewTab": "(opens in a new tab)",
+      "downloadCredential": "Signed credential",
+      "credentialHelp": "The signed Open Badges file, for digital wallets and other systems that check credentials",
+      "actionFailed": "That didn't work. Try again."
     }
   },
   "privacy": {

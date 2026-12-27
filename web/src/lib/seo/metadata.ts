@@ -16,7 +16,7 @@ export const OG_LOCALE: Record<Locale, string> = {
  * are kept out of search results and get no language alternates.
  */
 const PRIVATE_PREFIXES = [
-  '/admin', '/dashboard', '/instructor/', '/my-courses', '/settings', '/receipts', '/wishlist', '/lti',
+  '/admin', '/dashboard', '/instructor/', '/my-courses', '/settings', '/receipts', '/wishlist', '/lti', '/certificates',
   '/oauth-success', '/payment-', '/account', '/notifications', '/verify', '/verify-email', '/reset-password',
   '/guardian-consent', '/book-session/', '/help-requests/',
 ];
