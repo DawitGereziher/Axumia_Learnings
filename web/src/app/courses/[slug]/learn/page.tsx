@@ -5,7 +5,8 @@ import React, {
 } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import LessonQA from '@/components/learn/LessonQA';
-import { authFetch, isEmbedded } from '@/lib/auth';
+import { API, authFetch, isEmbedded } from '@/lib/auth';
+import { attachHls, isHls } from '@/lib/hls';
 import { responseError } from '@/lib/http';
 import PackagePlayer from '@/components/PackagePlayer';
 import {
@@ -76,6 +77,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
   const [progress, setProgress]       = useState<CourseProgress | null>(null);
   const [activeLesson, setActiveLesson] = useState<CourseLesson | null>(null);
   const [videoUrl, setVideoUrl]         = useState('');
+  const [videoPoster, setVideoPoster]   = useState<string | null>(null);
   /** Second to resume the open lesson's video at, fixed when the lesson opens. */
   const [resumeAt, setResumeAt]         = useState(0);
   const [loadingVideo, setLoadingVideo] = useState(false);
@@ -247,6 +249,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
   ) => {
     setActiveLesson(lesson);
     setVideoUrl('');
+    setVideoPoster(null);
     setLoadingVideo(true);
     clearHeartbeat();
     setAutoAdvanceCountdown(null);
@@ -277,7 +280,9 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
       const res  = await authFetch(`/api/courses/lessons/${lesson.id}/video-url`);
       const data = await res.json();
       if (res.ok) {
-        if (data.url) setVideoUrl(data.url);
+        // A transcoded video comes as an HLS playlist on this API (part 17)
+        if (data.url) setVideoUrl(data.format === 'hls' && data.url.startsWith('/') ? `${API}${data.url}` : data.url);
+        setVideoPoster(typeof data.poster === 'string' ? data.poster : null);
         if (pid) {
           // Reading lessons complete when opened; text lessons have no media address at all.
           if (lesson.requires_progress === false) {
@@ -532,9 +537,22 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
   const isYoutube = !isPdf && !isReading && (videoUrl.includes('youtube.com') || videoUrl.includes('youtu.be')
     || videoUrl.includes('youtube-nocookie.com'));
   const isVideo   = !isPdf && !isReading && !isYoutube && (
-    videoUrl.includes('.mp4') || videoUrl.includes('.webm') ||
+    videoUrl.includes('.mp4') || videoUrl.includes('.webm') || isHls(videoUrl) ||
     activeLesson?.content_type === 'video'
   );
+
+  // HLS needs hls.js outside Safari; a plain file plays through src as before
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !isVideo || !isHls(videoUrl)) return;
+    let detach: (() => void) | undefined;
+    let cancelled = false;
+    attachHls(video, videoUrl).then((d) => {
+      if (cancelled) d();
+      else detach = d;
+    }).catch(() => { video.src = videoUrl; });
+    return () => { cancelled = true; detach?.(); };
+  }, [videoUrl, isVideo]);
 
   // Arrow keys, Home and End move between tabs (WAI-ARIA tabs pattern).
   const onTabKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -771,7 +789,8 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
               <div style={{ position: 'relative', width: '100%', height: '100%' }}>
                 <video
                   ref={videoRef}
-                  src={videoUrl}
+                  src={isHls(videoUrl) ? undefined : videoUrl}
+                  poster={videoPoster ?? undefined}
                   controls
                   autoPlay
                   playsInline

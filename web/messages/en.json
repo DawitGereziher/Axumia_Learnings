@@ -1123,6 +1123,12 @@
         "pdf": "PDF document",
         "link": "External link",
         "embedded": "Embedded content"
+      },
+      "transcode": {
+        "queued": "Your video is waiting to be prepared for streaming. Learners can already watch the original.",
+        "processing": "Preparing your video for streaming in several qualities. Learners can already watch the original.",
+        "ready": "Your video is ready to stream in the quality each learner's connection allows.",
+        "failed": "We couldn't prepare this video for streaming, so learners get the original file. Uploading it again as MP4 usually fixes this."
       }
     },
     "states": {

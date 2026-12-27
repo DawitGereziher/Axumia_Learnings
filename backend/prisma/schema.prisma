@@ -403,6 +403,12 @@ model CourseLesson {
   // Video specific fields
   video_key        String? // S3 key for direct upload
   hls_key          String? // S3 key for transcoded HLS
+  /// Transcoding of an uploaded video into HLS (part 17): queued | processing | ready | failed
+  transcode_status String?   @db.VarChar(20)
+  transcode_error  String?   @db.VarChar(500)
+  /// The video_key the HLS was made from, so a newer upload never shows an older video
+  transcoded_from  String?
+  poster_key       String?
   youtube_video_id String? // YouTube video ID (encrypted)
   duration_s       Int? // seconds
 

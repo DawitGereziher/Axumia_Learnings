@@ -37,7 +37,10 @@ class _LessonMedia {
   final String contentType;
   final String? error;
 
-  const _LessonMedia({this.url, required this.contentType, this.error});
+  /// Still picture shown before a transcoded video starts (signed link), if any.
+  final String? poster;
+
+  const _LessonMedia({this.url, required this.contentType, this.error, this.poster});
 }
 
 class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProviderStateMixin {
@@ -256,9 +259,16 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
     _LessonMedia media;
     if (res.isSuccess && res.data is Map) {
       final data = res.data as Map;
+      // A transcoded video comes as an HLS playlist path on the API; the phone's
+      // web view plays HLS itself (checklist part 17).
+      var url = data['url']?.toString();
+      if (url != null && data['format'] == 'hls' && url.startsWith('/')) {
+        url = '${ApiConstants.baseUrl}$url';
+      }
       media = _LessonMedia(
-        url: data['url']?.toString(),
+        url: url,
         contentType: data['content_type']?.toString() ?? lesson.contentType,
+        poster: data['poster'] is String ? data['poster'] as String : null,
       );
     } else {
       media = _LessonMedia(contentType: lesson.contentType, error: res.errorMessage);
@@ -654,6 +664,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
         return _WebMediaPlayer(
           key: ValueKey(url),
           url: url,
+          poster: media.poster,
           audio: media.contentType == 'audio',
           startAt: _resumeSecondsFor(lesson),
           onProgress: (current, total) => _reportProgress(current, total),
@@ -1044,6 +1055,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
 /// an instructor's embed code. The signed address comes from the server for each lesson.
 class _WebMediaPlayer extends StatefulWidget {
   final String url;
+  final String? poster;
   final bool audio;
 
   /// Seconds to start from, to resume where the learner stopped; 0 starts at the beginning.
@@ -1057,6 +1069,7 @@ class _WebMediaPlayer extends StatefulWidget {
   const _WebMediaPlayer({
     super.key,
     required this.url,
+    this.poster,
     this.audio = false,
     this.startAt = 0,
     this.embedHtml,
@@ -1104,7 +1117,8 @@ class _WebMediaPlayerState extends State<_WebMediaPlayer> {
     if (embed != null) return '$head$embed</body></html>';
     final tag = widget.audio ? 'audio' : 'video';
     final src = htmlAttribute(widget.url);
-    return '$head<$tag id="m" src="$src" controls playsinline preload="metadata"></$tag>'
+    final poster = widget.poster == null ? '' : ' poster="${htmlAttribute(widget.poster!)}"';
+    return '$head<$tag id="m" src="$src"$poster controls playsinline preload="metadata"></$tag>'
         '<script>'
         'var m=document.getElementById("m");'
         'var s=${widget.startAt < 0 ? 0 : widget.startAt};'

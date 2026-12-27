@@ -39,6 +39,9 @@ const APPROVED_PUBLIC = [
   'POST /newsletter/subscribe',
   'POST /newsletter/unsubscribe',
   'POST /notifications/unsubscribe',
+  // HLS playlists of lesson videos; the signed token in the path is the check (part 17)
+  'GET /content/hls/:lessonId/:token/master.m3u8',
+  'GET /content/hls/:lessonId/:token/:variant/index.m3u8',
   // LTI 1.3: the platform's browser calls these before any Axumia session exists (phase 5)
   'ALL /lti/login',
   'POST /lti/launch',

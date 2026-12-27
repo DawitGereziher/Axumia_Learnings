@@ -7436,6 +7436,78 @@
         "summary": "My learning record as xAPI 2.0 statements (StatementResult)"
       }
     },
+    "/content/hls/{lessonId}/{token}/master.m3u8": {
+      "get": {
+        "tags": [
+          "Content"
+        ],
+        "operationId": "Hls_master",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "HLS master playlist of a lesson video (signed link)"
+      }
+    },
+    "/content/hls/{lessonId}/{token}/{variant}/index.m3u8": {
+      "get": {
+        "tags": [
+          "Content"
+        ],
+        "operationId": "Hls_variant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "variant",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "HLS playlist of one quality, with signed segment links"
+      }
+    },
     "/health": {
       "get": {
         "tags": [
