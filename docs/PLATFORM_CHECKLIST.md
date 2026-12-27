@@ -41,7 +41,7 @@ new features. Change the order whenever you like.
 | 16 | **Course page** | 🔵 | Rebuilt in #11 | Covered by #11 | #11 |
 | 17 | **Lessons and media** | ✅ | Done in #25: uploaded videos are turned into streaming copies at 240p to 720p with a poster frame, and play in the quality each learner's connection allows on the web and the phone; the original plays until the copy is ready; instructors see the preparation status; signed playback links expire after 6 hours (`docs/MEDIA.md`) | **Needs you:** a CORS rule on the private storage bucket so Chrome and Firefox can stream, and whether to prepare the videos uploaded before this change. Segments aren't encrypted | #25 |
 | 18 | **Learning player and progress** | ✅ | Done in #26: notes saved to the account, so the web and the phone show the same ones (notes kept in a browser move over once), all notes of a course download as one file, playback speed and keyboard shortcuts on the web, and a notes tab, previous and next buttons and speed on the phone. Progress already syncs through the server | **Needs you:** whether to offer offline lessons on the phone, which means deciding how to protect downloaded paid videos | #26 |
-| 19 | **Quizzes and assessments** | ✅ | Phase 4: server-timed attempts, question pools, shuffled questions and options, atomic attempt limits, course version pinning | Done in code; reviewed again when we reach it | — |
+| 19 | **Quizzes and assessments** | ✅ | Phase 4 plus #27: "choose all that apply" questions (exact set only, also in QTI), answers saved as the learner goes and graded if time runs out, a results panel for instructors with pass rate and right answers per question, and the review's right answer fixed for shuffled options | — | #27 |
 | 20 | **Certificates** | ✅ | Random IDs, signed, Open Badges 3.0, public verify page, PDF download | Done in code; reviewed again when we reach it | — |
 | 21 | **Leaderboard, XP, streaks and badges** | 🔵 | Rebuilt in #10 | Covered by #10 | #10 |
 | 22 | **Reviews and ratings** | 🟡 | Verified-buyer reviews, instructor replies, reports; web and mobile | Rating breakdown, sort and filter, moderation queue with reasons, anti-abuse limits | — |
@@ -76,5 +76,6 @@ new features. Change the order whenever you like.
 | 13 | Instructor onboarding and verification | #24 (on #23) | all passing |
 | 17 | Lessons and media | #25 (on #24) | all passing |
 | 18 | Learning player and progress | #26 (on #25) | all passing |
+| 19 | Quizzes and assessments | #27 (on #26) | all passing |
 
 Each part is listed here once its pull request has passing checks; merging is yours. From part 2 on, each pull request is stacked on the one before, so they merge in order without conflicts.
