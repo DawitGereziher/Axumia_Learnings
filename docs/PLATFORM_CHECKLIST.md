@@ -50,7 +50,7 @@ new features. Change the order whenever you like.
 | 25 | **Help-request marketplace** | ✅ | Done in #32: a dispute carries the student's reason, the helper's side and evidence files (pictures or PDFs, private), and support's decision and reason reach both. The board searches every open request with budget filters and sorting, bids show the helper's session rating, and both sides see when a session confirms itself | Dispute details on the admin disputes page once #11 merges | #32 |
 | 26 | **Messaging** | ✅ | Done in #33: private messages between an enrolled learner and the course's instructor, the two people in a paid booking, or a student and a helper who bid. Either side can block, remove their own messages or report one, and support reviews reports in context. Learners under the consent age message only about bookings and help requests. Notices go out once until read, there are hourly and daily limits, and it works on the website and the phone | Attachments, and live delivery instead of checking every 10 seconds | #33 |
 | 27 | **Checkout, payments and receipts** | ✅ | Phase 3: double-entry ledger, Chapa re-verification, idempotent checkout, coupons, refunds revoke access, receipts, daily reconciliation | Done in code. **Needs you:** live Chapa keys, refund policy text, tax registration details | (phase 3) |
-| 28 | **Instructor earnings and payouts** | 🟡 | Ledger-backed balances, atomic payout locks, destination confirmation code, MFA, admin decisions | Earnings charts by course and month, payout schedule and history export, tax statements | — |
+| 28 | **Instructor earnings and payouts** | ✅ | Done in #34: net earnings by month for the last year with a table view, totals for each course and service, the days held money becomes available, and a yearly statement to download (every sale, refund, fee and payout with tax withheld), all from the ledger in the instructor's time zone. **Still needs you:** tax registration details before the statement can be an official tax document | Earnings charts on the phone | #34 |
 | 29 | **Instructor analytics** | 🔴 | Basic totals only | Per-course enrolments, completion, drop-off by lesson, quiz results, revenue over time | — |
 | 30 | **E-learning standards (LTI, SCORM/cmi5, xAPI, QTI)** | ✅ | Phase 5: LTI 1.3 Advantage, package player, xAPI, QTI, published OpenAPI | Done in code; reviewed again when we reach it | — |
 | 31 | **Accessibility** | 🟡 | Phase 6: axe checks in CI on public pages, captions required | Axe checks on signed-in pages too, manual keyboard and screen-reader pass of key journeys, accessibility statement | — |
@@ -83,5 +83,6 @@ new features. Change the order whenever you like.
 | 24 | Tutoring bookings and live sessions | #31 (on #30) | all passing |
 | 25 | Help-request marketplace | #32 (on #31) | all passing |
 | 26 | Messaging | #33 (on #32) | all passing |
+| 28 | Instructor earnings and payouts | #34 (on #33) | all passing |
 
 Each part is listed here once its pull request has passing checks; merging is yours. From part 2 on, each pull request is stacked on the one before, so they merge in order without conflicts.
