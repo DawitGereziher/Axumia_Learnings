@@ -1390,7 +1390,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
             )}
             {/* Q&A (L-06) */}
             {activeTab === 'qa' && activeLesson && (
-              <LessonQA lessonId={activeLesson.id} instructorUserId={course?.instructor?.user_id ?? null} />
+              <LessonQA lessonId={activeLesson.id} courseId={course?.id ?? null} instructorUserId={course?.instructor?.user_id ?? null} />
             )}
             {activeTab === 'qa' && !activeLesson && (
               <div style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.85rem' }}>

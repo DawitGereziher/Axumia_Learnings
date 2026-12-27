@@ -378,6 +378,7 @@ model Course {
   purchases          CoursePurchase[]
   courseReviews      CourseReview[]
   wishlists          Wishlist[]
+  questions          LessonQuestion[]
 
   @@index([status, created_at(sort: Desc)])
   @@index([category_id])
@@ -1232,20 +1233,29 @@ model ReconciliationItem {
 // Per-Lesson Q&A System
 // ─────────────────────────────────────────────────────────────────────────────
 model LessonQuestion {
-  id         String       @id @default(uuid()) @db.Uuid
-  lesson_id  String       @db.Uuid
-  lesson     CourseLesson @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
-  user_id    String       @db.Uuid
-  user       User         @relation(fields: [user_id], references: [id])
+  id         String        @id @default(uuid()) @db.Uuid
+  /// Every question belongs to a course; a lesson only when it is about one (part 23)
+  course_id  String        @db.Uuid
+  course     Course        @relation(fields: [course_id], references: [id], onDelete: Cascade)
+  lesson_id  String?       @db.Uuid
+  lesson     CourseLesson? @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
+  user_id    String        @db.Uuid
+  user       User          @relation(fields: [user_id], references: [id])
   title      String
   details    String
-  upvotes    Int          @default(0)
-  created_at DateTime     @default(now()) @db.Timestamptz
-  updated_at DateTime     @updatedAt @db.Timestamptz
+  upvotes    Int           @default(0)
+  /// Hidden by the course's instructor or an admin; only they and the author still see it
+  is_hidden     Boolean   @default(false)
+  hidden_reason String?   @db.VarChar(300)
+  edited_at     DateTime? @db.Timestamptz
+  created_at DateTime      @default(now()) @db.Timestamptz
+  updated_at DateTime      @updatedAt @db.Timestamptz
 
   answers     LessonAnswer[]
   upvoteVotes LessonQuestionUpvote[]
 
+  @@index([course_id, created_at])
+  @@index([lesson_id])
   @@map("lesson_questions")
 }
 
@@ -1271,8 +1281,12 @@ model LessonAnswer {
   user        User           @relation(fields: [user_id], references: [id])
   answer      String
   is_accepted Boolean        @default(false)
+  is_hidden     Boolean   @default(false)
+  hidden_reason String?   @db.VarChar(300)
+  edited_at     DateTime? @db.Timestamptz
   created_at  DateTime       @default(now()) @db.Timestamptz
 
+  @@index([question_id])
   @@map("lesson_answers")
 }
 

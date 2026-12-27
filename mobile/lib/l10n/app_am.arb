@@ -216,5 +216,22 @@
   "quizGradedSaved": "ከማስገባትዎ በፊት ጊዜው አልቋል፣ ስለዚህ ከዚያ በፊት የተቀመጡት መልሶች ታርመዋል።",
   "copyCertificateLink": "ሊንኩን ቅዳ",
   "certificateLinkCopied": "ሊንኩ ተቀድቷል። ያለው ማንኛውም ሰው ሰርተፍኬቱን ማረጋገጥ ይችላል።",
-  "addToLinkedIn": "ወደ LinkedIn አክል"
+  "addToLinkedIn": "ወደ LinkedIn አክል",
+  "qaTab": "ጥያቄና መልስ",
+  "qaEnrolToSee": "ጥያቄዎችን ለማንበብና ለመጠየቅ በዚህ ኮርስ ይመዝገቡ።",
+  "qaAskTitle": "ጥያቄ ይጠይቁ",
+  "qaQuestionTitle": "ጥያቄዎ በአንድ መስመር",
+  "qaQuestionDetails": "ዝርዝር",
+  "qaPost": "ጥያቄውን ለጥፍ",
+  "qaEmpty": "እስካሁን ጥያቄ የለም። የመጀመሪያውን ይጠይቁ።",
+  "qaUpvote": "ለዚህ ጥያቄ ድምፅ ይስጡ",
+  "qaHidden": "ከሌሎች ተማሪዎች ተደብቋል",
+  "qaLearner": "ተማሪ",
+  "qaInstructor": "አስተማሪ",
+  "qaBestAnswer": "ምርጥ መልስ",
+  "qaMarkBest": "እንደ ምርጥ ምረጥ",
+  "qaUnmarkBest": "ምርጥነቱን አንሳ",
+  "qaDelete": "ሰርዝ",
+  "qaYourAnswer": "መልስ ይጻፉ",
+  "qaReply": "መልሱን ላክ"
 }

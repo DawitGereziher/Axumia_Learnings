@@ -2373,6 +2373,72 @@
         "summary": "[Instructor] Create a new course (starts as draft)"
       }
     },
+    "/api/courses/answers/{answerId}": {
+      "delete": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Qa_deleteAnswer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "answerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete your own answer, or one in your course's Q&A"
+      },
+      "patch": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Qa_editAnswer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "answerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditAnswerDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit your own answer"
+      }
+    },
     "/api/courses/answers/{answerId}/accept": {
       "patch": {
         "tags": [
@@ -2400,6 +2466,45 @@
           }
         ],
         "summary": "Accept best answer for a question (question owner only)"
+      }
+    },
+    "/api/courses/answers/{answerId}/hidden": {
+      "patch": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Qa_hideAnswer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "answerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HideDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Hide or show an answer in your course's Q&A (instructor or admin)"
       }
     },
     "/api/courses/categories": {
@@ -3029,6 +3134,72 @@
         "summary": "[Instructor] Delete material"
       }
     },
+    "/api/courses/questions/{questionId}": {
+      "delete": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Qa_deleteQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete your own question, or one in your course's Q&A"
+      },
+      "patch": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Qa_editQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditQuestionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit your own question"
+      }
+    },
     "/api/courses/questions/{questionId}/answers": {
       "post": {
         "tags": [
@@ -3066,6 +3237,45 @@
           }
         ],
         "summary": "Answer a lesson question"
+      }
+    },
+    "/api/courses/questions/{questionId}/hidden": {
+      "patch": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Qa_hideQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HideDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Hide or show a question in your course's Q&A (instructor or admin)"
       }
     },
     "/api/courses/questions/{questionId}/upvote": {
@@ -3173,6 +3383,72 @@
           }
         ],
         "summary": "All your notes in a course, in curriculum order"
+      }
+    },
+    "/api/courses/{courseId}/questions": {
+      "get": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Qa_list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Questions in a course: all, unanswered or mine, newest first, 20 a page"
+      },
+      "post": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Qa_ask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CourseQuestionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ask about the course as a whole, or one of its lessons"
       }
     },
     "/api/courses/{id}": {
@@ -7797,6 +8073,7 @@
       "AddAnswerDto": {
         "properties": {
           "answer": {
+            "maxLength": 5000,
             "type": "string"
           }
         },
@@ -7924,9 +8201,11 @@
       "AddQuestionDto": {
         "properties": {
           "details": {
+            "maxLength": 5000,
             "type": "string"
           },
           "title": {
+            "maxLength": 200,
             "type": "string"
           }
         },
@@ -8089,6 +8368,10 @@
         "required": [
           "marketing_email"
         ],
+        "type": "object"
+      },
+      "CourseQuestionDto": {
+        "properties": {},
         "type": "object"
       },
       "CreateBidDto": {
@@ -8388,6 +8671,14 @@
         "properties": {},
         "type": "object"
       },
+      "EditAnswerDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "EditQuestionDto": {
+        "properties": {},
+        "type": "object"
+      },
       "GuardianDecisionDto": {
         "properties": {
           "decision": {
@@ -8415,6 +8706,10 @@
         "required": [
           "guardian_email"
         ],
+        "type": "object"
+      },
+      "HideDto": {
+        "properties": {},
         "type": "object"
       },
       "KycDecisionDto": {

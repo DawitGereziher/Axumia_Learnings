@@ -201,6 +201,31 @@ export const en: Catalog = {
       'If you think this was a mistake, reply to this email and we will look at it again.',
     ],
   }),
+  qa_question_asked: ({ course, question }) => ({
+    title: 'New question on your course',
+    body: `A learner asked in "${course}": ${question}`,
+    subject: `New question in ${course}`,
+    paragraphs: [
+      `A learner asked a question in "${course}":`,
+      `"${question}"`,
+      'An answer from you is the one learners trust most.',
+    ],
+    cta: { label: 'Answer the question', href: '/instructor/courses' },
+  }),
+  qa_question_answered: ({ question, by_instructor }) => ({
+    title: by_instructor
+      ? 'The instructor answered your question'
+      : 'Your question has an answer',
+    body: `"${question}" has a new answer.`,
+    subject: by_instructor
+      ? 'The instructor answered your question'
+      : 'Your question has an answer',
+    paragraphs: [
+      `${by_instructor ? 'The instructor' : 'Someone in the course'} answered your question "${question}".`,
+      'If it solved your problem, mark it as the best answer so others find it first.',
+    ],
+    cta: { label: 'Read the answer', href: '/my-courses' },
+  }),
 };
 
 export const enLayout: LayoutStrings = {

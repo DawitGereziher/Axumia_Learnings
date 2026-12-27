@@ -191,6 +191,27 @@ export const am: Catalog = {
       'ስህተት ነው ብለው ካሰቡ ለዚህ ኢሜይል ይመልሱ፣ እንደገና እናየዋለን።',
     ],
   }),
+  qa_question_asked: ({ course, question }) => ({
+    title: 'በኮርስዎ ላይ አዲስ ጥያቄ',
+    body: `አንድ ተማሪ በ"${course}" ጠይቀዋል፦ ${question}`,
+    subject: `በ${course} አዲስ ጥያቄ`,
+    paragraphs: [
+      `አንድ ተማሪ በ"${course}" ጥያቄ ጠይቀዋል፦`,
+      `"${question}"`,
+      'ተማሪዎች ከሁሉም በላይ የሚያምኑት የእርስዎን መልስ ነው።',
+    ],
+    cta: { label: 'ጥያቄውን ይመልሱ', href: '/instructor/courses' },
+  }),
+  qa_question_answered: ({ question, by_instructor }) => ({
+    title: by_instructor ? 'አስተማሪው ጥያቄዎን መልሰዋል' : 'ጥያቄዎ መልስ አግኝቷል',
+    body: `"${question}" አዲስ መልስ አለው።`,
+    subject: by_instructor ? 'አስተማሪው ጥያቄዎን መልሰዋል' : 'ጥያቄዎ መልስ አግኝቷል',
+    paragraphs: [
+      `${by_instructor ? 'አስተማሪው' : 'በኮርሱ ያለ አንድ ሰው'} "${question}" የሚለውን ጥያቄዎን መልሰዋል።`,
+      'ችግርዎን ከፈታ፣ ሌሎች መጀመሪያ እንዲያገኙት እንደ ምርጥ መልስ ምልክት ያድርጉበት።',
+    ],
+    cta: { label: 'መልሱን ያንብቡ', href: '/my-courses' },
+  }),
 };
 
 export const amLayout: LayoutStrings = {

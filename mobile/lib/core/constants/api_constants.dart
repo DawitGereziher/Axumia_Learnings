@@ -90,6 +90,13 @@ class ApiConstants {
   static String lessonVideoUrl(String lessonId) => '/api/courses/lessons/$lessonId/video-url';
   /// The learner's own note on a lesson, the same one the website shows (GET and PUT).
   static String lessonNote(String lessonId) => '/api/courses/lessons/$lessonId/note';
+  // Lesson Q&A (part 23)
+  static String lessonQuestions(String lessonId) => '/api/courses/lessons/$lessonId/questions';
+  static String questionAnswers(String questionId) => '/api/courses/questions/$questionId/answers';
+  static String questionUpvote(String questionId) => '/api/courses/questions/$questionId/upvote';
+  static String acceptAnswer(String answerId) => '/api/courses/answers/$answerId/accept';
+  static String qaQuestion(String questionId) => '/api/courses/questions/$questionId';
+  static String qaAnswer(String answerId) => '/api/courses/answers/$answerId';
 
   // ── Review Endpoints ────────────────────────────────────────────────────────
   /// GET lists a course's reviews (public); POST writes one (buyers only).

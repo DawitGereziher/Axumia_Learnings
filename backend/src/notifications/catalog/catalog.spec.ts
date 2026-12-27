@@ -32,6 +32,14 @@ const SAMPLE: { [E in NotificationEvent]: Parameters<(typeof en)[E]>[0] } = {
     course: 'Intro to Ge’ez',
     reason: 'It shared a phone number',
   },
+  qa_question_asked: {
+    course: 'Intro to Ge’ez',
+    question: 'What does ፊደል mean?',
+  },
+  qa_question_answered: {
+    question: 'What does ፊደል mean?',
+    by_instructor: true,
+  },
 };
 
 describe('notification catalog (part 8)', () => {

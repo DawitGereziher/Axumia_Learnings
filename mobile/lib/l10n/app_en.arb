@@ -216,5 +216,22 @@
   "quizGradedSaved": "Time ran out before you submitted, so the answers saved before then were graded.",
   "copyCertificateLink": "Copy link",
   "certificateLinkCopied": "Link copied. Anyone with it can check the certificate.",
-  "addToLinkedIn": "Add to LinkedIn"
+  "addToLinkedIn": "Add to LinkedIn",
+  "qaTab": "Q&A",
+  "qaEnrolToSee": "Enrol in this course to read and ask questions.",
+  "qaAskTitle": "Ask a question",
+  "qaQuestionTitle": "Your question in a line",
+  "qaQuestionDetails": "Details",
+  "qaPost": "Post question",
+  "qaEmpty": "No questions yet. Ask the first one.",
+  "qaUpvote": "Upvote this question",
+  "qaHidden": "Hidden from other learners",
+  "qaLearner": "Learner",
+  "qaInstructor": "Instructor",
+  "qaBestAnswer": "Best answer",
+  "qaMarkBest": "Mark as best",
+  "qaUnmarkBest": "Remove best",
+  "qaDelete": "Delete",
+  "qaYourAnswer": "Write an answer",
+  "qaReply": "Send answer"
 }

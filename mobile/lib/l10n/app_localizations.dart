@@ -246,6 +246,23 @@ class AppLocalizations {
     'copyCertificateLink': 'Copy link',
     'certificateLinkCopied': 'Link copied. Anyone with it can check the certificate.',
     'addToLinkedIn': 'Add to LinkedIn',
+    'qaTab': 'Q&A',
+    'qaEnrolToSee': 'Enrol in this course to read and ask questions.',
+    'qaAskTitle': 'Ask a question',
+    'qaQuestionTitle': 'Your question in a line',
+    'qaQuestionDetails': 'Details',
+    'qaPost': 'Post question',
+    'qaEmpty': 'No questions yet. Ask the first one.',
+    'qaUpvote': 'Upvote this question',
+    'qaHidden': 'Hidden from other learners',
+    'qaLearner': 'Learner',
+    'qaInstructor': 'Instructor',
+    'qaBestAnswer': 'Best answer',
+    'qaMarkBest': 'Mark as best',
+    'qaUnmarkBest': 'Remove best',
+    'qaDelete': 'Delete',
+    'qaYourAnswer': 'Write an answer',
+    'qaReply': 'Send answer',
   };
 
   static const Map<String, String> _am = {
@@ -466,6 +483,23 @@ class AppLocalizations {
     'copyCertificateLink': 'ሊንኩን ቅዳ',
     'certificateLinkCopied': 'ሊንኩ ተቀድቷል። ያለው ማንኛውም ሰው ሰርተፍኬቱን ማረጋገጥ ይችላል።',
     'addToLinkedIn': 'ወደ LinkedIn አክል',
+    'qaTab': 'ጥያቄና መልስ',
+    'qaEnrolToSee': 'ጥያቄዎችን ለማንበብና ለመጠየቅ በዚህ ኮርስ ይመዝገቡ።',
+    'qaAskTitle': 'ጥያቄ ይጠይቁ',
+    'qaQuestionTitle': 'ጥያቄዎ በአንድ መስመር',
+    'qaQuestionDetails': 'ዝርዝር',
+    'qaPost': 'ጥያቄውን ለጥፍ',
+    'qaEmpty': 'እስካሁን ጥያቄ የለም። የመጀመሪያውን ይጠይቁ።',
+    'qaUpvote': 'ለዚህ ጥያቄ ድምፅ ይስጡ',
+    'qaHidden': 'ከሌሎች ተማሪዎች ተደብቋል',
+    'qaLearner': 'ተማሪ',
+    'qaInstructor': 'አስተማሪ',
+    'qaBestAnswer': 'ምርጥ መልስ',
+    'qaMarkBest': 'እንደ ምርጥ ምረጥ',
+    'qaUnmarkBest': 'ምርጥነቱን አንሳ',
+    'qaDelete': 'ሰርዝ',
+    'qaYourAnswer': 'መልስ ይጻፉ',
+    'qaReply': 'መልሱን ላክ',
   };
 
   static const Map<String, Map<String, String>> _all = {
@@ -692,6 +726,23 @@ class AppLocalizations {
   String get copyCertificateLink => _t('copyCertificateLink');
   String get certificateLinkCopied => _t('certificateLinkCopied');
   String get addToLinkedIn => _t('addToLinkedIn');
+  String get qaTab => _t('qaTab');
+  String get qaEnrolToSee => _t('qaEnrolToSee');
+  String get qaAskTitle => _t('qaAskTitle');
+  String get qaQuestionTitle => _t('qaQuestionTitle');
+  String get qaQuestionDetails => _t('qaQuestionDetails');
+  String get qaPost => _t('qaPost');
+  String get qaEmpty => _t('qaEmpty');
+  String get qaUpvote => _t('qaUpvote');
+  String get qaHidden => _t('qaHidden');
+  String get qaLearner => _t('qaLearner');
+  String get qaInstructor => _t('qaInstructor');
+  String get qaBestAnswer => _t('qaBestAnswer');
+  String get qaMarkBest => _t('qaMarkBest');
+  String get qaUnmarkBest => _t('qaUnmarkBest');
+  String get qaDelete => _t('qaDelete');
+  String get qaYourAnswer => _t('qaYourAnswer');
+  String get qaReply => _t('qaReply');
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
