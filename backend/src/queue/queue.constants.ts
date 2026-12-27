@@ -40,3 +40,4 @@ export const JOB_COURSE_PUBLISHED = 'course_published';
 export const JOB_BID_ACCEPTED = 'bid_accepted';
 export const JOB_BOOKING_REJECTED = 'booking_rejected';
 export const JOB_BOOKING_CANCELLED = 'booking_cancelled';
+export const JOB_NOTIFICATION_DIGEST = 'notification_digest';

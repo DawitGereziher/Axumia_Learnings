@@ -44,6 +44,8 @@ Legend: **Enc** = encrypted in the database with `FieldCipher` (AES-256-GCM, one
 | Reviews, comments, questions, answers, votes, reports | review and Q&A tables | public | while the account exists | yes | kept, shown as from a deleted user |
 | Help requests, bids, sessions, bookings | help and booking tables | the people in them | while the account exists | yes | kept for the other party, shown as from a deleted user |
 | Wishlist, follows, XP, badges | their tables | the person | while the account exists | yes | deleted (wishlist, follows) or kept anonymously |
+| Notifications inbox, notification settings (kinds turned off, digest choice) | `notifications`, `notification_settings` | the person | inbox entries while the account exists; settings until changed | yes | deleted |
+| Phone and browser push registrations (Firebase token, platform, last seen) | `push_devices` | nobody (the system sends to it) | until the app is removed, the person signs out of push, or Firebase says the token is gone | yes, without the token | deleted |
 | Content access log (IP, time, lesson) | `content_access_logs` | admins (piracy checks) | `RETENTION_ACCESS_LOG_DAYS` | yes | deleted |
 | Audit log | `audit_logs` | admins | for the life of the log | entries about the person | kept (security record) |
 | Server logs and error reports (request ID, route, status, time taken, user ID; never email, IP, body or query) | log store and error tracking (outside the database; see `docs/operations/OBSERVABILITY.md`) | in transit | operators | the log store's retention, set to 30 days or less | no | expire with the log store |
@@ -57,6 +59,7 @@ Legend: **Enc** = encrypted in the database with `FieldCipher` (AES-256-GCM, one
 | Cloudflare (R2 storage, CDN) | uploaded files, KYC documents, course media; IP addresses in transit | storage and delivery |
 | Email provider (`SMTP_HOST`) | email address, message text | sign-up, codes, receipts, parent consent emails |
 | Google | email (only for people who sign in with Google) | sign-in |
+| Google Firebase Cloud Messaging (only when `FCM_SERVICE_ACCOUNT_JSON` is set) | device push token, notification title and text, a link inside the app | push notifications to phones |
 | YouTube | instructor's linked channel token | video hosting chosen by the instructor |
 | Error tracking (`SENTRY_DSN`, only when set) | error message and stack, route, request ID, user ID | finding and fixing server errors |
 | Crash reports from the web and phone apps (`POST /api/telemetry/client-errors`) | error type, message and stack with emails, tokens and query strings removed; route pattern or screen; app version; platform. No user, address or IP | finding and fixing app errors; kept as log lines and, when `SENTRY_DSN` is set, in error tracking |

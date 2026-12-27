@@ -20,6 +20,9 @@ const PUBLIC_PAGES = [
   '/terms',
   '/cookies',
   '/guardian-consent?token=fixture-token',
+  // Part 8: the page an email's "stop these emails" link opens
+  '/notifications/unsubscribe?token=fixture.token',
+  '/am/notifications/unsubscribe?token=fixture.token',
 ];
 
 async function audit(page: Page) {

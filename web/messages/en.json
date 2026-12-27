@@ -2635,7 +2635,8 @@
     "loadMore": "Load more",
     "loadError": "Could not load your notifications. Please try again.",
     "actionError": "Could not update the notification. Please try again.",
-    "new": "New"
+    "new": "New",
+    "settingsLink": "Notification settings"
   },
   "newsletter": {
     "title": "Get the AXumia newsletter",
@@ -2656,5 +2657,65 @@
     "unsubscribeError": "Could not unsubscribe right now. Please try again later.",
     "backHome": "Back to the home page",
     "thanks": "Thank you. This address is on our newsletter list; every newsletter has a link to unsubscribe."
+  },
+  "notificationSettings": {
+    "title": "Notification settings",
+    "subtitle": "Choose what reaches you by email and on your phone. Your notifications page always keeps everything.",
+    "backToInbox": "Back to notifications",
+    "loadError": "Could not load your notification settings. Please try again.",
+    "saveError": "Could not save that change. Please try again.",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "kindsTitle": "What to tell you about",
+    "kindsIntro": "Untick a box to stop that kind of message by email or push. You will still see it on your notifications page.",
+    "kind": "Kind",
+    "email": "Email",
+    "push": "Push",
+    "emailFor": "Email about {kind}",
+    "pushFor": "Push notifications about {kind}",
+    "alwaysOn": "Always on",
+    "pushNotReady": "Push notifications to your phone are not switched on for Axumia yet. Your choices here will apply once they are.",
+    "category": {
+      "bookings": {
+        "name": "Tutoring sessions",
+        "hint": "Requests, confirmations, reminders and cancellations"
+      },
+      "payments": {
+        "name": "Payments and refunds",
+        "hint": "Receipts for what you buy and refunds"
+      },
+      "payouts": {
+        "name": "Instructor payouts",
+        "hint": "When your earnings are sent or a payout fails"
+      },
+      "courses": {
+        "name": "Your courses",
+        "hint": "When a course you teach is published"
+      },
+      "help": {
+        "name": "Help requests",
+        "hint": "When a bid of yours is accepted"
+      },
+      "account": {
+        "name": "Your account",
+        "hint": "Sign-in codes, password and payout account changes, and other security messages"
+      }
+    },
+    "digestTitle": "Summary email",
+    "digestIntro": "Get one email listing the notifications you have not read yet. Nothing is sent when everything is read.",
+    "digest": {
+      "off": "No summary",
+      "daily": "Every morning",
+      "weekly": "Every Monday morning"
+    },
+    "unsubscribeTitle": "Stop these emails",
+    "unsubscribeIntro": "Press the button to stop this kind of email. You will still see these notifications on Axumia.",
+    "unsubscribeButton": "Stop these emails",
+    "unsubscribing": "Stopping…",
+    "unsubscribeDone": "Done. You will not get emails about {kind} any more.",
+    "unsubscribeDoneGeneric": "Done. You will not get this kind of email any more.",
+    "unsubscribeInvalid": "This link is not valid. Open your notification settings to choose what you get.",
+    "unsubscribeError": "Could not change this right now. Please try again later.",
+    "chooseOthers": "Choose other notification settings"
   }
 }

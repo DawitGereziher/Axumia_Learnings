@@ -3,8 +3,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useFormatter, useTranslations } from 'next-intl';
-import { Bell, CheckCheck, Loader2 } from 'lucide-react';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import { Bell, CheckCheck, Loader2, Settings } from 'lucide-react';
 import PageTemplate from '@/components/PageTemplate';
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -19,6 +19,7 @@ import {
 export default function NotificationsPage() {
   const t = useTranslations('notifications');
   const format = useFormatter();
+  const locale = useLocale();
   const router = useRouter();
   const { user, isLoading } = useAuth();
   const [items, setItems] = useState<InboxNotification[]>([]);
@@ -38,7 +39,7 @@ export default function NotificationsPage() {
   const loadFirst = useCallback(async (quiet = false) => {
     if (!quiet) setLoading(true);
     try {
-      const first = await fetchInbox(1);
+      const first = await fetchInbox(1, locale);
       setItems(first.data);
       setUnread(first.unread);
       setPage(1);
@@ -49,7 +50,7 @@ export default function NotificationsPage() {
     } finally {
       if (!quiet) setLoading(false);
     }
-  }, [t]);
+  }, [t, locale]);
 
   useEffect(() => {
     if (!user) return;
@@ -64,7 +65,7 @@ export default function NotificationsPage() {
   const loadMore = async () => {
     setLoadingMore(true);
     try {
-      const next = await fetchInbox(page + 1);
+      const next = await fetchInbox(page + 1, locale);
       setItems((prev) => [...prev, ...next.data.filter((n) => !prev.some((p) => p.id === n.id))]);
       setUnread(next.unread);
       setPage(next.page);
@@ -111,6 +112,14 @@ export default function NotificationsPage() {
       title={t('title')}
       subtitle={t('subtitle')}
       headerAction={
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <Link
+          href="/notifications/settings"
+          className="btn-ghost"
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.55rem 1rem', borderRadius: 999 }}
+        >
+          <Settings size={16} aria-hidden="true" /> {t('settingsLink')}
+        </Link>
         <button
           type="button"
           className="btn-ghost"
@@ -120,6 +129,7 @@ export default function NotificationsPage() {
         >
           <CheckCheck size={16} aria-hidden="true" /> {t('markAllRead')}
         </button>
+        </div>
       }
     >
       <p aria-live="polite" style={{ color: 'var(--text-secondary)', marginBottom: '1rem' }}>

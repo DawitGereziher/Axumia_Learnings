@@ -100,6 +100,9 @@ export const EXPORT_SOURCES: Source[] = [
   u('guardian_requests', 'guardianConsent'),
   u('privacy_requests', 'privacyRequest'),
   u('notifications', 'notification'),
+  u('notification_settings', 'notificationSetting'),
+  // The registration token column is left out by the secret-column rule above
+  u('push_devices', 'pushDevice'),
   u('account_activity', 'auditLog', 'actor_id'),
   // As an instructor
   p('instructor_courses', 'course'),

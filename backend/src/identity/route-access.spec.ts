@@ -38,6 +38,7 @@ const APPROVED_PUBLIC = [
   // Newsletter sign-up (rate-limited, same answer for every address) and unsubscribe by emailed token
   'POST /newsletter/subscribe',
   'POST /newsletter/unsubscribe',
+  'POST /notifications/unsubscribe',
   // LTI 1.3: the platform's browser calls these before any Axumia session exists (phase 5)
   'ALL /lti/login',
   'POST /lti/launch',

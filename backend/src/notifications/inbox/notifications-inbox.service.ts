@@ -1,5 +1,21 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  EVENT_CATEGORY,
+  isNotificationEvent,
+  localiseParams,
+  renderNotification,
+  type EventParams,
+  type NotificationEvent,
+} from '../catalog';
+import { NotificationPreferencesService } from '../preferences/notification-preferences.service';
+import { PushService } from '../push/push.service';
 
 export const INBOX_PAGE_SIZE = 30;
 
@@ -28,14 +44,87 @@ export function safeInboxLink(link?: string | null): string | null {
 }
 
 /**
- * The in-app notifications inbox. Entries are written next to the matching email; push to phones
- * is not sent yet (it needs FCM credentials).
+ * The in-app notifications inbox. Entries are written next to the matching email. An entry made
+ * from a catalog event (notifyEvent) keeps its parameters, so the inbox shows it in the reader's
+ * current language, and it is also pushed to their phones unless they turned that category off.
  */
 @Injectable()
 export class NotificationsInboxService {
   private readonly logger = new Logger(NotificationsInboxService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly preferences?: NotificationPreferencesService,
+    @Optional() private readonly push?: PushService,
+  ) {}
+
+  /**
+   * Adds a catalog event to the user's inbox and pushes it to their devices. The stored title
+   * and body are English (for admin tools and old clients); `params` lets the inbox render it
+   * again in the reader's language. Never throws.
+   */
+  async notifyEvent<E extends NotificationEvent>(
+    userId: string | null | undefined,
+    event: E,
+    params: EventParams[E],
+    link?: string | null,
+  ): Promise<void> {
+    if (!userId) return;
+    const english = renderNotification(event, params, 'en');
+    try {
+      await this.prisma.notification.create({
+        data: {
+          user_id: userId,
+          type: event,
+          title: english.title.slice(0, MAX_TITLE),
+          body: english.body.slice(0, MAX_BODY),
+          link: safeInboxLink(link),
+          params: params as unknown as Prisma.InputJsonValue,
+        },
+      });
+    } catch (err) {
+      this.logger.warn(
+        `Could not write ${event} inbox entry for ${userId}: ${(err as Error).message}`,
+      );
+    }
+    await this.pushEvent(userId, event, params, link);
+  }
+
+  private async pushEvent<E extends NotificationEvent>(
+    userId: string,
+    event: E,
+    params: EventParams[E],
+    link?: string | null,
+  ): Promise<void> {
+    if (!this.push?.enabled) return;
+    try {
+      if (
+        this.preferences &&
+        !(await this.preferences.allowsPush(userId, EVENT_CATEGORY[event]))
+      ) {
+        return;
+      }
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { locale: true, time_zone: true },
+      });
+      const message = renderNotification(
+        event,
+        localiseParams(params, user?.locale, user?.time_zone),
+        user?.locale,
+      );
+      await this.push.sendToUser(userId, {
+        type: event,
+        title: message.title,
+        body: message.body,
+        link: safeInboxLink(link),
+      });
+    } catch (err) {
+      this.logger.warn(
+        `Could not push ${event} to ${userId}: ${(err as Error).message}`,
+      );
+    }
+  }
 
   /** Adds an entry to one user's inbox. Never throws: a failure here must not undo the action. */
   async notify(
@@ -82,7 +171,7 @@ export class NotificationsInboxService {
   }
 
   /** One page of the user's own inbox, newest first, with the unread count. */
-  async list(userId: string, page?: number | string) {
+  async list(userId: string, page?: number | string, locale?: string | null) {
     const current = Math.max(Math.floor(Number(page)) || 1, 1);
     const [data, total, unread] = await this.prisma.$transaction([
       this.prisma.notification.findMany({
@@ -96,6 +185,7 @@ export class NotificationsInboxService {
           title: true,
           body: true,
           link: true,
+          params: true,
           read_at: true,
           created_at: true,
         },
@@ -105,8 +195,21 @@ export class NotificationsInboxService {
         where: { user_id: userId, read_at: null },
       }),
     ]);
+    const reader = await this.prisma.user
+      ?.findUnique({
+        where: { id: userId },
+        select: { locale: true, time_zone: true },
+      })
+      .catch(() => null);
     return {
-      data,
+      data: data.map(({ params, ...entry }) =>
+        localiseEntry(
+          entry,
+          params,
+          locale ?? reader?.locale,
+          reader?.time_zone,
+        ),
+      ),
       total,
       unread,
       page: current,
@@ -144,5 +247,37 @@ export class NotificationsInboxService {
       data: { read_at: new Date() },
     });
     return { updated: result.count, unread: 0 };
+  }
+}
+
+/** Shows a catalog entry in the reader's language; any other entry as it was written. */
+export function localiseEntry<
+  T extends { type: string; title: string; body: string },
+>(
+  entry: T,
+  params: unknown,
+  locale?: string | null,
+  timeZone?: string | null,
+): T {
+  if (
+    !params ||
+    typeof params !== 'object' ||
+    !isNotificationEvent(entry.type)
+  ) {
+    return entry;
+  }
+  try {
+    const message = renderNotification(
+      entry.type,
+      localiseParams(
+        params as EventParams[typeof entry.type],
+        locale,
+        timeZone,
+      ),
+      locale,
+    );
+    return { ...entry, title: message.title, body: message.body };
+  } catch {
+    return entry;
   }
 }

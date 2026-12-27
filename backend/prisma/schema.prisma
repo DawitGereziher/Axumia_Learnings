@@ -86,6 +86,8 @@ model User {
   guardianConsents          GuardianConsent[]
   privacyRequests           PrivacyRequest[]
   notifications             Notification[]
+  notificationSetting       NotificationSetting?
+  pushDevices               PushDevice[]
 
   @@index([deletion_scheduled_for])
   @@map("users")
@@ -323,27 +325,27 @@ model Category {
 }
 
 model Course {
-  id            String            @id @default(uuid()) @db.Uuid
-  instructor_id String            @db.Uuid
-  instructor    InstructorProfile @relation(fields: [instructor_id], references: [id], onDelete: Cascade)
-  category_id   String?           @db.Uuid
-  category      Category?         @relation(fields: [category_id], references: [id])
+  id            String                   @id @default(uuid()) @db.Uuid
+  instructor_id String                   @db.Uuid
+  instructor    InstructorProfile        @relation(fields: [instructor_id], references: [id], onDelete: Cascade)
+  category_id   String?                  @db.Uuid
+  category      Category?                @relation(fields: [category_id], references: [id])
   title         String
-  slug          String            @unique
+  slug          String                   @unique
   description   String?
-  price         Decimal           @db.Decimal(10, 2)
-  currency      String            @default("ETB")
+  price         Decimal                  @db.Decimal(10, 2)
+  currency      String                   @default("ETB")
   thumbnail     String? // S3 key or external URL
-  status        String            @default("draft") // draft | published | archived
-  level         String            @default("beginner") // beginner | intermediate | advanced
-  language      String            @default("am") // am | en
+  status        String                   @default("draft") // draft | published | archived
+  level         String                   @default("beginner") // beginner | intermediate | advanced
+  language      String                   @default("am") // am | en
   tags          String[]
   /// Full-text search document: title, tags, objectives and description in English (stemmed)
   /// and as-written words (Amharic, Afaan Oromo, Tigrinya). Kept current by the trigger in
   /// migration 20261227000000_course_search; never written by the app.
   search_vector Unsupported("tsvector")?
-  created_at    DateTime          @default(now()) @db.Timestamptz
-  updated_at    DateTime          @updatedAt @db.Timestamptz
+  created_at    DateTime                 @default(now()) @db.Timestamptz
+  updated_at    DateTime                 @updatedAt @db.Timestamptz
 
   // New organization fields
   estimated_hours     Int? // Total estimated course duration
@@ -1887,11 +1889,50 @@ model Notification {
   body       String
   /// Path inside the web app (e.g. /dashboard/bookings), never an outside address
   link       String?   @db.VarChar(500)
+  /// Values for the message template of `type` (notifications/catalog), so the inbox can show
+  /// the entry in the reader's current language; title and body are the English fallback
+  params     Json?
   read_at    DateTime? @db.Timestamptz
   created_at DateTime  @default(now()) @db.Timestamptz
 
   @@index([user_id, created_at])
   @@map("notifications")
+}
+
+/// What a person wants to hear about, and how (platform checklist part 8). No row means the
+/// defaults: every email and push on, no digest. Account and security messages (codes, password,
+/// payout account changes, deletion) are always sent and can't be turned off.
+model NotificationSetting {
+  user_id        String    @id @db.Uuid
+  user           User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  /// Categories (notifications/catalog: bookings, payments, payouts, courses, help) with email off
+  email_off      String[]  @default([])
+  /// Categories with push notifications off
+  push_off       String[]  @default([])
+  /// off | daily | weekly: one email listing unread inbox entries
+  digest         String    @default("off") @db.VarChar(10)
+  last_digest_at DateTime? @db.Timestamptz
+  updated_at     DateTime  @updatedAt @db.Timestamptz
+
+  @@index([digest])
+  @@map("notification_settings")
+}
+
+/// A phone or browser that can receive push notifications (Firebase Cloud Messaging token).
+model PushDevice {
+  id           String   @id @default(uuid()) @db.Uuid
+  user_id      String   @db.Uuid
+  user         User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  /// FCM registration token; unique, since a phone that changes account moves its token
+  token        String   @unique @db.VarChar(512)
+  /// android | ios | web
+  platform     String   @db.VarChar(10)
+  locale       String?  @db.VarChar(16)
+  created_at   DateTime @default(now()) @db.Timestamptz
+  last_seen_at DateTime @default(now()) @db.Timestamptz
+
+  @@index([user_id])
+  @@map("push_devices")
 }
 
 /// Newsletter list kept in our own database (NEWSLETTER_PROVIDER=none).

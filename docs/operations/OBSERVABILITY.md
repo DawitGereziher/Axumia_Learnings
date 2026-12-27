@@ -91,6 +91,8 @@ at most a handful.
 | `app_errors_total` | `source` (`http`, `queue`, `process`) | unexpected errors, the same ones sent to error tracking |
 | `payment_verifications_total` | `outcome` (`success`, `failed`, `mismatch`, `pending`, `error`) | Chapa's answers when a payment is checked; `mismatch` means the amount, currency or reference was wrong |
 | `payment_webhooks_total` | `outcome` (`settled`, `already_paid`, `not_found`, `ignored`, `rejected`, `error`, …) | what was done with each Chapa webhook; `rejected` is a bad signature |
+| `push_notifications_total` | `outcome` (`sent`, `failed`, `unregistered`, `error`) | push notifications to phones; `unregistered` means the app was removed and the device was forgotten |
+| `notification_emails_skipped_total` | `category` | notification emails not sent because the person turned that kind off |
 | `queue_jobs` | `queue`, `state` (`waiting`, `active`, `delayed`, `failed`) | background jobs, read from Redis at each scrape |
 | `process_*`, `nodejs_*` | | CPU, memory, event-loop lag, garbage collection |
 

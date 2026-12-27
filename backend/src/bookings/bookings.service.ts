@@ -353,8 +353,9 @@ export class BookingsService {
       },
     });
 
+    // ISO, so each email shows it in the reader's own time zone and language
     const slotTime = booking.slot?.starts_at
-      ? new Date(booking.slot.starts_at).toLocaleString()
+      ? new Date(booking.slot.starts_at).toISOString()
       : undefined;
 
     try {
@@ -395,11 +396,9 @@ export class BookingsService {
       }
     } catch {
       await this.notifications
-        .notifyStudentBookingConfirmed(
-          booking.student.email,
-          meetingLink,
-          slotTime,
-        )
+        .sendEvent(booking.student.email, 'booking_confirmed', {
+          slot: booking.slot?.starts_at?.toISOString(),
+        })
         .catch((err: Error) =>
           this.logger.warn(
             `Booking ${bookingId} confirmed but the email failed: ${err.message}`,
@@ -407,14 +406,12 @@ export class BookingsService {
         );
     }
 
-    await this.inbox?.notify(booking.student_id, {
-      type: 'booking_confirmed',
-      title: 'Your session is confirmed',
-      body: slotTime
-        ? `Your tutoring session on ${slotTime} is confirmed. The meeting link is on your bookings page.`
-        : 'Your tutoring session is confirmed. The meeting link is on your bookings page.',
-      link: '/my-courses',
-    });
+    await this.inbox?.notifyEvent(
+      booking.student_id,
+      'booking_confirmed',
+      { slot: booking.slot?.starts_at?.toISOString() },
+      '/my-courses',
+    );
 
     // The student earns XP for a session once the instructor confirms it.
     await this.gamification.awardFromServer(booking.student_id, {
@@ -474,12 +471,16 @@ export class BookingsService {
       reason: reason || undefined,
       refunded: Boolean(refund),
     });
-    await this.inbox?.notify(booking.student_id, {
-      type: 'booking_rejected',
-      title: 'Your session request was declined',
-      body: `The instructor declined your session request${reason ? `: ${reason}` : '.'}${refund ? ' Your payment is being refunded.' : ''}`,
-      link: '/my-courses',
-    });
+    await this.inbox?.notifyEvent(
+      booking.student_id,
+      'booking_rejected',
+      {
+        slot: booking.slot?.starts_at?.toISOString(),
+        reason: reason || undefined,
+        refunded: Boolean(refund),
+      },
+      '/my-courses',
+    );
     return {
       message: refund
         ? 'Booking rejected. The payment is being refunded.'
@@ -543,14 +544,12 @@ export class BookingsService {
       audience: 'student',
       refunded: Boolean(refund),
     });
-    await this.inbox?.notify(booking.student_id, {
-      type: 'booking_cancelled',
-      title: 'Your session booking is cancelled',
-      body: refund
-        ? 'You cancelled your session booking. Your payment is being refunded.'
-        : 'You cancelled your session booking.',
-      link: '/my-courses',
-    });
+    await this.inbox?.notifyEvent(
+      booking.student_id,
+      'booking_cancelled',
+      { slot: slotTime, refunded: Boolean(refund) },
+      '/my-courses',
+    );
     if (booking.status === BookingStatus.PENDING) {
       await this.queueEmail(JOB_BOOKING_CANCELLED, {
         email: booking.instructor?.user?.email,
@@ -558,12 +557,12 @@ export class BookingsService {
         slotTime,
         audience: 'instructor',
       });
-      await this.inbox?.notify(booking.instructor?.user_id, {
-        type: 'booking_cancelled',
-        title: 'A student cancelled a session request',
-        body: 'A student cancelled their session request before you confirmed it. The slot is open again.',
-        link: '/instructor/bookings',
-      });
+      await this.inbox?.notifyEvent(
+        booking.instructor?.user_id,
+        'booking_cancelled_notice',
+        { slot: slotTime },
+        '/instructor/bookings',
+      );
     }
 
     return {
