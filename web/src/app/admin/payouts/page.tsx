@@ -67,12 +67,12 @@ export default function AdminPayoutsPage() {
       <div>
         <h2 style={{ fontWeight: 800, fontSize: '1.25rem', marginBottom: '1rem' }}>{tr('instructorPayoutRequests')}</h2>
         {payouts.length === 0 ? (
-          <div style={{ padding: '3rem', textAlign: 'center', background: 'rgba(15,23,42,0.5)', borderRadius: 16, border: '1px solid rgba(255,255,255,0.07)', color: '#64748b' }}>
+          <div style={{ padding: '3rem', textAlign: 'center', background: 'var(--card-bg)', borderRadius: 16, border: '1px solid var(--card-border)', color: 'var(--text-muted)' }}>
             {tr('noPayoutRequestsRecorded')}
           </div>
         ) : (
-          <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, overflow: 'hidden' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '120px 140px 1fr 120px 280px', padding: '0.85rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
+          <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 16, overflow: 'hidden' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '120px 140px 1fr 120px 280px', padding: '0.85rem 1.25rem', borderBottom: '1px solid var(--card-border)', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
               <span>{tr('amount')}</span>
               <span>{tr('method')}</span>
               <span>{tr('accountDetails')}</span>
@@ -81,10 +81,10 @@ export default function AdminPayoutsPage() {
             </div>
             {payouts.map((p) => (
               <div key={p.id} style={{ display: 'grid', gridTemplateColumns: '120px 140px 1fr 120px 280px', padding: '1rem 1.25rem', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#d4af37' }}>{tr('etb2', { pAmount: Number(p.amount) })}</div>
-                <div style={{ fontSize: '0.85rem', color: '#94a3b8', textTransform: 'capitalize' }}>{p.method.replace('_', ' ')}</div>
-                <div style={{ fontSize: '0.82rem', color: '#64748b', display: 'flex', flexDirection: 'column', gap: '0.3rem', alignItems: 'flex-start' }}>
-                  <span style={{ fontFamily: destinations[p.id] ? 'monospace' : undefined, color: destinations[p.id] ? '#f8fafc' : '#64748b' }}>
+                <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--gold)' }}>{tr('etb2', { pAmount: Number(p.amount) })}</div>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', textTransform: 'capitalize' }}>{p.method.replace('_', ' ')}</div>
+                <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', display: 'flex', flexDirection: 'column', gap: '0.3rem', alignItems: 'flex-start' }}>
+                  <span style={{ fontFamily: destinations[p.id] ? 'monospace' : undefined, color: destinations[p.id] ? 'var(--text-primary)' : 'var(--text-muted)' }}>
                     {destinations[p.id] || p.destination_masked || p.account_details || '—'}
                   </span>
                   {(p.status === 'pending' || p.status === 'processing') && (
@@ -92,7 +92,7 @@ export default function AdminPayoutsPage() {
                       type="button"
                       onClick={() => revealDestination(p.id)}
                       disabled={destinationBusy === p.id}
-                      style={{ padding: '0.2rem 0.5rem', borderRadius: 6, background: 'rgba(129,140,248,0.12)', border: '1px solid rgba(129,140,248,0.35)', color: '#818cf8', fontWeight: 700, fontSize: '0.7rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
+                      style={{ padding: '0.2rem 0.5rem', borderRadius: 6, background: 'rgba(129,140,248,0.12)', border: '1px solid rgba(129,140,248,0.35)', color: 'var(--info)', fontWeight: 700, fontSize: '0.7rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
                     >
                       <Eye size={11} /> {destinations[p.id] ? tr('hideDestination') : tr('showDestination')}
                     </button>
@@ -112,8 +112,8 @@ export default function AdminPayoutsPage() {
                         ...(d === 'paid'
                           ? { background: '#10b981', border: 'none', color: '#fff' }
                           : d === 'processing'
-                            ? { background: 'rgba(129,140,248,0.15)', border: '1px solid rgba(129,140,248,0.4)', color: '#818cf8' }
-                            : { background: 'rgba(239,68,68,0.2)', border: '1px solid rgba(239,68,68,0.4)', color: '#ef4444' }),
+                            ? { background: 'rgba(129,140,248,0.15)', border: '1px solid rgba(129,140,248,0.4)', color: 'var(--info)' }
+                            : { background: 'rgba(239,68,68,0.2)', border: '1px solid rgba(239,68,68,0.4)', color: 'var(--error)' }),
                       }}
                     >
                       {tr(`payoutDecision.${d}`)}

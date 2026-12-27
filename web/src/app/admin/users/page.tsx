@@ -111,13 +111,13 @@ export default function AdminUsersPage() {
             placeholder={tr('searchByNameOr')}
             value={userSearch}
             onChange={(e) => { setUserSearch(e.target.value); setPage(1); }}
-            style={{ flex: 1, minWidth: 240, padding: '0.75rem 1rem', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#f8fafc', outline: 'none' }}
+            style={{ flex: 1, minWidth: 240, padding: '0.75rem 1rem', background: 'var(--overlay-1)', border: '1px solid var(--card-border)', borderRadius: 10, color: 'var(--text-primary)', outline: 'none' }}
           />
           <select
             aria-label={tr('filterByRole')}
             value={userRoleFilter}
             onChange={(e) => { setUserRoleFilter(e.target.value); setPage(1); }}
-            style={{ padding: '0.75rem 1rem', background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#f8fafc', outline: 'none' }}
+            style={{ padding: '0.75rem 1rem', background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 10, color: 'var(--text-primary)', outline: 'none' }}
           >
             <option value="">{tr('allRoles')}</option>
             <option value="student">{tr('student')}</option>
@@ -135,8 +135,8 @@ export default function AdminUsersPage() {
           )}
         </div>
 
-        <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, overflow: 'hidden' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1.2fr 140px 120px 260px', padding: '0.85rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
+        <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 16, overflow: 'hidden' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1.2fr 140px 120px 260px', padding: '0.85rem 1.25rem', borderBottom: '1px solid var(--card-border)', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
             <span>{tr('user')}</span>
             <span>{tr('email')}</span>
             <span>{tr('role')}</span>
@@ -149,16 +149,16 @@ export default function AdminUsersPage() {
             const isSelf = u.id === user.id;
             return (
             <div key={u.id} style={{ display: 'grid', gridTemplateColumns: '1.3fr 1.2fr 140px 120px 260px', padding: '0.9rem 1.25rem', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.04)', opacity: suspended ? 0.7 : 1 }}>
-              <div style={{ fontWeight: 700, color: '#f8fafc' }}>
+              <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
                 {u.first_name} {u.last_name || ''}
                 {suspended && (
-                  <span style={{ marginInlineStart: '0.5rem', fontSize: '0.65rem', fontWeight: 800, color: '#ef4444', textTransform: 'uppercase' }}>{tr('suspendedBadge')}</span>
+                  <span style={{ marginInlineStart: '0.5rem', fontSize: '0.65rem', fontWeight: 800, color: 'var(--error)', textTransform: 'uppercase' }}>{tr('suspendedBadge')}</span>
                 )}
               </div>
-              <div style={{ fontSize: '0.82rem', color: '#94a3b8' }}>
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
                 {u.email}
                 {!u.is_email_verified && (
-                  <span style={{ display: 'block', fontSize: '0.7rem', color: '#f59e0b' }}>{tr('emailNotVerified')}</span>
+                  <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--warning)' }}>{tr('emailNotVerified')}</span>
                 )}
               </div>
               <select
@@ -166,16 +166,16 @@ export default function AdminUsersPage() {
                 value={u.role}
                 disabled={busy || isSelf || !full}
                 onChange={(e) => changeUserRole(u, e.target.value)}
-                style={{ padding: '0.35rem 0.5rem', background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: u.role === 'admin' ? '#d4af37' : u.role === 'instructor' ? '#818cf8' : '#34d399', fontSize: '0.78rem', fontWeight: 700 }}
+                style={{ padding: '0.35rem 0.5rem', background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 8, color: u.role === 'admin' ? '#d4af37' : u.role === 'instructor' ? '#818cf8' : '#34d399', fontSize: '0.78rem', fontWeight: 700 }}
               >
                 <option value="student">{tr('student')}</option>
                 <option value="instructor">{tr('instructor')}</option>
                 <option value="admin">{tr('admin')}</option>
               </select>
-              <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                 {format.dateTime(new Date(u.created_at), { dateStyle: 'medium' })}
                 {u.role === 'admin' && (
-                  <span style={{ display: 'block', color: '#d4af37', marginTop: 2 }}>
+                  <span style={{ display: 'block', color: 'var(--gold)', marginTop: 2 }}>
                     {(u.admin_areas ?? []).length === 0
                       ? tr('allAreas')
                       : (u.admin_areas ?? []).map((a) => tr(`area.${a}`)).join(', ')}
@@ -189,8 +189,8 @@ export default function AdminUsersPage() {
                     disabled={busy}
                     onClick={() => setUserStatus(u, suspended ? 'active' : 'suspended')}
                     style={{ padding: '0.3rem 0.6rem', borderRadius: 6, fontWeight: 700, fontSize: '0.72rem', cursor: 'pointer', ...(suspended
-                      ? { background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.4)', color: '#34d399' }
-                      : { background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.4)', color: '#ef4444' }) }}
+                      ? { background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.4)', color: 'var(--success)' }
+                      : { background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.4)', color: 'var(--error)' }) }}
                   >
                     {suspended ? tr('reactivate') : tr('suspend')}
                   </button>
@@ -200,7 +200,7 @@ export default function AdminUsersPage() {
                     type="button"
                     disabled={busy}
                     onClick={() => setAreasFor(u)}
-                    style={{ padding: '0.3rem 0.6rem', borderRadius: 6, background: 'rgba(212,175,55,0.12)', border: '1px solid rgba(212,175,55,0.4)', color: '#d4af37', fontWeight: 700, fontSize: '0.72rem', cursor: 'pointer' }}
+                    style={{ padding: '0.3rem 0.6rem', borderRadius: 6, background: 'rgba(212,175,55,0.12)', border: '1px solid rgba(212,175,55,0.4)', color: 'var(--gold)', fontWeight: 700, fontSize: '0.72rem', cursor: 'pointer' }}
                   >
                     {tr('editAreas')}
                   </button>
@@ -210,7 +210,7 @@ export default function AdminUsersPage() {
                     type="button"
                     disabled={busy}
                     onClick={() => verifyUserEmail(u)}
-                    style={{ padding: '0.3rem 0.6rem', borderRadius: 6, background: 'rgba(245,158,11,0.15)', border: '1px solid rgba(245,158,11,0.4)', color: '#f59e0b', fontWeight: 700, fontSize: '0.72rem', cursor: 'pointer' }}
+                    style={{ padding: '0.3rem 0.6rem', borderRadius: 6, background: 'rgba(245,158,11,0.15)', border: '1px solid rgba(245,158,11,0.4)', color: 'var(--warning)', fontWeight: 700, fontSize: '0.72rem', cursor: 'pointer' }}
                   >
                     {tr('markEmailVerified')}
                   </button>

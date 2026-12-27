@@ -422,10 +422,10 @@ export default function Navbar() {
               <Link id="mobile-notifications-link" href="/notifications" className="btn-ghost" style={{ textAlign: 'center', padding: '0.65rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
                 <Bell size={15} aria-hidden="true" /> {t('nav.notifications')}
               </Link>
-              <Link id="mobile-settings-link" href={settingsPath} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', background: 'rgba(255,255,255,0.04)', border: '1px solid var(--card-border)', borderRadius: 10, padding: '0.65rem 1rem', color: 'var(--text-secondary)', textDecoration: 'none', textAlign: 'center', fontSize: '0.88rem' }}>
+              <Link id="mobile-settings-link" href={settingsPath} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', background: 'var(--overlay-1)', border: '1px solid var(--card-border)', borderRadius: 10, padding: '0.65rem 1rem', color: 'var(--text-secondary)', textDecoration: 'none', textAlign: 'center', fontSize: '0.88rem' }}>
                 <Settings size={15} aria-hidden="true" /> {t('nav.settings')}
               </Link>
-              <button onClick={logout} className="btn-ghost" style={{ padding: '0.65rem', cursor: 'pointer', color: '#f87171' }}>
+              <button onClick={logout} className="btn-ghost" style={{ padding: '0.65rem', cursor: 'pointer', color: 'var(--error)' }}>
                 {t('nav.logout')}
               </button>
             </>

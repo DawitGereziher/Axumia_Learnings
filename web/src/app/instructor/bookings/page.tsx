@@ -15,12 +15,12 @@ import { useTranslations, useFormatter } from 'next-intl';
 type BookingStatus = 'awaiting_payment' | 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'no_show';
 
 const STATUS_META: Record<BookingStatus, { color: string; bg: string }> = {
-  awaiting_payment: { color: '#a78bfa', bg: 'rgba(167,139,250,0.12)' },
-  pending:          { color: '#f59e0b', bg: 'rgba(245,158,11,0.12)' },
-  confirmed:        { color: '#10b981', bg: 'rgba(16,185,129,0.12)' },
-  completed:        { color: '#38bdf8', bg: 'rgba(56,189,248,0.12)' },
-  cancelled:        { color: '#ef4444', bg: 'rgba(239,68,68,0.12)'  },
-  no_show:          { color: '#94a3b8', bg: 'rgba(100,116,139,0.12)' },
+  awaiting_payment: { color: 'var(--info)', bg: 'rgba(167,139,250,0.12)' },
+  pending:          { color: 'var(--warning)', bg: 'rgba(245,158,11,0.12)' },
+  confirmed:        { color: 'var(--success)', bg: 'rgba(16,185,129,0.12)' },
+  completed:        { color: 'var(--info)', bg: 'rgba(56,189,248,0.12)' },
+  cancelled:        { color: 'var(--error)', bg: 'rgba(239,68,68,0.12)'  },
+  no_show:          { color: 'var(--text-secondary)', bg: 'rgba(100,116,139,0.12)' },
 };
 
 type Tab = 'all' | BookingStatus;
@@ -56,29 +56,29 @@ export default function InstructorBookingsPage() {
   ) as Record<Tab, number>;
 
   return (
-    <main style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', background: '#080a0f', color: '#f8fafc' }}>
+    <main style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
       <Navbar />
       <div style={{ paddingTop: 90, flex: 1 }}>
 
         {/* ── Header ────────────────────────────────────────── */}
         <div style={{
           background: 'linear-gradient(180deg,rgba(99,102,241,0.08) 0%,transparent 100%)',
-          borderBottom: '1px solid rgba(255,255,255,0.07)',
+          borderBottom: '1px solid var(--card-border)',
           padding: '2rem 0',
         }}>
           <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
             <div>
               <h1 style={{ fontFamily: 'Outfit,sans-serif', fontWeight: 800, fontSize: 'clamp(1.6rem,3vw,2.2rem)', margin: 0 }}>
-                {tr('session')}{' '}<span style={{ color: '#818cf8' }}>{tr('bookings')}</span>
+                {tr('session')}{' '}<span style={{ color: 'var(--info)' }}>{tr('bookings')}</span>
               </h1>
-              <p style={{ color: '#64748b', fontSize: '0.9rem', marginTop: '0.35rem' }}>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.35rem' }}>
                 {tr('reviewAndManageStudent')}
               </p>
             </div>
             <div style={{ display: 'flex', gap: '0.75rem' }}>
               <button
                 onClick={fetchBookings}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, padding: '0.65rem 1rem', color: '#94a3b8', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: 'var(--overlay-1)', border: '1px solid var(--card-border)', borderRadius: 12, padding: '0.65rem 1rem', color: 'var(--text-secondary)', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' }}
               >
                 <RefreshCw size={14} />{' '}{tr('refresh')}
               </button>
@@ -92,13 +92,13 @@ export default function InstructorBookingsPage() {
         <div className="container" style={{ paddingTop: '2rem', paddingBottom: '5rem' }}>
 
           {error && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', color: '#f87171', borderRadius: 12, padding: '0.85rem 1.1rem', marginBottom: '1.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', color: 'var(--error)', borderRadius: 12, padding: '0.85rem 1.1rem', marginBottom: '1.5rem' }}>
               <AlertCircle size={18} /> {error}
             </div>
           )}
 
           {/* ── Tab Filter ────────────────────────────────── */}
-          <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '1.75rem', background: 'rgba(15,23,42,0.8)', border: '1px solid rgba(255,255,255,0.07)', padding: 4, borderRadius: 14, width: 'fit-content' }}>
+          <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '1.75rem', background: 'var(--card-bg)', border: '1px solid var(--card-border)', padding: 4, borderRadius: 14, width: 'fit-content' }}>
             {TABS.map(id => ({ id, label: tr(`status.${id}`) })).map(t => (
               <button
                 key={t.id}
@@ -109,7 +109,7 @@ export default function InstructorBookingsPage() {
                   padding: '0.5rem 1.1rem', borderRadius: 10, border: 'none',
                   fontSize: '0.85rem', fontWeight: tab === t.id ? 700 : 500,
                   background: tab === t.id ? '#4f46e5' : 'transparent',
-                  color: tab === t.id ? '#fff' : '#64748b',
+                  color: tab === t.id ? '#fff' : 'var(--text-muted)',
                   cursor: 'pointer', transition: 'all 0.15s',
                   display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
                 }}
@@ -130,16 +130,16 @@ export default function InstructorBookingsPage() {
           {loading ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} style={{ height: 110, borderRadius: 16, background: 'rgba(255,255,255,0.04)', animation: 'pulse 1.5s infinite' }} />
+                <div key={i} style={{ height: 110, borderRadius: 16, background: 'var(--overlay-1)', animation: 'pulse 1.5s infinite' }} />
               ))}
             </div>
           ) : filtered.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '4rem 2rem', background: 'rgba(15,23,42,0.5)', border: '1px dashed rgba(255,255,255,0.08)', borderRadius: 20 }}>
-              <Calendar size={44} color="#334155" style={{ margin: '0 auto 1rem' }} />
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#475569', marginBottom: '0.4rem' }}>
+            <div style={{ textAlign: 'center', padding: '4rem 2rem', background: 'var(--card-bg)', border: '1px dashed var(--card-border)', borderRadius: 20 }}>
+              <Calendar size={44} color="var(--text-secondary)" style={{ margin: '0 auto 1rem' }} />
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.4rem' }}>
                 {tab === 'all' ? tr('noBookingsYet') : tr('noBookings', { tab: tr(`status.${tab}`) })}
               </h3>
-              <p style={{ color: '#334155', fontSize: '0.85rem' }}>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
                 {tab === 'all' ? tr('publishAvailabilitySlotsSo') : tr('switchToAllTo')}
               </p>
             </div>
@@ -214,7 +214,7 @@ function BookingCard({ booking, onUpdated, onCancelled }: {
 
   return (
     <article style={{
-      background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.08)',
+      background: 'var(--card-bg)', border: '1px solid var(--card-border)',
       borderRadius: 18, padding: '1.5rem',
       display: 'flex', flexDirection: 'column', gap: '1rem',
     }}>
@@ -226,18 +226,18 @@ function BookingCard({ booking, onUpdated, onCancelled }: {
             background: 'linear-gradient(135deg, #0c3b2e 0%, #15805a 100%)',
             border: '2px solid rgba(253, 224, 71, 0.4)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: '1rem', fontWeight: 700, color: '#fde047',
+            fontSize: '1rem', fontWeight: 700, color: 'var(--highlight-text)',
           }}>
             {booking.student?.first_name?.[0]?.toUpperCase() || <User size={18} />}
           </div>
           <div>
-            <div style={{ fontWeight: 700, fontSize: '1rem', color: '#f8fafc' }}>{studentName}</div>
-            <div style={{ color: '#64748b', fontSize: '0.8rem' }}>{booking.student?.email}</div>
+            <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)' }}>{studentName}</div>
+            <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>{booking.student?.email}</div>
           </div>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.82rem', color: '#fde047', background: 'rgba(253,224,71,0.1)', border: '1px solid rgba(253,224,71,0.2)', borderRadius: 8, padding: '0.3rem 0.7rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.82rem', color: 'var(--highlight-text)', background: 'rgba(253,224,71,0.1)', border: '1px solid rgba(253,224,71,0.2)', borderRadius: 8, padding: '0.3rem 0.7rem' }}>
             <Calendar size={13} /> {scheduledAt}
           </div>
           <span style={{
@@ -254,13 +254,13 @@ function BookingCard({ booking, onUpdated, onCancelled }: {
 
       {/* Session notes */}
       {booking.notes && (
-        <div style={{ display: 'flex', gap: '0.5rem', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 10, padding: '0.75rem 1rem' }}>
-          <MessageSquare size={14} color="#64748b" style={{ flexShrink: 0, marginTop: 2 }} />
-          <p style={{ color: '#94a3b8', fontSize: '0.82rem', margin: 0, lineHeight: 1.5 }}>{booking.notes}</p>
+        <div style={{ display: 'flex', gap: '0.5rem', background: 'var(--overlay-1)', border: '1px solid var(--card-border)', borderRadius: 10, padding: '0.75rem 1rem' }}>
+          <MessageSquare size={14} color="var(--text-muted)" style={{ flexShrink: 0, marginTop: 2 }} />
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', margin: 0, lineHeight: 1.5 }}>{booking.notes}</p>
         </div>
       )}
 
-      {err && <p role="alert" style={{ color: '#f87171', fontSize: '0.83rem', margin: 0 }}>{err}</p>}
+      {err && <p role="alert" style={{ color: 'var(--error)', fontSize: '0.83rem', margin: 0 }}>{err}</p>}
 
       {/* Actions for PENDING */}
       {booking.status === 'pending' && (
@@ -297,7 +297,7 @@ function BookingCard({ booking, onUpdated, onCancelled }: {
             style={{
               display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
               background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)',
-              color: '#f87171', borderRadius: 12, padding: '0.65rem 1.1rem',
+              color: 'var(--error)', borderRadius: 12, padding: '0.65rem 1.1rem',
               fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer', whiteSpace: 'nowrap',
               opacity: cancelling ? 0.6 : 1,
             }}
@@ -311,13 +311,13 @@ function BookingCard({ booking, onUpdated, onCancelled }: {
       {/* Meeting link for CONFIRMED */}
       {booking.status === 'confirmed' && booking.meeting_link && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(16,185,129,0.07)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 12, padding: '0.75rem 1rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#34d399', fontSize: '0.83rem', fontWeight: 600 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--success)', fontSize: '0.83rem', fontWeight: 600 }}>
             <Video size={15} />{' '}{t('sessionConfirmed')}
           </div>
           <a href={booking.meeting_link} target="_blank" rel="noreferrer" style={{
             display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
             background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.3)',
-            color: '#34d399', borderRadius: 10, padding: '0.4rem 0.9rem',
+            color: 'var(--success)', borderRadius: 10, padding: '0.4rem 0.9rem',
             fontSize: '0.82rem', fontWeight: 700, textDecoration: 'none',
           }}>
             {t('joinMeeting')}

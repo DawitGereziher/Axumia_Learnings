@@ -115,7 +115,7 @@ export default function AvatarUploader({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-      <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#94a3b8' }}>{label}</label>
+      <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>{label}</label>
 
       <div role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
         onClick={() => inputRef.current?.click()}
@@ -142,8 +142,8 @@ export default function AvatarUploader({
           <img src={preview} alt={label} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
         ) : (
           <div style={{ textAlign: 'center', padding: '0.75rem', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <Camera size={isWide ? 28 : 22} color="#94a3b8" style={{ marginBottom: 4 }} />
-            <div style={{ fontSize: '0.7rem', color: '#64748b' }}>
+            <Camera size={isWide ? 28 : 22} color="var(--text-secondary)" style={{ marginBottom: 4 }} />
+            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
               {isThumbnail ? t('uploadCourseThumbnail') : isCover ? t('uploadCoverPhoto') : t('uploadPhoto')}
             </div>
           </div>
@@ -159,11 +159,11 @@ export default function AvatarUploader({
           onMouseLeave={e => (e.currentTarget.style.opacity = '0')}
         >
           {uploading ? (
-            <span style={{ fontSize: '0.72rem', color: '#fff', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+            <span style={{ fontSize: '0.72rem', color: 'var(--text-primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
               <Loader2 size={14} className="animate-spin" />{' '}{t('uploading')}
             </span>
           ) : (
-            <span style={{ fontSize: '0.72rem', color: '#fff', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+            <span style={{ fontSize: '0.72rem', color: 'var(--text-primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
               <Pencil size={13} />{' '}{t('change')}
             </span>
           )}
@@ -178,12 +178,12 @@ export default function AvatarUploader({
         onChange={e => e.target.files?.[0] && handleFile(e.target.files[0])}
       />
 
-      <p style={{ fontSize: '0.72rem', color: '#475569' }}>
+      <p style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
         {t('dragDropOrClick')}
       </p>
       {uploadError && (
         <p style={{
-          fontSize: '0.7rem', color: '#fca5a5',
+          fontSize: '0.7rem', color: 'var(--error)',
           background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)',
           borderRadius: 6, padding: '0.4rem 0.6rem', marginTop: '0.25rem', lineHeight: 1.4,
           maxWidth: 260,

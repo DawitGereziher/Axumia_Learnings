@@ -1132,6 +1132,12 @@
         "link": "External link",
         "embedded": "Embedded content"
       }
+    },
+    "states": {
+      "loading": "Loading…",
+      "errorTitle": "Something went wrong",
+      "errorBody": "This didn't load. Check your connection and try again.",
+      "retry": "Try again"
     }
   },
   "pages": {

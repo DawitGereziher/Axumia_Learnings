@@ -41,10 +41,10 @@ const METHOD_META: Record<PayoutMethod, { label: string; icon: React.ReactNode; 
 };
 
 const STATUS_META: Record<PayoutStatus, { label: string; color: string; bg: string; border: string; icon: React.ReactNode }> = {
-  pending:    { label: 'Pending Review', color: '#f59e0b', bg: 'rgba(245,158,11,0.12)', border: 'rgba(245,158,11,0.3)', icon: <Clock size={13} /> },
-  processing: { label: 'Processing',    color: '#818cf8', bg: 'rgba(129,140,248,0.12)', border: 'rgba(129,140,248,0.3)', icon: <Loader2 size={13} /> },
-  paid:       { label: 'Settled & Paid',color: '#10b981', bg: 'rgba(16,185,129,0.12)', border: 'rgba(16,185,129,0.3)', icon: <CheckCircle2 size={13} /> },
-  rejected:   { label: 'Rejected',      color: '#ef4444', bg: 'rgba(239,68,68,0.12)',  border: 'rgba(239,68,68,0.3)',  icon: <XCircle size={13} /> },
+  pending:    { label: 'Pending Review', color: 'var(--warning)', bg: 'rgba(245,158,11,0.12)', border: 'rgba(245,158,11,0.3)', icon: <Clock size={13} /> },
+  processing: { label: 'Processing',    color: 'var(--info)', bg: 'rgba(129,140,248,0.12)', border: 'rgba(129,140,248,0.3)', icon: <Loader2 size={13} /> },
+  paid:       { label: 'Settled & Paid',color: 'var(--success)', bg: 'rgba(16,185,129,0.12)', border: 'rgba(16,185,129,0.3)', icon: <CheckCircle2 size={13} /> },
+  rejected:   { label: 'Rejected',      color: 'var(--error)', bg: 'rgba(239,68,68,0.12)',  border: 'rgba(239,68,68,0.3)',  icon: <XCircle size={13} /> },
 };
 
 function StatusBadge({ status }: { status: string }) {
@@ -203,13 +203,13 @@ export default function InstructorPayoutsPage() {
             <div style={{ position: 'relative', zIndex: 2, maxWidth: 680 }}>
               <div style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
-                background: 'rgba(255, 255, 255, 0.12)', border: '1px solid rgba(255, 255, 255, 0.2)',
+                background: 'var(--overlay-2)', border: '1px solid rgba(255, 255, 255, 0.2)',
                 borderRadius: 999, padding: '0.25rem 0.85rem', fontSize: '0.72rem',
-                color: '#fde047', fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '0.75rem',
+                color: 'var(--highlight-text)', fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '0.75rem',
               }}>
                 <Sparkles size={13} /> F I N A N C E  &amp;  E A R N I N G S
               </div>
-              <h1 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: 'clamp(1.8rem, 3.5vw, 2.6rem)', color: '#ffffff', margin: '0 0 0.5rem', letterSpacing: '-0.02em' }}>
+              <h1 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: 'clamp(1.8rem, 3.5vw, 2.6rem)', color: 'var(--text-primary)', margin: '0 0 0.5rem', letterSpacing: '-0.02em' }}>
                 {t('earningsPayoutManagement')}
               </h1>
               <p style={{ color: 'rgba(255, 255, 255, 0.85)', fontSize: '0.95rem', margin: 0, lineHeight: 1.5 }}>
@@ -223,8 +223,8 @@ export default function InstructorPayoutsPage() {
                 disabled={refreshing}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: '0.45rem',
-                  background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.2)',
-                  borderRadius: 14, padding: '0.75rem 1.25rem', color: '#ffffff',
+                  background: 'var(--overlay-2)', border: '1px solid rgba(255,255,255,0.2)',
+                  borderRadius: 14, padding: '0.75rem 1.25rem', color: 'var(--text-primary)',
                   fontSize: '0.86rem', fontWeight: 700, cursor: 'pointer', transition: 'all 0.15s',
                 }}
               >
@@ -255,7 +255,7 @@ export default function InstructorPayoutsPage() {
             <div style={{
               display: 'flex', alignItems: 'center', gap: '0.75rem',
               background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)',
-              color: '#34d399', borderRadius: 16, padding: '1rem 1.25rem', marginBottom: '2rem',
+              color: 'var(--success)', borderRadius: 16, padding: '1rem 1.25rem', marginBottom: '2rem',
             }}>
               <CheckCircle2 size={20} /> {successMsg}
             </div>
@@ -265,7 +265,7 @@ export default function InstructorPayoutsPage() {
             <div style={{
               display: 'flex', alignItems: 'center', gap: '0.75rem',
               background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)',
-              color: '#fca5a5', borderRadius: 16, padding: '1rem 1.25rem', marginBottom: '2rem',
+              color: 'var(--error)', borderRadius: 16, padding: '1rem 1.25rem', marginBottom: '2rem',
             }}>
               <AlertCircle size={20} /> {errorMsg}
             </div>
@@ -312,8 +312,8 @@ export default function InstructorPayoutsPage() {
               boxShadow: '0 8px 24px rgba(0,0,0,0.02)',
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                <span style={{ fontSize: '0.76rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#10b981' }}>{t('totalPaidOut')}</span>
-                <CheckCircle2 size={22} color="#10b981" />
+                <span style={{ fontSize: '0.76rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--success)' }}>{t('totalPaidOut')}</span>
+                <CheckCircle2 size={22} color="var(--success)" />
               </div>
               {loading ? (
                 <div style={{ height: 42, background: 'var(--bg-secondary)', borderRadius: 10, animation: 'pulse 1.5s infinite' }} />
@@ -321,7 +321,7 @@ export default function InstructorPayoutsPage() {
                 <>
                   <div style={{ fontSize: '2.4rem', fontWeight: 900, color: 'var(--text-primary)', lineHeight: 1.1, fontFamily: 'Outfit, sans-serif' }}>
                     {format.number(Number(paidTotal))}
-                    <span style={{ fontSize: '1.1rem', color: '#10b981', fontWeight: 700, marginInlineStart: '0.4rem' }}>{t('etb')}</span>
+                    <span style={{ fontSize: '1.1rem', color: 'var(--success)', fontWeight: 700, marginInlineStart: '0.4rem' }}>{t('etb')}</span>
                   </div>
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.5rem' }}>
                     {t('cumulativePayoutTransfersSuccessfully')}
@@ -337,8 +337,8 @@ export default function InstructorPayoutsPage() {
               boxShadow: '0 8px 24px rgba(0,0,0,0.02)',
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                <span style={{ fontSize: '0.76rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#f59e0b' }}>{t('pendingRequests')}</span>
-                <Clock size={22} color="#f59e0b" />
+                <span style={{ fontSize: '0.76rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--warning)' }}>{t('pendingRequests')}</span>
+                <Clock size={22} color="var(--warning)" />
               </div>
               {loading ? (
                 <div style={{ height: 42, background: 'var(--bg-secondary)', borderRadius: 10, animation: 'pulse 1.5s infinite' }} />
@@ -346,7 +346,7 @@ export default function InstructorPayoutsPage() {
                 <>
                   <div style={{ fontSize: '2.4rem', fontWeight: 900, color: 'var(--text-primary)', lineHeight: 1.1, fontFamily: 'Outfit, sans-serif' }}>
                     {pendingCount}
-                    <span style={{ fontSize: '1.1rem', color: '#f59e0b', fontWeight: 700, marginInlineStart: '0.4rem' }}>{t('requests')}</span>
+                    <span style={{ fontSize: '1.1rem', color: 'var(--warning)', fontWeight: 700, marginInlineStart: '0.4rem' }}>{t('requests')}</span>
                   </div>
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.5rem' }}>
                     {t('processingInCurrentBatch')}
@@ -557,7 +557,7 @@ export default function InstructorPayoutsPage() {
               <div style={{
                 display: 'flex', gap: '0.6rem', alignItems: 'center',
                 background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)',
-                color: '#fca5a5', borderRadius: 12, padding: '0.75rem 1rem',
+                color: 'var(--error)', borderRadius: 12, padding: '0.75rem 1rem',
                 fontSize: '0.85rem', marginBottom: '1.25rem',
               }}>
                 <AlertCircle size={16} /> {formError}
@@ -623,7 +623,7 @@ export default function InstructorPayoutsPage() {
                         position: 'absolute', insetInlineEnd: '0.6rem', top: '50%', transform: 'translateY(-50%)',
                         background: 'var(--pine-deep)', border: 'none',
                         borderRadius: 8, padding: '0.35rem 0.75rem', fontSize: '0.72rem',
-                        fontWeight: 800, color: '#fde047', cursor: 'pointer',
+                        fontWeight: 800, color: 'var(--highlight-text)', cursor: 'pointer',
                       }}
                     >
                       {t('max')}

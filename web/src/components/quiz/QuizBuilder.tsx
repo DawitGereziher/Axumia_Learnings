@@ -106,13 +106,13 @@ function QuestionForm({
 
   const inputStyle: React.CSSProperties = {
     width: '100%', padding: '0.65rem 0.9rem', borderRadius: 10,
-    background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)',
-    color: '#f8fafc', fontSize: '0.9rem', outline: 'none', boxSizing: 'border-box',
+    background: 'var(--overlay-1)', border: '1px solid var(--card-border)',
+    color: 'var(--text-primary)', fontSize: '0.9rem', outline: 'none', boxSizing: 'border-box',
   };
 
   const labelStyle: React.CSSProperties = {
     display: 'block', fontSize: '0.78rem', fontWeight: 700,
-    color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.4rem',
+    color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.4rem',
   };
 
   return (
@@ -138,7 +138,7 @@ function QuestionForm({
                 padding: '0.45rem 0.9rem', borderRadius: 8, cursor: 'pointer',
                 fontSize: '0.82rem', fontWeight: 600,
                 background: form.type === t ? '#0c3b2e' : 'rgba(255,255,255,0.06)',
-                color: form.type === t ? '#fde047' : '#94a3b8',
+                color: form.type === t ? 'var(--highlight-text)' : 'var(--text-secondary)',
                 border: form.type === t ? '1px solid rgba(253,224,71,0.35)' : '1px solid rgba(255,255,255,0.1)',
               }}
             >
@@ -174,7 +174,7 @@ function QuestionForm({
                     width: 28, height: 28, borderRadius: '50%', flexShrink: 0, cursor: 'pointer',
                     background: form.correct === String(i) ? '#22c55e' : 'rgba(255,255,255,0.08)',
                     border: form.correct === String(i) ? '2px solid #22c55e' : '2px solid rgba(255,255,255,0.15)',
-                    color: form.correct === String(i) ? '#fff' : '#64748b',
+                    color: form.correct === String(i) ? '#fff' : 'var(--text-muted)',
                     fontSize: '0.75rem', fontWeight: 700,
                   }}
                 >
@@ -193,7 +193,7 @@ function QuestionForm({
                     style={{
                       width: 28, height: 28, borderRadius: 8, cursor: 'pointer',
                       background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.25)',
-                      color: '#ef4444', fontSize: '1rem', flexShrink: 0,
+                      color: 'var(--error)', fontSize: '1rem', flexShrink: 0,
                     }}
                   >
                     ×
@@ -206,8 +206,8 @@ function QuestionForm({
                 onClick={addOption}
                 style={{
                   padding: '0.45rem', borderRadius: 8, cursor: 'pointer',
-                  background: 'rgba(255,255,255,0.04)', border: '1px dashed rgba(255,255,255,0.15)',
-                  color: '#64748b', fontSize: '0.85rem',
+                  background: 'var(--overlay-1)', border: '1px dashed var(--card-border)',
+                  color: 'var(--text-muted)', fontSize: '0.85rem',
                 }}
               >
                 {tr('addOption')}
@@ -230,7 +230,7 @@ function QuestionForm({
                   flex: 1, padding: '0.7rem', borderRadius: 10, cursor: 'pointer',
                   fontWeight: 700, fontSize: '0.9rem',
                   background: form.correct === String(i) ? (i === 0 ? 'rgba(34,197,94,0.2)' : 'rgba(239,68,68,0.2)') : 'rgba(255,255,255,0.05)',
-                  color: form.correct === String(i) ? (i === 0 ? '#22c55e' : '#ef4444') : '#64748b',
+                  color: form.correct === String(i) ? (i === 0 ? 'var(--success)' : 'var(--error)') : 'var(--text-muted)',
                   border: form.correct === String(i)
                     ? `1px solid ${i === 0 ? 'rgba(34,197,94,0.4)' : 'rgba(239,68,68,0.4)'}`
                     : '1px solid rgba(255,255,255,0.1)',
@@ -262,7 +262,7 @@ function QuestionForm({
             onChange={(e) => setField('accepted', e.target.value)}
             style={{ ...inputStyle, resize: 'vertical', fontFamily: 'inherit' }}
           />
-          <p style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '0.35rem' }}>
+          <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
             {tr('anAnswerIsCorrect')}
           </p>
         </div>
@@ -300,7 +300,7 @@ function QuestionForm({
           style={{
             padding: '0.6rem 1.4rem', borderRadius: 10, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer',
             background: 'linear-gradient(135deg, #0c3b2e, #15805a)',
-            color: '#fde047', border: '1px solid rgba(253,224,71,0.3)',
+            color: 'var(--highlight-text)', border: '1px solid rgba(253,224,71,0.3)',
             opacity: saving || !form.question.trim() ? 0.6 : 1,
           }}
         >
@@ -310,8 +310,8 @@ function QuestionForm({
           onClick={onCancel}
           style={{
             padding: '0.6rem 1.2rem', borderRadius: 10, fontWeight: 600, cursor: 'pointer',
-            background: 'rgba(255,255,255,0.06)', color: '#94a3b8',
-            border: '1px solid rgba(255,255,255,0.1)',
+            background: 'var(--overlay-1)', color: 'var(--text-secondary)',
+            border: '1px solid var(--card-border)',
           }}
         >
           {tr('cancel')}
@@ -610,17 +610,17 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
 
   const inputStyle: React.CSSProperties = {
     width: '100%', padding: '0.65rem 0.9rem', borderRadius: 10,
-    background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)',
-    color: '#f8fafc', fontSize: '0.9rem', outline: 'none', boxSizing: 'border-box',
+    background: 'var(--overlay-1)', border: '1px solid var(--card-border)',
+    color: 'var(--text-primary)', fontSize: '0.9rem', outline: 'none', boxSizing: 'border-box',
   };
 
   const labelStyle: React.CSSProperties = {
     display: 'block', fontSize: '0.78rem', fontWeight: 700,
-    color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.4rem',
+    color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.4rem',
   };
 
   if (loading) {
-    return <div style={{ padding: '3rem', textAlign: 'center', color: '#64748b' }}>{t('loading')}</div>;
+    return <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>{t('loading')}</div>;
   }
 
   return (
@@ -631,31 +631,31 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
         background: 'linear-gradient(135deg, rgba(12,59,46,0.4), rgba(21,128,90,0.2))',
         border: '1px solid rgba(12,59,46,0.5)', borderRadius: 18, padding: '1.5rem',
       }}>
-        <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#fde047', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
+        <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--highlight-text)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
           {t('quizBuilder')}
         </div>
-        <h2 style={{ fontSize: '1.3rem', fontWeight: 800, fontFamily: 'Outfit, sans-serif', color: '#f8fafc', marginBottom: '0.25rem' }}>
+        <h2 style={{ fontSize: '1.3rem', fontWeight: 800, fontFamily: 'Outfit, sans-serif', color: 'var(--text-primary)', marginBottom: '0.25rem' }}>
           {quiz ? quiz.title : t('noQuizYet')}
         </h2>
-        <p style={{ color: '#64748b', fontSize: '0.85rem' }}>{t('lesson', { lessonTitle: lessonTitle ?? '' })}</p>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{t('lesson', { lessonTitle: lessonTitle ?? '' })}</p>
         {quiz && (
           <div style={{ display: 'flex', gap: '0.6rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
-            <span style={{ background: 'rgba(255,255,255,0.07)', borderRadius: 7, padding: '0.3rem 0.7rem', fontSize: '0.78rem', color: '#94a3b8' }}>
+            <span style={{ background: 'var(--overlay-2)', borderRadius: 7, padding: '0.3rem 0.7rem', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
               {quiz.questions.length}{' '}{t('question2')}{quiz.questions.length !== 1 ? 's' : ''}
             </span>
-            <span style={{ background: 'rgba(255,255,255,0.07)', borderRadius: 7, padding: '0.3rem 0.7rem', fontSize: '0.78rem', color: '#94a3b8' }}>
+            <span style={{ background: 'var(--overlay-2)', borderRadius: 7, padding: '0.3rem 0.7rem', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
               {t('pass', { passScore: quiz.pass_score ?? '' })}
             </span>
             {quiz.time_limit && (
-              <span style={{ background: 'rgba(255,255,255,0.07)', borderRadius: 7, padding: '0.3rem 0.7rem', fontSize: '0.78rem', color: '#94a3b8' }}>
+              <span style={{ background: 'var(--overlay-2)', borderRadius: 7, padding: '0.3rem 0.7rem', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                 {t('min', { timeLimit: quiz.time_limit ?? '' })}
               </span>
             )}
-            <span style={{ background: 'rgba(255,255,255,0.07)', borderRadius: 7, padding: '0.3rem 0.7rem', fontSize: '0.78rem', color: '#94a3b8' }}>
+            <span style={{ background: 'var(--overlay-2)', borderRadius: 7, padding: '0.3rem 0.7rem', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
               {quiz.max_attempts === 0 ? t('unlimitedAttempts') : t('maxAttempts', { maxAttempts: quiz.max_attempts ?? '' })}
             </span>
             {quiz.is_gating && (
-              <span style={{ background: 'rgba(253,224,71,0.1)', borderRadius: 7, padding: '0.3rem 0.7rem', fontSize: '0.78rem', color: '#fde047', border: '1px solid rgba(253,224,71,0.2)' }}>
+              <span style={{ background: 'rgba(253,224,71,0.1)', borderRadius: 7, padding: '0.3rem 0.7rem', fontSize: '0.78rem', color: 'var(--highlight-text)', border: '1px solid rgba(253,224,71,0.2)' }}>
                 {t('gatingOn')}
               </span>
             )}
@@ -665,12 +665,12 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
 
       {/* Messages */}
       {message && (
-        <div style={{ padding: '0.75rem 1rem', borderRadius: 10, background: 'rgba(34,197,94,0.12)', border: '1px solid rgba(34,197,94,0.3)', color: '#22c55e', fontSize: '0.9rem', fontWeight: 600 }}>
+        <div style={{ padding: '0.75rem 1rem', borderRadius: 10, background: 'rgba(34,197,94,0.12)', border: '1px solid rgba(34,197,94,0.3)', color: 'var(--success)', fontSize: '0.9rem', fontWeight: 600 }}>
           ✓ {message}
         </div>
       )}
       {error && (
-        <div style={{ padding: '0.75rem 1rem', borderRadius: 10, background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)', color: '#ef4444', fontSize: '0.9rem' }}>
+        <div style={{ padding: '0.75rem 1rem', borderRadius: 10, background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)', color: 'var(--error)', fontSize: '0.9rem' }}>
           {error}
         </div>
       )}
@@ -683,7 +683,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
             padding: '0.55rem 1.15rem', borderRadius: 10, cursor: 'pointer',
             fontWeight: 600, fontSize: '0.88rem',
             background: settingsOpen ? 'rgba(12,59,46,0.4)' : 'rgba(255,255,255,0.06)',
-            color: settingsOpen ? '#fde047' : '#94a3b8',
+            color: settingsOpen ? 'var(--highlight-text)' : 'var(--text-secondary)',
             border: settingsOpen ? '1px solid rgba(253,224,71,0.3)' : '1px solid rgba(255,255,255,0.1)',
           }}
         >
@@ -697,7 +697,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
                 padding: '0.55rem 1.15rem', borderRadius: 10, cursor: 'pointer',
                 fontWeight: 600, fontSize: '0.88rem',
                 background: 'linear-gradient(135deg, #0c3b2e, #15805a)',
-                color: '#fde047', border: '1px solid rgba(253,224,71,0.3)',
+                color: 'var(--highlight-text)', border: '1px solid rgba(253,224,71,0.3)',
               }}
             >
               {t('addQuestion')}
@@ -709,8 +709,8 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
               style={{
                 padding: '0.55rem 1.15rem', borderRadius: 10, cursor: 'pointer',
                 fontWeight: 600, fontSize: '0.88rem',
-                background: 'rgba(255,255,255,0.06)', color: '#94a3b8',
-                border: '1px solid rgba(255,255,255,0.1)',
+                background: 'var(--overlay-1)', color: 'var(--text-secondary)',
+                border: '1px solid var(--card-border)',
               }}
             >
               {qtiBusy ? t('working') : t('importQti')}
@@ -729,8 +729,8 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
               style={{
                 padding: '0.55rem 1.15rem', borderRadius: 10, cursor: 'pointer',
                 fontWeight: 600, fontSize: '0.88rem',
-                background: 'rgba(255,255,255,0.06)', color: '#94a3b8',
-                border: '1px solid rgba(255,255,255,0.1)',
+                background: 'var(--overlay-1)', color: 'var(--text-secondary)',
+                border: '1px solid var(--card-border)',
               }}
             >
               {t('exportQti')}
@@ -741,7 +741,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
               style={{
                 padding: '0.55rem 1.15rem', borderRadius: 10, cursor: 'pointer',
                 fontWeight: 600, fontSize: '0.88rem',
-                background: 'rgba(239,68,68,0.1)', color: '#ef4444',
+                background: 'rgba(239,68,68,0.1)', color: 'var(--error)',
                 border: '1px solid rgba(239,68,68,0.25)',
                 marginInlineStart: 'auto',
               }}
@@ -753,7 +753,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
       </div>
 
       {qtiSkipped.length > 0 && (
-        <div role="status" style={{ padding: '0.75rem 1rem', borderRadius: 10, background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.25)', color: '#f59e0b', fontSize: '0.85rem' }}>
+        <div role="status" style={{ padding: '0.75rem 1rem', borderRadius: 10, background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.25)', color: 'var(--warning)', fontSize: '0.85rem' }}>
           <strong>{t('qtiNotImported', { count: qtiSkipped.length })}</strong>
           <ul style={{ margin: '0.4rem 0 0', paddingInlineStart: '1.2rem' }}>
             {qtiSkipped.slice(0, 20).map((s, i) => (
@@ -766,7 +766,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
       {/* Settings form */}
       {settingsOpen && (
         <div style={{
-          background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.09)',
+          background: 'var(--overlay-1)', border: '1px solid var(--card-border)',
           borderRadius: 16, padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem',
         }}>
           <div>
@@ -793,7 +793,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
           </div>
           <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
             <input type="checkbox" checked={isGating} onChange={(e) => setIsGating(e.target.checked)} style={{ width: 16, height: 16, accentColor: '#0c3b2e' }} />
-            <span style={{ fontSize: '0.88rem', color: '#cbd5e1' }}>
+            <span style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
               <strong>{t('requirePassing')}</strong>{' '}{t('toUnlockTheNext')}
             </span>
           </label>
@@ -801,7 +801,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
             <div>
               <label htmlFor="quiz-quizbuilder-questionsperattempt" style={labelStyle}>{t('questionsPerAttempt')}</label>
               <input id="quiz-quizbuilder-questionsperattempt" type="number" min={1} placeholder={t('allQuestions')} value={drawCount} onChange={(e) => setDrawCount(e.target.value)} style={inputStyle} />
-              <p style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.3rem' }}>
+              <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.3rem' }}>
                 {t('eachAttemptDrawsThis')}
               </p>
             </div>
@@ -817,11 +817,11 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
           </div>
           <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
             <input type="checkbox" checked={shuffleQuestions} onChange={(e) => setShuffleQuestions(e.target.checked)} style={{ width: 16, height: 16, accentColor: '#0c3b2e' }} />
-            <span style={{ fontSize: '0.88rem', color: '#cbd5e1' }}>{t('shuffleQuestionOrderFor')}</span>
+            <span style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>{t('shuffleQuestionOrderFor')}</span>
           </label>
           <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
             <input type="checkbox" checked={shuffleOptions} onChange={(e) => setShuffleOptions(e.target.checked)} style={{ width: 16, height: 16, accentColor: '#0c3b2e' }} />
-            <span style={{ fontSize: '0.88rem', color: '#cbd5e1' }}>{t('shuffleAnswerOptionsMultiple')}</span>
+            <span style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>{t('shuffleAnswerOptionsMultiple')}</span>
           </label>
           <div style={{ display: 'flex', gap: '0.75rem' }}>
             <button
@@ -830,13 +830,13 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
               style={{
                 padding: '0.65rem 1.5rem', borderRadius: 10, fontWeight: 700, cursor: saving ? 'not-allowed' : 'pointer',
                 background: 'linear-gradient(135deg, #0c3b2e, #15805a)',
-                color: '#fde047', border: '1px solid rgba(253,224,71,0.3)',
+                color: 'var(--highlight-text)', border: '1px solid rgba(253,224,71,0.3)',
                 opacity: saving || !title.trim() ? 0.6 : 1,
               }}
             >
               {saving ? t('saving') : quiz ? t('saveSettings') : t('createQuiz')}
             </button>
-            <button onClick={() => setSettingsOpen(false)} style={{ padding: '0.65rem 1.2rem', borderRadius: 10, cursor: 'pointer', background: 'rgba(255,255,255,0.06)', color: '#94a3b8', border: '1px solid rgba(255,255,255,0.1)', fontWeight: 600 }}>
+            <button onClick={() => setSettingsOpen(false)} style={{ padding: '0.65rem 1.2rem', borderRadius: 10, cursor: 'pointer', background: 'var(--overlay-1)', color: 'var(--text-secondary)', border: '1px solid var(--card-border)', fontWeight: 600 }}>
               {t('cancel')}
             </button>
           </div>
@@ -864,12 +864,12 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
       {/* Questions list */}
       {quiz && quiz.questions.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          <h3 style={{ fontSize: '0.82rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+          <h3 style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
             {t('questions', { quizQuestionsCount: quiz.questions.length })}
           </h3>
           {quiz.questions.map((q, i) => (
             <div key={q.id} style={{
-              background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)',
+              background: 'var(--overlay-1)', border: '1px solid var(--card-border)',
               borderRadius: 14, padding: '1rem 1.25rem',
               display: 'flex', gap: '1rem', alignItems: 'flex-start',
             }}>
@@ -878,38 +878,38 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
                 width: 30, height: 30, borderRadius: '50%', flexShrink: 0,
                 background: 'rgba(12,59,46,0.4)', border: '1px solid rgba(12,59,46,0.6)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: '0.8rem', fontWeight: 700, color: '#fde047',
+                fontSize: '0.8rem', fontWeight: 700, color: 'var(--highlight-text)',
               }}>
                 {i + 1}
               </div>
 
               <div style={{ flex: 1, minWidth: 0 }}>
-                <p style={{ fontWeight: 600, color: '#f1f5f9', marginBottom: '0.3rem', lineHeight: 1.4 }}>{q.question}</p>
+                <p style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: '0.3rem', lineHeight: 1.4 }}>{q.question}</p>
                 <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b', background: 'rgba(255,255,255,0.05)', borderRadius: 6, padding: '0.2rem 0.5rem' }}>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', background: 'var(--overlay-1)', borderRadius: 6, padding: '0.2rem 0.5rem' }}>
                     {q.type === 'multiple_choice' ? 'MC' : q.type === 'true_false' ? 'T/F' : t('text')}
                   </span>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>{q.points}{' '}{t('pt')}{q.points !== 1 ? 's' : ''}</span>
-                  {q.explanation && <span style={{ fontSize: '0.75rem', color: '#6366f1' }}>{t('hasExplanation')}</span>}
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{q.points}{' '}{t('pt')}{q.points !== 1 ? 's' : ''}</span>
+                  {q.explanation && <span style={{ fontSize: '0.75rem', color: 'var(--info)' }}>{t('hasExplanation')}</span>}
                 </div>
               </div>
 
               {/* Reorder + Edit + Delete */}
               <div style={{ display: 'flex', gap: '0.4rem', flexShrink: 0 }}>
                 <button onClick={() => handleReorder(q.id, 'up')} disabled={i === 0} title={t('moveUp')}
-                  style={{ width: 28, height: 28, borderRadius: 7, border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.05)', cursor: i === 0 ? 'not-allowed' : 'pointer', color: '#64748b', opacity: i === 0 ? 0.3 : 1 }}>
+                  style={{ width: 28, height: 28, borderRadius: 7, border: '1px solid var(--card-border)', background: 'var(--overlay-1)', cursor: i === 0 ? 'not-allowed' : 'pointer', color: 'var(--text-muted)', opacity: i === 0 ? 0.3 : 1 }}>
                   ↑
                 </button>
                 <button onClick={() => handleReorder(q.id, 'down')} disabled={i === quiz.questions.length - 1} title={t('moveDown')}
-                  style={{ width: 28, height: 28, borderRadius: 7, border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.05)', cursor: i === quiz.questions.length - 1 ? 'not-allowed' : 'pointer', color: '#64748b', opacity: i === quiz.questions.length - 1 ? 0.3 : 1 }}>
+                  style={{ width: 28, height: 28, borderRadius: 7, border: '1px solid var(--card-border)', background: 'var(--overlay-1)', cursor: i === quiz.questions.length - 1 ? 'not-allowed' : 'pointer', color: 'var(--text-muted)', opacity: i === quiz.questions.length - 1 ? 0.3 : 1 }}>
                   ↓
                 </button>
                 <button onClick={() => { setEditingQuestion(q); setShowQuestionForm(true); }} title={t('editQuestion')}
-                  style={{ width: 28, height: 28, borderRadius: 7, border: '1px solid rgba(99,102,241,0.3)', background: 'rgba(99,102,241,0.1)', cursor: 'pointer', color: '#818cf8', fontSize: '0.8rem' }}>
+                  style={{ width: 28, height: 28, borderRadius: 7, border: '1px solid rgba(99,102,241,0.3)', background: 'rgba(99,102,241,0.1)', cursor: 'pointer', color: 'var(--info)', fontSize: '0.8rem' }}>
                   ✏
                 </button>
                 <button onClick={() => handleDeleteQuestion(q.id)} title={t('deleteQuestion')}
-                  style={{ width: 28, height: 28, borderRadius: 7, border: '1px solid rgba(239,68,68,0.25)', background: 'rgba(239,68,68,0.1)', cursor: 'pointer', color: '#ef4444', fontSize: '0.9rem' }}>
+                  style={{ width: 28, height: 28, borderRadius: 7, border: '1px solid rgba(239,68,68,0.25)', background: 'rgba(239,68,68,0.1)', cursor: 'pointer', color: 'var(--error)', fontSize: '0.9rem' }}>
                   ×
                 </button>
               </div>
@@ -921,12 +921,12 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
       {/* Empty state */}
       {quiz && quiz.questions.length === 0 && !showQuestionForm && (
         <div style={{
-          padding: '2.5rem', textAlign: 'center', color: '#64748b',
-          background: 'rgba(255,255,255,0.02)', borderRadius: 14,
-          border: '1px dashed rgba(255,255,255,0.08)',
+          padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)',
+          background: 'var(--overlay-1)', borderRadius: 14,
+          border: '1px dashed var(--card-border)',
         }}>
           <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>❓</div>
-          <p style={{ fontWeight: 600, color: '#94a3b8' }}>{t('noQuestionsYet')}</p>
+          <p style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>{t('noQuestionsYet')}</p>
           <p style={{ fontSize: '0.85rem', marginTop: '0.35rem' }}>{t('clickAddQuestionTo')}</p>
         </div>
       )}

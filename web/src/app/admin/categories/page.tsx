@@ -52,7 +52,7 @@ export default function AdminCategoriesPage() {
             placeholder={tr('newCategoryNameE')}
             value={newCatName}
             onChange={(e) => setNewCatName(e.target.value)}
-            style={{ flex: 1, minWidth: 260, padding: '0.75rem 1rem', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#f8fafc', outline: 'none' }}
+            style={{ flex: 1, minWidth: 260, padding: '0.75rem 1rem', background: 'var(--overlay-1)', border: '1px solid var(--card-border)', borderRadius: 10, color: 'var(--text-primary)', outline: 'none' }}
           />
           <button
             type="submit"
@@ -63,8 +63,8 @@ export default function AdminCategoriesPage() {
           </button>
         </form>
 
-        <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, overflow: 'hidden' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 100px 100px', padding: '0.85rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
+        <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 16, overflow: 'hidden' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 100px 100px', padding: '0.85rem 1.25rem', borderBottom: '1px solid var(--card-border)', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
             <span>{tr('categoryName')}</span>
             <span>{tr('slug')}</span>
             <span>{tr('courses')}</span>
@@ -72,11 +72,11 @@ export default function AdminCategoriesPage() {
           </div>
           {categories.map((cat) => (
             <div key={cat.id} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 100px 100px', padding: '0.9rem 1.25rem', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-              <div style={{ fontWeight: 700, color: '#f8fafc' }}>{cat.name}</div>
-              <div style={{ fontSize: '0.82rem', color: '#818cf8', fontFamily: 'monospace' }}>{cat.slug}</div>
-              <div style={{ fontSize: '0.85rem', color: '#94a3b8' }}>{cat._count?.courses ?? 0}</div>
+              <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{cat.name}</div>
+              <div style={{ fontSize: '0.82rem', color: 'var(--info)', fontFamily: 'monospace' }}>{cat.slug}</div>
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{cat._count?.courses ?? 0}</div>
               <div>
-                <button onClick={() => handleDeleteCategory(cat.id)} style={{ padding: '0.35rem 0.65rem', borderRadius: 6, background: 'rgba(239,68,68,0.2)', border: '1px solid rgba(239,68,68,0.4)', color: '#ef4444', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}>
+                <button onClick={() => handleDeleteCategory(cat.id)} style={{ padding: '0.35rem 0.65rem', borderRadius: 6, background: 'rgba(239,68,68,0.2)', border: '1px solid rgba(239,68,68,0.4)', color: 'var(--error)', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}>
                   {tr('delete')}
                 </button>
               </div>

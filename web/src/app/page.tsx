@@ -225,7 +225,7 @@ export default async function HomePage() {
                     background: 'linear-gradient(135deg, #0c3b2e 0%, #15805a 100%)',
                     border: '1px solid rgba(253, 224, 71, 0.35)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    color: '#fde047',
+                    color: 'var(--highlight-text)',
                     boxShadow: '0 6px 16px rgba(12, 59, 46, 0.35)',
                   }}>
                     {icon}
@@ -271,7 +271,7 @@ export default async function HomePage() {
                 {/* Bottom progress indicator bar */}
                 <div aria-hidden="true" style={{
                   width: '100%', height: 3,
-                  background: 'rgba(255, 255, 255, 0.05)',
+                  background: 'var(--overlay-1)',
                   borderRadius: 999,
                   marginTop: '1.75rem',
                   overflow: 'hidden',

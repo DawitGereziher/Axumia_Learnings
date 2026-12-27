@@ -59,15 +59,15 @@ export default function InstructorsPage() {
             textAlign: 'center',
           }}>
             <div style={{ position: 'absolute', top: -100, insetInlineEnd: '15%', width: 340, height: 340, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
-            <div style={{ position: 'absolute', bottom: -80, insetInlineStart: '15%', width: 280, height: 280, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', bottom: -80, insetInlineStart: '15%', width: 280, height: 280, borderRadius: '50%', background: 'var(--overlay-1)', pointerEvents: 'none' }} />
 
             <div style={{ position: 'relative', zIndex: 2, maxWidth: 780, margin: '0 auto' }}>
               <div style={{
                 display: 'inline-flex', alignItems: 'center', gap: 8,
-                background: 'rgba(255, 255, 255, 0.12)', border: '1px solid rgba(255, 255, 255, 0.2)',
+                background: 'var(--overlay-2)', border: '1px solid rgba(255, 255, 255, 0.2)',
                 borderRadius: 999, padding: '0.35rem 1.1rem', fontSize: '0.75rem',
                 fontWeight: 800, letterSpacing: '0.2em', textTransform: 'uppercase',
-                color: '#fde047', marginBottom: '1.25rem',
+                color: 'var(--highlight-text)', marginBottom: '1.25rem',
               }}>
                 <Users size={14} /> M E E T  O U R  M E N T O R S
               </div>
@@ -75,10 +75,10 @@ export default function InstructorsPage() {
               <h1 style={{
                 fontFamily: 'Outfit, sans-serif', fontWeight: 800,
                 fontSize: 'clamp(2rem, 4vw, 3.2rem)', lineHeight: 1.15,
-                color: '#ffffff', marginBottom: '1rem', letterSpacing: '-0.02em',
+                color: 'var(--text-primary)', marginBottom: '1rem', letterSpacing: '-0.02em',
               }}>
                 {tr('learnDirectlyFrom')}{' '}
-                <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
+                <span style={{ position: 'relative', display: 'inline-block', color: 'var(--highlight-text)' }}>
                   {tr('provenLeaders')}
                   <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3" fill="none" />
@@ -270,8 +270,8 @@ export default function InstructorsPage() {
 
                           {/* Rating & Reviews (Real Data) */}
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto', paddingTop: '0.75rem', borderTop: '1px solid rgba(12, 59, 46, 0.1)' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: '0.82rem', color: '#f59e0b', fontWeight: 700 }}>
-                              <Star size={14} fill="#f59e0b" color="#f59e0b" />
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: '0.82rem', color: 'var(--warning)', fontWeight: 700 }}>
+                              <Star size={14} fill="#f59e0b" color="var(--warning)" />
                               <span>{i.avg_rating && Number(i.avg_rating) > 0 ? Number(i.avg_rating).toFixed(1) : i.rating ? Number(i.rating).toFixed(1) : '5.0'}</span>
                               <span style={{ color: '#5f7b70', fontWeight: 500, fontSize: '0.75rem' }}>
                                 {tr('reviews', { iReviewsCount: i.reviews_count ?? i.reviews?.length ?? 0 })}

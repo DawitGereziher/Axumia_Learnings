@@ -45,10 +45,10 @@ const SUBJECT_OPTIONS = [
 ];
 
 const STATUS_COLORS: Record<string, { color: string; bg: string; border: string }> = {
-  open:        { color: '#22c55e', bg: 'rgba(34,197,94,0.12)',  border: 'rgba(34,197,94,0.3)' },
-  in_progress: { color: '#fde047', bg: 'rgba(253,224,71,0.12)', border: 'rgba(253,224,71,0.3)' },
-  completed:   { color: '#22c55e', bg: 'rgba(34,197,94,0.12)',  border: 'rgba(34,197,94,0.3)' },
-  cancelled:   { color: '#ef4444', bg: 'rgba(239,68,68,0.12)',   border: 'rgba(239,68,68,0.3)' },
+  open:        { color: 'var(--success)', bg: 'rgba(34,197,94,0.12)',  border: 'rgba(34,197,94,0.3)' },
+  in_progress: { color: 'var(--highlight-text)', bg: 'rgba(253,224,71,0.12)', border: 'rgba(253,224,71,0.3)' },
+  completed:   { color: 'var(--success)', bg: 'rgba(34,197,94,0.12)',  border: 'rgba(34,197,94,0.3)' },
+  cancelled:   { color: 'var(--error)', bg: 'rgba(239,68,68,0.12)',   border: 'rgba(239,68,68,0.3)' },
 };
 
 export default function HelpRequestMarketplacePage() {
@@ -214,7 +214,7 @@ export default function HelpRequestMarketplacePage() {
           <div style={{
             display: 'flex', alignItems: 'center', gap: '0.75rem',
             background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)',
-            color: '#34d399', borderRadius: 16, padding: '1rem 1.5rem', marginBottom: '1.75rem',
+            color: 'var(--success)', borderRadius: 16, padding: '1rem 1.5rem', marginBottom: '1.75rem',
             boxShadow: '0 4px 18px rgba(16,185,129,0.15)',
           }}>
             <CheckCircle2 size={20} />
@@ -235,16 +235,16 @@ export default function HelpRequestMarketplacePage() {
         }}>
           {/* Subtle ambient glows */}
           <div style={{ position: 'absolute', top: -80, insetInlineEnd: -80, width: 320, height: 320, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
-          <div style={{ position: 'absolute', bottom: -100, insetInlineStart: '30%', width: 280, height: 280, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
+          <div style={{ position: 'absolute', bottom: -100, insetInlineStart: '30%', width: 280, height: 280, borderRadius: '50%', background: 'var(--overlay-1)', pointerEvents: 'none' }} />
 
           <div style={{ position: 'relative', zIndex: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '2rem' }}>
             <div style={{ maxWidth: 840 }}>
               <div style={{
                 display: 'inline-flex', alignItems: 'center', gap: 8,
-                background: 'rgba(255, 255, 255, 0.12)', border: '1px solid rgba(255, 255, 255, 0.2)',
+                background: 'var(--overlay-2)', border: '1px solid rgba(255, 255, 255, 0.2)',
                 borderRadius: 999, padding: '0.35rem 1rem', fontSize: '0.75rem',
                 fontWeight: 800, letterSpacing: '0.15em', textTransform: 'uppercase',
-                color: '#fde047', marginBottom: '1.25rem',
+                color: 'var(--highlight-text)', marginBottom: '1.25rem',
               }}>
                 <Sparkles size={14} /> 1 - O N - 1  A S S I S T A N C E  M A R K E T P L A C E
               </div>
@@ -252,10 +252,10 @@ export default function HelpRequestMarketplacePage() {
               <h1 style={{
                 fontFamily: 'Outfit, sans-serif', fontWeight: 800,
                 fontSize: 'clamp(2rem, 3.8vw, 3.2rem)', lineHeight: 1.15,
-                color: '#ffffff', marginBottom: '1rem', letterSpacing: '-0.02em',
+                color: 'var(--text-primary)', marginBottom: '1rem', letterSpacing: '-0.02em',
               }}>
                 {t('getPersonalizedHelpFrom')}{' '}
-                <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
+                <span style={{ position: 'relative', display: 'inline-block', color: 'var(--highlight-text)' }}>
                   {t('verifiedEthiopianTutors')}
                   <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3" fill="none" />
@@ -291,8 +291,8 @@ export default function HelpRequestMarketplacePage() {
                   onClick={() => { setShowModal(true); setPostError(''); }}
                   style={{
                     display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-                    background: 'rgba(255, 255, 255, 0.12)', border: '1px solid rgba(255, 255, 255, 0.25)',
-                    borderRadius: 999, padding: '0.85rem 1.6rem', color: '#ffffff',
+                    background: 'var(--overlay-2)', border: '1px solid rgba(255, 255, 255, 0.25)',
+                    borderRadius: 999, padding: '0.85rem 1.6rem', color: 'var(--text-primary)',
                     fontSize: '0.9rem', fontWeight: 700, cursor: 'pointer',
                   }}
                 >
@@ -548,7 +548,7 @@ export default function HelpRequestMarketplacePage() {
             </p>
 
             {postError && (
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', color: '#fca5a5', borderRadius: 12, padding: '0.75rem 1rem', fontSize: '0.85rem', marginBottom: '1rem' }}>
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', color: 'var(--error)', borderRadius: 12, padding: '0.75rem 1rem', fontSize: '0.85rem', marginBottom: '1rem' }}>
                 <AlertCircle size={15} /> {postError}
               </div>
             )}
@@ -613,7 +613,7 @@ export default function HelpRequestMarketplacePage() {
             </p>
 
             {bidError && (
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', color: '#fca5a5', borderRadius: 12, padding: '0.75rem 1rem', fontSize: '0.85rem', marginBottom: '1rem' }}>
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', color: 'var(--error)', borderRadius: 12, padding: '0.75rem 1rem', fontSize: '0.85rem', marginBottom: '1rem' }}>
                 <AlertCircle size={15} /> {bidError}
               </div>
             )}

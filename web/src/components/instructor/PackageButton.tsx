@@ -7,9 +7,9 @@ import { useTranslations } from 'next-intl';
 const small: React.CSSProperties = {
   padding: '0.4rem 0.8rem',
   borderRadius: 6,
-  background: 'rgba(255,255,255,0.06)',
-  color: '#cbd5e1',
-  border: '1px solid rgba(255,255,255,0.12)',
+  background: 'var(--overlay-1)',
+  color: 'var(--text-secondary)',
+  border: '1px solid var(--card-border)',
   cursor: 'pointer',
   fontSize: '0.8rem',
   fontWeight: 600,

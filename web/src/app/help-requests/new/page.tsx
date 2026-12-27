@@ -184,16 +184,16 @@ export default function NewHelpRequestPage() {
             <div style={{ position: 'relative', zIndex: 2 }}>
               <div style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
-                background: 'rgba(255, 255, 255, 0.12)', border: '1px solid rgba(255, 255, 255, 0.2)',
+                background: 'var(--overlay-2)', border: '1px solid rgba(255, 255, 255, 0.2)',
                 borderRadius: 999, padding: '0.3rem 0.9rem', fontSize: '0.72rem',
                 fontWeight: 800, letterSpacing: '0.15em', textTransform: 'uppercase',
-                color: '#fde047', marginBottom: '0.85rem',
+                color: 'var(--highlight-text)', marginBottom: '0.85rem',
               }}>
                 <Sparkles size={13} /> 1 - O N - 1  A S S I S T A N C E  J O B
               </div>
-              <h1 style={{ fontFamily: 'Outfit,sans-serif', fontWeight: 800, fontSize: 'clamp(1.8rem,3.5vw,2.5rem)', color: '#ffffff', margin: '0 0 0.5rem', lineHeight: 1.2, letterSpacing: '-0.02em' }}>
+              <h1 style={{ fontFamily: 'Outfit,sans-serif', fontWeight: 800, fontSize: 'clamp(1.8rem,3.5vw,2.5rem)', color: 'var(--text-primary)', margin: '0 0 0.5rem', lineHeight: 1.2, letterSpacing: '-0.02em' }}>
                 {t('postANew')}{' '}
-                <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
+                <span style={{ position: 'relative', display: 'inline-block', color: 'var(--highlight-text)' }}>
                   {t('tutoringRequest')}
                   <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
@@ -218,13 +218,13 @@ export default function NewHelpRequestPage() {
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
 
               {error && (
-                <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 14, padding: '1rem 1.25rem', color: '#fca5a5', fontSize: '0.88rem' }}>
+                <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 14, padding: '1rem 1.25rem', color: 'var(--error)', fontSize: '0.88rem' }}>
                   <AlertCircle size={18} /> {error}
                 </div>
               )}
 
               {successMsg && (
-                <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 14, padding: '1rem 1.25rem', color: '#34d399', fontSize: '0.88rem' }}>
+                <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 14, padding: '1rem 1.25rem', color: 'var(--success)', fontSize: '0.88rem' }}>
                   <CheckCircle2 size={18} /> {successMsg}
                 </div>
               )}
@@ -399,7 +399,7 @@ export default function NewHelpRequestPage() {
                     <div key={s.step} style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
                       <div style={{
                         width: 24, height: 24, borderRadius: '50%', background: 'var(--pine-deep)',
-                        color: '#fde047', fontSize: '0.75rem', fontWeight: 800,
+                        color: 'var(--highlight-text)', fontSize: '0.75rem', fontWeight: 800,
                         display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
                       }}>
                         {s.step}

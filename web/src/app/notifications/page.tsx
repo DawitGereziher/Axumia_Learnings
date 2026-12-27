@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { Bell, CheckCheck, Loader2, Settings } from 'lucide-react';
 import PageTemplate from '@/components/PageTemplate';
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { useAuth } from '@/context/AuthContext';
 import {
   INBOX_POLL_MS,
@@ -141,14 +142,9 @@ export default function NotificationsPage() {
       )}
 
       {loading ? (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem' }}>
-          <Loader2 className="animate-spin" size={28} aria-hidden="true" />
-        </div>
+        <LoadingState />
       ) : items.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '3rem 1rem', color: 'var(--text-secondary)' }}>
-          <Bell size={36} aria-hidden="true" style={{ opacity: 0.5, marginBottom: '0.75rem' }} />
-          <p>{t('empty')}</p>
-        </div>
+        error ? <ErrorState body={error} onRetry={() => loadFirst()} /> : <EmptyState title={t('empty')} icon={<Bell size={36} />} />
       ) : (
         <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           {items.map((n) => {

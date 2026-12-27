@@ -29,9 +29,9 @@ export default function Footer() {
 
   return (
     <footer style={{
-      borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+      borderTop: '1px solid var(--card-border)',
       background: 'var(--pine-dark)',
-      color: '#f8fafc',
+      color: 'var(--text-primary)',
       // The footer is dark in both themes, so its text uses the dark theme's colours
       ['--text-primary' as string]: '#f8fafc',
       ['--text-secondary' as string]: '#cbd5e1',
@@ -70,7 +70,7 @@ export default function Footer() {
               {paymentMethods.map(m => (
                 <span key={m} style={{
                   fontSize: '0.7rem', padding: '0.2rem 0.6rem',
-                  background: 'rgba(255, 255, 255, 0.04)',
+                  background: 'var(--overlay-1)',
                   border: '1px solid var(--card-border)',
                   borderRadius: 6, color: 'var(--text-secondary)', fontWeight: 500,
                 }}>{m}</span>

@@ -508,20 +508,20 @@ export default function InstructorSettingsPage() {
             <div style={{ position: 'relative', zIndex: 2 }}>
               <div style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
-                background: 'rgba(255, 255, 255, 0.12)', border: '1px solid rgba(255, 255, 255, 0.2)',
+                background: 'var(--overlay-2)', border: '1px solid rgba(255, 255, 255, 0.2)',
                 borderRadius: 999, padding: '0.25rem 0.8rem', fontSize: '0.72rem',
                 fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase',
-                color: '#fde047', marginBottom: '0.5rem',
+                color: 'var(--highlight-text)', marginBottom: '0.5rem',
               }}>
                 <Sparkles size={13} /> E D U C A T O R  S T U D I O
               </div>
               <h1 style={{
                 fontFamily: 'Outfit, sans-serif', fontWeight: 800,
                 fontSize: 'clamp(1.6rem, 3vw, 2.2rem)', lineHeight: 1.15,
-                color: '#ffffff', margin: '0 0 0.35rem', letterSpacing: '-0.02em',
+                color: 'var(--text-primary)', margin: '0 0 0.35rem', letterSpacing: '-0.02em',
               }}>
                 {tr('instructorStudio')}{' '}
-                <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
+                <span style={{ position: 'relative', display: 'inline-block', color: 'var(--highlight-text)' }}>
                   {tr('profileHub')}
                   <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
@@ -529,7 +529,7 @@ export default function InstructorSettingsPage() {
                 </span>
               </h1>
               <p style={{ color: 'rgba(255, 255, 255, 0.85)', fontSize: '0.88rem', margin: 0 }}>
-                {user.email} · <span style={{ color: '#fde047', fontWeight: 700 }}>
+                {user.email} · <span style={{ color: 'var(--highlight-text)', fontWeight: 700 }}>
                   {kycStatus === 'approved' ? tr('verifiedInstructor') : tr('instructorProfile')}
                 </span>
               </p>
@@ -538,15 +538,15 @@ export default function InstructorSettingsPage() {
             {/* Quick Metrics Badge Strip */}
             <div style={{
               display: 'flex', alignItems: 'center', gap: '0.75rem',
-              background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.1)',
+              background: 'rgba(0,0,0,0.25)', border: '1px solid var(--card-border)',
               borderRadius: 16, padding: '0.75rem 1.25rem', backdropFilter: 'blur(10px)',
               flexWrap: 'wrap',
             }}>
               <div>
                 <div style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.7)', textTransform: 'uppercase' }}>{tr('hourlyRate')}</div>
-                <div style={{ fontWeight: 800, color: '#fde047', fontSize: '1.1rem' }}>{ratesForm.hourly_rate} ETB</div>
+                <div style={{ fontWeight: 800, color: 'var(--highlight-text)', fontSize: '1.1rem' }}>{ratesForm.hourly_rate} ETB</div>
               </div>
-              <div style={{ width: 1, height: 28, background: 'rgba(255,255,255,0.15)' }} />
+              <div style={{ width: 1, height: 28, background: 'var(--overlay-2)' }} />
               <div>
                 <div style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.7)', textTransform: 'uppercase' }}>{tr('verification')}</div>
                 <div style={{
@@ -556,12 +556,12 @@ export default function InstructorSettingsPage() {
                   ● {kycStatus}
                 </div>
               </div>
-              <div style={{ width: 1, height: 28, background: 'rgba(255,255,255,0.15)' }} />
+              <div style={{ width: 1, height: 28, background: 'var(--overlay-2)' }} />
               <div>
                 <Link
                   href="/instructor/courses"
                   style={{
-                    background: 'rgba(255,255,255,0.15)', color: '#fff',
+                    background: 'var(--overlay-2)', color: 'var(--text-primary)',
                     borderRadius: 999, padding: '0.35rem 0.9rem', fontSize: '0.75rem',
                     fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4,
                   }}
@@ -613,7 +613,7 @@ export default function InstructorSettingsPage() {
                       <span style={{
                         fontSize: '0.65rem', padding: '1px 6px', borderRadius: 999,
                         background: isActive ? 'rgba(255,255,255,0.2)' : 'rgba(239,68,68,0.15)',
-                        color: isActive ? '#fff' : '#ef4444', fontWeight: 800,
+                        color: isActive ? '#fff' : 'var(--error)', fontWeight: 800,
                       }}>
                         {t.badge}
                       </span>
@@ -692,7 +692,7 @@ export default function InstructorSettingsPage() {
                       <div style={{ flex: 1, minWidth: 220, display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                           <div>
-                            <label htmlFor="settings-instructor-profileform-first-name" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>{tr('firstName')}</label>
+                            <label htmlFor="settings-instructor-profileform-first-name" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('firstName')}</label>
                             <input id="settings-instructor-profileform-first-name"
                               type="text"
                               style={inputStyle}
@@ -702,7 +702,7 @@ export default function InstructorSettingsPage() {
                             />
                           </div>
                           <div>
-                            <label htmlFor="settings-instructor-profileform-last-name" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>{tr('lastName')}</label>
+                            <label htmlFor="settings-instructor-profileform-last-name" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('lastName')}</label>
                             <input id="settings-instructor-profileform-last-name"
                               type="text"
                               style={inputStyle}
@@ -715,8 +715,8 @@ export default function InstructorSettingsPage() {
 
                         <div>
                           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
-                            <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8' }}>{tr('professionalHeadline')}</label>
-                            <span style={{ fontSize: '0.72rem', color: '#64748b' }}>{profileForm.headline.length}/100</span>
+                            <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{tr('professionalHeadline')}</label>
+                            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{profileForm.headline.length}/100</span>
                           </div>
                           <input aria-label={tr('eGSeniorSoftware')}
                             type="text"
@@ -733,8 +733,8 @@ export default function InstructorSettingsPage() {
                     {/* Bio */}
                     <div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
-                        <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8' }}>{tr('aboutTeachingPhilosophy')}</label>
-                        <span style={{ fontSize: '0.72rem', color: '#64748b' }}>{profileForm.bio.length}/1200</span>
+                        <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{tr('aboutTeachingPhilosophy')}</label>
+                        <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{profileForm.bio.length}/1200</span>
                       </div>
                       <textarea aria-label={tr('introduceYourTeachingStyle')}
                         style={{ ...inputStyle, resize: 'vertical', minHeight: 140, lineHeight: 1.6 }}
@@ -749,7 +749,7 @@ export default function InstructorSettingsPage() {
                     {/* Location, Experience */}
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
                       <div>
-                        <label htmlFor="settings-instructor-profileform-location" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>{tr('locationCity')}</label>
+                        <label htmlFor="settings-instructor-profileform-location" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('locationCity')}</label>
                         <input id="settings-instructor-profileform-location"
                           type="text"
                           style={inputStyle}
@@ -759,7 +759,7 @@ export default function InstructorSettingsPage() {
                         />
                       </div>
                       <div>
-                        <label htmlFor="settings-instructor-profileform-experience-years" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>{tr('yearsOfExperience')}</label>
+                        <label htmlFor="settings-instructor-profileform-experience-years" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('yearsOfExperience')}</label>
                         <input id="settings-instructor-profileform-experience-years"
                           type="number"
                           style={inputStyle}
@@ -819,7 +819,7 @@ export default function InstructorSettingsPage() {
                           position: 'absolute', top: 10, insetInlineEnd: 10,
                           background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)',
                           borderRadius: 999, padding: '2px 8px', fontSize: '0.7rem',
-                          color: '#fff', fontWeight: 700,
+                          color: 'var(--text-primary)', fontWeight: 700,
                         }}>
                           {profileForm.experience_years ? tr('yrsExp', { experienceYears: profileForm.experience_years ?? '' }) : tr('instructor')}
                         </div>
@@ -842,28 +842,28 @@ export default function InstructorSettingsPage() {
                             )}
                           </div>
                           <div style={{ textAlign: 'end' }}>
-                            <div style={{ fontSize: '0.72rem', color: '#64748b' }}>{tr('rate')}</div>
+                            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{tr('rate')}</div>
                             <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--accent-text)' }}>
-                              {ratesForm.hourly_rate} ETB<span style={{ fontSize: '0.7rem', color: '#64748b' }}>{tr('hr')}</span>
+                              {ratesForm.hourly_rate} ETB<span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{tr('hr')}</span>
                             </div>
                           </div>
                         </div>
 
                         <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
                           <span>{profileForm.first_name || tr('your')} {profileForm.last_name || tr('name')}</span>
-                          {kycStatus === 'approved' && <CheckCircle2 size={15} color="#34d399" />}
+                          {kycStatus === 'approved' && <CheckCircle2 size={15} color="var(--success)" />}
                         </div>
 
                         <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: 2, marginBottom: '0.75rem', lineHeight: 1.3 }}>
                           {profileForm.headline || tr('yourProfessionalTeachingHeadline')}
                         </div>
 
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.75rem', color: '#64748b', marginBottom: '0.75rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.75rem' }}>
                           <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
                             <MapPin size={12} /> {profileForm.location || tr('addisAbaba')}
                           </span>
                           <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-                            <Star size={12} fill="#f59e0b" color="#f59e0b" /> 4.9 (124)
+                            <Star size={12} fill="#f59e0b" color="var(--warning)" /> 4.9 (124)
                           </span>
                         </div>
 
@@ -872,7 +872,7 @@ export default function InstructorSettingsPage() {
                           {(skills.length > 0 ? skills.slice(0, 4) : ['Software Engineering', 'Web Development', 'Python']).map(s => (
                             <span key={s} style={{
                               fontSize: '0.7rem', padding: '2px 7px', borderRadius: 999,
-                              background: 'rgba(253,224,71,0.1)', color: '#fde047',
+                              background: 'rgba(253,224,71,0.1)', color: 'var(--highlight-text)',
                               border: '1px solid rgba(253,224,71,0.25)', fontWeight: 600,
                             }}>
                               {s}
@@ -920,7 +920,7 @@ export default function InstructorSettingsPage() {
                       <label style={{ fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                         {tr('subjectTagsSpecializations25', { skillsCount: skills.length })}
                       </label>
-                      <span style={{ fontSize: '0.75rem', color: '#64748b' }}>{tr('pressEnterOrClick')}</span>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{tr('pressEnterOrClick')}</span>
                     </div>
 
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -941,7 +941,7 @@ export default function InstructorSettingsPage() {
                         type="button"
                         onClick={() => addSkill(skillInput)}
                         style={{
-                          background: 'rgba(16,185,129,0.15)', color: '#34d399',
+                          background: 'rgba(16,185,129,0.15)', color: 'var(--success)',
                           border: '1px solid rgba(16,185,129,0.3)', borderRadius: 12,
                           padding: '0 1.25rem', fontWeight: 700, cursor: 'pointer',
                           display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.88rem',
@@ -953,7 +953,7 @@ export default function InstructorSettingsPage() {
 
                     {/* Quick suggestion pills */}
                     <div>
-                      <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', marginBottom: '0.4rem', textTransform: 'uppercase' }}>
+                      <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.4rem', textTransform: 'uppercase' }}>
                         {tr('suggestedTopics')}
                       </div>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
@@ -967,7 +967,7 @@ export default function InstructorSettingsPage() {
                               style={{
                                 padding: '3px 9px', borderRadius: 999, fontSize: '0.75rem',
                                 background: isAdded ? 'rgba(34,197,94,0.2)' : 'var(--card-bg)',
-                                color: isAdded ? '#22c55e' : 'var(--text-secondary)',
+                                color: isAdded ? 'var(--success)' : 'var(--text-secondary)',
                                 border: `1px solid ${isAdded ? 'rgba(34,197,94,0.4)' : 'var(--card-border)'}`,
                                 cursor: 'pointer', fontWeight: isAdded ? 700 : 500,
                               }}
@@ -987,7 +987,7 @@ export default function InstructorSettingsPage() {
                       {skills.map(s => (
                         <span key={s} style={{
                           display: 'inline-flex', alignItems: 'center', gap: 6,
-                          background: 'rgba(34,197,94,0.15)', color: '#22c55e',
+                          background: 'rgba(34,197,94,0.15)', color: 'var(--success)',
                           border: '1px solid rgba(34,197,94,0.3)', borderRadius: 999,
                           padding: '0.35rem 0.85rem', fontSize: '0.82rem', fontWeight: 700,
                         }}>
@@ -995,14 +995,14 @@ export default function InstructorSettingsPage() {
                           <button aria-label={tr('removeSkill')}
                             type="button"
                             onClick={() => removeSkill(s)}
-                            style={{ background: 'none', border: 'none', color: '#22c55e', cursor: 'pointer', padding: 0 }}
+                            style={{ background: 'none', border: 'none', color: 'var(--success)', cursor: 'pointer', padding: 0 }}
                           >
                             <X size={13} />
                           </button>
                         </span>
                       ))}
                       {skills.length === 0 && (
-                        <div style={{ color: '#64748b', fontSize: '0.85rem' }}>{tr('noSkillsAddedYet')}</div>
+                        <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{tr('noSkillsAddedYet')}</div>
                       )}
                     </div>
                   </div>
@@ -1026,7 +1026,7 @@ export default function InstructorSettingsPage() {
                             style={{
                               padding: '0.55rem 1.1rem', borderRadius: 999, fontSize: '0.85rem', fontWeight: 700,
                               background: isSelected ? 'rgba(16,185,129,0.18)' : 'var(--card-bg)',
-                              color: isSelected ? '#34d399' : 'var(--text-secondary)',
+                              color: isSelected ? 'var(--success)' : 'var(--text-secondary)',
                               border: `1px solid ${isSelected ? 'rgba(16,185,129,0.45)' : 'var(--card-border)'}`,
                               cursor: 'pointer', transition: 'all 0.15s',
                               display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -1085,7 +1085,7 @@ export default function InstructorSettingsPage() {
                           {tr('baseHourlySessionRate')}
                         </label>
                         <div style={{ position: 'relative' }}>
-                          <span style={{ position: 'absolute', insetInlineStart: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#fde047', fontWeight: 800, fontSize: '0.95rem' }}>
+                          <span style={{ position: 'absolute', insetInlineStart: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--highlight-text)', fontWeight: 800, fontSize: '0.95rem' }}>
                             ETB
                           </span>
                           <input
@@ -1098,7 +1098,7 @@ export default function InstructorSettingsPage() {
                             step="50"
                           />
                         </div>
-                        <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '0.4rem' }}>
+                        <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.4rem' }}>
                           {tr('diasporaStudentEquivalent')}{' '}<strong>{tr('usd', { usdEst: usdEst ?? '' })}</strong>{' '}{tr('per60MinSession')}
                         </div>
                       </div>
@@ -1108,7 +1108,7 @@ export default function InstructorSettingsPage() {
                         background: 'var(--card-bg)', border: '1px solid var(--card-border)',
                         borderRadius: 14, padding: '1.25rem',
                       }}>
-                        <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase', marginBottom: '0.75rem' }}>
+                        <div style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: '0.75rem' }}>
                           {tr('transparentEarningsCalculator')}
                         </div>
 
@@ -1118,13 +1118,13 @@ export default function InstructorSettingsPage() {
                             <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{numericRate} ETB</span>
                           </div>
                           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                            <span style={{ color: '#94a3b8' }}>{tr('platformEscrowPaymentFee')}</span>
-                            <span style={{ color: '#ef4444', fontWeight: 600 }}>- {platformFee} ETB</span>
+                            <span style={{ color: 'var(--text-secondary)' }}>{tr('platformEscrowPaymentFee')}</span>
+                            <span style={{ color: 'var(--error)', fontWeight: 600 }}>- {platformFee} ETB</span>
                           </div>
                           <div style={{ height: 1, background: 'var(--card-border)', margin: '4px 0' }} />
                           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.95rem' }}>
-                            <span style={{ fontWeight: 800, color: '#34d399' }}>{tr('yourNetTakeHome')}</span>
-                            <span style={{ fontWeight: 800, color: '#34d399', fontSize: '1.15rem' }}>{netEarnings} ETB</span>
+                            <span style={{ fontWeight: 800, color: 'var(--success)' }}>{tr('yourNetTakeHome')}</span>
+                            <span style={{ fontWeight: 800, color: 'var(--success)', fontSize: '1.15rem' }}>{netEarnings} ETB</span>
                           </div>
                         </div>
                       </div>
@@ -1157,14 +1157,14 @@ export default function InstructorSettingsPage() {
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
                           <h3 style={{
                             fontWeight: 800, fontSize: '1.05rem', margin: 0,
-                            display: 'flex', alignItems: 'center', gap: 6, color: '#fde047',
+                            display: 'flex', alignItems: 'center', gap: 6, color: 'var(--highlight-text)',
                           }}>
                             <Coins size={18} />{' '}{tr('payoutBalanceSummary')}
                           </h3>
                           <Link
                             href="/instructor/payouts"
                             style={{
-                              fontSize: '0.78rem', color: '#fde047', fontWeight: 700, textDecoration: 'none',
+                              fontSize: '0.78rem', color: 'var(--highlight-text)', fontWeight: 700, textDecoration: 'none',
                               display: 'inline-flex', alignItems: 'center', gap: 4,
                             }}
                           >
@@ -1174,13 +1174,13 @@ export default function InstructorSettingsPage() {
 
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.25rem' }}>
                           <div style={{ background: 'var(--card-bg)', padding: '1rem', borderRadius: 12, border: '1px solid var(--card-border)' }}>
-                            <div style={{ fontSize: '0.72rem', color: '#64748b', textTransform: 'uppercase' }}>{tr('availableBalance')}</div>
-                            <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#34d399', marginTop: 2 }}>
+                            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{tr('availableBalance')}</div>
+                            <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--success)', marginTop: 2 }}>
                               {profile?.instructorProfile?.earnings_balance ? `${format.number(Number(profile.instructorProfile.earnings_balance))} ETB` : tr('n0Etb')}
                             </div>
                           </div>
                           <div style={{ background: 'var(--card-bg)', padding: '1rem', borderRadius: 12, border: '1px solid var(--card-border)' }}>
-                            <div style={{ fontSize: '0.72rem', color: '#64748b', textTransform: 'uppercase' }}>{tr('completedSessions')}</div>
+                            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{tr('completedSessions')}</div>
                             <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-primary)', marginTop: 2 }}>
                               {profile?.instructorProfile?.total_sessions ?? 0}
                             </div>
@@ -1213,9 +1213,9 @@ export default function InstructorSettingsPage() {
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }}>
                     {[
                       { key: 'linkedin_url', label: 'LinkedIn Profile', placeholder: 'https://linkedin.com/in/username', icon: '💼', color: '#0077b5' },
-                      { key: 'website_url',  label: 'Personal Website / Portfolio', placeholder: 'https://yourportfolio.com', icon: '🌐', color: '#10b981' },
-                      { key: 'youtube_url',  label: 'YouTube Teaching Channel', placeholder: 'https://youtube.com/@channel', icon: '▶️', color: '#ef4444' },
-                      { key: 'twitter_url',  label: 'Twitter / X Profile', placeholder: 'https://x.com/username', icon: '🐦', color: '#38bdf8' },
+                      { key: 'website_url',  label: 'Personal Website / Portfolio', placeholder: 'https://yourportfolio.com', icon: '🌐', color: 'var(--success)' },
+                      { key: 'youtube_url',  label: 'YouTube Teaching Channel', placeholder: 'https://youtube.com/@channel', icon: '▶️', color: 'var(--error)' },
+                      { key: 'twitter_url',  label: 'Twitter / X Profile', placeholder: 'https://x.com/username', icon: '🐦', color: 'var(--info)' },
                     ].map(({ key, label, placeholder, icon, color }) => {
                       const val = (socialForm as any)[key] || '';
                       return (
@@ -1232,9 +1232,9 @@ export default function InstructorSettingsPage() {
                               <span>{label}</span>
                             </div>
                             {val ? (
-                              <span style={{ fontSize: '0.7rem', color: '#34d399', fontWeight: 700 }}>{tr('active')}</span>
+                              <span style={{ fontSize: '0.7rem', color: 'var(--success)', fontWeight: 700 }}>{tr('active')}</span>
                             ) : (
-                              <span style={{ fontSize: '0.7rem', color: '#64748b' }}>{tr('notSet')}</span>
+                              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{tr('notSet')}</span>
                             )}
                           </div>
 
@@ -1252,7 +1252,7 @@ export default function InstructorSettingsPage() {
                               target="_blank"
                               rel="noreferrer"
                               style={{
-                                alignSelf: 'flex-start', fontSize: '0.78rem', color: '#818cf8',
+                                alignSelf: 'flex-start', fontSize: '0.78rem', color: 'var(--info)',
                                 textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 600,
                               }}
                             >
@@ -1303,12 +1303,12 @@ export default function InstructorSettingsPage() {
                       borderRadius: 16, padding: '1.25rem 1.5rem',
                       display: 'flex', alignItems: 'flex-start', gap: '1rem',
                     }}>
-                      <CheckCircle2 size={24} color="#34d399" style={{ flexShrink: 0, marginTop: 2 }} />
+                      <CheckCircle2 size={24} color="var(--success)" style={{ flexShrink: 0, marginTop: 2 }} />
                       <div>
-                        <div style={{ fontWeight: 800, color: '#34d399', fontSize: '1rem', marginBottom: '0.25rem' }}>
+                        <div style={{ fontWeight: 800, color: 'var(--success)', fontSize: '1rem', marginBottom: '0.25rem' }}>
                           {tr('verifiedInstructorIdentity')}
                         </div>
-                        <p style={{ color: '#e2e8f0', fontSize: '0.85rem', margin: 0, lineHeight: 1.5 }}>
+                        <p style={{ color: 'var(--text-primary)', fontSize: '0.85rem', margin: 0, lineHeight: 1.5 }}>
                           {tr('yourEthiopianFaydaNational')}
                         </p>
                       </div>
@@ -1322,16 +1322,16 @@ export default function InstructorSettingsPage() {
                       borderRadius: 16, padding: '1.25rem 1.5rem',
                       display: 'flex', alignItems: 'flex-start', gap: '1rem',
                     }}>
-                      <Info size={24} color="#fbbf24" style={{ flexShrink: 0, marginTop: 2 }} />
+                      <Info size={24} color="var(--warning)" style={{ flexShrink: 0, marginTop: 2 }} />
                       <div>
-                        <div style={{ fontWeight: 800, color: '#fbbf24', fontSize: '1rem', marginBottom: '0.25rem' }}>
+                        <div style={{ fontWeight: 800, color: 'var(--warning)', fontSize: '1rem', marginBottom: '0.25rem' }}>
                           {tr('applicationUnderReview')}
                         </div>
-                        <p style={{ color: '#e2e8f0', fontSize: '0.85rem', margin: 0, lineHeight: 1.5 }}>
+                        <p style={{ color: 'var(--text-primary)', fontSize: '0.85rem', margin: 0, lineHeight: 1.5 }}>
                           {tr('yourFaydaIdAnd')}
                         </p>
                         {kycSubmittedAt && (
-                          <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '0.5rem' }}>
+                          <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.5rem' }}>
                             {tr('submittedOn', { timeStyleShort: format.dateTime(new Date(kycSubmittedAt), { dateStyle: 'medium', timeStyle: 'short' }) })}
                           </div>
                         )}
@@ -1346,15 +1346,15 @@ export default function InstructorSettingsPage() {
                       borderRadius: 16, padding: '1.25rem 1.5rem',
                       display: 'flex', alignItems: 'flex-start', gap: '1rem',
                     }}>
-                      <AlertTriangle size={24} color="#f87171" style={{ flexShrink: 0, marginTop: 2 }} />
+                      <AlertTriangle size={24} color="var(--error)" style={{ flexShrink: 0, marginTop: 2 }} />
                       <div>
-                        <div style={{ fontWeight: 800, color: '#f87171', fontSize: '1rem', marginBottom: '0.25rem' }}>
+                        <div style={{ fontWeight: 800, color: 'var(--error)', fontSize: '1rem', marginBottom: '0.25rem' }}>
                           {tr('kycReviewAttentionRequired')}
                         </div>
-                        <p style={{ color: '#fca5a5', fontSize: '0.88rem', margin: '0 0 0.5rem', fontWeight: 600 }}>
+                        <p style={{ color: 'var(--error)', fontSize: '0.88rem', margin: '0 0 0.5rem', fontWeight: 600 }}>
                           {tr('reviewFeedback', { beVerified: kycRejectionReason || 'One or more submitted documents could not be verified.' })}
                         </p>
-                        <p style={{ color: '#cbd5e1', fontSize: '0.82rem', margin: 0 }}>
+                        <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', margin: 0 }}>
                           {tr('pleaseReviewYourFayda')}
                         </p>
                       </div>
@@ -1368,12 +1368,12 @@ export default function InstructorSettingsPage() {
                       borderRadius: 16, padding: '1.25rem 1.5rem',
                       display: 'flex', alignItems: 'flex-start', gap: '1rem',
                     }}>
-                      <ShieldCheck size={24} color="#fde047" style={{ flexShrink: 0, marginTop: 2 }} />
+                      <ShieldCheck size={24} color="var(--highlight-text)" style={{ flexShrink: 0, marginTop: 2 }} />
                       <div>
-                        <div style={{ fontWeight: 800, color: '#fde047', fontSize: '1rem', marginBottom: '0.25rem' }}>
+                        <div style={{ fontWeight: 800, color: 'var(--highlight-text)', fontSize: '1rem', marginBottom: '0.25rem' }}>
                           {tr('identityVerificationRequired')}
                         </div>
-                        <p style={{ color: '#e2e8f0', fontSize: '0.85rem', margin: 0, lineHeight: 1.5 }}>
+                        <p style={{ color: 'var(--text-primary)', fontSize: '0.85rem', margin: 0, lineHeight: 1.5 }}>
                           {tr('toEnsureStudentTrust')}
                         </p>
                       </div>
@@ -1389,32 +1389,32 @@ export default function InstructorSettingsPage() {
                       </h3>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
                         <div>
-                          <label htmlFor="settings-instructor-kycform-legal-name" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>{tr('fullLegalNameAs')}</label>
+                          <label htmlFor="settings-instructor-kycform-legal-name" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('fullLegalNameAs')}</label>
                           <input id="settings-instructor-kycform-legal-name" type="text" required style={inputStyle} value={kycForm.legal_name} onChange={e => setKycForm(p => ({ ...p, legal_name: e.target.value }))} placeholder={tr('abebeBikilaKebede')} />
                         </div>
                         <div>
-                          <label htmlFor="settings-instructor-kycform-phone" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>{tr('phoneNumber')}</label>
+                          <label htmlFor="settings-instructor-kycform-phone" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('phoneNumber')}</label>
                           <input id="settings-instructor-kycform-phone" type="tel" required style={inputStyle} value={kycForm.phone} onChange={e => setKycForm(p => ({ ...p, phone: e.target.value }))} placeholder="+251 91 122 3344" />
                         </div>
                         <div>
-                          <label htmlFor="settings-instructor-kycform-date-of-birth" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>{tr('dateOfBirth')}</label>
+                          <label htmlFor="settings-instructor-kycform-date-of-birth" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('dateOfBirth')}</label>
                           <input id="settings-instructor-kycform-date-of-birth" type="date" style={inputStyle} value={kycForm.date_of_birth} onChange={e => setKycForm(p => ({ ...p, date_of_birth: e.target.value }))} />
                         </div>
                         <div>
-                          <label htmlFor="settings-instructor-kycform-gender" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>{tr('gender')}</label>
+                          <label htmlFor="settings-instructor-kycform-gender" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('gender')}</label>
                           <select id="settings-instructor-kycform-gender" style={inputStyle} value={kycForm.gender} onChange={e => setKycForm(p => ({ ...p, gender: e.target.value }))}>
                             <option value="Male">{tr('male')}</option>
                             <option value="Female">{tr('female')}</option>
                           </select>
                         </div>
                         <div>
-                          <label htmlFor="settings-instructor-kycform-region" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>{tr('regionCityAdministration')}</label>
+                          <label htmlFor="settings-instructor-kycform-region" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('regionCityAdministration')}</label>
                           <select id="settings-instructor-kycform-region" style={inputStyle} value={kycForm.region} onChange={e => setKycForm(p => ({ ...p, region: e.target.value }))}>
                             {ETHIOPIAN_REGIONS.map(r => <option key={r} value={r}>{r}</option>)}
                           </select>
                         </div>
                         <div>
-                          <label htmlFor="settings-instructor-kycform-residential-address" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>{tr('residentialAddressWoreda')}</label>
+                          <label htmlFor="settings-instructor-kycform-residential-address" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('residentialAddressWoreda')}</label>
                           <input id="settings-instructor-kycform-residential-address" type="text" style={inputStyle} value={kycForm.residential_address} onChange={e => setKycForm(p => ({ ...p, residential_address: e.target.value }))} placeholder={tr('boleSubCityWoreda')} />
                         </div>
                       </div>
@@ -1427,13 +1427,13 @@ export default function InstructorSettingsPage() {
                       </h3>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
                         <div>
-                          <label htmlFor="settings-instructor-kycform-id-type" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>{tr('identificationDocumentType')}</label>
+                          <label htmlFor="settings-instructor-kycform-id-type" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('identificationDocumentType')}</label>
                           <select id="settings-instructor-kycform-id-type" style={inputStyle} value={kycForm.id_type} onChange={e => setKycForm(p => ({ ...p, id_type: e.target.value }))}>
                             {ID_TYPES.map(it => <option key={it.value} value={it.value}>{it.label}</option>)}
                           </select>
                         </div>
                         <div>
-                          <label htmlFor="settings-instructor-kycform-fayda-fan-number" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#fde047', marginBottom: '0.35rem' }}>
+                          <label htmlFor="settings-instructor-kycform-fayda-fan-number" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--highlight-text)', marginBottom: '0.35rem' }}>
                             {tr('faydaFanNumber16')}
                           </label>
                           <input id="settings-instructor-kycform-fayda-fan-number"
@@ -1446,11 +1446,11 @@ export default function InstructorSettingsPage() {
                           />
                         </div>
                         <div>
-                          <label htmlFor="settings-instructor-kycform-tin-number" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>{tr('taxIdentificationNumberTin')}</label>
+                          <label htmlFor="settings-instructor-kycform-tin-number" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('taxIdentificationNumberTin')}</label>
                           <input id="settings-instructor-kycform-tin-number" type="text" style={inputStyle} value={kycForm.tin_number} onChange={e => setKycForm(p => ({ ...p, tin_number: e.target.value }))} placeholder={tr('n10DigitTinNumber')} />
                         </div>
                         <div>
-                          <label htmlFor="settings-instructor-kycform-education-level" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>{tr('highestEducationalAttainment')}</label>
+                          <label htmlFor="settings-instructor-kycform-education-level" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('highestEducationalAttainment')}</label>
                           <select id="settings-instructor-kycform-education-level" style={inputStyle} value={kycForm.education_level} onChange={e => setKycForm(p => ({ ...p, education_level: e.target.value }))}>
                             {EDUCATION_LEVELS.map(el => <option key={el} value={el}>{el}</option>)}
                           </select>

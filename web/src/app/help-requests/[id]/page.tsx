@@ -314,7 +314,7 @@ export default function HelpRequestDetailPage() {
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
                             <div style={{
                               width: 44, height: 44, borderRadius: '50%', background: 'var(--pine-deep)',
-                              color: '#fde047', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                              color: 'var(--highlight-text)', display: 'flex', alignItems: 'center', justifyContent: 'center',
                               fontWeight: 800, fontSize: '1rem', border: '2px solid var(--card-border)', flexShrink: 0,
                             }}>
                               {bid.helper?.user?.first_name?.[0] || '?'}
@@ -368,7 +368,7 @@ export default function HelpRequestDetailPage() {
 
                           {bid.status === 'accepted' && (
                             <span style={{
-                              background: 'rgba(16,185,129,0.12)', color: '#10b981',
+                              background: 'rgba(16,185,129,0.12)', color: 'var(--success)',
                               border: '1px solid rgba(16,185,129,0.3)', borderRadius: 999,
                               padding: '0.35rem 0.9rem', fontSize: '0.76rem', fontWeight: 800,
                               display: 'inline-flex', alignItems: 'center', gap: 5,
@@ -388,13 +388,13 @@ export default function HelpRequestDetailPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', position: 'sticky', top: '96px' }}>
 
               {error && (
-                <div style={{ background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 16, padding: '1rem 1.25rem', color: '#fca5a5', fontSize: '0.88rem' }}>
+                <div style={{ background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 16, padding: '1rem 1.25rem', color: 'var(--error)', fontSize: '0.88rem' }}>
                   <AlertCircle size={18} style={{ verticalAlign: 'middle', marginInlineEnd: 6 }} /> {error}
                 </div>
               )}
 
               {success && (
-                <div style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 16, padding: '1rem 1.25rem', color: '#34d399', fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <div style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 16, padding: '1rem 1.25rem', color: 'var(--success)', fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <CheckCircle2 size={18} /> {success}
                 </div>
               )}
@@ -403,7 +403,7 @@ export default function HelpRequestDetailPage() {
               {isInstructor && !isOwner && request.status === 'open' && (
                 <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 24, padding: '1.75rem', boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
                   <h3 style={{ fontWeight: 800, marginBottom: '1.25rem', fontSize: '1.1rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    {hasAlreadyBid ? <CheckCircle2 size={18} color="#10b981" /> : <Briefcase size={18} style={{ color: 'var(--accent-text)' }} />}
+                    {hasAlreadyBid ? <CheckCircle2 size={18} color="var(--success)" /> : <Briefcase size={18} style={{ color: 'var(--accent-text)' }} />}
                     {hasAlreadyBid ? t('proposalSubmitted') : t('submitYourProposal')}
                   </h3>
 

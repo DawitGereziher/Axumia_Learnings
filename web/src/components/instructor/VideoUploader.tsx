@@ -82,10 +82,10 @@ export default function VideoUploader({ currentKey, onUploaded, onCleared }: Pro
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-      <label htmlFor={inputId} style={{ fontSize: '0.85rem', color: '#94a3b8', display: 'block' }}>{t('label')}</label>
+      <label htmlFor={inputId} style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'block' }}>{t('label')}</label>
       {shown && !busy ? (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '0.6rem 0.8rem', background: 'rgba(99,102,241,0.1)', borderRadius: 8 }}>
-          <span style={{ fontSize: '0.82rem', color: '#818cf8', fontWeight: 600, overflowWrap: 'anywhere' }}>{t('uploaded', { name: shown })}</span>
+          <span style={{ fontSize: '0.82rem', color: 'var(--info)', fontWeight: 600, overflowWrap: 'anywhere' }}>{t('uploaded', { name: shown })}</span>
           <button
             type="button"
             className="btn-ghost"
@@ -99,7 +99,7 @@ export default function VideoUploader({ currentKey, onUploaded, onCleared }: Pro
               type="button"
               aria-label={t('remove')}
               onClick={() => { setFileName(''); onCleared(); }}
-              style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer' }}
+              style={{ background: 'none', border: 'none', color: 'var(--error)', cursor: 'pointer' }}
             >
               ✕
             </button>
@@ -120,13 +120,13 @@ export default function VideoUploader({ currentKey, onUploaded, onCleared }: Pro
         }}
         aria-describedby={`${inputId}-hint`}
       />
-      <p id={`${inputId}-hint`} style={{ fontSize: '0.75rem', color: '#64748b', margin: 0 }}>{t('hint')}</p>
+      <p id={`${inputId}-hint`} style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: 0 }}>{t('hint')}</p>
       {busy && (
-        <p role="status" style={{ fontSize: '0.8rem', color: '#94a3b8', margin: 0 }}>
+        <p role="status" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0 }}>
           {t('uploading', { pct: progress ?? 0 })}
         </p>
       )}
-      {error && <p role="alert" style={{ fontSize: '0.8rem', color: '#f87171', margin: 0 }}>{error}</p>}
+      {error && <p role="alert" style={{ fontSize: '0.8rem', color: 'var(--error)', margin: 0 }}>{error}</p>}
     </div>
   );
 }

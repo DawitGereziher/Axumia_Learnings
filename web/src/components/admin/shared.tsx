@@ -192,11 +192,11 @@ export function NoteDialog({
       display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem',
     }}>
       <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="app-admin-modal-1-title" style={{
-        background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)',
+        background: 'var(--card-bg)', border: '1px solid var(--card-border)',
         borderRadius: 20, padding: '2rem', width: '100%', maxWidth: 440,
         boxShadow: '0 30px 80px rgba(0,0,0,0.6)',
       }}>
-        <h3 id="app-admin-modal-1-title" style={{ fontWeight: 800, fontSize: '1.1rem', marginBottom: '1rem', color: '#f8fafc' }}>{title}</h3>
+        <h3 id="app-admin-modal-1-title" style={{ fontWeight: 800, fontSize: '1.1rem', marginBottom: '1rem', color: 'var(--text-primary)' }}>{title}</h3>
         <textarea aria-label={placeholder || t('internalNoteOptional')}
           placeholder={placeholder || t('internalNoteOptional')}
           value={note}
@@ -204,9 +204,9 @@ export function NoteDialog({
           rows={3}
           style={{
             width: '100%', padding: '0.85rem 1rem',
-            background: 'rgba(255,255,255,0.04)',
-            border: '1px solid rgba(255,255,255,0.1)',
-            borderRadius: 10, color: '#f8fafc', fontSize: '0.9rem',
+            background: 'var(--overlay-1)',
+            border: '1px solid var(--card-border)',
+            borderRadius: 10, color: 'var(--text-primary)', fontSize: '0.9rem',
             resize: 'vertical', outline: 'none', marginBottom: '1.25rem',
           }}
         />
@@ -215,8 +215,8 @@ export function NoteDialog({
             onClick={onCancel}
             style={{
               padding: '0.65rem 1.25rem', borderRadius: 10,
-              background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)',
-              color: '#94a3b8', cursor: 'pointer', fontWeight: 600, fontSize: '0.88rem',
+              background: 'var(--overlay-1)', border: '1px solid var(--card-border)',
+              color: 'var(--text-secondary)', cursor: 'pointer', fontWeight: 600, fontSize: '0.88rem',
             }}
           >{t('cancel')}</button>
           <button
@@ -259,8 +259,8 @@ export function useAdmin() {
 
 /** Shared card style of the console's dark panels. */
 export const panel: React.CSSProperties = {
-  background: 'rgba(15,23,42,0.7)',
-  border: '1px solid rgba(255,255,255,0.07)',
+  background: 'var(--card-bg)',
+  border: '1px solid var(--card-border)',
   borderRadius: 16,
 };
 
@@ -287,13 +287,13 @@ export function Pager({ page, total, pageSize, onPage }: {
   const pages = Math.max(Math.ceil(total / pageSize), 1);
   if (total <= pageSize) return null;
   const button: React.CSSProperties = {
-    padding: '0.45rem 0.9rem', borderRadius: 8, background: 'rgba(255,255,255,0.06)',
-    border: '1px solid rgba(255,255,255,0.12)', color: '#f8fafc', fontWeight: 600, fontSize: '0.82rem',
+    padding: '0.45rem 0.9rem', borderRadius: 8, background: 'var(--overlay-1)',
+    border: '1px solid var(--card-border)', color: 'var(--text-primary)', fontWeight: 600, fontSize: '0.82rem',
   };
   return (
     <nav aria-label={t('pagination')} style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1rem' }}>
       <button type="button" style={button} disabled={page <= 1} onClick={() => onPage(page - 1)}>{t('previousPage')}</button>
-      <span style={{ color: '#94a3b8', fontSize: '0.85rem' }} aria-live="polite">{t('pageOf', { page, pages, total })}</span>
+      <span style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }} aria-live="polite">{t('pageOf', { page, pages, total })}</span>
       <button type="button" style={button} disabled={page >= pages} onClick={() => onPage(page + 1)}>{t('nextPage')}</button>
     </nav>
   );
@@ -310,28 +310,28 @@ export function AdminAreasDialog({ user, busy, onSave, onCancel }: {
     setAreas((prev) => (on ? [...new Set([...prev, a])] : prev.filter((x) => x !== a)));
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 500, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-      <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="admin-areas-title" style={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 20, padding: '2rem', width: '100%', maxWidth: 460 }}>
-        <h3 id="admin-areas-title" style={{ fontWeight: 800, fontSize: '1.1rem', marginBottom: '0.5rem', color: '#f8fafc' }}>
+      <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="admin-areas-title" style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 20, padding: '2rem', width: '100%', maxWidth: 460 }}>
+        <h3 id="admin-areas-title" style={{ fontWeight: 800, fontSize: '1.1rem', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>
           {t('areasTitle', { email: user.email })}
         </h3>
-        <p style={{ color: '#94a3b8', fontSize: '0.85rem', marginBottom: '1rem' }}>{t('areasIntro')}</p>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1rem' }}>{t('areasIntro')}</p>
         <fieldset style={{ border: 0, padding: 0, margin: '0 0 1.25rem' }}>
           <legend className="sr-only">{t('areasTitle', { email: user.email })}</legend>
           {ADMIN_AREAS.map((a) => (
-            <label key={a} style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start', padding: '0.45rem 0', color: '#f8fafc', cursor: 'pointer' }}>
+            <label key={a} style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start', padding: '0.45rem 0', color: 'var(--text-primary)', cursor: 'pointer' }}>
               <input type="checkbox" checked={areas.includes(a)} onChange={(e) => toggle(a, e.target.checked)} style={{ width: 18, height: 18, marginTop: 2 }} />
               <span>
                 <strong>{t(`area.${a}`)}</strong>
-                <span style={{ display: 'block', color: '#94a3b8', fontSize: '0.8rem' }}>{t(`areaHint.${a}`)}</span>
+                <span style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.8rem' }}>{t(`areaHint.${a}`)}</span>
               </span>
             </label>
           ))}
         </fieldset>
-        <p style={{ color: '#d4af37', fontSize: '0.8rem', marginBottom: '1.25rem' }}>
+        <p style={{ color: 'var(--gold)', fontSize: '0.8rem', marginBottom: '1.25rem' }}>
           {areas.length === 0 ? t('areasAllNote') : t('areasLimitedNote')}
         </p>
         <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
-          <button type="button" onClick={onCancel} style={{ padding: '0.65rem 1.25rem', borderRadius: 10, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: '#cbd5e1', fontWeight: 600 }}>{t('cancel')}</button>
+          <button type="button" onClick={onCancel} style={{ padding: '0.65rem 1.25rem', borderRadius: 10, background: 'var(--overlay-1)', border: '1px solid var(--card-border)', color: 'var(--text-secondary)', fontWeight: 600 }}>{t('cancel')}</button>
           <button type="button" disabled={busy} onClick={() => onSave(areas)} style={{ padding: '0.65rem 1.25rem', borderRadius: 10, background: '#d4af37', border: 'none', color: '#111', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
             {busy ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : null}
             {t('saveAreas')}

@@ -53,10 +53,10 @@ export default function SecurityPanel() {
   const strengthScore = [hasMinLen, hasUpper, hasLower, hasNum, hasSym].filter(Boolean).length;
 
   const getStrengthMeta = () => {
-    if (!p) return { label: 'Empty', color: '#64748b', pct: 0 };
-    if (strengthScore <= 2) return { label: 'Weak', color: '#ef4444', pct: 30 };
-    if (strengthScore <= 4) return { label: 'Moderate', color: '#f59e0b', pct: 70 };
-    return { label: 'Strong & Secure', color: '#10b981', pct: 100 };
+    if (!p) return { label: 'Empty', color: 'var(--text-muted)', pct: 0 };
+    if (strengthScore <= 2) return { label: 'Weak', color: 'var(--error)', pct: 30 };
+    if (strengthScore <= 4) return { label: 'Moderate', color: 'var(--warning)', pct: 70 };
+    return { label: 'Strong & Secure', color: 'var(--success)', pct: 100 };
   };
   const strengthMeta = getStrengthMeta();
 
@@ -147,7 +147,7 @@ export default function SecurityPanel() {
             background: 'rgba(16,185,129,0.15)',
             border: '1px solid rgba(16,185,129,0.35)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: '#10b981', flexShrink: 0,
+            color: 'var(--success)', flexShrink: 0,
           }}>
             <ShieldCheck size={24} />
           </div>
@@ -162,14 +162,14 @@ export default function SecurityPanel() {
         </div>
         <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
           <span style={{
-            background: 'rgba(16,185,129,0.15)', color: '#34d399',
+            background: 'rgba(16,185,129,0.15)', color: 'var(--success)',
             border: '1px solid rgba(16,185,129,0.3)', borderRadius: 999,
             padding: '0.25rem 0.75rem', fontSize: '0.75rem', fontWeight: 700,
           }}>
             {tr('tls13Active')}
           </span>
           <span style={{
-            background: 'rgba(253, 224, 71, 0.15)', color: '#fde047',
+            background: 'rgba(253, 224, 71, 0.15)', color: 'var(--highlight-text)',
             border: '1px solid rgba(253, 224, 71, 0.3)', borderRadius: 999,
             padding: '0.25rem 0.75rem', fontSize: '0.75rem', fontWeight: 700,
           }}>
@@ -194,7 +194,7 @@ export default function SecurityPanel() {
               fontWeight: 800, fontSize: '1.1rem', margin: 0,
               display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)',
             }}>
-              <Lock size={18} color="#fde047" />{' '}{tr('changePassword')}
+              <Lock size={18} color="var(--highlight-text)" />{' '}{tr('changePassword')}
             </h3>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', margin: '0.35rem 0 0' }}>
               {tr('updateYourAccountPassword')}
@@ -214,7 +214,7 @@ export default function SecurityPanel() {
 
           <form onSubmit={handleChangePassword} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <div>
-              <label htmlFor="settings-securitypanel-form-currentpassword" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>
+              <label htmlFor="settings-securitypanel-form-currentpassword" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
                 {tr('currentPassword')}
               </label>
               <input id="settings-securitypanel-form-currentpassword"
@@ -228,7 +228,7 @@ export default function SecurityPanel() {
             </div>
 
             <div>
-              <label htmlFor="settings-securitypanel-form-newpassword" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>
+              <label htmlFor="settings-securitypanel-form-newpassword" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
                 {tr('newPassword')}
               </label>
               <input id="settings-securitypanel-form-newpassword"
@@ -245,10 +245,10 @@ export default function SecurityPanel() {
               {form.newPassword && (
                 <div style={{ marginTop: '0.6rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                    <span style={{ fontSize: '0.72rem', color: '#94a3b8', fontWeight: 600 }}>{tr('strength')}</span>
+                    <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 600 }}>{tr('strength')}</span>
                     <span style={{ fontSize: '0.72rem', color: strengthMeta.color, fontWeight: 700 }}>{strengthMeta.label}</span>
                   </div>
-                  <div style={{ height: 4, borderRadius: 99, background: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
+                  <div style={{ height: 4, borderRadius: 99, background: 'var(--overlay-2)', overflow: 'hidden' }}>
                     <div style={{
                       height: '100%', width: `${strengthMeta.pct}%`,
                       background: strengthMeta.color, transition: 'all 0.3s ease',
@@ -264,22 +264,22 @@ export default function SecurityPanel() {
               padding: '0.75rem', background: 'var(--card-bg)', borderRadius: 10,
               border: '1px solid var(--card-border)', fontSize: '0.75rem',
             }}>
-              <span style={{ color: hasMinLen ? '#34d399' : '#64748b', display: 'flex', alignItems: 'center', gap: 4 }}>
+              <span style={{ color: hasMinLen ? 'var(--success)' : 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
                 {hasMinLen ? <CheckCircle2 size={12} /> : <XCircle size={12} />}{' '}{tr('n8Characters')}
               </span>
-              <span style={{ color: hasUpper ? '#34d399' : '#64748b', display: 'flex', alignItems: 'center', gap: 4 }}>
+              <span style={{ color: hasUpper ? 'var(--success)' : 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
                 {hasUpper ? <CheckCircle2 size={12} /> : <XCircle size={12} />}{' '}{tr('uppercaseLetter')}
               </span>
-              <span style={{ color: hasLower ? '#34d399' : '#64748b', display: 'flex', alignItems: 'center', gap: 4 }}>
+              <span style={{ color: hasLower ? 'var(--success)' : 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
                 {hasLower ? <CheckCircle2 size={12} /> : <XCircle size={12} />}{' '}{tr('lowercaseLetter')}
               </span>
-              <span style={{ color: hasNum || hasSym ? '#34d399' : '#64748b', display: 'flex', alignItems: 'center', gap: 4 }}>
+              <span style={{ color: hasNum || hasSym ? 'var(--success)' : 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
                 {(hasNum || hasSym) ? <CheckCircle2 size={12} /> : <XCircle size={12} />}{' '}{tr('numberOrSymbol')}
               </span>
             </div>
 
             <div>
-              <label htmlFor="settings-securitypanel-form-confirmpassword" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>
+              <label htmlFor="settings-securitypanel-form-confirmpassword" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
                 {tr('confirmNewPassword')}
               </label>
               <input id="settings-securitypanel-form-confirmpassword"
@@ -328,7 +328,7 @@ export default function SecurityPanel() {
                   fontWeight: 800, fontSize: '1.05rem', margin: 0,
                   display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)',
                 }}>
-                  <Laptop size={18} color="#38bdf8" />{' '}{tr('activeDeviceSessions')}
+                  <Laptop size={18} color="var(--info)" />{' '}{tr('activeDeviceSessions')}
                 </h3>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', margin: '0.35rem 0 0' }}>
                   {tr('manageWhereYourAccount')}
@@ -339,7 +339,7 @@ export default function SecurityPanel() {
             {sessionMsg && (
               <div style={{
                 background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)',
-                color: '#34d399', borderRadius: 10, padding: '0.65rem 0.9rem', fontSize: '0.82rem',
+                color: 'var(--success)', borderRadius: 10, padding: '0.65rem 0.9rem', fontSize: '0.82rem',
                 marginBottom: '1rem',
               }}>
                 {sessionMsg}
@@ -355,7 +355,7 @@ export default function SecurityPanel() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                   <div style={{
                     width: 32, height: 32, borderRadius: 8,
-                    background: 'rgba(56,189,248,0.15)', color: '#38bdf8',
+                    background: 'rgba(56,189,248,0.15)', color: 'var(--info)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}>
                     <Laptop size={16} />
@@ -370,7 +370,7 @@ export default function SecurityPanel() {
                   </div>
                 </div>
                 <span style={{
-                  background: 'rgba(16,185,129,0.15)', color: '#10b981',
+                  background: 'rgba(16,185,129,0.15)', color: 'var(--success)',
                   borderRadius: 999, padding: '2px 8px', fontSize: '0.7rem', fontWeight: 800,
                 }}>
                   {tr('thisDevice')}
@@ -385,7 +385,7 @@ export default function SecurityPanel() {
               style={{
                 background: 'transparent',
                 border: '1px solid rgba(239,68,68,0.3)',
-                color: '#ef4444', borderRadius: 10,
+                color: 'var(--error)', borderRadius: 10,
                 padding: '0.6rem 1.1rem', fontSize: '0.82rem', fontWeight: 700,
                 cursor: revokingSessions ? 'not-allowed' : 'pointer',
                 display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
@@ -406,7 +406,7 @@ export default function SecurityPanel() {
         padding: '1.75rem',
       }}>
         <h3 style={{
-          fontWeight: 800, fontSize: '1.05rem', color: '#ef4444', margin: '0 0 0.5rem',
+          fontWeight: 800, fontSize: '1.05rem', color: 'var(--error)', margin: '0 0 0.5rem',
           display: 'flex', alignItems: 'center', gap: '0.5rem',
         }}>
           <AlertTriangle size={18} />{' '}{tr('dangerZoneAccountTermination')}
@@ -420,7 +420,7 @@ export default function SecurityPanel() {
             type="button"
             onClick={() => setShowDelete(true)}
             style={{
-              background: 'rgba(239,68,68,0.1)', color: '#ef4444',
+              background: 'rgba(239,68,68,0.1)', color: 'var(--error)',
               border: '1px solid rgba(239,68,68,0.3)', borderRadius: 10,
               padding: '0.6rem 1.25rem', fontSize: '0.84rem', fontWeight: 700,
               cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
@@ -434,8 +434,8 @@ export default function SecurityPanel() {
             maxWidth: 480, padding: '1rem', background: 'rgba(239,68,68,0.06)',
             borderRadius: 12, border: '1px solid rgba(239,68,68,0.2)',
           }}>
-            <span id="delete-confirm-label" style={{ fontSize: '0.82rem', color: '#fca5a5', fontWeight: 600 }}>
-              {tr('toConfirmPleaseType')}{' '}<strong style={{ color: '#fff' }}>{tr('delete')}</strong>{' '}{tr('below')}
+            <span id="delete-confirm-label" style={{ fontSize: '0.82rem', color: 'var(--error)', fontWeight: 600 }}>
+              {tr('toConfirmPleaseType')}{' '}<strong style={{ color: 'var(--text-primary)' }}>{tr('delete')}</strong>{' '}{tr('below')}
             </span>
             <input
               aria-labelledby="delete-confirm-label"
@@ -463,7 +463,7 @@ export default function SecurityPanel() {
                 type="button"
                 onClick={() => { setShowDelete(false); setDeleteConfirm(''); }}
                 style={{
-                  background: 'transparent', color: '#94a3b8',
+                  background: 'transparent', color: 'var(--text-secondary)',
                   border: '1px solid var(--card-border)', borderRadius: 8,
                   padding: '0.55rem 1rem', fontSize: '0.82rem', cursor: 'pointer',
                 }}

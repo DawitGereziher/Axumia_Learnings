@@ -27,51 +27,51 @@ export default function AdminOverviewPage() {
   return (
     <div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem', marginBottom: '2.5rem' }}>
-        <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, padding: '1.5rem' }}>
-          <div style={{ fontSize: '0.8rem', color: '#94a3b8', fontWeight: 600 }}>{tr('totalUsers')}</div>
-          <div style={{ fontSize: '2rem', fontWeight: 800, color: '#f8fafc', margin: '0.4rem 0' }}>{stats?.users.total ?? 0}</div>
-          <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{tr('studentsInstructors', { usersStudents: stats?.users.students ?? 0, usersInstructors: stats?.users.instructors ?? 0 })}</div>
+        <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 16, padding: '1.5rem' }}>
+          <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 600 }}>{tr('totalUsers')}</div>
+          <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0.4rem 0' }}>{stats?.users.total ?? 0}</div>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{tr('studentsInstructors', { usersStudents: stats?.users.students ?? 0, usersInstructors: stats?.users.instructors ?? 0 })}</div>
         </div>
 
         {showMoney && (
-          <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, padding: '1.5rem' }}>
-            <div style={{ fontSize: '0.8rem', color: '#34d399', fontWeight: 600 }}>{tr('totalGrossRevenue')}</div>
-            <div style={{ fontSize: '2rem', fontWeight: 800, color: '#34d399', margin: '0.4rem 0' }}>
+          <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 16, padding: '1.5rem' }}>
+            <div style={{ fontSize: '0.8rem', color: 'var(--success)', fontWeight: 600 }}>{tr('totalGrossRevenue')}</div>
+            <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--success)', margin: '0.4rem 0' }}>
               {format.number(Number(stats?.finance.totalRevenue ?? 0))} <span style={{ fontSize: '1rem' }}>{tr('etb')}</span>
             </div>
-            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{tr('n15CommissionPlatformModel')}</div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{tr('n15CommissionPlatformModel')}</div>
           </div>
         )}
 
-        <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, padding: '1.5rem' }}>
-          <div style={{ fontSize: '0.8rem', color: '#f59e0b', fontWeight: 600 }}>{tr('pendingKycApplications')}</div>
-          <div style={{ fontSize: '2rem', fontWeight: 800, color: '#f59e0b', margin: '0.4rem 0' }}>{stats?.finance.pendingKycApprovals ?? 0}</div>
-          <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{tr('awaitingVerificationActivation')}</div>
+        <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 16, padding: '1.5rem' }}>
+          <div style={{ fontSize: '0.8rem', color: 'var(--warning)', fontWeight: 600 }}>{tr('pendingKycApplications')}</div>
+          <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--warning)', margin: '0.4rem 0' }}>{stats?.finance.pendingKycApprovals ?? 0}</div>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{tr('awaitingVerificationActivation')}</div>
         </div>
 
-        <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, padding: '1.5rem' }}>
-          <div style={{ fontSize: '0.8rem', color: '#818cf8', fontWeight: 600 }}>{tr('publishedCourses')}</div>
-          <div style={{ fontSize: '2rem', fontWeight: 800, color: '#818cf8', margin: '0.4rem 0' }}>{stats?.content.publishedCourses ?? 0}</div>
-          <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{tr('liveOnPublicCatalog')}</div>
+        <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 16, padding: '1.5rem' }}>
+          <div style={{ fontSize: '0.8rem', color: 'var(--info)', fontWeight: 600 }}>{tr('publishedCourses')}</div>
+          <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--info)', margin: '0.4rem 0' }}>{stats?.content.publishedCourses ?? 0}</div>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{tr('liveOnPublicCatalog')}</div>
         </div>
       </div>
 
       {/* BullMQ Queues */}
       {queues && (
-        <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, padding: '1.5rem' }}>
+        <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 16, padding: '1.5rem' }}>
           <h3 style={{ fontWeight: 800, fontSize: '1.1rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <Cpu size={18} color="#818cf8" />{' '}{tr('bullmqAsynchronousQueuesStatus')}
+            <Cpu size={18} color="var(--info)" />{' '}{tr('bullmqAsynchronousQueuesStatus')}
           </h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
             {Object.entries(queues).map(([name, count]) => (
-              <div key={name} style={{ background: 'rgba(255,255,255,0.03)', borderRadius: 12, padding: '1rem', border: '1px solid rgba(255,255,255,0.06)' }}>
-                <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#f8fafc', marginBottom: '0.5rem', textTransform: 'capitalize' }}>
+              <div key={name} style={{ background: 'var(--overlay-1)', borderRadius: 12, padding: '1rem', border: '1px solid var(--card-border)' }}>
+                <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-primary)', marginBottom: '0.5rem', textTransform: 'capitalize' }}>
                   {tr('queue', { name: name ?? '' })}
                 </div>
-                <div style={{ fontSize: '0.78rem', color: '#94a3b8', display: 'flex', flexDirection: 'column', gap: 3 }}>
-                  <div>{tr('completed')}{' '}<strong style={{ color: '#34d399' }}>{count.completed}</strong></div>
-                  <div>{tr('activeWaiting')}{' '}<strong style={{ color: '#818cf8' }}>{count.active + count.waiting}</strong></div>
-                  <div>{tr('failed')}{' '}<strong style={{ color: '#ef4444' }}>{count.failed}</strong></div>
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 3 }}>
+                  <div>{tr('completed')}{' '}<strong style={{ color: 'var(--success)' }}>{count.completed}</strong></div>
+                  <div>{tr('activeWaiting')}{' '}<strong style={{ color: 'var(--info)' }}>{count.active + count.waiting}</strong></div>
+                  <div>{tr('failed')}{' '}<strong style={{ color: 'var(--error)' }}>{count.failed}</strong></div>
                 </div>
               </div>
             ))}

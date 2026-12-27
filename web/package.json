@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "i18n:check": "node scripts/check-messages.mjs",
-    "test:a11y": "playwright test"
+    "test:a11y": "playwright test",
+    "colors:check": "node scripts/check-colors.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.28.0",

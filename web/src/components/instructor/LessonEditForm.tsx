@@ -105,10 +105,10 @@ export default function LessonEditForm({ lesson, sections, onSaved, onCancel }: 
     }
   };
 
-  const label: React.CSSProperties = { fontSize: '0.82rem', color: '#94a3b8', marginBottom: 4, display: 'block' };
+  const label: React.CSSProperties = { fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: 4, display: 'block' };
 
   return (
-    <form onSubmit={save} aria-label={t('formLabel', { title: lesson.title })} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+    <form onSubmit={save} aria-label={t('formLabel', { title: lesson.title })} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid var(--card-border)' }}>
       <div>
         <label htmlFor={`${id}-title`} style={label}>{t('title')}</label>
         <input id={`${id}-title`} className="input-field" required value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -130,7 +130,7 @@ export default function LessonEditForm({ lesson, sections, onSaved, onCancel }: 
           </select>
         </div>
       ) : (
-        <p style={{ fontSize: '0.8rem', color: '#94a3b8', margin: 0 }}>{t('typeFixed', { type: lesson.content_type ?? '' })}</p>
+        <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: 0 }}>{t('typeFixed', { type: lesson.content_type ?? '' })}</p>
       )}
       {(kind === 'youtube' || kind === 'pdf' || kind === 'link') && (
         <div>
@@ -166,11 +166,11 @@ export default function LessonEditForm({ lesson, sections, onSaved, onCancel }: 
           <input id={`${id}-sec`} className="input-field" type="number" min="0" max="59" value={secs} onChange={(e) => setSecs(e.target.value)} />
         </div>
       </div>
-      <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: '#94a3b8', cursor: 'pointer' }}>
+      <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: 'var(--text-secondary)', cursor: 'pointer' }}>
         <input type="checkbox" checked={preview} onChange={(e) => setPreview(e.target.checked)} />
         {t('freePreview')}
       </label>
-      {error && <p role="alert" style={{ color: '#f87171', fontSize: '0.85rem', margin: 0 }}>{error}</p>}
+      {error && <p role="alert" style={{ color: 'var(--error)', fontSize: '0.85rem', margin: 0 }}>{error}</p>}
       <div style={{ display: 'flex', gap: '0.5rem' }}>
         <button type="submit" className="btn-primary" disabled={saving} style={{ fontSize: '0.85rem' }}>
           {saving ? t('saving') : t('save')}
