@@ -38,6 +38,8 @@ model User {
   updated_at             DateTime  @default(now()) @updatedAt @db.Timestamptz
   /// BCP 47 language the learner chose (phase 6); null = follow the browser or device
   locale                 String?   @db.VarChar(16)
+  /// Admin console areas this admin is limited to (support, kyc, finance, content); empty = all (part 9)
+  admin_areas            String[]  @default([])
   /// IANA time zone for reminders and display (phase 6); null = follow the device
   time_zone              String?   @db.VarChar(64)
   /// gregory | ethiopic (CHECK constraint in the migration)

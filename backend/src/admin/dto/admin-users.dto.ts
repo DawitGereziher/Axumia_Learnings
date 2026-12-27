@@ -1,5 +1,9 @@
 import { Type } from 'class-transformer';
+import { ApiProperty } from '@nestjs/swagger';
+import { ADMIN_AREAS } from '../admin-areas';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsDate,
   IsIn,
@@ -77,4 +81,16 @@ export class AuditLogQueryDto {
   @Min(1)
   @Max(200)
   limit?: number;
+}
+
+export class UpdateAdminAreasDto {
+  @ApiProperty({
+    enum: ADMIN_AREAS,
+    isArray: true,
+    description: 'Areas this admin may use; an empty list gives every area',
+  })
+  @IsArray()
+  @ArrayMaxSize(ADMIN_AREAS.length)
+  @IsIn(ADMIN_AREAS, { each: true })
+  areas!: string[];
 }

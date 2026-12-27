@@ -61,7 +61,9 @@ export class AdminService {
     role?: string;
     search?: string;
   }) {
-    const { page, limit, role, search } = opts;
+    const { role, search } = opts;
+    const page = Math.max(Math.floor(opts.page) || 1, 1);
+    const limit = Math.min(Math.max(Math.floor(opts.limit) || 50, 1), 100);
     const skip = (page - 1) * limit;
     const where: any = {};
     if (role) where.role = role;
@@ -85,6 +87,7 @@ export class AdminService {
           role: true,
           is_email_verified: true,
           status: true,
+          admin_areas: true,
           last_login_at: true,
           created_at: true,
           instructorProfile: { select: { kyc_status: true, is_active: true } },
@@ -112,6 +115,68 @@ export class AdminService {
    * Change a user's role. Ends every session of that user, so the new role applies at once
    * (the API also reads the role from the database on each request). Admins cannot change their own role.
    */
+  /** Email addresses for a set of user ids, for the audit log viewer. */
+  async userLabels(ids: Array<string | null>): Promise<Map<string, string>> {
+    const unique = [...new Set(ids.filter((i): i is string => !!i))];
+    if (unique.length === 0) return new Map();
+    const rows = await this.prisma.user.findMany({
+      where: { id: { in: unique } },
+      select: { id: true, email: true },
+    });
+    return new Map(rows.map((r) => [r.id, r.email]));
+  }
+
+  /** The signed-in admin's own areas, so the console shows only what they can use. */
+  async adminMe(actor: AuthUser) {
+    const row = await this.prisma.user.findUnique({
+      where: { id: actor.id },
+      select: { admin_areas: true },
+    });
+    const areas = row?.admin_areas ?? [];
+    return { areas, full: areas.length === 0 };
+  }
+
+  /**
+   * Limits another admin to some areas of the console, or gives back every area (empty list).
+   * Only full admins can do this (admin-areas.ts), and nobody can limit themselves, so the last
+   * full admin can't lock everyone out.
+   */
+  async setAdminAreas(
+    actor: AuthUser,
+    userId: string,
+    areas: string[],
+    req?: Request,
+  ) {
+    if (actor.id === userId) {
+      throw new ForbiddenException('You cannot change your own admin areas');
+    }
+    const unique = [...new Set(areas)];
+    return this.prisma.$transaction(async (tx) => {
+      const before = await tx.user.findUnique({
+        where: { id: userId },
+        select: { role: true, admin_areas: true },
+      });
+      if (!before) throw new NotFoundException('User not found');
+      if (before.role !== 'admin') {
+        throw new BadRequestException('Only admins have admin areas');
+      }
+      const updated = await tx.user.update({
+        where: { id: userId },
+        data: { admin_areas: unique },
+        select: { ...this.safeUserSelect, admin_areas: true },
+      });
+      await this.audit.recordIn(tx, {
+        action: 'admin.user.areas_changed',
+        actor,
+        targetType: 'user',
+        targetId: userId,
+        metadata: { from: before.admin_areas, to: unique },
+        req,
+      });
+      return updated;
+    });
+  }
+
   async updateUserRole(
     actor: AuthUser,
     userId: string,
@@ -129,7 +194,12 @@ export class AdminService {
       if (!before) throw new NotFoundException('User not found');
       const updated = await tx.user.update({
         where: { id: userId },
-        data: { role, token_version: { increment: 1 } },
+        data: {
+          role,
+          token_version: { increment: 1 },
+          // Areas only mean something for admins
+          ...(role !== 'admin' ? { admin_areas: [] } : {}),
+        },
         select: this.safeUserSelect,
       });
       await tx.refreshToken.updateMany({
@@ -503,7 +573,9 @@ export class AdminService {
     status?: string;
     search?: string;
   }) {
-    const { page, limit, status, search } = opts;
+    const { status, search } = opts;
+    const page = Math.max(Math.floor(opts.page) || 1, 1);
+    const limit = Math.min(Math.max(Math.floor(opts.limit) || 50, 1), 100);
     const skip = (page - 1) * limit;
     const where: any = {};
     if (status) where.status = status;
@@ -598,7 +670,9 @@ export class AdminService {
     limit: number;
     search?: string;
   }) {
-    const { page, limit, search } = opts;
+    const { search } = opts;
+    const page = Math.max(Math.floor(opts.page) || 1, 1);
+    const limit = Math.min(Math.max(Math.floor(opts.limit) || 50, 1), 100);
     const skip = (page - 1) * limit;
     const where: any = {};
     if (search) {

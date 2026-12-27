@@ -8,7 +8,7 @@ Legend: **Enc** = encrypted in the database with `FieldCipher` (AES-256-GCM, one
 
 | Data | Where | Enc | Who sees it | Kept | Export | Erase |
 |---|---|---|---|---|---|---|
-| Name, email, photo, language, role | `users` | no | the person; admins; name and photo on public profiles of instructors | while the account exists | yes | email becomes `deleted-<id>@deleted.invalid`, name and photo cleared |
+| Name, email, photo, language, role (and for admins, the console areas they may use) | `users` | no | the person; admins; name and photo on public profiles of instructors | while the account exists | yes | email becomes `deleted-<id>@deleted.invalid`, name and photo cleared |
 | Password hash, token version | `users` | hashed | nobody | while the account exists | no (secrets are left out) | cleared |
 | Birth date, age status | `users` | no | the person; admins | while the account exists | yes | cleared |
 | Sessions, refresh tokens | `refresh_tokens`, D-auth tables | hashed | nobody | `RETENTION_SESSION_DAYS` after expiry | no | deleted |

@@ -1009,6 +1009,20 @@
         "summary": "Values an LMS administrator needs to add Axumia"
       }
     },
+    "/api/admin/me": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/admin/newsletter/export": {
       "get": {
         "tags": [
@@ -1157,6 +1171,15 @@
             "description": "Filter by flag: early_end | no_start | short_session",
             "in": "query",
             "name": "flag",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "true: only sessions with a flag still set (their payout is held)",
+            "in": "query",
+            "name": "flagged",
             "required": false,
             "schema": {
               "type": "string"
@@ -1350,6 +1373,39 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/users/{id}/admin-areas": {
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "Admin_setAdminAreas",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAdminAreasDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": ""
@@ -8397,6 +8453,27 @@
         },
         "required": [
           "token"
+        ],
+        "type": "object"
+      },
+      "UpdateAdminAreasDto": {
+        "properties": {
+          "areas": {
+            "description": "Areas this admin may use; an empty list gives every area",
+            "items": {
+              "enum": [
+                "support",
+                "kyc",
+                "finance",
+                "content"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "areas"
         ],
         "type": "object"
       },
