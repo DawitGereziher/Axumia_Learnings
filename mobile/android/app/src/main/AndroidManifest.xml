@@ -2,9 +2,11 @@
     <!-- Release builds need this to reach the API (debug and profile add it on their own). -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="axumia_learning"
+        android:label="AXumia Learnings"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
             android:exported="true"

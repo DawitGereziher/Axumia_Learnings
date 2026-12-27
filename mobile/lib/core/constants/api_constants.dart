@@ -5,6 +5,9 @@ class ApiConstants {
   /// Set for release builds: flutter build apk --dart-define=API_BASE_URL=https://api.example.com
   static const String _configuredBaseUrl = String.fromEnvironment('API_BASE_URL');
 
+  /// API_BASE_URL as given at build time, empty when not set (see AppConfig.releaseProblems).
+  static String get configuredBaseUrl => _configuredBaseUrl;
+
   // Uses API_BASE_URL when given, otherwise the local development host
   static String get baseUrl {
     if (_configuredBaseUrl.isNotEmpty) return _configuredBaseUrl;
@@ -21,15 +24,20 @@ class ApiConstants {
   /// The web app, for pages the phone opens in the browser (privacy settings, legal texts).
   /// Set for release builds: --dart-define=WEB_BASE_URL=https://app.example.com
   static const String _configuredWebUrl = String.fromEnvironment('WEB_BASE_URL');
+
+  /// WEB_BASE_URL as given at build time, empty when not set.
+  static String get configuredWebUrl => _configuredWebUrl;
   static String get webBaseUrl {
     if (_configuredWebUrl.isNotEmpty) return _configuredWebUrl;
     if (!kIsWeb && Platform.isAndroid) return 'http://10.0.2.2:3001';
     return 'http://localhost:3001';
   }
 
-  // Cloudflare R2 Public Media Domain
-  static const String r2PublicDomain =
-      'https://pub-690cc2b08ff243269c59174e79778c39.r2.dev';
+  /// Public media (course thumbnails). Set per environment with MEDIA_BASE_URL.
+  static const String r2PublicDomain = String.fromEnvironment(
+    'MEDIA_BASE_URL',
+    defaultValue: 'https://pub-690cc2b08ff243269c59174e79778c39.r2.dev',
+  );
 
   // ── Auth Endpoints ──────────────────────────────────────────────────────────
   static const String login = '/auth/login';

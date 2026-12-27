@@ -59,5 +59,6 @@ Legend: **Enc** = encrypted in the database with `FieldCipher` (AES-256-GCM, one
 | Google | email (only for people who sign in with Google) | sign-in |
 | YouTube | instructor's linked channel token | video hosting chosen by the instructor |
 | Error tracking (`SENTRY_DSN`, only when set) | error message and stack, route, request ID, user ID | finding and fixing server errors |
+| Crash reports from the web and phone apps (`POST /api/telemetry/client-errors`) | error type, message and stack with emails, tokens and query strings removed; route pattern or screen; app version; platform. No user, address or IP | finding and fixing app errors; kept as log lines and, when `SENTRY_DSN` is set, in error tracking |
 
 Each needs a data processing agreement and, for Cloudflare, Google and YouTube, a note on transfer outside Ethiopia. See RECORDS_OF_PROCESSING.md.

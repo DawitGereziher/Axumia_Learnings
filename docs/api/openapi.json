@@ -6609,6 +6609,31 @@
         "summary": "Get a pre-signed R2 upload URL for direct browser-to-R2 upload"
       }
     },
+    "/api/telemetry/client-errors": {
+      "post": {
+        "tags": [
+          "Telemetry"
+        ],
+        "operationId": "ClientErrors_report",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientErrorDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Report an error the web or phone app could not recover from"
+      }
+    },
     "/api/users/admin/{userId}/kyc": {
       "patch": {
         "tags": [
@@ -7419,6 +7444,48 @@
       },
       "CheckoutDto": {
         "properties": {},
+        "type": "object"
+      },
+      "ClientErrorDto": {
+        "properties": {
+          "environment": {
+            "description": "dev, staging or production",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Error type, e.g. TypeError or FlutterError",
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "platform": {
+            "enum": [
+              "web",
+              "android",
+              "ios"
+            ],
+            "type": "string"
+          },
+          "release": {
+            "description": "App version or web build id",
+            "type": "string"
+          },
+          "stack": {
+            "maxLength": 8000,
+            "type": "string"
+          },
+          "where": {
+            "description": "Route pattern or screen name, never a full address: /courses/[slug], CourseDetailScreen",
+            "type": "string"
+          }
+        },
+        "required": [
+          "platform",
+          "kind",
+          "message"
+        ],
         "type": "object"
       },
       "CodeDto": {

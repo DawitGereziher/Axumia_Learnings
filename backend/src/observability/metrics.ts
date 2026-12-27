@@ -42,6 +42,13 @@ export class AppMetrics {
     registers: [this.registry],
   });
 
+  readonly clientErrors = new Counter({
+    name: 'client_errors_total',
+    help: 'Errors the web and phone apps reported (POST /api/telemetry/client-errors), by platform',
+    labelNames: ['platform'] as const,
+    registers: [this.registry],
+  });
+
   readonly paymentVerifications = new Counter({
     name: 'payment_verifications_total',
     help: 'Answers from Chapa when a payment is checked: success, failed, mismatch (amount, currency or reference wrong), pending, error',

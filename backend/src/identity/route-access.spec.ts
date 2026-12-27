@@ -57,6 +57,8 @@ const APPROVED_PUBLIC = [
   // A parent or guardian answers from the emailed link; the token in the path is the credential (phase 7)
   'GET /privacy/guardian/:token',
   'POST /privacy/guardian/:token',
+  // Crash reports from the web and phone apps; a crash can happen before sign-in (part 7)
+  'POST /telemetry/client-errors',
   'GET /resources',
   'GET /reviews/sessions/booking/:bookingId',
   'GET /reviews/sessions/help/:helpSessionId',
