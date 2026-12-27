@@ -43,6 +43,7 @@ import { ACCOUNT } from '../finance/finance.constants';
 import { fromMinor, minorToNumber, percentOf, toMinor } from '../finance/money';
 import { frontendUrl } from '../config/frontend-url';
 import { NotificationsInboxService } from '../notifications/inbox/notifications-inbox.service';
+import { appMetrics } from '../observability/metrics';
 
 type EntityType = 'course' | 'booking' | 'help_session';
 
@@ -462,6 +463,7 @@ export class PaymentsService {
 
     const valid = this.chapa.verifyWebhookSignature(rawBody, signature);
     const record = async (outcome: string) => {
+      appMetrics.paymentWebhooks.inc({ outcome });
       try {
         await this.prisma.paymentWebhookEvent.create({
           data: {
@@ -571,6 +573,7 @@ export class PaymentsService {
     try {
       response = await this.chapa.verifyTransaction(t.provider_tx_ref);
     } catch (err) {
+      appMetrics.paymentVerifications.inc({ outcome: 'error' });
       this.logger.warn(
         `Chapa verify for ${t.provider_tx_ref} failed: ${(err as Error).message}`,
       );
@@ -581,6 +584,7 @@ export class PaymentsService {
       amount: t.amount,
       currency: t.currency,
     });
+    appMetrics.paymentVerifications.inc({ outcome: verdict.outcome });
 
     if (verdict.outcome === 'success') {
       if (verdict.overpaidMinor > 0n) {

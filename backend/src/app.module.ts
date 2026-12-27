@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { ObservabilityModule } from './observability/observability.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { UsersModule } from './users/users.module';
 import { CoursesModule } from './courses/courses.module';
@@ -56,6 +57,7 @@ import { CustomThrottlerGuard } from './common/guards/custom-throttler.guard';
     QueueModule, // Global BullMQ — must be before modules that use queues
     PrismaModule,
     CommonModule,
+    ObservabilityModule, // queue metrics and failed-job reporting (docs/operations/OBSERVABILITY.md)
     IdentityModule, // global deny-by-default AuthGuard, sessions, audit log
     // Feature modules
     UsersModule,

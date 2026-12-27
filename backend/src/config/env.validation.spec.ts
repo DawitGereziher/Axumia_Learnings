@@ -327,4 +327,41 @@ describe('environment validation', () => {
       expect(errors).toMatch(/RETENTION_FINANCE_DAYS/);
     });
   });
+  describe('logging, metrics and error tracking', () => {
+    it('accepts valid settings', () => {
+      expect(
+        collectEnvErrors({
+          ...validProductionEnv(),
+          LOG_FORMAT: 'json',
+          LOG_LEVEL: 'warn',
+          METRICS_TOKEN: 'm'.repeat(40),
+          SENTRY_DSN: 'https://abc123@errors.axumia.com/4',
+        }),
+      ).toEqual([]);
+    });
+
+    it('rejects unknown levels and formats, short tokens and bad DSNs', () => {
+      const errors = collectEnvErrors({
+        ...validProductionEnv(),
+        LOG_FORMAT: 'xml',
+        LOG_LEVEL: 'loud',
+        METRICS_TOKEN: 'short',
+        SENTRY_DSN: 'http://errors.axumia.com/4',
+      }).join('\n');
+      expect(errors).toMatch(/LOG_FORMAT must be json or pretty/);
+      expect(errors).toMatch(/LOG_LEVEL must be one of/);
+      expect(errors).toMatch(/METRICS_TOKEN must be at least 32/);
+      expect(errors).toMatch(/SENTRY_DSN must look like/);
+    });
+
+    it('rejects a placeholder metrics token and plain-http DSN in production', () => {
+      const errors = collectEnvErrors({
+        ...validProductionEnv(),
+        METRICS_TOKEN: 'replace-me-with-a-long-random-token-value',
+        SENTRY_DSN: 'http://key@errors.axumia.com/4',
+      }).join('\n');
+      expect(errors).toMatch(/METRICS_TOKEN is still a placeholder/);
+      expect(errors).toMatch(/SENTRY_DSN must use https in production/);
+    });
+  });
 });

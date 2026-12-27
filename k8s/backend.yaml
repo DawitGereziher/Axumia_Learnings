@@ -19,6 +19,12 @@ spec:
     metadata:
       labels:
         app: backend
+      # Prometheus: scrape /metrics on port 3000 with the METRICS_TOKEN bearer token
+      # (k8s/monitoring.yaml has the Prometheus Operator version).
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/metrics"
+        prometheus.io/port: "3000"
     spec:
       containers:
         - name: backend

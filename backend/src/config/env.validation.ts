@@ -222,6 +222,39 @@ function checkPrivacy(env: RawEnv, errors: string[]) {
   }
 }
 
+/** Logging, metrics and error tracking (docs/operations/OBSERVABILITY.md). */
+function checkObservability(env: RawEnv, isProd: boolean, errors: string[]) {
+  const level = env.LOG_LEVEL;
+  if (level && !['verbose', 'debug', 'info', 'warn', 'error'].includes(level)) {
+    errors.push('LOG_LEVEL must be one of verbose, debug, info, warn, error');
+  }
+  const format = env.LOG_FORMAT;
+  if (format && !['json', 'pretty'].includes(format)) {
+    errors.push('LOG_FORMAT must be json or pretty');
+  }
+  const token = env.METRICS_TOKEN;
+  if (token !== undefined && token !== '') {
+    if (token.length < 32) {
+      errors.push('METRICS_TOKEN must be at least 32 characters when set');
+    } else if (isProd && isPlaceholder(token)) {
+      errors.push('METRICS_TOKEN is still a placeholder value');
+    }
+  }
+  const dsn = env.SENTRY_DSN;
+  if (dsn) {
+    try {
+      const url = new URL(dsn);
+      if (!/^https?:$/.test(url.protocol) || !url.username) {
+        errors.push('SENTRY_DSN must look like https://<key>@<host>/<project>');
+      } else if (isProd && url.protocol !== 'https:') {
+        errors.push('SENTRY_DSN must use https in production');
+      }
+    } catch {
+      errors.push('SENTRY_DSN must look like https://<key>@<host>/<project>');
+    }
+  }
+}
+
 export function collectEnvErrors(env: RawEnv): string[] {
   const errors: string[] = [];
   const isProd = env.NODE_ENV === 'production';
@@ -249,6 +282,7 @@ export function collectEnvErrors(env: RawEnv): string[] {
   // Learning settings (phase 4)
   checkInt(env, 'QUIZ_SUBMIT_GRACE_SECONDS', 0, 600, errors);
   checkPrivacy(env, errors);
+  checkObservability(env, isProd, errors);
   if (
     env.CREDENTIAL_ISSUER_NAME !== undefined &&
     env.CREDENTIAL_ISSUER_NAME.length > 120

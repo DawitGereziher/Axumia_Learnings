@@ -46,6 +46,7 @@ Legend: **Enc** = encrypted in the database with `FieldCipher` (AES-256-GCM, one
 | Wishlist, follows, XP, badges | their tables | the person | while the account exists | yes | deleted (wishlist, follows) or kept anonymously |
 | Content access log (IP, time, lesson) | `content_access_logs` | admins (piracy checks) | `RETENTION_ACCESS_LOG_DAYS` | yes | deleted |
 | Audit log | `audit_logs` | admins | for the life of the log | entries about the person | kept (security record) |
+| Server logs and error reports (request ID, route, status, time taken, user ID; never email, IP, body or query) | log store and error tracking (outside the database; see `docs/operations/OBSERVABILITY.md`) | in transit | operators | the log store's retention, set to 30 days or less | no | expire with the log store |
 | Rate-limit counters | `rate_limit_records` | nobody | `RETENTION_RATE_LIMIT_DAYS` | no | expire |
 
 ## Processors (people outside Axumia that handle this data)
@@ -57,5 +58,6 @@ Legend: **Enc** = encrypted in the database with `FieldCipher` (AES-256-GCM, one
 | Email provider (`SMTP_HOST`) | email address, message text | sign-up, codes, receipts, parent consent emails |
 | Google | email (only for people who sign in with Google) | sign-in |
 | YouTube | instructor's linked channel token | video hosting chosen by the instructor |
+| Error tracking (`SENTRY_DSN`, only when set) | error message and stack, route, request ID, user ID | finding and fixing server errors |
 
 Each needs a data processing agreement and, for Cloudflare, Google and YouTube, a note on transfer outside Ethiopia. See RECORDS_OF_PROCESSING.md.
