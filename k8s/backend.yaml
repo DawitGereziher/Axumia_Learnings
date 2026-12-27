@@ -26,10 +26,24 @@ spec:
         prometheus.io/path: "/metrics"
         prometheus.io/port: "3000"
     spec:
+      # Time for the load balancer to stop sending traffic (preStop) and for in-flight
+      # requests to finish before the process is stopped.
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: backend
           image: ethiolearn-backend:latest # pin to an immutable registry tag or digest in production
           imagePullPolicy: IfNotPresent
+          # Answers HTTP only; background jobs run in backend-worker (k8s/worker.yaml).
+          env:
+            - name: APP_ROLE
+              value: api
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "10"]
           ports:
             - containerPort: 3000
               name: http

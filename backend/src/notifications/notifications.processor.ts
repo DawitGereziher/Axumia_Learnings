@@ -1,4 +1,5 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { workerOptions } from '../config/app-role';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { NotificationsService } from './notifications.service';
@@ -19,7 +20,7 @@ import {
   JOB_BOOKING_CANCELLED,
 } from '../queue/queue.constants';
 
-@Processor(QUEUE_NOTIFICATIONS)
+@Processor(QUEUE_NOTIFICATIONS, workerOptions())
 export class NotificationsProcessor extends WorkerHost {
   private readonly logger = new Logger(NotificationsProcessor.name);
 

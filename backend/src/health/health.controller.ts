@@ -5,6 +5,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { QUEUE_NOTIFICATIONS } from '../queue/queue.constants';
 import { Public } from '../identity/identity.decorators';
+import { appRole } from '../config/app-role';
 
 type DependencyStatus = 'connected' | 'error';
 
@@ -60,6 +61,7 @@ export class HealthController {
       uptime_s: Math.floor(process.uptime()),
       latency_ms: Date.now() - start,
       services: { database, redis },
+      role: appRole(),
       version: process.env.npm_package_version ?? '0.0.1',
     };
   }

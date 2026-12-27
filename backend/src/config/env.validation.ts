@@ -283,6 +283,32 @@ export function collectEnvErrors(env: RawEnv): string[] {
   checkInt(env, 'QUIZ_SUBMIT_GRACE_SECONDS', 0, 600, errors);
   checkPrivacy(env, errors);
   checkObservability(env, isProd, errors);
+  if (isProd) {
+    // Copied example hosts would send emails, OAuth callbacks and LTI launches to the wrong site.
+    for (const key of [
+      'FRONTEND_URL',
+      'API_PUBLIC_URL',
+      'CONTENT_ORIGIN',
+    ] as const) {
+      const value = env[key];
+      if (!value) continue;
+      try {
+        const host = new URL(value).hostname;
+        if (
+          /(^|\.)example\.(com|org|net)$/.test(host) ||
+          /\.(local|test|invalid|localhost)$/.test(host) ||
+          host === 'localhost'
+        ) {
+          errors.push(`${key} still points at a sample host (${host})`);
+        }
+      } catch {
+        /* URL errors are reported elsewhere */
+      }
+    }
+  }
+  if (env.APP_ROLE && !['all', 'api', 'worker'].includes(env.APP_ROLE)) {
+    errors.push('APP_ROLE must be all, api or worker');
+  }
   if (
     env.CREDENTIAL_ISSUER_NAME !== undefined &&
     env.CREDENTIAL_ISSUER_NAME.length > 120

@@ -1,3 +1,6 @@
+# In-cluster Redis for development and staging. One pod on one volume: no failover, and
+# backups only through k8s/backup-cronjob.yaml. For production use a managed service with
+# replication and point-in-time recovery (docs/operations/DEPLOYMENT.md).
 apiVersion: apps/v1
 kind: Deployment
 metadata:

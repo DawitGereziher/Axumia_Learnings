@@ -1,9 +1,10 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { workerOptions } from '../config/app-role';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { QUEUE_TRANSCODING } from '../queue/queue.constants';
 
-@Processor(QUEUE_TRANSCODING)
+@Processor(QUEUE_TRANSCODING, workerOptions())
 export class TranscodingProcessor extends WorkerHost {
   private readonly logger = new Logger(TranscodingProcessor.name);
 

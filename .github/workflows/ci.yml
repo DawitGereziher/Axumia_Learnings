@@ -237,6 +237,44 @@ jobs:
       - name: API log
         if: failure()
         run: tail -300 api.log
+  # ── Container images ───────────────────────────────────────────────────────
+  # Builds the three images Kubernetes runs and fails on critical, fixable vulnerabilities in
+  # them (operating-system packages and npm dependencies). Nothing is pushed.
+  images:
+    name: Docker images — build and scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the API image
+        run: docker build -t axumia-backend:ci -f backend/Dockerfile .
+
+      - name: Build the migration image
+        run: docker build -t axumia-backend-migrate:ci --target migrator -f backend/Dockerfile .
+
+      - name: Build the web image
+        run: docker build -t axumia-web:ci --build-arg NEXT_PUBLIC_API_URL=https://learn.example.com -f web/Dockerfile web
+
+      - name: Scan the API image
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: axumia-backend:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Scan the web image
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: axumia-web:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Kubernetes manifests are valid
+        run: |
+          curl -sSfL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz kubeconform
+          ./kubeconform -strict -summary -ignore-missing-schemas k8s/
 
   # ── Web ────────────────────────────────────────────────────────────────────
   frontend:
