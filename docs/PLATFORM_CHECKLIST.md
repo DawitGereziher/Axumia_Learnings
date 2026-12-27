@@ -39,7 +39,7 @@ new features. Change the order whenever you like.
 | 14 | **Privacy and data protection** | ✅ | Phase 7: export, deletion, consent records, retention jobs, age gate, guardian consent, encrypted fields | Done in code. **Needs you:** legal review of the privacy policy and terms | — |
 | 15 | **Course creation and editor** | 🔵 | Rebuilt in #11 | Covered by #11 | #11 |
 | 16 | **Course page** | 🔵 | Rebuilt in #11 | Covered by #11 | #11 |
-| 17 | **Lessons and media** | 🟡 | YouTube, links, PDFs, text, uploaded video (played as the original file), captions and transcripts | HLS transcoding with adaptive quality for slow networks, upload progress and resume, thumbnails. **Needs you:** where transcoding runs | — |
+| 17 | **Lessons and media** | ✅ | Done in #25: uploaded videos are turned into streaming copies at 240p to 720p with a poster frame, and play in the quality each learner's connection allows on the web and the phone; the original plays until the copy is ready; instructors see the preparation status; signed playback links expire after 6 hours (`docs/MEDIA.md`) | **Needs you:** a CORS rule on the private storage bucket so Chrome and Firefox can stream, and whether to prepare the videos uploaded before this change. Segments aren't encrypted | #25 |
 | 18 | **Learning player and progress** | 🟡 | Progress, resume position, locks, completion fixed in the audit | Next/previous lesson, notes, playback speed, keyboard shortcuts, progress that syncs between web and phone | — |
 | 19 | **Quizzes and assessments** | ✅ | Phase 4: server-timed attempts, question pools, shuffled questions and options, atomic attempt limits, course version pinning | Done in code; reviewed again when we reach it | — |
 | 20 | **Certificates** | ✅ | Random IDs, signed, Open Badges 3.0, public verify page, PDF download | Done in code; reviewed again when we reach it | — |
@@ -74,5 +74,6 @@ new features. Change the order whenever you like.
 | 10 | Web design and layout | #22 (on #21) | all passing |
 | 12 | Profiles and settings | #23 (on #22) | all passing |
 | 13 | Instructor onboarding and verification | #24 (on #23) | all passing |
+| 17 | Lessons and media | #25 (on #24) | all passing |
 
 Each part is listed here once its pull request has passing checks; merging is yours. From part 2 on, each pull request is stacked on the one before, so they merge in order without conflicts.
