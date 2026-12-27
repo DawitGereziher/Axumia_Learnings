@@ -3,6 +3,9 @@
  * API the way today's apps do, without any test switch in the server:
  *
  *  - sign-ups carry a birth date and accepted terms, as the web and mobile apps send;
+ *  - the suites' old sample passwords ("Password123!") are found in public breach lists, which
+ *    the API checks when it can reach them; every password of 8+ characters gets a fixed
+ *    suffix on sign-up and sign-in alike, so the accounts are created and used as before;
  *  - a new account's email is marked confirmed in the throwaway database, standing in for
  *    the person typing the emailed code;
  *  - every new video lesson gets an English caption track, as instructors must add before
@@ -46,6 +49,16 @@ export function totpNow(secret, offsetSteps = 0) {
 
 const nativeFetch = globalThis.fetch;
 let adminLogin = null; // { status, body, headers } of the verified admin sign-in
+
+/** Same suffix for the same password, so sign-up and later sign-ins match. */
+export function strengthen(password) {
+  if (typeof password !== 'string' || password.length < 8) return password;
+  if (password === ADMIN_PASSWORD_DEFAULT || password === process.env.REGRESSION_ADMIN_PASSWORD) {
+    return password;
+  }
+  return `${password}~${createHash('sha256').update(password).digest('hex').slice(0, 10)}`;
+}
+const ADMIN_PASSWORD_DEFAULT = 'Blue-Kettle-Orbit-7319!';
 
 function jsonBody(init) {
   try {
@@ -122,6 +135,7 @@ export function installHarness() {
     if (method === 'POST' && /\/auth\/register(\?|$)/.test(target)) {
       const body = jsonBody(init);
       if (body && typeof body === 'object') {
+        body.password = strengthen(body.password);
         if (body.birth_date === undefined) body.birth_date = '1995-05-15';
         if (body.accept_terms === undefined) body.accept_terms = true;
         init = { ...init, body: JSON.stringify(body) };
@@ -148,6 +162,9 @@ export function installHarness() {
       const body = jsonBody(init);
       if (body?.email && String(body.email).toLowerCase() === ADMIN_EMAIL) {
         return adminSignIn(url, init);
+      }
+      if (body && typeof body.password === 'string') {
+        init = { ...init, body: JSON.stringify({ ...body, password: strengthen(body.password) }) };
       }
     }
     const res = await nativeFetch(url, init);
