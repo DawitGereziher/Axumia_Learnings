@@ -255,17 +255,21 @@ jobs:
       - name: Build the web image
         run: docker build -t axumia-web:ci --build-arg NEXT_PUBLIC_API_URL=https://learn.example.com -f web/Dockerfile web
 
+      # Pinned to a full commit (v0.35.0) and a fixed scanner version: trivy-action's version
+      # tags were force-pushed to malicious commits in March 2026, so tags are not trusted here.
       - name: Scan the API image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
         with:
+          version: v0.69.3
           image-ref: axumia-backend:ci
           severity: CRITICAL
           ignore-unfixed: true
           exit-code: '1'
 
       - name: Scan the web image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
         with:
+          version: v0.69.3
           image-ref: axumia-web:ci
           severity: CRITICAL
           ignore-unfixed: true
