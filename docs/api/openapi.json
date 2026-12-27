@@ -2587,6 +2587,72 @@
         "summary": "[Instructor] Add material to lesson"
       }
     },
+    "/api/courses/lessons/{lessonId}/note": {
+      "get": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "LessonNotes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Your note on a lesson (empty when you haven't written one)"
+      },
+      "put": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "LessonNotes_save",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveLessonNoteDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save your note on a lesson; an empty note deletes it"
+      }
+    },
     "/api/courses/lessons/{lessonId}/progress": {
       "post": {
         "tags": [
@@ -3078,6 +3144,35 @@
           }
         ],
         "summary": "Get current user wishlist"
+      }
+    },
+    "/api/courses/{courseId}/notes": {
+      "get": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "LessonNotes_list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "All your notes in a course, in curriculum order"
       }
     },
     "/api/courses/{id}": {
@@ -8367,6 +8462,10 @@
         "required": [
           "reason"
         ],
+        "type": "object"
+      },
+      "SaveLessonNoteDto": {
+        "properties": {},
         "type": "object"
       },
       "SessionCodeDto": {

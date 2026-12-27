@@ -595,7 +595,29 @@
       "yourAnswer": "Write an answer",
       "reply": "Reply"
     },
-    "selectForQa": "Choose a lesson to see its questions."
+    "selectForQa": "Choose a lesson to see its questions.",
+    "notesSaving": "Saving…",
+    "notesSaveFailed": "Couldn't save. It's kept in this browser and saves when you type again.",
+    "exportAllNotes": "Download all notes (.md)",
+    "notesSynced": "Your notes are saved to your account, so they also show in the phone app.",
+    "player": {
+      "speed": "Playback speed",
+      "shortcutsTitle": "Keyboard shortcuts",
+      "close": "Close",
+      "keys": {
+        "playPause": "Play or pause (space too, when the video has focus)",
+        "back10": "Back 10 seconds",
+        "forward10": "Forward 10 seconds",
+        "seek5": "Back or forward 5 seconds",
+        "mute": "Mute or unmute",
+        "fullscreen": "Full screen",
+        "captions": "Captions on or off",
+        "speedKeys": "Slower or faster",
+        "next": "Next lesson",
+        "previous": "Previous lesson",
+        "help": "Show these shortcuts"
+      }
+    }
   },
   "ui": {
     "ssoButtons": {

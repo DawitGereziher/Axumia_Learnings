@@ -304,6 +304,7 @@ export class AccountDeletionService {
       await tx.notification.deleteMany({ where });
       await tx.notificationSetting.deleteMany({ where });
       await tx.pushDevice.deleteMany({ where });
+      await tx.lessonNote.deleteMany({ where });
       await tx.newsletterSubscriber.deleteMany({
         where: { email: user.email.trim().toLowerCase() },
       });

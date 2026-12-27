@@ -43,6 +43,7 @@ Legend: **Enc** = encrypted in the database with `FieldCipher` (AES-256-GCM, one
 | SCORM, cmi5 and xAPI records, LTI links | package and LTI tables | the person; instructor | while the account exists | yes | launches, xAPI statements and LTI links deleted; attempt scores kept anonymously |
 | Reviews, comments, questions, answers, votes, reports | review and Q&A tables | public | while the account exists | yes | kept, shown as from a deleted user |
 | Help requests, bids, sessions, bookings | help and booking tables | the people in them | while the account exists | yes | kept for the other party, shown as from a deleted user |
+| Lesson notes | `lesson_notes` | the person only | while the account exists, also after access to the course ends | yes | deleted |
 | Wishlist, follows, XP, badges | their tables | the person | while the account exists | yes | deleted (wishlist, follows) or kept anonymously |
 | Notifications inbox, notification settings (kinds turned off, digest choice) | `notifications`, `notification_settings` | the person | inbox entries while the account exists; settings until changed | yes | deleted |
 | Phone and browser push registrations (Firebase token, platform, last seen) | `push_devices` | nobody (the system sends to it) | until the app is removed, the person signs out of push, or Firebase says the token is gone | yes, without the token | deleted |

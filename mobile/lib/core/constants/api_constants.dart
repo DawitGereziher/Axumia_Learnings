@@ -88,6 +88,8 @@ class ApiConstants {
   static String toggleLessonComplete(String lessonId) => '/api/courses/lessons/$lessonId/toggle-complete';
   /// The address to play or open a lesson (signed for uploaded files).
   static String lessonVideoUrl(String lessonId) => '/api/courses/lessons/$lessonId/video-url';
+  /// The learner's own note on a lesson, the same one the website shows (GET and PUT).
+  static String lessonNote(String lessonId) => '/api/courses/lessons/$lessonId/note';
 
   // ── Review Endpoints ────────────────────────────────────────────────────────
   /// GET lists a course's reviews (public); POST writes one (buyers only).

@@ -90,6 +90,7 @@ model User {
   notifications             Notification[]
   notificationSetting       NotificationSetting?
   pushDevices               PushDevice[]
+  lessonNotes               LessonNote[]
 
   @@index([deletion_scheduled_for])
   @@map("users")
@@ -438,6 +439,7 @@ model CourseLesson {
   progress         LessonProgress[]
   materials        LessonMaterial[]
   questions        LessonQuestion[]
+  notes            LessonNote[]
   quiz             Quiz? // one optional quiz per lesson
   ltiResourceLinks LtiResourceLink[]
   packageLaunches  PackageLaunch[]
@@ -1957,4 +1959,22 @@ model NewsletterSubscriber {
   updated_at        DateTime  @default(now()) @updatedAt @db.Timestamptz
 
   @@map("newsletter_subscribers")
+}
+
+/// A learner's own notes on a lesson, kept on the server so they follow them between the web
+/// and the phone (platform checklist part 18). Only the learner reads them.
+model LessonNote {
+  id         String       @id @default(uuid()) @db.Uuid
+  user_id    String       @db.Uuid
+  user       User         @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  lesson_id  String       @db.Uuid
+  lesson     CourseLesson @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
+  course_id  String       @db.Uuid
+  body       String
+  created_at DateTime     @default(now()) @db.Timestamptz
+  updated_at DateTime     @updatedAt @db.Timestamptz
+
+  @@unique([user_id, lesson_id])
+  @@index([user_id, course_id])
+  @@map("lesson_notes")
 }

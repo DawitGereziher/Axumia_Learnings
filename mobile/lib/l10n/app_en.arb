@@ -197,5 +197,18 @@
   "notificationsUnread": "{count} unread",
   "markAsRead": "Mark as read",
   "markAllRead": "Mark all as read",
-  "loadMore": "Load more"
+  "loadMore": "Load more",
+  "lessonNotes": "Notes",
+  "notesHint": "Write your notes for this lesson. They're saved to your account and also show on the website.",
+  "notesSaving": "Saving…",
+  "notesSaved": "Saved",
+  "notesSaveFailed": "Couldn't save. Check your connection; it saves when you type again.",
+  "notesLocked": "Enrol in this course to keep notes.",
+  "previousLesson": "Previous lesson",
+  "nextLesson": "Next lesson",
+  "playbackSpeed": "Playback speed",
+  "curriculumCount": "Curriculum ({count})",
+  "resourcesCount": "Resources ({count})",
+  "markDone": "Mark done",
+  "lessonDone": "Done"
 }

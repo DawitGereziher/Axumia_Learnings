@@ -227,6 +227,19 @@ class AppLocalizations {
     'markAsRead': 'Mark as read',
     'markAllRead': 'Mark all as read',
     'loadMore': 'Load more',
+    'lessonNotes': 'Notes',
+    'notesHint': 'Write your notes for this lesson. They\'re saved to your account and also show on the website.',
+    'notesSaving': 'Saving…',
+    'notesSaved': 'Saved',
+    'notesSaveFailed': 'Couldn\'t save. Check your connection; it saves when you type again.',
+    'notesLocked': 'Enrol in this course to keep notes.',
+    'previousLesson': 'Previous lesson',
+    'nextLesson': 'Next lesson',
+    'playbackSpeed': 'Playback speed',
+    'curriculumCount': 'Curriculum ({count})',
+    'resourcesCount': 'Resources ({count})',
+    'markDone': 'Mark done',
+    'lessonDone': 'Done',
   };
 
   static const Map<String, String> _am = {
@@ -428,6 +441,19 @@ class AppLocalizations {
     'markAsRead': 'እንደተነበበ ምልክት አድርግ',
     'markAllRead': 'ሁሉንም እንደተነበቡ ምልክት አድርግ',
     'loadMore': 'ተጨማሪ ጫን',
+    'lessonNotes': 'ማስታወሻዎች',
+    'notesHint': 'ለዚህ ትምህርት ማስታወሻዎን ይጻፉ። በመለያዎ ላይ ይቀመጣሉ፣ በድረ-ገጹም ይታያሉ።',
+    'notesSaving': 'በማስቀመጥ ላይ…',
+    'notesSaved': 'ተቀምጧል',
+    'notesSaveFailed': 'ማስቀመጥ አልተቻለም። ግንኙነትዎን ያረጋግጡ፤ እንደገና ሲጽፉ ይቀመጣል።',
+    'notesLocked': 'ማስታወሻ ለመያዝ በዚህ ኮርስ ይመዝገቡ።',
+    'previousLesson': 'ቀዳሚ ትምህርት',
+    'nextLesson': 'ቀጣይ ትምህርት',
+    'playbackSpeed': 'የማጫወቻ ፍጥነት',
+    'curriculumCount': 'ሥርዓተ ትምህርት ({count})',
+    'resourcesCount': 'ግብዓቶች ({count})',
+    'markDone': 'እንደተጠናቀቀ ምልክት አድርግ',
+    'lessonDone': 'ተጠናቋል',
   };
 
   static const Map<String, Map<String, String>> _all = {
@@ -635,6 +661,19 @@ class AppLocalizations {
   String get markAsRead => _t('markAsRead');
   String get markAllRead => _t('markAllRead');
   String get loadMore => _t('loadMore');
+  String get lessonNotes => _t('lessonNotes');
+  String get notesHint => _t('notesHint');
+  String get notesSaving => _t('notesSaving');
+  String get notesSaved => _t('notesSaved');
+  String get notesSaveFailed => _t('notesSaveFailed');
+  String get notesLocked => _t('notesLocked');
+  String get previousLesson => _t('previousLesson');
+  String get nextLesson => _t('nextLesson');
+  String get playbackSpeed => _t('playbackSpeed');
+  String get curriculumCount => _t('curriculumCount');
+  String get resourcesCount => _t('resourcesCount');
+  String get markDone => _t('markDone');
+  String get lessonDone => _t('lessonDone');
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

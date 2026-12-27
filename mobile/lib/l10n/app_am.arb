@@ -197,5 +197,18 @@
   "notificationsUnread": "{count} ያልተነበቡ",
   "markAsRead": "እንደተነበበ ምልክት አድርግ",
   "markAllRead": "ሁሉንም እንደተነበቡ ምልክት አድርግ",
-  "loadMore": "ተጨማሪ ጫን"
+  "loadMore": "ተጨማሪ ጫን",
+  "lessonNotes": "ማስታወሻዎች",
+  "notesHint": "ለዚህ ትምህርት ማስታወሻዎን ይጻፉ። በመለያዎ ላይ ይቀመጣሉ፣ በድረ-ገጹም ይታያሉ።",
+  "notesSaving": "በማስቀመጥ ላይ…",
+  "notesSaved": "ተቀምጧል",
+  "notesSaveFailed": "ማስቀመጥ አልተቻለም። ግንኙነትዎን ያረጋግጡ፤ እንደገና ሲጽፉ ይቀመጣል።",
+  "notesLocked": "ማስታወሻ ለመያዝ በዚህ ኮርስ ይመዝገቡ።",
+  "previousLesson": "ቀዳሚ ትምህርት",
+  "nextLesson": "ቀጣይ ትምህርት",
+  "playbackSpeed": "የማጫወቻ ፍጥነት",
+  "curriculumCount": "ሥርዓተ ትምህርት ({count})",
+  "resourcesCount": "ግብዓቶች ({count})",
+  "markDone": "እንደተጠናቀቀ ምልክት አድርግ",
+  "lessonDone": "ተጠናቋል"
 }

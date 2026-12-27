@@ -103,6 +103,7 @@ export const EXPORT_SOURCES: Source[] = [
   u('notification_settings', 'notificationSetting'),
   // The registration token column is left out by the secret-column rule above
   u('push_devices', 'pushDevice'),
+  u('lesson_notes', 'lessonNote'),
   u('account_activity', 'auditLog', 'actor_id'),
   // As an instructor
   p('instructor_courses', 'course'),

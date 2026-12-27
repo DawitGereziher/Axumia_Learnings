@@ -187,6 +187,16 @@ class ApiClient {
     return _send('patch', path, (h) => http.patch(uri, headers: h, body: encoded), requiresAuth: requiresAuth);
   }
 
+  static Future<ApiResponse> put(
+    String path, {
+    dynamic body,
+    bool requiresAuth = true,
+  }) {
+    final uri = _buildUri(path);
+    final encoded = body != null ? jsonEncode(body) : null;
+    return _send('put', path, (h) => http.put(uri, headers: h, body: encoded), requiresAuth: requiresAuth);
+  }
+
   static Future<ApiResponse> delete(
     String path, {
     bool requiresAuth = true,
