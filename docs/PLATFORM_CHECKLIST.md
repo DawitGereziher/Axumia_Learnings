@@ -44,8 +44,8 @@ new features. Change the order whenever you like.
 | 19 | **Quizzes and assessments** | ✅ | Phase 4 plus #27: "choose all that apply" questions (exact set only, also in QTI), answers saved as the learner goes and graded if time runs out, a results panel for instructors with pass rate and right answers per question, and the review's right answer fixed for shuffled options | — | #27 |
 | 20 | **Certificates** | ✅ | Phase 4 plus #28: a My certificates page on the web with PDF download, a link to copy, Add to LinkedIn and the signed credential file; shared links preview as "Name completed Course" and stay out of search; Copy link and Add to LinkedIn on the phone | — | #28 |
 | 21 | **Leaderboard, XP, streaks and badges** | 🔵 | Rebuilt in #10 | Covered by #10 | #10 |
-| 22 | **Reviews and ratings** | 🟡 | Verified-buyer reviews, instructor replies, reports; web and mobile | Rating breakdown, sort and filter, moderation queue with reasons, anti-abuse limits | — |
-| 23 | **Lesson Q&A and discussions** | 🟡 | Lesson Q&A on web only | Q&A on mobile, notifications on answers, course-wide discussion board, instructor moderation | — |
+| 22 | **Reviews and ratings** | ✅ | Done in #29: reports take a reason (spam, abuse, fake, off topic, personal details, other), three reports flag a review and alert support, hiding records the moderator's reason, settles every open report and tells the reviewer, instructors hear about new reviews, burst limits on writing, reporting, voting and replying, review lists capped at 50 a page. Rating breakdown, sort and filter were already there | Ask for the reason in the admin panel's hide button once #11 merges | #29 |
+| 23 | **Lesson Q&A and discussions** | ✅ | Done in #30: Q&A follows course access (free previews stay readable), questions about the whole course, views for all, unanswered and my questions, editing and deleting your own posts, instructors and admins hide or delete posts and pick one best answer, notices for new questions and answers, a posting limit, and a Q&A tab on the phone | — | #30 |
 | 24 | **Tutoring bookings and live sessions** | 🟡 | Slots, server-set prices, Zoom/Meet links, reminders, auto-complete, no-show refunds, session monitoring for Zoom | Calendar view, time-zone-safe booking, reschedule, ICS invites, Meet monitoring. **Needs you:** Google Workspace credentials for Meet | — |
 | 25 | **Help-request marketplace** | 🟡 | Post, bid, accept, pay into escrow, complete, release or dispute; admin resolves | Ratings for helpers, dispute evidence upload, time limits shown, search and filters | — |
 | 26 | **Messaging** | 🔴 | Doesn't exist: learners and instructors can't message each other in the app | Direct messages tied to a course, booking or help request, with reporting and blocking. **Needs you:** do you want this? | — |
@@ -78,5 +78,7 @@ new features. Change the order whenever you like.
 | 18 | Learning player and progress | #26 (on #25) | all passing |
 | 19 | Quizzes and assessments | #27 (on #26) | all passing |
 | 20 | Certificates | #28 (on #27) | all passing |
+| 22 | Reviews and ratings | #29 (on #28) | all passing |
+| 23 | Lesson Q&A and discussions | #30 (on #29) | all passing |
 
 Each part is listed here once its pull request has passing checks; merging is yours. From part 2 on, each pull request is stacked on the one before, so they merge in order without conflicts.
