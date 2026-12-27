@@ -51,8 +51,8 @@ new features. Change the order whenever you like.
 | 26 | **Messaging** | ✅ | Done in #33: private messages between an enrolled learner and the course's instructor, the two people in a paid booking, or a student and a helper who bid. Either side can block, remove their own messages or report one, and support reviews reports in context. Learners under the consent age message only about bookings and help requests. Notices go out once until read, there are hourly and daily limits, and it works on the website and the phone | Attachments, and live delivery instead of checking every 10 seconds | #33 |
 | 27 | **Checkout, payments and receipts** | ✅ | Phase 3: double-entry ledger, Chapa re-verification, idempotent checkout, coupons, refunds revoke access, receipts, daily reconciliation | Done in code. **Needs you:** live Chapa keys, refund policy text, tax registration details | (phase 3) |
 | 28 | **Instructor earnings and payouts** | ✅ | Done in #34: net earnings by month for the last year with a table view, totals for each course and service, the days held money becomes available, and a yearly statement to download (every sale, refund, fee and payout with tax withheld), all from the ledger in the instructor's time zone. **Still needs you:** tax registration details before the statement can be an official tax document | Earnings charts on the phone | #34 |
-| 29 | **Instructor analytics** | 🔴 | Basic totals only | Per-course enrolments, completion, drop-off by lesson, quiz results, revenue over time | — |
-| 30 | **E-learning standards (LTI, SCORM/cmi5, xAPI, QTI)** | ✅ | Phase 5: LTI 1.3 Advantage, package player, xAPI, QTI, published OpenAPI | Done in code; reviewed again when we reach it | — |
+| 29 | **Instructor analytics** | ✅ | Done in #35: a Course analytics page for every course, and a detail page per course with new learners by month, completion, learners active in the last 30 days, how many started and finished each lesson with the lesson where most stop, each quiz's attempts, average score and pass rates, and star ratings. Revenue over time is on the earnings page (#34) | Analytics on the phone | #35 |
+| 30 | **E-learning standards (LTI, SCORM/cmi5, xAPI, QTI)** | ✅ | Phase 5, reviewed again for part 30 with nothing to change: LTI 1.3 with deep linking, grades and rosters, per-platform keys; SCORM 1.2, SCORM 2004 and cmi5 packages on a separate content host; xAPI; QTI import and export, including the multiple-choice-with-several-answers type added in #27 | **Needs you:** 1EdTech certification, if you want the logo | (phase 5) |
 | 31 | **Accessibility** | 🟡 | Phase 6: axe checks in CI on public pages, captions required | Axe checks on signed-in pages too, manual keyboard and screen-reader pass of key journeys, accessibility statement | — |
 | 32 | **Security** | 🟡 | Phases 1–2 and the audit closed the known holes | Dependency and secret scanning in CI, security headers checked in tests, a written threat model, an outside penetration test before launch | — |
 | 33 | **Organisations and teams (B2B)** | 🔴 | Doesn't exist | Organisations with seats, admins, SSO and reports. **Needs you:** is this in scope for launch? | — |
@@ -84,5 +84,7 @@ new features. Change the order whenever you like.
 | 25 | Help-request marketplace | #32 (on #31) | all passing |
 | 26 | Messaging | #33 (on #32) | all passing |
 | 28 | Instructor earnings and payouts | #34 (on #33) | all passing |
+| 29 | Instructor analytics | #35 (on #34) | all passing |
+| 30 | E-learning standards | reviewed, no change | — |
 
 Each part is listed here once its pull request has passing checks; merging is yours. From part 2 on, each pull request is stacked on the one before, so they merge in order without conflicts.
