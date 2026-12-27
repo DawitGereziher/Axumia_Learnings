@@ -4139,6 +4139,44 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "Words in the title or description",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_budget",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_budget",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "enum": [
+                "newest",
+                "deadline",
+                "budget"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -4454,6 +4492,113 @@
           }
         ],
         "summary": "[Student] Step 2 — Confirm or dispute session completion"
+      }
+    },
+    "/api/help-requests/sessions/{id}/dispute": {
+      "get": {
+        "tags": [
+          "Help Requests"
+        ],
+        "operationId": "HelpRequests_getDispute",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A disputed session: the reason, the helper's answer, the evidence and the decision"
+      }
+    },
+    "/api/help-requests/sessions/{id}/dispute/evidence": {
+      "post": {
+        "tags": [
+          "Help Requests"
+        ],
+        "operationId": "HelpRequests_addDisputeEvidence",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeEvidenceDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a picture or PDF to a disputed session (student or helper, up to 10 MB)"
+      }
+    },
+    "/api/help-requests/sessions/{id}/dispute/response": {
+      "patch": {
+        "tags": [
+          "Help Requests"
+        ],
+        "operationId": "HelpRequests_respondToDispute",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeResponseDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Helper] Give your side of a disputed session"
       }
     },
     "/api/help-requests/sessions/{id}/link": {
@@ -8420,6 +8565,10 @@
               true
             ],
             "type": "boolean"
+          },
+          "reason": {
+            "maxLength": 2000,
+            "type": "string"
           }
         },
         "required": [
@@ -8737,6 +8886,27 @@
       },
       "DeepLinkResponseDto": {
         "properties": {},
+        "type": "object"
+      },
+      "DisputeEvidenceDto": {
+        "properties": {
+          "note": {
+            "maxLength": 500,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DisputeResponseDto": {
+        "properties": {
+          "text": {
+            "maxLength": 2000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
         "type": "object"
       },
       "EditAnswerDto": {

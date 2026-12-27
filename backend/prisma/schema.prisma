@@ -990,12 +990,20 @@ model HelpSession {
   session_ended_at    DateTime?         @db.Timestamptz
   session_duration_m  Int? // actual duration in minutes (computed from events)
   session_flag        String? // null | "short_session" | "early_end" | "no_start" | "unmonitored"
+  // ── Disputes (part 25) ──────────────────────────────────
+  dispute_reason      String?           @db.VarChar(2000)
+  disputed_at         DateTime?         @db.Timestamptz
+  helper_response     String?           @db.VarChar(2000)
+  /// What the admin decided and why, shown to both sides
+  resolution_note     String?           @db.VarChar(1000)
+  resolved_at         DateTime?         @db.Timestamptz
   created_at          DateTime          @default(now()) @db.Timestamptz
   updated_at          DateTime          @updatedAt @db.Timestamptz
 
   transaction   Transaction?
   sessionEvents SessionEvent[]
   sessionReview SessionReview?
+  evidence      HelpDisputeEvidence[]
 
   @@index([status, helper_completed_at])
   @@map("help_sessions")
@@ -1997,4 +2005,22 @@ model LessonNote {
   @@unique([user_id, lesson_id])
   @@index([user_id, course_id])
   @@map("lesson_notes")
+}
+
+/// A file the student or helper adds to a disputed help session (platform checklist part 25),
+/// kept in private storage and shown to the two of them and to admins.
+model HelpDisputeEvidence {
+  id           String      @id @default(uuid()) @db.Uuid
+  session_id   String      @db.Uuid
+  session      HelpSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
+  uploaded_by  String      @db.Uuid
+  storage_key  String      @db.VarChar(300)
+  filename     String      @db.VarChar(200)
+  content_type String      @db.VarChar(60)
+  size_bytes   Int
+  note         String?     @db.VarChar(500)
+  created_at   DateTime    @default(now()) @db.Timestamptz
+
+  @@index([session_id])
+  @@map("help_dispute_evidence")
 }

@@ -43,6 +43,7 @@ Legend: **Enc** = encrypted in the database with `FieldCipher` (AES-256-GCM, one
 | SCORM, cmi5 and xAPI records, LTI links | package and LTI tables | the person; instructor | while the account exists | yes | launches, xAPI statements and LTI links deleted; attempt scores kept anonymously |
 | Reviews, comments, questions, answers, votes, reports | review and Q&A tables | public | while the account exists | yes | kept, shown as from a deleted user |
 | Help requests, bids, sessions, bookings | help and booking tables | the people in them | while the account exists | yes | kept for the other party, shown as from a deleted user |
+| Help dispute reasons, the helper's answer, and evidence files (pictures or PDFs) | `help_sessions` dispute columns, `help_dispute_evidence`, private storage under `help-disputes/<session>/` | the student, the helper and admins; files by a 10-minute signed link | as long as the session record (it is the record of a payment decision) | yes (the person's own uploads and the dispute text) | kept with the session, like the session itself |
 | Lesson notes | `lesson_notes` | the person only | while the account exists, also after access to the course ends | yes | deleted |
 | Wishlist, follows, XP, badges | their tables | the person | while the account exists | yes | deleted (wishlist, follows) or kept anonymously |
 | Notifications inbox, notification settings (kinds turned off, digest choice) | `notifications`, `notification_settings` | the person | inbox entries while the account exists; settings until changed | yes | deleted |

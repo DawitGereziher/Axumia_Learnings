@@ -77,6 +77,7 @@ export const EXPORT_SOURCES: Source[] = [
   u('bookings', 'booking', 'student_id'),
   u('help_requests', 'helpRequest', 'student_id'),
   u('help_sessions', 'helpSession', 'student_id'),
+  u('help_dispute_evidence', 'helpDisputeEvidence', 'uploaded_by'),
   u('transactions', 'transaction'),
   u('receipts', 'receipt'),
   u('coupon_redemptions', 'couponRedemption'),

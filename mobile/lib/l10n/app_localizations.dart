@@ -263,6 +263,11 @@ class AppLocalizations {
     'qaDelete': 'Delete',
     'qaYourAnswer': 'Write an answer',
     'qaReply': 'Send answer',
+    'disputeTitle': 'Dispute this session?',
+    'disputeBody': 'Say what went wrong. The helper and our support team read this, and the payment stays held until support decides. You can add screenshots or files on the website.',
+    'disputeReasonHint': 'For example: the helper didn\'t join',
+    'disputeSend': 'Send dispute',
+    'disputeSent': 'Dispute sent. The payment is held until support decides.',
   };
 
   static const Map<String, String> _am = {
@@ -500,6 +505,11 @@ class AppLocalizations {
     'qaDelete': 'ሰርዝ',
     'qaYourAnswer': 'መልስ ይጻፉ',
     'qaReply': 'መልሱን ላክ',
+    'disputeTitle': 'ይህን ክፍለ ጊዜ ይቃወማሉ?',
+    'disputeBody': 'ምን እንደተበላሸ ይግለጹ። ረዳቱና የድጋፍ ቡድናችን ይህን ያነባሉ፣ ድጋፍ እስኪወስን ድረስ ክፍያው ተይዞ ይቆያል። በድረ ገጹ ላይ ስክሪንሾት ወይም ፋይሎች ማከል ይችላሉ።',
+    'disputeReasonHint': 'ለምሳሌ፦ ረዳቱ አልተቀላቀሉም',
+    'disputeSend': 'ተቃውሞ ላክ',
+    'disputeSent': 'ተቃውሞው ተልኳል። ድጋፍ እስኪወስን ድረስ ክፍያው ተይዟል።',
   };
 
   static const Map<String, Map<String, String>> _all = {
@@ -743,6 +753,11 @@ class AppLocalizations {
   String get qaDelete => _t('qaDelete');
   String get qaYourAnswer => _t('qaYourAnswer');
   String get qaReply => _t('qaReply');
+  String get disputeTitle => _t('disputeTitle');
+  String get disputeBody => _t('disputeBody');
+  String get disputeReasonHint => _t('disputeReasonHint');
+  String get disputeSend => _t('disputeSend');
+  String get disputeSent => _t('disputeSent');
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

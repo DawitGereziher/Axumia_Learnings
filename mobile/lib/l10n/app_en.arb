@@ -233,5 +233,10 @@
   "qaUnmarkBest": "Remove best",
   "qaDelete": "Delete",
   "qaYourAnswer": "Write an answer",
-  "qaReply": "Send answer"
+  "qaReply": "Send answer",
+  "disputeTitle": "Dispute this session?",
+  "disputeBody": "Say what went wrong. The helper and our support team read this, and the payment stays held until support decides. You can add screenshots or files on the website.",
+  "disputeReasonHint": "For example: the helper didn't join",
+  "disputeSend": "Send dispute",
+  "disputeSent": "Dispute sent. The payment is held until support decides."
 }

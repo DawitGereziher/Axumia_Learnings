@@ -45,6 +45,12 @@ const SAMPLE: { [E in NotificationEvent]: Parameters<(typeof en)[E]>[0] } = {
     from_slot: '2026-12-29T07:00:00Z',
     student: 'Abebe',
   },
+  help_session_disputed: { request: 'Calculus homework' },
+  help_dispute_resolved: {
+    request: 'Calculus homework',
+    outcome: 'refund',
+    note: 'The session did not take place',
+  },
 };
 
 describe('notification catalog (part 8)', () => {

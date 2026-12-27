@@ -326,6 +326,11 @@ export default function HelpRequestDetailPage() {
                               <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                                 {bid.helper?.headline || t('verifiedAxumiaEducator')}
                               </div>
+                              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                                {bid.helper?.rating
+                                  ? t('helperRating', { average: bid.helper.rating.average, count: bid.helper.rating.count })
+                                  : t('helperNoRating')}
+                              </div>
                             </div>
                           </div>
 

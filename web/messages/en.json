@@ -1653,7 +1653,12 @@
       "proposalMessage": "Proposal Message *",
       "explainWhyYouRe": "Explain why you’re the right tutor and how you’d approach this…",
       "sending": "Sending…",
-      "sendProposal": "Send Proposal"
+      "sendProposal": "Send Proposal",
+      "sortLabel": "Sort requests",
+      "sortNewest": "Newest",
+      "sortDeadline": "Deadline soonest",
+      "sortBudget": "Highest budget",
+      "maxBudgetLabel": "Budget up to (ETB/h)"
     },
     "myCourses": {
       "welcomeBackKeepYour": "Welcome back. Keep your",
@@ -1884,7 +1889,9 @@
       "theStudentHasAccepted": "The student has accepted your bid. Generate or attach your Google Meet / Zoom meeting room for this session.",
       "connectVirtualClassroom": "Connect Virtual Classroom",
       "axumiaEscrowProtection": "Axumia Escrow Protection",
-      "fundsAreSecuredIn": "Funds are secured in escrow upon offer acceptance. Payment is only disbursed to the instructor after you confirm completion and review the delivered assistance."
+      "fundsAreSecuredIn": "Funds are secured in escrow upon offer acceptance. Payment is only disbursed to the instructor after you confirm completion and review the delivered assistance.",
+      "helperRating": "★ {average} from {count, plural, one {# session} other {# sessions}}",
+      "helperNoRating": "No session ratings yet"
     },
     "helpRequestsMine": {
       "viewDetails": "View Details",
@@ -1933,7 +1940,13 @@
         "completed": "Session completed",
         "disputed": "Session disputed",
         "cancelled": "Session cancelled"
-      }
+      },
+      "autoConfirmAt": "If you do nothing, the session confirms itself on {at}.",
+      "disputeReasonRequired": "Say what went wrong before you send the dispute.",
+      "disputeReasonLabel": "What went wrong?",
+      "disputeReasonPlaceholder": "For example: the helper didn't join, or the session ended early.",
+      "disputeReasonHint": "The helper and our support team read this. You can add screenshots or files once it is sent.",
+      "sendDispute": "Send dispute"
     },
     "helpRequestsBids": {
       "failedToSetMeeting": "Failed to set meeting link",
@@ -1975,7 +1988,8 @@
       "withdrawBidFailed": "Could not withdraw the bid.",
       "awaitingStudentConfirmation": "You marked this session complete. Waiting for the student to confirm (automatic after 24 hours).",
       "sessionDisputed": "The student reported a problem with this session. An admin is reviewing it.",
-      "awaitingStudent": "Awaiting student confirmation"
+      "awaitingStudent": "Awaiting student confirmation",
+      "autoConfirmAt": "If the student does nothing, it confirms itself on {at}."
     },
     "instructorPayouts": {
       "failedToLoadPayout": "Failed to load payout data",
@@ -3007,5 +3021,30 @@
       "approved": "Verified",
       "rejected": "Needs changes"
     }
+  },
+  "helpDispute": {
+    "title": "Dispute",
+    "decidedTitle": "Dispute decided",
+    "decided": "Our support team decided this dispute.",
+    "decidedWithNote": "Our support team decided this dispute: {note}",
+    "studentSaid": "What the student said",
+    "helperSaid": "The helper's side",
+    "noReason": "No reason given.",
+    "noResponse": "No answer yet.",
+    "responsePlaceholder": "Say what happened in the session, in your own words.",
+    "saveResponse": "Save my answer",
+    "responseSaved": "Your answer is saved.",
+    "evidence": "Evidence",
+    "noEvidence": "No files added yet.",
+    "fromStudent": "from the student",
+    "fromHelper": "from the helper",
+    "notePlaceholder": "A note about the file (optional)",
+    "addFile": "Add a file",
+    "fileHint": "PNG, JPEG, WebP or PDF, up to 10 MB. Only the two of you and support can see it.",
+    "fileTooLarge": "That file is larger than 10 MB.",
+    "uploaded": "{name} was added.",
+    "uploadFailed": "The file couldn't be added.",
+    "saveFailed": "Your answer couldn't be saved.",
+    "loadFailed": "The dispute couldn't be loaded."
   }
 }

@@ -1377,7 +1377,12 @@
       "proposalMessage": "የሀሳብ መልእክት *",
       "explainWhyYouRe": "ለምን ትክክለኛው አስጠኚ እንደሆኑ እና እንዴት እንደሚቀርቡት ያብራሩ…",
       "sending": "በመላክ ላይ…",
-      "sendProposal": "ሀሳቡን ላክ"
+      "sendProposal": "ሀሳቡን ላክ",
+      "sortLabel": "ጥያቄዎችን ደርድር",
+      "sortNewest": "አዲስ",
+      "sortDeadline": "ቀነ ገደቡ የቀረበ",
+      "sortBudget": "ከፍተኛ በጀት",
+      "maxBudgetLabel": "በጀት እስከ (ብር/ሰዓት)"
     },
     "myCourses": {
       "welcomeBackKeepYour": "እንኳን ደህና ተመለሱ። ጉዞዎን",
@@ -1608,7 +1613,9 @@
       "theStudentHasAccepted": "ተማሪው ጨረታዎን ተቀብለዋል። ለዚህ ክፍለ ጊዜ የGoogle Meet / Zoom ስብሰባ ክፍልዎን ይፍጠሩ ወይም ያያይዙ።",
       "connectVirtualClassroom": "ምናባዊ ክፍል ያገናኙ",
       "axumiaEscrowProtection": "የAxumia የዋስትና ጥበቃ",
-      "fundsAreSecuredIn": "ቅናሹ ሲቀበል ገንዘቡ በዋስትና ይያዛል። ክፍያው ለአስተማሪው የሚሰጠው መጠናቀቁን አረጋግጠው የተሰጠውን እገዛ ከገመገሙ በኋላ ብቻ ነው።"
+      "fundsAreSecuredIn": "ቅናሹ ሲቀበል ገንዘቡ በዋስትና ይያዛል። ክፍያው ለአስተማሪው የሚሰጠው መጠናቀቁን አረጋግጠው የተሰጠውን እገዛ ከገመገሙ በኋላ ብቻ ነው።",
+      "helperRating": "★ {average} ከ{count, plural, one {# ክፍለ ጊዜ} other {# ክፍለ ጊዜዎች}}",
+      "helperNoRating": "እስካሁን የክፍለ ጊዜ ደረጃ የለም"
     },
     "helpRequestsMine": {
       "viewDetails": "ዝርዝሮችን ይመልከቱ",
@@ -1657,7 +1664,13 @@
         "completed": "ክፍለ ጊዜው ተጠናቋል",
         "disputed": "ክፍለ ጊዜው ክርክር ላይ ነው",
         "cancelled": "ክፍለ ጊዜው ተሰርዟል"
-      }
+      },
+      "autoConfirmAt": "ምንም ካላደረጉ ክፍለ ጊዜው በ{at} በራሱ ይረጋገጣል።",
+      "disputeReasonRequired": "ተቃውሞውን ከመላክዎ በፊት ምን እንደተበላሸ ይግለጹ።",
+      "disputeReasonLabel": "ምን ተበላሸ?",
+      "disputeReasonPlaceholder": "ለምሳሌ፦ ረዳቱ አልተቀላቀሉም፣ ወይም ክፍለ ጊዜው ቀድሞ አለቀ።",
+      "disputeReasonHint": "ረዳቱና የድጋፍ ቡድናችን ይህን ያነባሉ። ከተላከ በኋላ ስክሪንሾት ወይም ፋይሎች ማከል ይችላሉ።",
+      "sendDispute": "ተቃውሞ ላክ"
     },
     "helpRequestsBids": {
       "failedToSetMeeting": "የስብሰባ አገናኝ ማስቀመጥ አልተቻለም",
@@ -1699,7 +1712,8 @@
       "withdrawBidFailed": "ጨረታውን ማንሳት አልተቻለም።",
       "awaitingStudentConfirmation": "ይህን ክፍለ ጊዜ እንደተጠናቀቀ ምልክት አድርገዋል። ተማሪው እስኪያረጋግጡ በመጠበቅ ላይ (ከ24 ሰዓታት በኋላ በራሱ ይረጋገጣል)።",
       "sessionDisputed": "ተማሪው በዚህ ክፍለ ጊዜ ላይ ችግር ሪፖርት አድርገዋል። አስተዳዳሪ እየገመገሙት ነው።",
-      "awaitingStudent": "የተማሪውን ማረጋገጫ በመጠበቅ ላይ"
+      "awaitingStudent": "የተማሪውን ማረጋገጫ በመጠበቅ ላይ",
+      "autoConfirmAt": "ተማሪው ምንም ካላደረጉ በ{at} በራሱ ይረጋገጣል።"
     },
     "instructorPayouts": {
       "failedToLoadPayout": "የክፍያ መረጃን መጫን አልተቻለም",
@@ -2731,5 +2745,30 @@
       "approved": "ተረጋግጧል",
       "rejected": "ለውጥ ያስፈልገዋል"
     }
+  },
+  "helpDispute": {
+    "title": "ተቃውሞ",
+    "decidedTitle": "ተቃውሞው ተወስኗል",
+    "decided": "የድጋፍ ቡድናችን ይህን ተቃውሞ ወስኗል።",
+    "decidedWithNote": "የድጋፍ ቡድናችን ይህን ተቃውሞ ወስኗል፦ {note}",
+    "studentSaid": "ተማሪው ያሉት",
+    "helperSaid": "የረዳቱ ወገን",
+    "noReason": "ምክንያት አልተሰጠም።",
+    "noResponse": "እስካሁን መልስ የለም።",
+    "responsePlaceholder": "በክፍለ ጊዜው የሆነውን በራስዎ ቃል ይግለጹ።",
+    "saveResponse": "መልሴን አስቀምጥ",
+    "responseSaved": "መልስዎ ተቀምጧል።",
+    "evidence": "ማስረጃ",
+    "noEvidence": "እስካሁን ምንም ፋይል አልተጨመረም።",
+    "fromStudent": "ከተማሪው",
+    "fromHelper": "ከረዳቱ",
+    "notePlaceholder": "ስለ ፋይሉ ማስታወሻ (አማራጭ)",
+    "addFile": "ፋይል አክል",
+    "fileHint": "PNG፣ JPEG፣ WebP ወይም PDF፣ እስከ 10 MB። እናንተ ሁለታችሁና ድጋፍ ብቻ ታዩታላችሁ።",
+    "fileTooLarge": "ፋይሉ ከ10 MB በላይ ነው።",
+    "uploaded": "{name} ተጨምሯል።",
+    "uploadFailed": "ፋይሉ ሊጨመር አልቻለም።",
+    "saveFailed": "መልስዎ ሊቀመጥ አልቻለም።",
+    "loadFailed": "ተቃውሞው ሊጫን አልቻለም።"
   }
 }
