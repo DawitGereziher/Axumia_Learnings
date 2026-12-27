@@ -12,7 +12,7 @@ import MessagesLink from '@/components/messages/MessagesLink';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 
-import { Settings, LogOut, ShieldCheck, Wallet, Search, Heart, Trophy, BookOpen, LifeBuoy, Gavel, Bell, Award, MessageSquare, BarChart3 } from 'lucide-react';
+import { Settings, LogOut, ShieldCheck, Wallet, Search, Heart, Trophy, BookOpen, LifeBuoy, Gavel, Bell, Award, MessageSquare, BarChart3, Building2 } from 'lucide-react';
 
 const getFullUrl = (url?: string | null) => {
   if (!url) return null;
@@ -238,6 +238,9 @@ export default function Navbar() {
                         <BookOpen size={15} aria-hidden="true" /> {t('nav.myTeachingCourses')}
                       </Link>
                     )}
+                    <Link id="nav-organisations-link" href="/organisations" style={dropdownItemStyle}>
+                      <Building2 size={15} aria-hidden="true" /> {t('nav.organisations')}
+                    </Link>
                     <Link id="nav-help-mine-link" href="/help-requests/mine" style={dropdownItemStyle}>
                       <LifeBuoy size={15} aria-hidden="true" /> {t('nav.myHelpRequests')}
                     </Link>
