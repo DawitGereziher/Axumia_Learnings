@@ -186,7 +186,8 @@ export default function Navbar() {
                     id="user-avatar-btn"
                     type="button"
                     title={user.email}
-                    aria-label={t('nav.accountMenu')}
+                    // Starts with the initials it shows, so voice control can name it (WCAG 2.5.3)
+                    aria-label={userAvatar ? t('nav.accountMenu') : `${initials}, ${t('nav.accountMenu')}`}
                     aria-haspopup="true"
                     aria-expanded={accountOpen}
                     aria-controls="account-menu"
