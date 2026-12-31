@@ -137,9 +137,12 @@ export class LeaderboardService {
 
   private window(column: string, b: PeriodBounds): Prisma.Sql {
     const col = Prisma.raw(column);
+    // `to` is "now" in the app's clock; a second of slack keeps a row written in the same
+    // millisecond (or with the database's finer clock) inside the period.
+    const to = new Date(b.to.getTime() + 1000);
     return b.from
-      ? Prisma.sql`${col} >= ${b.from} AND ${col} < ${b.to}`
-      : Prisma.sql`${col} < ${b.to}`;
+      ? Prisma.sql`${col} >= ${b.from} AND ${col} < ${to}`
+      : Prisma.sql`${col} < ${to}`;
   }
 
   // ─── Learners ─────────────────────────────────────────────────────────────
