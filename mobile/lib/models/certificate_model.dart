@@ -17,6 +17,9 @@ class CertificateModel {
   /// API path of the PDF (needs the learner's token).
   final String? downloadPath;
 
+  /// LinkedIn's "add certification" form, filled in for this certificate; null when revoked.
+  final String? linkedInUrl;
+
   CertificateModel({
     required this.id,
     required this.certificateNumber,
@@ -28,6 +31,7 @@ class CertificateModel {
     this.revocationReason,
     this.verificationUrl,
     this.downloadPath,
+    this.linkedInUrl,
   });
 
   bool get isRevoked => status == 'revoked';
@@ -49,6 +53,8 @@ class CertificateModel {
       revocationReason: text('revocation_reason'),
       verificationUrl: text('verification_url'),
       downloadPath: text('download_url'),
+      // Only LinkedIn's own address is opened from here
+      linkedInUrl: (text('linkedin_url') ?? '').startsWith('https://www.linkedin.com/') ? text('linkedin_url') : null,
     );
   }
 }

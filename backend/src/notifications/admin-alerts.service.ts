@@ -14,6 +14,11 @@ export interface AdminAlert {
   body: string;
   /** Path inside the web app */
   link?: string;
+  /**
+   * Console area the alert belongs to (admin/admin-areas.ts). Admins limited to other areas
+   * don't get it; full admins always do.
+   */
+  area?: 'support' | 'kyc' | 'finance' | 'content';
 }
 
 const EMAIL_PATTERN = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
@@ -61,7 +66,19 @@ export class AdminAlertsService {
     let admins: { id: string; email: string }[] = [];
     try {
       admins = await this.prisma.user.findMany({
-        where: { role: 'admin', status: 'active', deleted_at: null },
+        where: {
+          role: 'admin',
+          status: 'active',
+          deleted_at: null,
+          ...(alert.area
+            ? {
+                OR: [
+                  { admin_areas: { isEmpty: true } },
+                  { admin_areas: { has: alert.area } },
+                ],
+              }
+            : {}),
+        },
         select: { id: true, email: true },
       });
     } catch (err) {

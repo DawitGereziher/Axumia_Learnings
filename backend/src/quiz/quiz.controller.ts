@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Patch,
+  Put,
   Delete,
   Param,
   Body,
@@ -39,7 +40,8 @@ import { CreateQuizDto } from './dto/create-quiz.dto';
 import { UpdateQuizDto } from './dto/update-quiz.dto';
 import { CreateQuestionDto } from './dto/create-question.dto';
 import { UpdateQuestionDto } from './dto/update-question.dto';
-import { SubmitAttemptDto } from './dto/submit-attempt.dto';
+import { SaveAnswersDto, SubmitAttemptDto } from './dto/submit-attempt.dto';
+import { Throttle } from '@nestjs/throttler';
 
 @ApiTags('Quizzes')
 @Controller('quizzes')
@@ -99,6 +101,28 @@ export class QuizController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.attempts.submit(user.id, quizId, dto);
+  }
+
+  // ─── Student: Save answers while the attempt is open (part 19) ─────────────────
+
+  @Put(':id/attempts/:attemptId/answers')
+  @UseGuards(DAuthGuard)
+  @ApiBearerAuth()
+  @Throttle({
+    short: { limit: 5, ttl: 1000 },
+    long: { limit: 240, ttl: 60_000 },
+  })
+  @ApiOperation({
+    summary:
+      'Save the answers given so far on an open attempt. If time runs out before you submit, these are graded.',
+  })
+  saveAnswers(
+    @Param('id', ParseUUIDPipe) quizId: string,
+    @Param('attemptId', ParseUUIDPipe) attemptId: string,
+    @Body() dto: SaveAnswersDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.attempts.saveAnswers(user.id, quizId, attemptId, dto.answers);
   }
 
   // ─── Student: View my past attempts ──────────────────────────────────────────
@@ -258,6 +282,22 @@ export class QuizController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.quiz.reorderQuestion(user.id, quizId, questionId, direction);
+  }
+
+  // ─── Instructor: Results (part 19) ─────────────────────────────────────────────
+
+  @Get(':id/results')
+  @UseGuards(DAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary:
+      'How a quiz is going: pass rate, average score and how often each question is answered right (instructor)',
+  })
+  getResults(
+    @Param('id', ParseUUIDPipe) quizId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.quiz.getResults(user.id, quizId);
   }
 
   // ─── Instructor: View all student attempts ────────────────────────────────────

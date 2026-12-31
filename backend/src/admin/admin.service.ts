@@ -3,8 +3,10 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  Optional,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { NotificationsInboxService } from '../notifications/inbox/notifications-inbox.service';
 import { AuditService } from '../identity/audit.service';
 import type { AuthUser } from '../common/decorators/current-user.decorator';
 import { ModuleRef } from '@nestjs/core';
@@ -42,6 +44,7 @@ export class AdminService {
     private kycVault: KycVaultService,
     private privacySettings: PrivacySettings,
     private courses: CoursesService,
+    @Optional() private inbox?: NotificationsInboxService,
   ) {}
 
   /** A registered BullMQ queue (QueueModule is global), or null when the name is unknown. */
@@ -434,6 +437,23 @@ export class AdminService {
         where: { id: profile.user_id, role: 'student' },
         data: { role: 'instructor' },
       });
+    }
+
+    // The applicant learns the decision, with what to fix when it is a rejection (part 13)
+    if (status === 'approved') {
+      await this.inbox?.notifyEventAndEmail(
+        profile.user_id,
+        'kyc_approved',
+        {},
+        '/instructor/courses',
+      );
+    } else {
+      await this.inbox?.notifyEventAndEmail(
+        profile.user_id,
+        'kyc_rejected',
+        { reason: data.kyc_rejection_reason as string },
+        '/settings/instructor?tab=kyc',
+      );
     }
 
     return updated;

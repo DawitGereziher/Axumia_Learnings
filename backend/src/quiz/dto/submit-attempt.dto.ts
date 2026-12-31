@@ -22,7 +22,7 @@ export class SubmittedAnswerDto {
 
   @ApiProperty({
     description:
-      'For choice questions, the index of the option as shown in this attempt; for text, the answer',
+      'For choice questions, the index of the option as shown in this attempt (for multiple_select, every picked index joined by commas, e.g. "0,2"); for text, the answer',
   })
   @IsString()
   @MaxLength(2000)
@@ -57,4 +57,14 @@ export class SubmitAttemptDto {
   @IsNumber()
   @Min(0)
   time_taken?: number;
+}
+
+/** The answers given so far on an open attempt (part 19). */
+export class SaveAnswersDto {
+  @ApiProperty({ type: [SubmittedAnswerDto] })
+  @IsArray()
+  @ArrayMaxSize(500)
+  @ValidateNested({ each: true })
+  @Type(() => SubmittedAnswerDto)
+  answers: SubmittedAnswerDto[];
 }

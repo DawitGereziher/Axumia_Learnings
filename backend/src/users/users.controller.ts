@@ -33,6 +33,7 @@ import {
   CurrentUser,
   AuthUser,
 } from '../common/decorators/current-user.decorator';
+import { InstructorOnboardingService } from './onboarding/instructor-onboarding.service';
 import { AccountSessionsService } from './sessions/account-sessions.service';
 import { UsersService } from './users.service';
 import { UpdatePreferencesDto } from './dto/update-preferences.dto';
@@ -60,6 +61,7 @@ export class UsersController {
     private storageService: StorageService,
     private adminService: AdminService,
     private sessions: AccountSessionsService,
+    private onboarding: InstructorOnboardingService,
   ) {}
 
   // ── Student: My Profile ──────────────────────────────────────────────────
@@ -92,6 +94,17 @@ export class UsersController {
     @Body() dto: UpdatePreferencesDto,
   ) {
     return this.usersService.updatePreferences(user.id, dto);
+  }
+
+  // ── Becoming an instructor (part 13) ─────────────────────────────────────
+
+  @Get('me/instructor-onboarding')
+  @ApiOperation({
+    summary:
+      'My steps from sign-up to teaching: profile, photo, identity check, first course',
+  })
+  instructorOnboarding(@CurrentUser('id') userId: string) {
+    return this.onboarding.forUser(userId);
   }
 
   // ── Where I'm signed in (part 12) ────────────────────────────────────────
