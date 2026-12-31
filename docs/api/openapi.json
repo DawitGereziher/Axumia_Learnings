@@ -4300,6 +4300,351 @@
         "summary": "Public keys that sign our credentials (RFC 7517)"
       }
     },
+    "/api/exams": {
+      "get": {
+        "tags": [
+          "exams"
+        ],
+        "operationId": "Exams_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Published mock exams, with my best and last results"
+      }
+    },
+    "/api/exams/admin/blueprints": {
+      "get": {
+        "tags": [
+          "exams"
+        ],
+        "operationId": "Exams_adminList",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "exams"
+        ],
+        "operationId": "Exams_upsert",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add or update exam blueprints by slug (admin)"
+      }
+    },
+    "/api/exams/admin/blueprints/{id}/status": {
+      "patch": {
+        "tags": [
+          "exams"
+        ],
+        "operationId": "Exams_setStatus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/exams/attempts": {
+      "post": {
+        "tags": [
+          "exams"
+        ],
+        "operationId": "Exams_start",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start a timed mock exam, or resume the open one"
+      }
+    },
+    "/api/exams/attempts/{id}": {
+      "get": {
+        "tags": [
+          "exams"
+        ],
+        "operationId": "Exams_view",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/exams/attempts/{id}/answers": {
+      "put": {
+        "tags": [
+          "exams"
+        ],
+        "operationId": "Exams_save",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswersDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save answers while the exam is open"
+      }
+    },
+    "/api/exams/attempts/{id}/result": {
+      "get": {
+        "tags": [
+          "exams"
+        ],
+        "operationId": "Exams_result",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/exams/attempts/{id}/submit": {
+      "post": {
+        "tags": [
+          "exams"
+        ],
+        "operationId": "Exams_submit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/exams/history": {
+      "get": {
+        "tags": [
+          "exams"
+        ],
+        "operationId": "Exams_history",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/exams/org/{orgId}/results": {
+      "get": {
+        "tags": [
+          "exams"
+        ],
+        "operationId": "Exams_orgResults",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orgId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mock results of an organisation's members (its owners and admins)"
+      }
+    },
+    "/api/exams/{slug}": {
+      "get": {
+        "tags": [
+          "exams"
+        ],
+        "operationId": "Exams_detail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One mock exam, with my predicted score and study plan"
+      }
+    },
     "/api/finance/receipts": {
       "get": {
         "tags": [
@@ -11968,6 +12313,10 @@
         "properties": {},
         "type": "object"
       },
+      "ImportDto": {
+        "properties": {},
+        "type": "object"
+      },
       "InitDataDto": {
         "properties": {},
         "type": "object"
@@ -12324,6 +12673,10 @@
         "properties": {},
         "type": "object"
       },
+      "StatusDto": {
+        "properties": {},
+        "type": "object"
+      },
       "SubmitAttemptDto": {
         "properties": {
           "answers": {
@@ -12345,6 +12698,10 @@
         "required": [
           "answers"
         ],
+        "type": "object"
+      },
+      "SubmitDto": {
+        "properties": {},
         "type": "object"
       },
       "SubmitInstructorProfileDto": {

@@ -1,0 +1,395 @@
+{
+ "title": "Grade 12 Mathematics: mock exam questions (sample)",
+ "subject": "mathematics",
+ "grade": 12,
+ "language": "en",
+ "purpose": "exam",
+ "status": "published",
+ "source": "Written by Axumia as a starting sample, not taken from past national exams. A Grade 12 maths teacher should review it before launch.",
+ "questions": [
+  {
+   "skill_slug": "et.mathematics.g12.u1",
+   "type": "multiple_choice",
+   "stem": "What is the 20th term of the arithmetic sequence 3, 7, 11, …?",
+   "options": [
+    "75",
+    "79",
+    "83",
+    "80"
+   ],
+   "correct": "1",
+   "explanation": "aₙ = a₁ + (n − 1)d = 3 + 19 × 4 = 79."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u1",
+   "type": "multiple_choice",
+   "stem": "What is the sum of the first 10 terms of 2, 4, 6, …?",
+   "options": [
+    "100",
+    "110",
+    "120",
+    "90"
+   ],
+   "correct": "1",
+   "explanation": "2 + 4 + … + 20 = 10 × (2 + 20) / 2 = 110."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u1",
+   "type": "multiple_choice",
+   "stem": "What is the sum of the infinite geometric series 1 + 1/2 + 1/4 + …?",
+   "options": [
+    "1",
+    "2",
+    "4",
+    "It has no sum"
+   ],
+   "correct": "1",
+   "explanation": "S = a / (1 − r) = 1 / (1 − 1/2) = 2."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u1",
+   "type": "multiple_choice",
+   "stem": "What is the common ratio of the geometric sequence 5, 15, 45, …?",
+   "options": [
+    "3",
+    "10",
+    "1/3",
+    "5"
+   ],
+   "correct": "0",
+   "explanation": "15 ÷ 5 = 3."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u2",
+   "type": "multiple_choice",
+   "stem": "What is lim (x → 2) of (x² − 4)/(x − 2)?",
+   "options": [
+    "0",
+    "2",
+    "4",
+    "It does not exist"
+   ],
+   "correct": "2",
+   "explanation": "(x² − 4)/(x − 2) = x + 2 for x ≠ 2, which tends to 4."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u2",
+   "type": "multiple_choice",
+   "stem": "What is lim (x → ∞) of (3x² + 1)/(x² − 5)?",
+   "options": [
+    "0",
+    "1",
+    "3",
+    "∞"
+   ],
+   "correct": "2",
+   "explanation": "Divide top and bottom by x²: the limit is 3/1 = 3."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u2",
+   "type": "multiple_choice",
+   "stem": "What is lim (x → 0) of (sin x)/x?",
+   "options": [
+    "0",
+    "1",
+    "∞",
+    "It does not exist"
+   ],
+   "correct": "1",
+   "explanation": "A standard limit: (sin x)/x → 1 as x → 0 (x in radians)."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u2",
+   "type": "multiple_choice",
+   "stem": "Where is f(x) = 1/(x − 1) not continuous?",
+   "options": [
+    "x = 0",
+    "x = 1",
+    "x = −1",
+    "It is continuous everywhere"
+   ],
+   "correct": "1",
+   "explanation": "f is undefined at x = 1, so it is not continuous there."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u3",
+   "type": "multiple_choice",
+   "stem": "What is the derivative of x³?",
+   "options": [
+    "x²",
+    "3x²",
+    "3x³",
+    "x⁴/4"
+   ],
+   "correct": "1",
+   "explanation": "Power rule: d/dx xⁿ = n·xⁿ⁻¹."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u3",
+   "type": "multiple_choice",
+   "stem": "What is the derivative of sin x?",
+   "options": [
+    "cos x",
+    "−cos x",
+    "−sin x",
+    "tan x"
+   ],
+   "correct": "0",
+   "explanation": "d/dx sin x = cos x."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u3",
+   "type": "multiple_choice",
+   "stem": "What is the derivative of e^(2x)?",
+   "options": [
+    "e^(2x)",
+    "2e^(2x)",
+    "2x·e^(2x − 1)",
+    "e^(2x)/2"
+   ],
+   "correct": "1",
+   "explanation": "Chain rule: d/dx e^(u) = e^(u)·u′, and u′ = 2."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u3",
+   "type": "multiple_choice",
+   "stem": "What is the derivative of ln x (x > 0)?",
+   "options": [
+    "x",
+    "1/x",
+    "(ln x)/x",
+    "eˣ"
+   ],
+   "correct": "1",
+   "explanation": "d/dx ln x = 1/x."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u3",
+   "type": "multiple_choice",
+   "stem": "What is the derivative of x·sin x?",
+   "options": [
+    "cos x",
+    "sin x + x cos x",
+    "x cos x",
+    "sin x − x cos x"
+   ],
+   "correct": "1",
+   "explanation": "Product rule: (uv)′ = u′v + uv′ = sin x + x cos x."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u4",
+   "type": "multiple_choice",
+   "stem": "At which x does f(x) = x² − 4x + 1 have its minimum?",
+   "options": [
+    "x = −2",
+    "x = 1",
+    "x = 2",
+    "x = 4"
+   ],
+   "correct": "2",
+   "explanation": "f′(x) = 2x − 4 = 0 at x = 2, and f″ = 2 > 0, so it is a minimum."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u4",
+   "type": "multiple_choice",
+   "stem": "What is the slope of the tangent to y = x² at x = 3?",
+   "options": [
+    "3",
+    "6",
+    "9",
+    "2"
+   ],
+   "correct": "1",
+   "explanation": "y′ = 2x, so the slope at x = 3 is 6."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u4",
+   "type": "multiple_choice",
+   "stem": "Where is f(x) = x³ − 3x increasing?",
+   "options": [
+    "−1 < x < 1",
+    "x < −1 or x > 1",
+    "x > 0 only",
+    "For every x"
+   ],
+   "correct": "1",
+   "explanation": "f′(x) = 3x² − 3 > 0 when x² > 1."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u4",
+   "type": "multiple_choice",
+   "stem": "A rectangle has a perimeter of 20 cm. What is the largest area it can have?",
+   "options": [
+    "20 cm²",
+    "24 cm²",
+    "25 cm²",
+    "100 cm²"
+   ],
+   "correct": "2",
+   "explanation": "With sides x and 10 − x, A = x(10 − x) is largest at x = 5: A = 25."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u5",
+   "type": "multiple_choice",
+   "stem": "What is ∫ 2x dx?",
+   "options": [
+    "2 + C",
+    "x² + C",
+    "2x² + C",
+    "x²/2 + C"
+   ],
+   "correct": "1",
+   "explanation": "The antiderivative of 2x is x², plus a constant."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u5",
+   "type": "multiple_choice",
+   "stem": "What is ∫ from 0 to 1 of x² dx?",
+   "options": [
+    "1/2",
+    "1/3",
+    "1",
+    "2/3"
+   ],
+   "correct": "1",
+   "explanation": "[x³/3] from 0 to 1 = 1/3."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u5",
+   "type": "multiple_choice",
+   "stem": "What is ∫ cos x dx?",
+   "options": [
+    "−sin x + C",
+    "sin x + C",
+    "cos x + C",
+    "−cos x + C"
+   ],
+   "correct": "1",
+   "explanation": "d/dx sin x = cos x."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u5",
+   "type": "multiple_choice",
+   "stem": "What is the area under y = 3 from x = 0 to x = 4?",
+   "options": [
+    "7",
+    "12",
+    "3",
+    "4"
+   ],
+   "correct": "1",
+   "explanation": "A rectangle of height 3 and width 4: 12 square units."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u6",
+   "type": "multiple_choice",
+   "stem": "In a proof by induction that P(n) holds for all n ≥ 1, after checking P(1), what do you show?",
+   "options": [
+    "P(k) is true for one value of k",
+    "If P(k) is true, then P(k + 1) is true",
+    "P(k + 1) implies P(k)",
+    "P(n) is true for one large n"
+   ],
+   "correct": "1",
+   "explanation": "The inductive step: P(k) ⇒ P(k + 1) for every k ≥ 1."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u6",
+   "type": "multiple_choice",
+   "stem": "What is the contrapositive of “If p, then q”?",
+   "options": [
+    "If q, then p",
+    "If not p, then not q",
+    "If not q, then not p",
+    "p and not q"
+   ],
+   "correct": "2",
+   "explanation": "The contrapositive swaps and negates both parts, and is equivalent to the original."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u6",
+   "type": "multiple_choice",
+   "stem": "Which number is a counterexample to “every prime number is odd”?",
+   "options": [
+    "1",
+    "2",
+    "9",
+    "15"
+   ],
+   "correct": "1",
+   "explanation": "2 is prime and even."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u7",
+   "type": "multiple_choice",
+   "stem": "What is the mean of 2, 4, 6 and 8?",
+   "options": [
+    "4",
+    "5",
+    "6",
+    "20"
+   ],
+   "correct": "1",
+   "explanation": "(2 + 4 + 6 + 8) ÷ 4 = 5."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u7",
+   "type": "multiple_choice",
+   "stem": "What is the median of 3, 9, 1, 7 and 5?",
+   "options": [
+    "3",
+    "5",
+    "7",
+    "9"
+   ],
+   "correct": "1",
+   "explanation": "In order: 1, 3, 5, 7, 9. The middle value is 5."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u7",
+   "type": "multiple_choice",
+   "stem": "The data 2, 4, 4, 4, 5, 5, 7, 9 has mean 5. What is its (population) standard deviation?",
+   "options": [
+    "2",
+    "4",
+    "5",
+    "1.5"
+   ],
+   "correct": "0",
+   "explanation": "The squared deviations add to 32; 32 ÷ 8 = 4, and √4 = 2."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u7",
+   "type": "multiple_choice",
+   "stem": "Between which values does a correlation coefficient r always lie?",
+   "options": [
+    "0 and 1",
+    "−1 and 1",
+    "0 and 100",
+    "Any two real numbers"
+   ],
+   "correct": "1",
+   "explanation": "−1 ≤ r ≤ 1."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u7",
+   "type": "multiple_choice",
+   "stem": "Two fair dice are rolled. What is the probability that the sum is 7?",
+   "options": [
+    "1/12",
+    "1/6",
+    "7/36",
+    "1/36"
+   ],
+   "correct": "1",
+   "explanation": "6 of the 36 outcomes add to 7: 6/36 = 1/6."
+  },
+  {
+   "skill_slug": "et.mathematics.g12.u7",
+   "type": "true_false",
+   "stem": "True or false: one very large value (an outlier) changes the median more than the mean.",
+   "correct": "1",
+   "explanation": "False. The mean moves toward an outlier; the median barely changes."
+  }
+ ]
+}

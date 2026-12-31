@@ -123,6 +123,11 @@ export default function OrganisationView({ orgId }: { orgId: string }) {
           <p style={{ margin: '0.25rem 0 0', color: 'var(--text-muted)' }}>
             {t('seatsLine', { used: org.seats.used, limit: org.seats.limit, invites: org.seats.invites })}
           </p>
+          {(org.your_role === 'owner' || org.your_role === 'admin') && (
+            <p style={{ margin: '0.5rem 0 0' }}>
+              <Link href={`/organisations/${orgId}/exams`} style={{ fontWeight: 700 }}>{t('examResultsLink')}</Link>
+            </p>
+          )}
         </div>
         {notice && <p role="status" style={{ margin: 0 }}>{notice}</p>}
 

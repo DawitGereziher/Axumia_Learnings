@@ -1,0 +1,197 @@
+[
+ {
+  "slug": "g12-mathematics-natural",
+  "title": "Grade 12 Mathematics (natural science): mock exam",
+  "title_am": "የ12ኛ ክፍል ሂሳብ (ተፈጥሮ ሳይንስ)፦ የሙከራ ፈተና",
+  "stream": "natural",
+  "subject": "mathematics",
+  "grade": 12,
+  "duration_min": 60,
+  "question_count": 30,
+  "sections": [
+   {
+    "skill_slug": "et.mathematics.g12.u1",
+    "count": 4
+   },
+   {
+    "skill_slug": "et.mathematics.g12.u2",
+    "count": 4
+   },
+   {
+    "skill_slug": "et.mathematics.g12.u3",
+    "count": 5
+   },
+   {
+    "skill_slug": "et.mathematics.g12.u4",
+    "count": 4
+   },
+   {
+    "skill_slug": "et.mathematics.g12.u5",
+    "count": 4
+   },
+   {
+    "skill_slug": "et.mathematics.g12.u6",
+    "count": 3
+   },
+   {
+    "skill_slug": "et.mathematics.g12.u7",
+    "count": 6
+   }
+  ],
+  "pass_percent": 50,
+  "status": "published",
+  "format_note": "Practice format written by Axumia. Check the number of questions and time against the current national exam before calling it official."
+ },
+ {
+  "slug": "g12-physics",
+  "title": "Grade 12 Physics: mock exam",
+  "title_am": "የ12ኛ ክፍል ፊዚክስ፦ የሙከራ ፈተና",
+  "stream": "natural",
+  "subject": "physics",
+  "grade": 12,
+  "duration_min": 60,
+  "question_count": 30,
+  "sections": [
+   {
+    "skill_slug": "et.physics.g12.u1",
+    "count": 5
+   },
+   {
+    "skill_slug": "et.physics.g12.u2",
+    "count": 5
+   },
+   {
+    "skill_slug": "et.physics.g12.u3",
+    "count": 5
+   },
+   {
+    "skill_slug": "et.physics.g12.u4",
+    "count": 5
+   },
+   {
+    "skill_slug": "et.physics.g12.u5",
+    "count": 5
+   },
+   {
+    "skill_slug": "et.physics.g12.u6",
+    "count": 5
+   }
+  ],
+  "pass_percent": 50,
+  "status": "draft",
+  "format_note": "Practice format written by Axumia. Check the number of questions and time against the current national exam before calling it official."
+ },
+ {
+  "slug": "g12-chemistry",
+  "title": "Grade 12 Chemistry: mock exam",
+  "title_am": "የ12ኛ ክፍል ኬሚስትሪ፦ የሙከራ ፈተና",
+  "stream": "natural",
+  "subject": "chemistry",
+  "grade": 12,
+  "duration_min": 60,
+  "question_count": 30,
+  "sections": [
+   {
+    "skill_slug": "et.chemistry.g12.u1",
+    "count": 5
+   },
+   {
+    "skill_slug": "et.chemistry.g12.u2",
+    "count": 5
+   },
+   {
+    "skill_slug": "et.chemistry.g12.u3",
+    "count": 5
+   },
+   {
+    "skill_slug": "et.chemistry.g12.u4",
+    "count": 5
+   },
+   {
+    "skill_slug": "et.chemistry.g12.u5",
+    "count": 5
+   },
+   {
+    "skill_slug": "et.chemistry.g12.u6",
+    "count": 5
+   }
+  ],
+  "pass_percent": 50,
+  "status": "draft",
+  "format_note": "Practice format written by Axumia. Check the number of questions and time against the current national exam before calling it official."
+ },
+ {
+  "slug": "g12-biology",
+  "title": "Grade 12 Biology: mock exam",
+  "title_am": "የ12ኛ ክፍል ባዮሎጂ፦ የሙከራ ፈተና",
+  "stream": "natural",
+  "subject": "biology",
+  "grade": 12,
+  "duration_min": 60,
+  "question_count": 30,
+  "sections": [
+   {
+    "skill_slug": "et.biology.g12.u1",
+    "count": 5
+   },
+   {
+    "skill_slug": "et.biology.g12.u2",
+    "count": 5
+   },
+   {
+    "skill_slug": "et.biology.g12.u3",
+    "count": 5
+   },
+   {
+    "skill_slug": "et.biology.g12.u4",
+    "count": 5
+   },
+   {
+    "skill_slug": "et.biology.g12.u5",
+    "count": 5
+   },
+   {
+    "skill_slug": "et.biology.g12.u6",
+    "count": 5
+   }
+  ],
+  "pass_percent": 50,
+  "status": "draft",
+  "format_note": "Practice format written by Axumia. Check the number of questions and time against the current national exam before calling it official."
+ },
+ {
+  "slug": "g12-english",
+  "title": "Grade 12 English: mock exam",
+  "title_am": "የ12ኛ ክፍል እንግሊዝኛ፦ የሙከራ ፈተና",
+  "stream": "common",
+  "subject": "english",
+  "grade": 12,
+  "duration_min": 60,
+  "question_count": 30,
+  "sections": [
+   {
+    "skill_slug": "et.english.g12.u1",
+    "count": 6
+   },
+   {
+    "skill_slug": "et.english.g12.u2",
+    "count": 6
+   },
+   {
+    "skill_slug": "et.english.g12.u3",
+    "count": 6
+   },
+   {
+    "skill_slug": "et.english.g12.u4",
+    "count": 6
+   },
+   {
+    "skill_slug": "et.english.g12.u5",
+    "count": 6
+   }
+  ],
+  "pass_percent": 50,
+  "status": "draft",
+  "format_note": "Practice format written by Axumia. Check the number of questions and time against the current national exam before calling it official."
+ }
+]

@@ -114,6 +114,8 @@ export const EXPORT_SOURCES: Source[] = [
   // out by the secret-column rule
   u('reach_settings', 'reachSetting'),
   u('reminders_and_questions_sent', 'channelPrompt'),
+  // Phase C: mock exam sittings with answers and scores
+  u('mock_exams', 'examAttempt'),
   // Phase B: tutor conversations (their messages follow below) and AI use per day
   u('tutor_conversations', 'tutorConversation'),
   u('ai_usage', 'aiUsage'),
