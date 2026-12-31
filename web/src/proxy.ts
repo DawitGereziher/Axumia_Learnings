@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { buildCsp, isLtiPath, parseOrigins, securityHeaders } from '@/lib/security/csp';
+import { TELEGRAM_FRAME_ANCESTORS, buildCsp, isLtiPath, isTelegramAppPath, parseOrigins, securityHeaders } from '@/lib/security/csp';
 import { LOCALE_COOKIE, LOCALE_HEADER, PATH_HEADER, isLocale, splitLocalePrefix } from '@/i18n/locales';
 
 /**
@@ -10,7 +10,7 @@ import { LOCALE_COOKIE, LOCALE_HEADER, PATH_HEADER, isLocale, splitLocalePrefix 
  * CSP_REPORT_URI collects violation reports.
  *
  * The /lti pages may be framed by the LMS origins in LTI_FRAME_ANCESTORS (and post the content picker's
- * answer back to them). CONTENT_ORIGIN is the course package host the player frames.
+ * answer back to them). The Telegram mini app's entry, /tg, may be framed by Telegram Web (phase D). CONTENT_ORIGIN is the course package host the player frames.
  *
  * An address that starts with a language (/am/courses) shows the same page in that language: the
  * proxy serves /courses and tells the server which language to use (phase 6, N-03).
@@ -20,14 +20,17 @@ export function proxy(request: NextRequest) {
 
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const dev = process.env.NODE_ENV === 'development';
-  const framable = isLtiPath(path);
+  const telegram = isTelegramAppPath(path);
+  const framable = isLtiPath(path) || telegram;
   const csp = buildCsp({
     nonce,
     dev,
     apiUrl: process.env.NEXT_PUBLIC_API_URL,
     reportUri: process.env.CSP_REPORT_URI || undefined,
     contentOrigin: process.env.CONTENT_ORIGIN || undefined,
-    lmsOrigins: framable ? parseOrigins(process.env.LTI_FRAME_ANCESTORS) : undefined,
+    lmsOrigins: telegram
+      ? TELEGRAM_FRAME_ANCESTORS
+      : framable ? parseOrigins(process.env.LTI_FRAME_ANCESTORS) : undefined,
   });
   const header = process.env.CSP_REPORT_ONLY === 'true'
     ? 'Content-Security-Policy-Report-Only'

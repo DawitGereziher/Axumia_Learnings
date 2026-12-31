@@ -348,6 +348,27 @@ export async function startLtiSession(
   return { target: body.target as LtiTarget, result: sessionResult(body) };
 }
 
+/**
+ * Signs in inside the Telegram mini app (phase D) with the launch data Telegram gave the page.
+ * Like an LTI launch, the session is kept in memory only; reopening the mini app signs in again.
+ */
+export async function startTelegramSession(initData: string): Promise<SignInResult> {
+  let res: Response;
+  try {
+    res = await fetch(`${API}/api/telegram/webapp/session`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'omit',
+      body: JSON.stringify({ init_data: initData }),
+    });
+  } catch {
+    throw new AuthApiError('Unable to reach the server. Please check your connection.', 0);
+  }
+  const body = await readJson(res);
+  if (!res.ok) throw errorFrom(res, body, 'Telegram sign-in did not work');
+  return sessionResult(body);
+}
+
 // ── Authenticated requests ──────────────────────────────────────────────────
 
 /**

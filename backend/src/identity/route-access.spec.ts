@@ -36,6 +36,11 @@ const APPROVED_PUBLIC = [
   // The skills map is public, like the course catalogue (phase A)
   'GET /skills',
   'GET /skills/:id',
+  // Phase D: Telegram's webhook and the SMS gateway check a shared secret header; the mini app
+  // signs in with Telegram's signed launch data (docs/REACH.md)
+  'POST /telegram/webhook',
+  'POST /telegram/webapp/session',
+  'POST /reach/sms/inbound',
   'GET /health',
   'GET /health/live',
   'GET /health/ready',
@@ -46,6 +51,7 @@ const APPROVED_PUBLIC = [
   'POST /notifications/unsubscribe',
   // HLS playlists of lesson videos; the signed token in the path is the check (part 17)
   'GET /content/hls/:lessonId/:token/master.m3u8',
+  'GET /content/hls/:lessonId/:token/saver-:mode.m3u8',
   'GET /content/hls/:lessonId/:token/:variant/index.m3u8',
   // LTI 1.3: the platform's browser calls these before any Axumia session exists (phase 5)
   'ALL /lti/login',

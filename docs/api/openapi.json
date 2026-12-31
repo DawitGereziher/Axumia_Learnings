@@ -8354,6 +8354,215 @@
         "summary": "How a quiz is going: pass rate, average score and how often each question is answered right (instructor)"
       }
     },
+    "/api/reach/admin/telegram/webhook": {
+      "post": {
+        "tags": [
+          "Reach"
+        ],
+        "operationId": "Reach_registerWebhook",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Admin] Point the Telegram bot at this API"
+      }
+    },
+    "/api/reach/settings": {
+      "get": {
+        "tags": [
+          "Reach"
+        ],
+        "operationId": "Reach_settings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My data saver and reminder settings"
+      },
+      "patch": {
+        "tags": [
+          "Reach"
+        ],
+        "operationId": "Reach_update",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change data saver or reminders"
+      }
+    },
+    "/api/reach/sms/inbound": {
+      "post": {
+        "tags": [
+          "Reach"
+        ],
+        "operationId": "ReachHooks_smsInbound",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmsInboundDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "A learner texted the SMS number (gateway secret header checked)"
+      }
+    },
+    "/api/reach/sms/phone": {
+      "delete": {
+        "tags": [
+          "Reach"
+        ],
+        "operationId": "Reach_removePhone",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove the SMS phone"
+      },
+      "post": {
+        "tags": [
+          "Reach"
+        ],
+        "operationId": "Reach_phone",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a phone for SMS reminders; a code is sent to it"
+      }
+    },
+    "/api/reach/sms/verify": {
+      "post": {
+        "tags": [
+          "Reach"
+        ],
+        "operationId": "Reach_verify",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirm the phone with the code sent to it"
+      }
+    },
+    "/api/reach/telegram/link": {
+      "delete": {
+        "tags": [
+          "Reach"
+        ],
+        "operationId": "Reach_unlink",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Disconnect Telegram"
+      },
+      "post": {
+        "tags": [
+          "Reach"
+        ],
+        "operationId": "Reach_link",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A t.me link that connects my Telegram chat to the bot"
+      }
+    },
     "/api/resources": {
       "get": {
         "tags": [
@@ -9764,6 +9973,46 @@
         "summary": "Get a pre-signed R2 upload URL for direct browser-to-R2 upload"
       }
     },
+    "/api/telegram/webapp/session": {
+      "post": {
+        "tags": [
+          "Reach"
+        ],
+        "operationId": "ReachHooks_webAppSession",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InitDataDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Sign in to the Telegram mini app with its launch data"
+      }
+    },
+    "/api/telegram/webhook": {
+      "post": {
+        "tags": [
+          "Reach"
+        ],
+        "operationId": "ReachHooks_webhook",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Telegram bot updates (secret header checked)"
+      }
+    },
     "/api/telemetry/client-errors": {
       "post": {
         "tags": [
@@ -10448,6 +10697,46 @@
         "summary": "HLS master playlist of a lesson video (signed link)"
       }
     },
+    "/content/hls/{lessonId}/{token}/saver-{mode}.m3u8": {
+      "get": {
+        "tags": [
+          "Content"
+        ],
+        "operationId": "Hls_saver",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "mode",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Data-saver master playlist: the smallest quality, or sound only (signed link)"
+      }
+    },
     "/content/hls/{lessonId}/{token}/{variant}/index.m3u8": {
       "get": {
         "tags": [
@@ -10836,17 +11125,7 @@
         "type": "object"
       },
       "CodeDto": {
-        "properties": {
-          "code": {
-            "examples": [
-              "123456"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "code"
-        ],
+        "properties": {},
         "type": "object"
       },
       "CompleteSessionDto": {
@@ -11322,6 +11601,10 @@
         "properties": {},
         "type": "object"
       },
+      "InitDataDto": {
+        "properties": {},
+        "type": "object"
+      },
       "InviteDto": {
         "properties": {},
         "type": "object"
@@ -11428,6 +11711,10 @@
         "type": "object"
       },
       "PayoutRequestDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "PhoneDto": {
         "properties": {},
         "type": "object"
       },
@@ -11638,6 +11925,10 @@
         ],
         "type": "object"
       },
+      "SettingsDto": {
+        "properties": {},
+        "type": "object"
+      },
       "SkillDto": {
         "properties": {},
         "type": "object"
@@ -11647,6 +11938,10 @@
         "type": "object"
       },
       "SkillUpdateDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "SmsInboundDto": {
         "properties": {},
         "type": "object"
       },

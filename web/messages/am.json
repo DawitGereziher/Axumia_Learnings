@@ -665,7 +665,10 @@
       }
     },
     "messageInstructor": "ለአስተማሪው መልእክት ይላኩ",
-    "messageInstructorHint": "ለግል ጉዳይ። ሌሎችም የሚጠቅማቸው ጥያቄ ከታች ባለው ጥያቄና መልስ ይግባ።"
+    "messageInstructorHint": "ለግል ጉዳይ። ሌሎችም የሚጠቅማቸው ጥያቄ ከታች ባለው ጥያቄና መልስ ይግባ።",
+    "dataUse": "{mb} ሜባ ያህል",
+    "dataSaverOn": "ዳታ ቆጣቢ በርቷል",
+    "dataSaverOff": "ዳታ ቆጣቢ ጠፍቷል"
   },
   "ui": {
     "ssoButtons": {
@@ -2425,7 +2428,8 @@
       "reviewCoursesYouSaved": "ለኋላ ያስቀመጧቸውን ኮርሶች ይመልከቱ እና የአስተማሪዎችን ደረጃ ያነጻጽሩ።",
       "viewSavedCourses": "የተቀመጡ ኮርሶችን ይመልከቱ",
       "removeInterest": "ፍላጎቱን አስወግድ",
-      "enterVerificationCode": "በኮድ ያረጋግጡ"
+      "enterVerificationCode": "በኮድ ያረጋግጡ",
+      "dataAndReminders": "ዳታ እና ማስታወሻዎች"
     },
     "verifyEmail": {
       "title": "ኢሜይልዎን ያረጋግጡ",
@@ -2740,6 +2744,71 @@
       },
       "deleteQuestion": "ጥያቄ {n}ን ሰርዝ",
       "delete": "ሰርዝ"
+    },
+    "reachSettings": {
+      "title": "ዳታ እና ማስታወሻዎች",
+      "intro": "ያነሰ የሞባይል ዳታ ይጠቀሙ፣ ክህሎቶች ለክለሳ ሲደርሱ ደግሞ በየቀኑ አጭር ማስታወሻ ያግኙ።",
+      "saveFailed": "ማስቀመጥ አልተቻለም። እባክዎ እንደገና ይሞክሩ።",
+      "saved": "ተቀምጧል።",
+      "saverTitle": "ዳታ ቆጣቢ",
+      "saverIntro": "ትምህርቶች ትናንሽ ቪዲዮዎችን ወይም ድምጽ ብቻ ያጫውታሉ፣ ስለዚህ ጥቅልዎ ረዘም ይቆያል።",
+      "saverOn": "ዳታ ቆጣቢን አብራ",
+      "saverModeLabel": "ምን ይጫወት",
+      "saverMode": {
+        "low": "ትንሽ ቪዲዮ",
+        "audio": "ድምጽ ብቻ"
+      },
+      "saverModeHint": {
+        "low": "ለአስር ደቂቃ ትምህርት 15 ሜባ ያህል።",
+        "audio": "ለአስር ደቂቃ ትምህርት 4 ሜባ ያህል። ስላይዶችንና ማስታወሻዎችን አሁንም ያያሉ።"
+      },
+      "remindersTitle": "የክለሳ ማስታወሻዎች",
+      "remindersIntro": "የሚከለሱ ክህሎቶች ሲኖሩዎት በቀን አንድ ጊዜ የሚመልሱት ጥያቄ ልንልክልዎ እንችላለን።",
+      "channelLabel": "ማስታወሻዎችን የሚላኩበት",
+      "channel": {
+        "none": "ማስታወሻ የለም",
+        "telegram": "ቴሌግራም",
+        "sms": "ኤስኤምኤስ"
+      },
+      "hourLabel": "የቀኑ ሰዓት",
+      "hourOption": "{hour}:00",
+      "remindersHint": "ሰዓቶቹ በኢትዮጵያ ሰዓት (UTC+3) ናቸው። በቀን ቢበዛ አንድ ማስታወሻ ይደርስዎታል።",
+      "telegramTitle": "ቴሌግራም",
+      "telegramUnavailable": "የቴሌግራም ማስታወሻዎች ገና አልተዘጋጁም።",
+      "telegramLinked": "ከ{name} ጋር ተገናኝቷል።",
+      "telegramYourChat": "ውይይትዎ",
+      "telegramUnlinked": "ቴሌግራም ከአሁን በኋላ አልተገናኘም።",
+      "telegramUnlink": "ቴሌግራምን አላቅቅ",
+      "telegramIntro": "የክለሳ ጥያቄዎችን እዚያ ለማግኘት እና አክሱሚያን በቴሌግራም ውስጥ ለመክፈት የቴሌግራም መለያዎን ከ{bot} ጋር ያገናኙ።",
+      "telegramOpen": "ቴሌግራምን ክፈት",
+      "telegramLinkHint": "በሚከፈተው ውይይት ውስጥ Start ይጫኑ፣ ከዚያ ተመልሰው ያረጋግጡ።",
+      "telegramLink": "ቴሌግራምን አገናኝ",
+      "telegramCheck": "ግንኙነቱን አረጋግጥ",
+      "smsTitle": "ኤስኤምኤስ",
+      "smsUnavailable": "የኤስኤምኤስ ማስታወሻዎች ገና አልተዘጋጁም።",
+      "smsPhone": "ማስታወሻዎች ወደ {phone} ይላካሉ።",
+      "smsHowTo": "በመልስዎ ፊደል፣ ለሌላ ጥያቄ GO፣ ወይም ማስታወሻዎችን ለማቆም STOP ብለው ይመልሱ።",
+      "smsRemoved": "የስልክ ቁጥርዎ ተወግዷል።",
+      "smsRemove": "ቁጥሩን አስወግድ",
+      "smsIntro": "የኢትዮጵያ ሞባይል ቁጥር ያክሉ። ለማረጋገጥ ባለ ስድስት አሃዝ ኮድ እንልካለን።",
+      "smsCodeSent": "ኮድ ልከናል። ከታች ያስገቡት።",
+      "smsPhoneLabel": "የሞባይል ቁጥር",
+      "smsSendCode": "ኮድ ላክ",
+      "smsConfirmed": "ቁጥርዎ ተረጋግጧል።",
+      "smsCodeLabel": "ኮድ",
+      "smsConfirm": "አረጋግጥ",
+      "practiceLink": "ወደ ልምምድ ሂድ"
+    },
+    "telegramApp": {
+      "title": "አክሱሚያ በቴሌግራም",
+      "signingIn": "እያስገባንዎት ነው…",
+      "signInOnWeb": "አክሱሚያን በድር ላይ ክፈት",
+      "error": {
+        "TELEGRAM_DATA_INVALID": "ቴሌግራም ማንነትዎን አላረጋገጠም። መተግበሪያውን ዘግተው እንደገና ይክፈቱ።",
+        "TELEGRAM_NOT_LINKED": "ይህ የቴሌግራም መለያ ገና አልተገናኘም። በድር ላይ በቅንብሮች፣ ዳታ እና ማስታወሻዎች ውስጥ ያገናኙት።",
+        "TELEGRAM_STAFF": "የሠራተኛ መለያዎች በድር ላይ ይገባሉ።",
+        "FAILED": "የሆነ ችግር ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።"
+      }
     }
   },
   "privacy": {

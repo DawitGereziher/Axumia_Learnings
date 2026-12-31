@@ -110,6 +110,10 @@ export const EXPORT_SOURCES: Source[] = [
   u('learning_events', 'learningEvent'),
   u('skill_mastery', 'skillMastery'),
   u('practice_sessions', 'practiceSession'),
+  // Phase D: data saver, reminders, the SMS phone and the linked Telegram chat; codes are left
+  // out by the secret-column rule
+  u('reach_settings', 'reachSetting'),
+  u('reminders_and_questions_sent', 'channelPrompt'),
   u('messages_sent', 'directMessage', 'sender_id'),
   u('blocked_people', 'userBlock', 'blocker_id'),
   u('message_reports', 'directMessageReport', 'reporter_id'),

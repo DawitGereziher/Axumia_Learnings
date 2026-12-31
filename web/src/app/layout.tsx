@@ -9,6 +9,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import { ToastProvider } from '@/components/Toast';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import ClientErrorListener from '@/components/ClientErrorListener';
+import OfflineWorker from '@/components/OfflineWorker';
 import ApiInitializer from '@/components/ApiInitializer';
 import PrivacyPrompt from '@/components/PrivacyPrompt';
 import EmailVerificationPrompt from '@/components/EmailVerificationPrompt';
@@ -71,6 +72,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <PrivacyPrompt />
                   <EmailVerificationPrompt />
                   <ClientErrorListener />
+                  <OfflineWorker />
                   <ErrorBoundary>
                     {children}
                   </ErrorBoundary>

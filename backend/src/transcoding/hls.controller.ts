@@ -33,6 +33,61 @@ export async function signSegments(
   return out.join('\n');
 }
 
+interface MasterVariant {
+  inf: string;
+  uri: string;
+  bandwidth: number;
+  height: number | null;
+}
+
+function variants(master: string): { header: string[]; list: MasterVariant[] } {
+  const lines = master.split('\n');
+  const header: string[] = [];
+  const list: MasterVariant[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (line.startsWith('#EXT-X-STREAM-INF')) {
+      const uri = (lines[i + 1] ?? '').trim();
+      i++;
+      if (!/^v\d{1,2}\/index\.m3u8$/.test(uri)) continue;
+      const bw = /BANDWIDTH=(\d+)/.exec(line);
+      const res = /RESOLUTION=\d+x(\d+)/.exec(line);
+      list.push({
+        inf: line,
+        uri,
+        bandwidth: bw ? Number(bw[1]) : 0,
+        height: res ? Number(res[1]) : null,
+      });
+    } else if (line && list.length === 0) {
+      header.push(line);
+    }
+  }
+  return { header, list };
+}
+
+/**
+ * Data-saver master playlist (phase D): `low` keeps only the smallest video quality; `audio`
+ * keeps the audio-only quality, or the smallest video when the lesson has none (older uploads).
+ */
+export function saverMaster(master: string, mode: 'low' | 'audio'): string {
+  const { header, list } = variants(master);
+  const video = list
+    .filter((v) => v.height !== null)
+    .sort((a, b) => a.bandwidth - b.bandwidth);
+  const audio = list
+    .filter((v) => v.height === null)
+    .sort((a, b) => a.bandwidth - b.bandwidth);
+  const pick =
+    mode === 'audio' && audio.length > 0 ? audio[0] : (video[0] ?? audio[0]);
+  if (!pick) return master;
+  return [
+    ...(header.length ? header : ['#EXTM3U']),
+    pick.inf,
+    pick.uri,
+    '',
+  ].join('\n');
+}
+
 /**
  * HLS playlists of transcoded lessons (platform checklist part 17). The player gets a link
  * with a signed token from the lesson endpoint, which checks the person may watch; these
@@ -91,6 +146,27 @@ export class HlsController {
     const key = await this.lessonHls(lessonId, token);
     // Variant paths are relative (v0/index.m3u8), so they resolve to the route below
     return this.storage.getPrivateText(key);
+  }
+
+  @Get(':lessonId/:token/saver-:mode.m3u8')
+  @Throttle({
+    short: { limit: 10, ttl: 1000 },
+    long: { limit: 300, ttl: 60_000 },
+  })
+  @Header('Content-Type', 'application/vnd.apple.mpegurl')
+  @Header('Cache-Control', 'private, max-age=60')
+  @ApiOperation({
+    summary:
+      'Data-saver master playlist: the smallest quality, or sound only (signed link)',
+  })
+  async saver(
+    @Param('lessonId', new ParseUUIDPipe()) lessonId: string,
+    @Param('token') token: string,
+    @Param('mode') mode: string,
+  ) {
+    if (mode !== 'low' && mode !== 'audio') throw new NotFoundException();
+    const key = await this.lessonHls(lessonId, token);
+    return saverMaster(await this.storage.getPrivateText(key), mode);
   }
 
   @Get(':lessonId/:token/:variant/index.m3u8')
