@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
 import { errMsg, panel, useAdmin } from '@/components/admin/shared';
@@ -87,6 +88,7 @@ export default function AdminOrganisationsPage() {
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t('summary', { members: o.members, seats: o.seat_limit, courses: o.courses })}</div>
                   </div>
                   <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                    <Link href={`/admin/organisations/${o.id}`} className="btn-ghost" style={{ fontSize: '0.8rem', padding: '0.35rem 0.8rem', borderRadius: 999 }}>{t('enterprise')}</Link>
                     <button type="button" className="btn-ghost" aria-expanded={open === o.id} onClick={() => { setOpen(open === o.id ? null : o.id); setSearch(''); setHits([]); }} style={{ fontSize: '0.8rem', padding: '0.35rem 0.8rem', borderRadius: 999 }}>{t('courses')}</button>
                     <button type="button" className="btn-ghost" onClick={() => { const v = prompt(t('seatsPrompt'), String(o.seat_limit)); if (v) run(() => orgJson(`/admin/${o.id}`, patch({ seat_limit: Number(v) })), t('saved')); }} style={{ fontSize: '0.8rem', padding: '0.35rem 0.8rem', borderRadius: 999 }}>{t('changeSeats')}</button>
                     <button type="button" className="btn-ghost" onClick={() => run(() => orgJson(`/admin/${o.id}`, patch({ status: o.status === 'active' ? 'suspended' : 'active' })), t('saved'))} style={{ fontSize: '0.8rem', padding: '0.35rem 0.8rem', borderRadius: 999 }}>{o.status === 'active' ? t('suspend') : t('restore')}</button>

@@ -120,6 +120,7 @@ export class OrganisationsService {
       seat_limit?: number;
       status?: 'active' | 'suspended';
       name?: string;
+      kind?: 'company' | 'school';
     },
   ) {
     const org = await this.prisma.organisation.findUnique({
@@ -140,6 +141,7 @@ export class OrganisationsService {
         ...(dto.name ? { name: dto.name.trim() } : {}),
         ...(dto.seat_limit !== undefined ? { seat_limit: dto.seat_limit } : {}),
         ...(dto.status ? { status: dto.status } : {}),
+        ...(dto.kind ? { kind: dto.kind } : {}),
       },
     });
   }
@@ -154,6 +156,7 @@ export class OrganisationsService {
       id: o.id,
       name: o.name,
       status: o.status,
+      kind: o.kind,
       seat_limit: o.seat_limit,
       members: o._count.members,
       courses: o._count.courses,
@@ -227,6 +230,7 @@ export class OrganisationsService {
       id: org.id,
       name: org.name,
       status: org.status,
+      kind: org.kind,
       your_role: role,
       seats: { limit: org.seat_limit, ...seats },
       courses: details.map((c) => ({

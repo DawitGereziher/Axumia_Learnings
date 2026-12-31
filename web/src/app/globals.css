@@ -1107,3 +1107,8 @@ dialog::backdrop {
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+
+/* Printing an invoice or certificate page: leave out buttons and the site's own header and footer. */
+@media print {
+  .no-print, header, nav, footer { display: none !important; }
+}

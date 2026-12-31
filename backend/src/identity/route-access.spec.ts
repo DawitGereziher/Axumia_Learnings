@@ -78,6 +78,18 @@ const APPROVED_PUBLIC = [
   'POST /privacy/guardian/:token',
   // An organisation invitation explains itself before sign-in (part 33)
   'POST /organisations/invites/preview',
+  // Single sign-on with an organisation's own identity provider (phase G): before any session
+  'POST /sso/lookup',
+  'POST /sso/start',
+  'GET /sso/callback',
+  'POST /sso/exchange',
+  // SCIM 2.0: the organisation's directory token is checked by the endpoint itself (phase G)
+  'GET /scim/v2/ServiceProviderConfig',
+  'GET /scim/v2/Users',
+  'GET /scim/v2/Users/:id',
+  'POST /scim/v2/Users',
+  'PUT /scim/v2/Users/:id',
+  'ALL /scim/v2/Users/:id',
   // Crash reports from the web and phone apps; a crash can happen before sign-in (part 7)
   'POST /telemetry/client-errors',
   'GET /resources',

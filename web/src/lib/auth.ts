@@ -203,6 +203,13 @@ export async function exchangeOAuthCode(code: string): Promise<SignInResult> {
   return sessionResult(body);
 }
 
+/** Finishes a sign-in through an organisation's own identity provider (phase G). */
+export async function exchangeSsoCode(code: string): Promise<SignInResult> {
+  const { res, body } = await authCall('/api/sso/exchange', { method: 'POST', json: { code } });
+  if (!res.ok) throw errorFrom(res, body, 'This sign-in has expired. Please start again.');
+  return sessionResult(body);
+}
+
 /** Asks for a reset link. The answer is the same whether or not the account exists. */
 export async function requestPasswordReset(email: string): Promise<void> {
   const { res, body } = await authCall('/auth/forgot-password', { method: 'POST', json: { email } });

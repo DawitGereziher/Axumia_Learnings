@@ -127,6 +127,9 @@ export const EXPORT_SOURCES: Source[] = [
   u('badges', 'badge'),
   u('skills_profile', 'skillsProfile'),
   u('job_applications', 'jobApplication'),
+  // Phase G: organisation sign-in links and directory (SCIM) records
+  u('organisation_sign_in_links', 'orgSsoLink'),
+  u('organisation_directory_records', 'orgScimUser'),
   // Phase B: tutor conversations (their messages follow below) and AI use per day
   u('tutor_conversations', 'tutorConversation'),
   u('ai_usage', 'aiUsage'),

@@ -125,9 +125,19 @@ export default function OrganisationView({ orgId }: { orgId: string }) {
           </p>
           {(org.your_role === 'owner' || org.your_role === 'admin') && (
             <p style={{ margin: '0.5rem 0 0' }}>
+              <Link href={`/organisations/${orgId}/dashboard`} style={{ fontWeight: 700 }}>{t('dashboardLink')}</Link>
+              {' · '}
               <Link href={`/organisations/${orgId}/exams`} style={{ fontWeight: 700 }}>{t('examResultsLink')}</Link>
               {' · '}
               <Link href={`/organisations/${orgId}/jobs`} style={{ fontWeight: 700 }}>{t('jobsLink')}</Link>
+              {' · '}
+              <Link href={`/organisations/${orgId}/billing`} style={{ fontWeight: 700 }}>{t('billingLink')}</Link>
+              {org.your_role === 'owner' && (
+                <>
+                  {' · '}
+                  <Link href={`/organisations/${orgId}/sso`} style={{ fontWeight: 700 }}>{t('ssoLink')}</Link>
+                </>
+              )}
             </p>
           )}
         </div>

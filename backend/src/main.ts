@@ -88,6 +88,12 @@ async function bootstrap() {
     logger: appLogger,
   });
   app.enableShutdownHooks();
+  // Directories (Entra ID, Okta) send SCIM requests as application/scim+json (phase G). Nest
+  // skips its own JSON parser once one is registered, so this one reads both types, with the
+  // default size limit.
+  app.useBodyParser('json', {
+    type: ['application/json', 'application/scim+json'],
+  });
   const config = app.get(ConfigService);
 
   // Behind a load balancer the visitor's address is in X-Forwarded-For. TRUST_PROXY says how many
