@@ -17,6 +17,7 @@ import { initiateUnifiedCheckout } from '@/lib/checkout';
 import { responseError } from '@/lib/http';
 import { useTranslations, useFormatter } from 'next-intl';
 import DisputePanel from '@/components/help/DisputePanel';
+import MessageButton from '@/components/messages/MessageButton';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -35,6 +36,7 @@ interface MyRequest {
   _count: { bids: number };
   session: {
     auto_confirm_at?: string | null;
+    helper_id?: string;
     disputed_at?: string | null;
     id: string;
     status: 'awaiting_payment' | 'scheduled' | 'in_progress' | 'helper_completed' | 'completed' | 'disputed' | 'cancelled';
@@ -342,6 +344,11 @@ function RequestCard({ req, onRefresh }: { req: MyRequest; onRefresh: () => void
             </p>
           )}
           {(req.session.status === 'disputed' || req.session.disputed_at) && <DisputePanel sessionId={req.session.id} />}
+          {req.session.helper_id && req.session.status !== 'cancelled' && (
+            <div style={{ marginTop: '0.75rem' }}>
+              <MessageButton contextType="help_request" contextId={req.id} recipientId={req.session.helper_id} label={t('messageHelper')} compact />
+            </div>
+          )}
 
           {req.session.status === 'completed' && (
             <div style={{ marginTop: '0.75rem', display: 'flex', gap: '1.5rem', flexWrap: 'wrap', fontSize: '0.82rem' }}>

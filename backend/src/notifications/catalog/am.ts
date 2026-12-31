@@ -246,6 +246,24 @@ export const am: Catalog = {
       ...(note ? [`የሰጡት ምክንያት፦ ${note}`] : []),
     ],
   }),
+  message_received: ({ sender }) => ({
+    title: sender ? `ከ${sender} አዲስ መልእክት` : 'አዲስ መልእክት አለዎት',
+    body: 'ለማንበብና ለመመለስ መልእክቶችዎን ይክፈቱ።',
+    subject: sender ? `ከ${sender} አዲስ መልእክት` : 'አዲስ መልእክት አለዎት',
+    paragraphs: [
+      'በAxumia Learnings ላይ አዲስ የግል መልእክት አለዎት። ለማንበብና ለመመለስ መልእክቶችዎን ይክፈቱ።',
+    ],
+    cta: { label: 'መልእክቶችን ክፈት', href: '/messages' },
+  }),
+  org_course_assigned: ({ org, course }) => ({
+    title: `${org} ኮርስ ሰጥቶዎታል`,
+    body: `"${course}"ን አሁን መጀመር ይችላሉ።`,
+    subject: `${org} በAxumia Learnings ላይ ኮርስ ሰጥቶዎታል`,
+    paragraphs: [
+      `${org} "${course}" የሚለውን ኮርስ ሰጥቶዎታል። በትምህርቶቼ ውስጥ ዝግጁ ሆኖ ይጠብቅዎታል።`,
+    ],
+    cta: { label: 'መማር ይጀምሩ', href: '/my-courses' },
+  }),
 };
 
 export const amLayout: LayoutStrings = {
@@ -258,6 +276,7 @@ export const amLayout: LayoutStrings = {
     payouts: 'የአስተማሪ ክፍያዎች',
     courses: 'ኮርሶችዎ',
     help: 'የእገዛ ጥያቄዎች',
+    messages: 'መልእክቶች',
     account: 'መለያዎ',
   },
   digestSubject: (count) =>

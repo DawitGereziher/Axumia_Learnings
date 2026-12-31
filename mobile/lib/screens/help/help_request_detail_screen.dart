@@ -8,6 +8,8 @@ import '../../providers/auth_provider.dart';
 import '../../providers/help_request_provider.dart';
 import '../payment/chapa_checkout_screen.dart';
 import '../../l10n/app_localizations.dart';
+import '../messages/conversation_screen.dart';
+import '../messages/messages_api.dart';
 
 class HelpRequestDetailScreen extends StatefulWidget {
   final String requestId;
@@ -244,6 +246,19 @@ class _HelpRequestDetailScreenState extends State<HelpRequestDetailScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(error), backgroundColor: AppColors.error),
+      );
+    }
+  }
+
+  Future<void> _openMessages(String requestId, String? helperProfileId) async {
+    try {
+      final id = await MessagesApi.start('help_request', requestId, recipientId: helperProfileId);
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ConversationScreen(conversationId: id)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: AppColors.error),
       );
     }
   }
@@ -762,6 +777,19 @@ class _HelpRequestDetailScreenState extends State<HelpRequestDetailScreen> {
             ],
           ),
           const SizedBox(height: 14),
+
+          // Private messages between the student and the helper (part 26)
+          if ((isOwner && session.helperId != null) || isHelper) ...[
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.forum_outlined, size: 18),
+                label: Text(isOwner ? AppLocalizations.of(context).messagesMessageHelper : AppLocalizations.of(context).messagesTitle),
+                onPressed: () => _openMessages(request.id, isOwner ? session.helperId : null),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
 
           // Awaiting payment banner
           if (session.isAwaitingPayment && isOwner) ...[

@@ -15,6 +15,7 @@ import {
 import MeetingCreator from '@/components/MeetingCreator';
 import { useTranslations, useFormatter } from 'next-intl';
 import DisputePanel from '@/components/help/DisputePanel';
+import MessageButton from '@/components/messages/MessageButton';
 import { responseError } from '@/lib/http';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
@@ -461,6 +462,12 @@ export default function MyBidsPage() {
                     }}>
                       {bid.message}
                     </div>
+
+                    {bid.status !== 'rejected' && (
+                      <div style={{ marginBottom: '0.75rem' }}>
+                        <MessageButton contextType="help_request" contextId={bid.request.id} label={t('messageStudent')} compact />
+                      </div>
+                    )}
 
                     {bid.status === 'pending' && (
                       <div style={{ marginBottom: '0.5rem' }}>
