@@ -7,6 +7,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { Download } from 'lucide-react';
+import Link from 'next/link';
 import { authFetch } from '@/lib/auth';
 
 interface Money { gross: number; refunded: number; fees: number; net: number }
@@ -160,7 +161,7 @@ export default function EarningsReport() {
               <tbody>
                 {data.items.map((i) => (
                   <tr key={i.key}>
-                    <th scope="row" style={{ textAlign: 'start', padding: '0.3rem', fontWeight: 500 }}>{itemName(i)}</th>
+                    <th scope="row" style={{ textAlign: 'start', padding: '0.3rem', fontWeight: 500 }}>{i.course_id ? <Link href={`/instructor/analytics/${i.course_id}`}>{itemName(i)}</Link> : itemName(i)}</th>
                     <td style={{ textAlign: 'end', padding: '0.3rem' }}>{etb(i.gross)}</td>
                     <td style={{ textAlign: 'end', padding: '0.3rem' }}>{etb(i.net)}</td>
                   </tr>
