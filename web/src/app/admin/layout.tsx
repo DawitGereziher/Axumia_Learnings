@@ -6,8 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
   AlertTriangle, BarChart3, BookOpen, Calendar, CheckCircle2, DollarSign, Flag, History,
-  Settings, ShieldCheck, Users, Wallet, MessageSquare, Building2, Network, ClipboardCheck,
-} from 'lucide-react';
+  Settings, ShieldCheck, Users, Wallet, MessageSquare, Building2, Network, Bot, ClipboardCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -31,6 +30,7 @@ const NAV: NavItem[] = [
   { href: '/admin/categories', labelKey: 'navCategories', icon: <Settings size={15} />, area: 'content' },
   { href: '/admin/skills', labelKey: 'navSkills', icon: <Network size={15} />, area: 'content' },
   { href: '/admin/exams', labelKey: 'navExams', icon: <ClipboardCheck size={15} />, area: 'content' },
+  { href: '/admin/ai', labelKey: 'navAi', icon: <Bot size={15} />, area: 'content' },
   { href: '/admin/refunds', labelKey: 'tabRefunds', icon: <DollarSign size={15} />, area: 'finance' },
   { href: '/admin/reports', labelKey: 'tabReviewReports', icon: <AlertTriangle size={15} />, area: 'support' },
   { href: '/admin/message-reports', labelKey: 'navMessageReports', icon: <MessageSquare size={15} />, area: 'support' },

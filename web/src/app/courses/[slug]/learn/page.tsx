@@ -21,6 +21,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import ProtectedYouTubePlayer from '@/components/ProtectedYouTubePlayer';
 import QuizPlayer from '@/components/quiz/QuizPlayer';
+import TutorPanel from '@/components/tutor/TutorPanel';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import Dialog from '@/components/Dialog';
 import CaptionOverlay from '@/components/media/CaptionOverlay';
@@ -57,8 +58,8 @@ function materialIcon(type: string) {
   return map[type] || '📎';
 }
 
-type TabId = 'overview' | 'notes' | 'materials' | 'quiz' | 'qa';
-const TABS: TabId[] = ['overview', 'notes', 'materials', 'quiz', 'qa'];
+type TabId = 'overview' | 'notes' | 'materials' | 'quiz' | 'qa' | 'tutor';
+const TABS: TabId[] = ['overview', 'notes', 'materials', 'quiz', 'qa', 'tutor'];
 
 
 // ─── Main Component ───────────────────────────────────────────────────────────
@@ -1056,6 +1057,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
                 materials: materials.length > 0 ? t('tabMaterialsCount', { count: materials.length }) : t('tabMaterials'),
                 quiz:      t('tabQuiz'),
                 qa:        t('tabQa'),
+                tutor:     t('tabTutor'),
               };
 
               return (
@@ -1423,6 +1425,9 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
             )}
             {activeTab === 'qa' && activeLesson && (
               <LessonQA lessonId={activeLesson.id} courseId={course?.id ?? null} instructorUserId={course?.instructor?.user_id ?? null} />
+            )}
+            {activeTab === 'tutor' && course?.id && (
+              <TutorPanel courseId={course.id} lessonId={activeLesson?.id ?? null} />
             )}
             {activeTab === 'qa' && !activeLesson && (
               <div style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.85rem' }}>

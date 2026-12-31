@@ -669,7 +669,8 @@
     "messageInstructorHint": "For something private. Questions others could use go in the Q&A below.",
     "dataUse": "About {mb} MB",
     "dataSaverOn": "Data saver on",
-    "dataSaverOff": "Data saver off"
+    "dataSaverOff": "Data saver off",
+    "tabTutor": "Tutor"
   },
   "ui": {
     "ssoButtons": {
@@ -1613,6 +1614,34 @@
       "skillsSearch": "Search skills",
       "skillsCount": "{count, plural, one {# skill} other {# skills}}",
       "skillRemove": "Delete {name}",
+      "navAi": "AI tutor",
+      "aiTitle": "AI tutor",
+      "aiIntro": "How much the tutor and the instructor helper are used, the daily limits, and answers learners reported.",
+      "aiLive": "Live provider: {provider}.",
+      "aiMock": "Practice mode: no AI provider is in use.",
+      "aiHeldBack": {
+        "not_configured": "A provider is chosen but its key or model is missing.",
+        "transfer_not_approved": "A provider is set up but stays off until sending learner questions abroad is approved."
+      },
+      "aiLimits": "Limits: {messages} questions a learner and {copilot} helper uses an instructor each day; {budget} tokens a day in all ({left} left today).",
+      "aiTotals": "Last 30 days: {requests} requests, {tokens} tokens. Ratings: {helpful} helpful, {notHelpful} not helpful.",
+      "aiTableCaption": "AI use by day",
+      "aiDay": "Day",
+      "aiPurpose": "Used for",
+      "aiPeople": "People",
+      "aiRequests": "Requests",
+      "aiTokens": "Tokens",
+      "aiNoUse": "No use yet.",
+      "aiPurposes": {
+        "tutor": "Tutor",
+        "copilot": "Instructor helper",
+        "grading": "Answer checks"
+      },
+      "aiReportsTitle": "Reported answers",
+      "aiNoReports": "No answers waiting for review.",
+      "aiReason": "Reason:",
+      "aiResolve": "Mark as checked",
+      "aiReportResolved": "Marked as checked.",
       "navExams": "Mock exams",
       "examsTitle": "Mock exams",
       "examsIntro": "Grade 12 mock exam blueprints: the subject, time and number of questions per topic. Learners see published ones. Questions come from published exam and practice banks of the same subject.",
@@ -3126,6 +3155,48 @@
         "TELEGRAM_STAFF": "Staff accounts sign in on the web.",
         "FAILED": "Something went wrong. Please try again."
       }
+    },
+    "aiHelper": {
+      "back": "Back to the course",
+      "title": "AI helper",
+      "intro": "Draft questions, summaries and Amharic captions from a lesson. Nothing is saved until you choose to save it.",
+      "practiceMode": "Practice mode: drafts are put together from the lesson text without the full AI, so check them carefully.",
+      "lesson": "Lesson",
+      "tooShort": "Add a description, transcript or captions to this lesson first.",
+      "limit": "You have reached today’s limit for the AI helper.",
+      "failed": "Something went wrong. Please try again.",
+      "working": "Working…",
+      "questionsTitle": "Practice questions",
+      "questionsIntro": "Five multiple-choice questions from this lesson, saved as drafts in a question bank when you choose.",
+      "draftQuestions": "Draft questions",
+      "saveTo": "Save to question bank",
+      "noBank": "This course has no question bank yet.",
+      "makeBank": "Make one",
+      "correct": "correct",
+      "saveDraft": "Save as draft",
+      "savedToBank": "Saved to the question bank as a draft.",
+      "summaryTitle": "Lesson summary",
+      "draftSummary": "Draft a summary",
+      "summaryEdit": "Summary (edit before you use it)",
+      "captionsTitle": "Amharic captions",
+      "captionsIntro": "Drafted from the lesson’s English captions, with the same timings.",
+      "draftCaptions": "Draft Amharic captions",
+      "notTranslated": "These are still in English: translate the text before saving.",
+      "captionsEdit": "Captions (WebVTT)",
+      "saveCaptions": "Save as Amharic captions",
+      "captionsSaved": "Amharic captions saved to the lesson.",
+      "gradeTitle": "Check a written answer",
+      "gradeIntro": "Get a suggestion on whether a learner’s written answer is right. You decide.",
+      "question": "Question",
+      "pickQuestion": "Choose a written-answer question",
+      "answer": "Learner’s answer",
+      "suggest": "Suggest",
+      "verdict": {
+        "likely_correct": "Probably right.",
+        "likely_wrong": "Probably wrong.",
+        "unsure": "Not sure."
+      },
+      "noQuiz": "This lesson has no quiz questions."
     }
   },
   "privacy": {
@@ -3836,7 +3907,36 @@
       },
       "itemsLeft": "{count, plural, one {# required item left} other {# required items left}}",
       "reviewsIntro": "Reviews from learners. You can answer each one publicly.",
-      "skills": "Skills"
+      "skills": "Skills",
+      "aiHelper": "AI helper"
+    }
+  },
+  "tutor": {
+    "title": "Study tutor",
+    "loading": "Loading the tutor…",
+    "left": "{left} of {total} questions left today",
+    "history": "Earlier conversations",
+    "newConversation": "New conversation",
+    "delete": "Delete this conversation",
+    "practiceMode": "Practice mode: answers are put together from the lesson text, without the full AI.",
+    "intro": "Ask about anything in this course. Answers come from the lessons and say which lesson they came from.",
+    "hintOnly": "Hint",
+    "sources": "From: {lessons}",
+    "helpful": "Helpful",
+    "notHelpful": "Not helpful",
+    "report": "Report",
+    "reportPrompt": "What is wrong with this answer?",
+    "reported": "Thank you. Someone will check this answer.",
+    "placeholder": "Type your question",
+    "send": "Ask",
+    "thinking": "Thinking…",
+    "disclaimer": "The tutor can make mistakes. Check important answers with your lessons or instructor.",
+    "error": {
+      "AI_DAILY_LIMIT": "You have used today’s questions. You get more tomorrow.",
+      "AI_BUDGET_REACHED": "The tutor is resting for today. Try again tomorrow.",
+      "TUTOR_MINOR_BLOCKED": "The tutor is not open to learners under 18 yet.",
+      "AI_OFF": "The tutor is switched off.",
+      "FAILED": "Something went wrong. Please try again."
     }
   },
   "exams": {

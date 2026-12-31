@@ -2502,3 +2502,67 @@ model ExamAttempt {
   @@index([blueprint_id, status])
   @@map("exam_attempts")
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// AI tutor and instructor co-pilot (phase B, docs/AI_TUTOR.md)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// A learner's conversation with the tutor about one course.
+model TutorConversation {
+  id         String         @id @default(uuid()) @db.Uuid
+  user_id    String         @db.Uuid
+  course_id  String         @db.Uuid
+  lesson_id  String?        @db.Uuid
+  title      String         @db.VarChar(120)
+  /// en | am (the language the learner writes in)
+  locale     String         @default("en") @db.VarChar(8)
+  created_at DateTime       @default(now()) @db.Timestamptz
+  updated_at DateTime       @updatedAt @db.Timestamptz
+  messages   TutorMessage[]
+
+  @@index([user_id, updated_at])
+  @@map("tutor_conversations")
+}
+
+model TutorMessage {
+  id                 String            @id @default(uuid()) @db.Uuid
+  conversation_id    String            @db.Uuid
+  conversation       TutorConversation @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+  /// user | assistant
+  role               String            @db.VarChar(12)
+  content            String
+  /// Lessons the answer was grounded in: [{ lesson_id, title }]
+  sources            Json?
+  /// ok | hint_only | refused | crisis | blocked
+  safety             String            @default("ok") @db.VarChar(16)
+  input_tokens       Int               @default(0)
+  output_tokens      Int               @default(0)
+  /// Learner's rating: true helpful, false not helpful
+  helpful            Boolean?
+  report_reason      String?           @db.VarChar(500)
+  reported_at        DateTime?         @db.Timestamptz
+  report_resolved_at DateTime?         @db.Timestamptz
+  created_at         DateTime          @default(now()) @db.Timestamptz
+
+  @@index([conversation_id, created_at])
+  @@index([reported_at])
+  @@map("tutor_messages")
+}
+
+/// AI use per person, day and purpose, for limits and the cost report.
+model AiUsage {
+  id            String   @id @default(uuid()) @db.Uuid
+  /// Date in Addis Ababa (UTC+3), YYYY-MM-DD
+  day           String   @db.VarChar(10)
+  user_id       String   @db.Uuid
+  /// tutor | copilot | grading
+  purpose       String   @db.VarChar(16)
+  requests      Int      @default(0)
+  input_tokens  Int      @default(0)
+  output_tokens Int      @default(0)
+  updated_at    DateTime @updatedAt @db.Timestamptz
+
+  @@unique([day, user_id, purpose])
+  @@index([day])
+  @@map("ai_usage")
+}

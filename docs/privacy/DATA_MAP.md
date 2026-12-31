@@ -51,6 +51,8 @@ Legend: **Enc** = encrypted in the database with `FieldCipher` (AES-256-GCM, one
 | Data saver and reminder choices, the phone for SMS reminders, the linked Telegram chat id and username | `reach_settings` | the person only | until they remove it or the account goes | yes (codes left out) | deleted |
 | Reminders and practice questions sent by SMS or Telegram, and whether the answer was right | `channel_prompts` | the person only | while the account exists | yes | deleted |
 | Mock exam sittings: questions drawn, answers, score and score by skill | `exam_attempts` | the person; owners and admins of an organisation they belong to see scores | while the account exists | yes | deleted |
+| Questions asked to the tutor and its answers, ratings and reports (phone numbers and emails removed before saving) | `tutor_conversations`, `tutor_messages` | the person; admins see reported answers only | until the person deletes the conversation or the account goes | yes | deleted |
+| AI use per day (number of requests and tokens), for daily limits and cost | `ai_usage` | admins, as totals | while the account exists | yes | deleted |
 | Private messages, who someone blocked, message reports | `conversations`, `direct_messages`, `user_blocks`, `direct_message_reports` | the two people in the conversation; support sees a reported message and the messages within an hour of it | while the account exists; a removed message keeps no text | yes (messages sent, blocks, reports made) | text of messages they sent is cleared, blocks and their reports deleted |
 | Organisation membership, invitations and the courses an organisation gave | `org_members`, `org_invites`, `org_enrollments` | the person; the organisation's owners and admins also see their name, email and progress in those courses (the invitation says so before they join); admins | while they are a member; invitations expire after 14 days | yes (memberships and courses given) | memberships, courses given and invitations to their address are deleted |
 | Wishlist, follows, XP, badges | their tables | the person | while the account exists | yes | deleted (wishlist, follows) or kept anonymously |
@@ -74,5 +76,7 @@ Legend: **Enc** = encrypted in the database with `FieldCipher` (AES-256-GCM, one
 | YouTube | instructor's linked channel token | video hosting chosen by the instructor |
 | Error tracking (`SENTRY_DSN`, only when set) | error message and stack, route, request ID, user ID | finding and fixing server errors |
 | Crash reports from the web and phone apps (`POST /api/telemetry/client-errors`) | error type, message and stack with emails, tokens and query strings removed; route pattern or screen; app version; platform. No user, address or IP | finding and fixing app errors; kept as log lines and, when `SENTRY_DSN` is set, in error tracking |
+| Telegram | Telegram chat id, review questions and answers sent in the chat | review reminders and the mini app (docs/REACH.md) |
+| AI provider (only when AI_PROVIDER is live and AI_DATA_TRANSFER_APPROVED=true) | tutor questions and the matching course text, with phone numbers and emails removed | the AI tutor and instructor co-pilot (docs/AI_TUTOR.md) |
 
 Each needs a data processing agreement and, for Cloudflare, Google and YouTube, a note on transfer outside Ethiopia. See RECORDS_OF_PROCESSING.md.

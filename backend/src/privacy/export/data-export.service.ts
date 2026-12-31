@@ -116,6 +116,9 @@ export const EXPORT_SOURCES: Source[] = [
   u('reminders_and_questions_sent', 'channelPrompt'),
   // Phase C: mock exam sittings with answers and scores
   u('mock_exams', 'examAttempt'),
+  // Phase B: tutor conversations (their messages follow below) and AI use per day
+  u('tutor_conversations', 'tutorConversation'),
+  u('ai_usage', 'aiUsage'),
   u('messages_sent', 'directMessage', 'sender_id'),
   u('blocked_people', 'userBlock', 'blocker_id'),
   u('message_reports', 'directMessageReport', 'reporter_id'),
@@ -230,6 +233,14 @@ export class DataExportService {
         truncated[source.name] = await delegate.count({ where });
       }
     }
+
+    // Tutor messages hang off conversations
+    const tutorMessages = await this.prisma.tutorMessage.findMany({
+      where: { conversation: { user_id: userId } },
+      take: ROW_CAP,
+      orderBy: { created_at: 'asc' },
+    });
+    if (tutorMessages.length) data.tutor_messages = tutorMessages.map(scrubRow);
 
     // Lesson progress hangs off purchases
     const progress = await this.prisma.lessonProgress.findMany({
