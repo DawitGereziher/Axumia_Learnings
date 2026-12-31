@@ -346,6 +346,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Pages stay inside the low-end phone budget
+        run: npm run budget:check
+
   web-a11y:
     name: Web — accessibility checks (WCAG 2.2 AA)
     runs-on: ubuntu-latest
@@ -440,3 +443,10 @@ jobs:
         env:
           ORG_GRADLE_PROJECT_allowDebugSigning: 'true'
         run: flutter build apk --release --dart-define-from-file=config/staging.json --build-name=0.0.0 --build-number=${{ github.run_number }}
+
+      # Low-end phone budget (docs/REACH.md): the download a learner pays for in data.
+      - name: APK stays under the size budget
+        run: |
+          size=$(stat -c %s build/app/outputs/flutter-apk/app-release.apk)
+          echo "Release APK: $((size / 1024 / 1024)) MB (budget 70 MB)"
+          test "$size" -le $((70 * 1024 * 1024))

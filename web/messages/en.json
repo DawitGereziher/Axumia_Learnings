@@ -665,7 +665,10 @@
       }
     },
     "messageInstructor": "Message the instructor",
-    "messageInstructorHint": "For something private. Questions others could use go in the Q&A below."
+    "messageInstructorHint": "For something private. Questions others could use go in the Q&A below.",
+    "dataUse": "About {mb} MB",
+    "dataSaverOn": "Data saver on",
+    "dataSaverOff": "Data saver off"
   },
   "ui": {
     "ssoButtons": {
@@ -2725,7 +2728,8 @@
       "reviewCoursesYouSaved": "Review courses you saved for later and compare instructor ratings.",
       "viewSavedCourses": "View Saved Courses",
       "removeInterest": "Remove interest",
-      "enterVerificationCode": "Verify with code"
+      "enterVerificationCode": "Verify with code",
+      "dataAndReminders": "Data and reminders"
     },
     "verifyEmail": {
       "title": "Verify your email",
@@ -3040,6 +3044,71 @@
       },
       "deleteQuestion": "Delete question {n}",
       "delete": "Delete"
+    },
+    "reachSettings": {
+      "title": "Data and reminders",
+      "intro": "Use less mobile data, and get a short daily reminder when skills are due for review.",
+      "saveFailed": "Could not save. Please try again.",
+      "saved": "Saved.",
+      "saverTitle": "Data saver",
+      "saverIntro": "Lessons play smaller videos, or sound only, so a bundle lasts longer.",
+      "saverOn": "Turn on data saver",
+      "saverModeLabel": "What to play",
+      "saverMode": {
+        "low": "Small video",
+        "audio": "Sound only"
+      },
+      "saverModeHint": {
+        "low": "About 15 MB for a ten-minute lesson.",
+        "audio": "About 4 MB for a ten-minute lesson. You still see slides and notes."
+      },
+      "remindersTitle": "Review reminders",
+      "remindersIntro": "Once a day, when you have skills to review, we can send you a question to answer.",
+      "channelLabel": "Send reminders by",
+      "channel": {
+        "none": "No reminders",
+        "telegram": "Telegram",
+        "sms": "SMS"
+      },
+      "hourLabel": "Time of day",
+      "hourOption": "{hour}:00",
+      "remindersHint": "Times are Ethiopian time (UTC+3). You get at most one reminder a day.",
+      "telegramTitle": "Telegram",
+      "telegramUnavailable": "Telegram reminders are not set up yet.",
+      "telegramLinked": "Linked to {name}.",
+      "telegramYourChat": "your chat",
+      "telegramUnlinked": "Telegram is no longer linked.",
+      "telegramUnlink": "Unlink Telegram",
+      "telegramIntro": "Link your Telegram account to {bot} to get review questions there and open Axumia inside Telegram.",
+      "telegramOpen": "Open Telegram",
+      "telegramLinkHint": "Press Start in the chat that opens, then come back and check.",
+      "telegramLink": "Link Telegram",
+      "telegramCheck": "Check link",
+      "smsTitle": "SMS",
+      "smsUnavailable": "SMS reminders are not set up yet.",
+      "smsPhone": "Reminders go to {phone}.",
+      "smsHowTo": "Reply with the letter of your answer, GO for another question, or STOP to end reminders.",
+      "smsRemoved": "Your phone number was removed.",
+      "smsRemove": "Remove number",
+      "smsIntro": "Add an Ethiopian mobile number. We send a six-digit code to confirm it.",
+      "smsCodeSent": "We sent a code. Enter it below.",
+      "smsPhoneLabel": "Mobile number",
+      "smsSendCode": "Send code",
+      "smsConfirmed": "Your number is confirmed.",
+      "smsCodeLabel": "Code",
+      "smsConfirm": "Confirm",
+      "practiceLink": "Go to practice"
+    },
+    "telegramApp": {
+      "title": "Axumia in Telegram",
+      "signingIn": "Signing you in…",
+      "signInOnWeb": "Open Axumia on the web",
+      "error": {
+        "TELEGRAM_DATA_INVALID": "Telegram did not confirm who you are. Close and open the app again.",
+        "TELEGRAM_NOT_LINKED": "This Telegram account is not linked yet. Link it in Settings, Data and reminders, on the web.",
+        "TELEGRAM_STAFF": "Staff accounts sign in on the web.",
+        "FAILED": "Something went wrong. Please try again."
+      }
     }
   },
   "privacy": {

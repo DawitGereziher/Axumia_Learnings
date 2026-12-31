@@ -79,6 +79,11 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
   const [progress, setProgress]       = useState<CourseProgress | null>(null);
   const [activeLesson, setActiveLesson] = useState<CourseLesson | null>(null);
   const [videoUrl, setVideoUrl]         = useState('');
+  // Data saver (phase D): the playlists for each mode and what the lesson costs in data
+  const [saverInfo, setSaverInfo] = useState<{
+    on: boolean; mode: 'low' | 'audio'; standard_url: string; low_url: string; audio_url: string;
+    mb: { standard: number; low: number; audio: number } | null;
+  } | null>(null);
   const [videoPoster, setVideoPoster]   = useState<string | null>(null);
   /** Second to resume the open lesson's video at, fixed when the lesson opens. */
   const [resumeAt, setResumeAt]         = useState(0);
@@ -280,6 +285,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
   ) => {
     setActiveLesson(lesson);
     setVideoUrl('');
+    setSaverInfo(null);
     setVideoPoster(null);
     setLoadingVideo(true);
     clearHeartbeat();
@@ -313,6 +319,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
       if (res.ok) {
         // A transcoded video comes as an HLS playlist on this API (part 17)
         if (data.url) setVideoUrl(data.format === 'hls' && data.url.startsWith('/') ? `${API}${data.url}` : data.url);
+        setSaverInfo(data.data_saver ? { ...data.data_saver, mb: data.data_mb ?? null } : null);
         setVideoPoster(typeof data.poster === 'string' ? data.poster : null);
         if (pid) {
           // Reading lessons complete when opened; text lessons have no media address at all.
@@ -866,12 +873,30 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
               </div>
             ) : isVideo ? (
               <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+                {saverInfo && (
+                  <DataSaverPill
+                    info={saverInfo}
+                    onToggle={async () => {
+                      const on = !saverInfo.on;
+                      const res = await authFetch('/api/reach/settings', {
+                        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ data_saver: on }),
+                      }).catch(() => null);
+                      if (!res?.ok) return;
+                      const next = on ? (saverInfo.mode === 'audio' ? saverInfo.audio_url : saverInfo.low_url) : saverInfo.standard_url;
+                      setSaverInfo({ ...saverInfo, on });
+                      setResumeAt(Math.floor(videoRef.current?.currentTime ?? 0));
+                      setVideoUrl(`${API}${next}`);
+                    }}
+                  />
+                )}
                 <video
                   ref={videoRef}
                   src={isHls(videoUrl) ? undefined : videoUrl}
                   poster={videoPoster ?? undefined}
                   controls
-                  autoPlay
+                  preload={saverInfo?.on ? 'none' : 'auto'}
+                  autoPlay={!saverInfo?.on}
                   playsInline
                   aria-label={activeLesson?.title}
                   onTimeUpdate={(e) => setMediaTime(e.currentTarget.currentTime)}
@@ -1889,6 +1914,32 @@ function AutoAdvanceOverlay({ seconds, nextTitle, onCancel, onPlay }: {
           {t('playNext')} <span aria-hidden="true">▶</span>
         </button>
       </div>
+    </div>
+  );
+}
+
+
+/** Data used by this lesson, and a quick data-saver switch (phase D). */
+function DataSaverPill({
+  info,
+  onToggle,
+}: {
+  info: { on: boolean; mode: 'low' | 'audio'; mb: { standard: number; low: number; audio: number } | null };
+  onToggle: () => void;
+}) {
+  const t = useTranslations('learn');
+  const mb = info.mb ? (info.on ? (info.mode === 'audio' ? info.mb.audio : info.mb.low) : info.mb.standard) : null;
+  return (
+    <div style={{
+      position: 'absolute', top: 8, insetInlineStart: 8, zIndex: 2, display: 'flex', gap: 8, alignItems: 'center',
+      background: 'var(--card-bg)', color: 'var(--text-primary)', border: '1px solid var(--card-border)',
+      borderRadius: 999, padding: '0.25rem 0.4rem 0.25rem 0.75rem', fontSize: '0.78rem',
+    }}>
+      {mb !== null && <span>{t('dataUse', { mb })}</span>}
+      <button type="button" onClick={onToggle} aria-pressed={info.on}
+        style={{ border: '1px solid var(--card-border)', background: 'var(--bg-surface)', color: 'var(--text-primary)', borderRadius: 999, padding: '0.2rem 0.6rem', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700 }}>
+        {info.on ? t('dataSaverOn') : t('dataSaverOff')}
+      </button>
     </div>
   );
 }

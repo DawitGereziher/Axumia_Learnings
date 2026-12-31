@@ -26,8 +26,7 @@ import {
   Heart,
   ArrowRight,
   Languages,
-  ShieldCheck,
-} from 'lucide-react';
+  ShieldCheck, Smartphone } from 'lucide-react';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -191,7 +190,7 @@ export default function StudentSettingsPage() {
             </div>
 
             {/* Quick Navigation Strip */}
-            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
               <Link
                 href="/my-courses"
                 style={{
@@ -211,6 +210,16 @@ export default function StudentSettingsPage() {
                 }}
               >
                 <Heart size={14} fill="#fde047" />{' '}{tr('savedWishlist')}
+              </Link>
+              <Link
+                href="/settings/data-and-reminders"
+                style={{
+                  background: 'var(--overlay-2)', color: '#ffffff',
+                  borderRadius: 999, padding: '0.45rem 1.1rem', fontSize: '0.82rem',
+                  fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6,
+                }}
+              >
+                <Smartphone size={14} />{' '}{tr('dataAndReminders')}
               </Link>
             </div>
           </div>

@@ -6,6 +6,8 @@ import {
   Optional,
 } from '@nestjs/common';
 import { TranscodingService } from '../transcoding/transcoding.service';
+import { AUDIO_ONLY_KBPS, LADDER } from '../transcoding/video-transcoder';
+import { megabytes } from '../reach/reach-rules';
 import { isOwnUploadKey } from '../storage/upload-policy';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
@@ -26,6 +28,17 @@ import {
   lessonPositions,
 } from './course-rules';
 import { CurriculumOrderDto, UpdateSectionDto } from './dto/curriculum.dto';
+
+/** About how many megabytes a video lesson costs in each mode (phase D data saver). */
+export function dataEstimate(durationS: number) {
+  if (!durationS) return null;
+  const top = LADDER[LADDER.length - 1];
+  return {
+    standard: megabytes(durationS, top.videoKbps + top.audioKbps),
+    low: megabytes(durationS, LADDER[0].videoKbps + LADDER[0].audioKbps),
+    audio: megabytes(durationS, AUDIO_ONLY_KBPS),
+  };
+}
 
 @Injectable()
 export class LessonsService {
@@ -801,8 +814,21 @@ export class LessonsService {
         lesson.transcode_status === 'ready' &&
         lesson.transcoded_from === lesson.video_key &&
         !!this.transcoding;
+      // Data saver (phase D): the smallest quality, or sound only, from the learner's settings
+      const saver = hlsReady
+        ? await this.prisma.reachSetting.findUnique({
+            where: { user_id: userId },
+            select: { data_saver: true, saver_mode: true },
+          })
+        : null;
+      const hlsBase = hlsReady
+        ? `/content/hls/${lesson.id}/${this.transcoding!.playbackToken(lesson.id, userId)}`
+        : '';
+      const saverMode = saver?.saver_mode === 'audio' ? 'audio' : 'low';
       const contentUrl = hlsReady
-        ? `/content/hls/${lesson.id}/${this.transcoding!.playbackToken(lesson.id, userId)}/master.m3u8`
+        ? saver?.data_saver
+          ? `${hlsBase}/saver-${saverMode}.m3u8`
+          : `${hlsBase}/master.m3u8`
         : await this.contentService.generateContentUrl(lesson, userId);
       const poster =
         hlsReady && lesson.poster_key
@@ -834,6 +860,16 @@ export class LessonsService {
               format: hlsReady ? 'hls' : 'file',
               poster,
               transcode_status: lesson.transcode_status ?? null,
+              data_saver: hlsReady
+                ? {
+                    on: !!saver?.data_saver,
+                    mode: saverMode,
+                    standard_url: `${hlsBase}/master.m3u8`,
+                    low_url: `${hlsBase}/saver-low.m3u8`,
+                    audio_url: `${hlsBase}/saver-audio.m3u8`,
+                  }
+                : null,
+              data_mb: dataEstimate(lesson.duration_s ?? 0),
             }
           : {}),
       };

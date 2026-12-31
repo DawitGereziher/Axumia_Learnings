@@ -2392,3 +2392,54 @@ model PracticeAnswer {
   @@unique([session_id, client_id])
   @@map("practice_answers")
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Phase D: reach every phone. Data saver, review reminders by Telegram or SMS, the Telegram bot
+// and mini app, SMS practice questions (docs/REACH.md).
+// ─────────────────────────────────────────────────────────────────────────────
+
+model ReachSetting {
+  user_id               String    @id @db.Uuid
+  /// Smallest video quality (or sound only) and no video preloading
+  data_saver            Boolean   @default(false)
+  /// low | audio
+  saver_mode            String    @default("low") @db.VarChar(10)
+  /// none | telegram | sms
+  reminder_channel      String    @default("none") @db.VarChar(10)
+  /// Hour of the day in Addis Ababa time, 0–23
+  reminder_hour         Int       @default(18)
+  last_reminded_at      DateTime? @db.Timestamptz
+  sms_phone             String?   @db.VarChar(20)
+  sms_phone_verified_at DateTime? @db.Timestamptz
+  sms_code_hash         String?   @db.VarChar(64)
+  sms_code_expires_at   DateTime? @db.Timestamptz
+  sms_code_attempts     Int       @default(0)
+  telegram_chat_id      BigInt?   @unique
+  telegram_username     String?   @db.VarChar(64)
+  telegram_linked_at    DateTime? @db.Timestamptz
+  telegram_code_hash    String?   @unique @db.VarChar(64)
+  telegram_code_expires DateTime? @db.Timestamptz
+  updated_at            DateTime  @updatedAt @db.Timestamptz
+
+  @@index([reminder_channel, reminder_hour])
+  @@map("reach_settings")
+}
+
+/// A reminder or a practice question sent by Telegram or SMS, and its answer.
+model ChannelPrompt {
+  id          String    @id @default(uuid()) @db.Uuid
+  user_id     String    @db.Uuid
+  /// telegram | sms
+  channel     String    @db.VarChar(10)
+  /// reminder | question
+  kind        String    @db.VarChar(10)
+  session_id  String?   @db.Uuid
+  item_ref    String?   @db.VarChar(80)
+  sent_at     DateTime  @default(now()) @db.Timestamptz
+  answered_at DateTime? @db.Timestamptz
+  is_correct  Boolean?
+
+  @@index([user_id, channel, sent_at])
+  @@index([channel, sent_at])
+  @@map("channel_prompts")
+}

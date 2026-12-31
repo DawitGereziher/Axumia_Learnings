@@ -87,6 +87,13 @@ export function isLtiPath(pathname: string): boolean {
   return pathname === '/lti' || pathname.startsWith('/lti/');
 }
 
+/** Telegram Web shows mini apps in a frame; only the mini app's entry page may be framed there. */
+export const TELEGRAM_FRAME_ANCESTORS = ['https://web.telegram.org'];
+
+export function isTelegramAppPath(pathname: string): boolean {
+  return pathname === '/tg';
+}
+
 /**
  * Headers sent with every page, alongside the CSP. Framable pages drop X-Frame-Options, which can't
  * name origins; their CSP frame-ancestors decides instead.

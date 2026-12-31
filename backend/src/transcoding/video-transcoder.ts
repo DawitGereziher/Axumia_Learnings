@@ -27,6 +27,12 @@ export const LADDER: Rendition[] = [
   { height: 720, videoKbps: 2400, audioKbps: 128 },
 ];
 
+/**
+ * Audio only, for data-saver mode (phase D): a lesson costs about 0.36 MB a minute instead of
+ * 2.7 MB at 240p. Added after the video qualities whenever the source has sound.
+ */
+export const AUDIO_ONLY_KBPS = 48;
+
 /** Segment length, seconds: short enough to switch quality quickly on a changing connection. */
 export const SEGMENT_SECONDS = 6;
 
@@ -184,6 +190,16 @@ export function ffmpegArgs(
       );
     }
   });
+  if (source.hasAudio) {
+    args.push(
+      '-map',
+      'a:0',
+      `-c:a:${n}`,
+      'aac',
+      `-b:a:${n}`,
+      `${AUDIO_ONLY_KBPS}k`,
+    );
+  }
   args.push(
     '-preset',
     'veryfast',
@@ -211,9 +227,12 @@ export function ffmpegArgs(
     '-master_pl_name',
     'master.m3u8',
     '-var_stream_map',
-    renditions
-      .map((_, i) => (source.hasAudio ? `v:${i},a:${i}` : `v:${i}`))
-      .join(' '),
+    [
+      ...renditions.map((_, i) =>
+        source.hasAudio ? `v:${i},a:${i}` : `v:${i}`,
+      ),
+      ...(source.hasAudio ? [`a:${n}`] : []),
+    ].join(' '),
     join(outDir, 'v%v', 'index.m3u8'),
   );
   return args;
