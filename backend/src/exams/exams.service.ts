@@ -449,6 +449,9 @@ export class ExamsService {
     const bySkill = new Map<string, { correct: number; total: number }>();
     let correct = 0;
     const evidence: AnswerEvidence[] = [];
+    // In the order of the sitting, so the mastery model sees answers as they were given
+    const order = new Map(a.question_ids.map((id, i) => [id, i]));
+    qs.sort((x, y) => (order.get(x.id) ?? 0) - (order.get(y.id) ?? 0));
     for (const q of qs) {
       const given = answers[q.id] ?? '';
       const ok =
