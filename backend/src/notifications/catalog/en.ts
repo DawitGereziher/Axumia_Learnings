@@ -269,6 +269,15 @@ export const en: Catalog = {
     ],
     cta: { label: 'Open messages', href: '/messages' },
   }),
+  org_course_assigned: ({ org, course }) => ({
+    title: `${org} gave you a course`,
+    body: `You can start "${course}" now.`,
+    subject: `${org} gave you a course on Axumia Learnings`,
+    paragraphs: [
+      `${org} gave you the course "${course}". It's in My Learning, ready when you are.`,
+    ],
+    cta: { label: 'Start learning', href: '/my-courses' },
+  }),
 };
 
 export const enLayout: LayoutStrings = {

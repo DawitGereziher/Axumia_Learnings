@@ -255,6 +255,15 @@ export const am: Catalog = {
     ],
     cta: { label: 'መልእክቶችን ክፈት', href: '/messages' },
   }),
+  org_course_assigned: ({ org, course }) => ({
+    title: `${org} ኮርስ ሰጥቶዎታል`,
+    body: `"${course}"ን አሁን መጀመር ይችላሉ።`,
+    subject: `${org} በAxumia Learnings ላይ ኮርስ ሰጥቶዎታል`,
+    paragraphs: [
+      `${org} "${course}" የሚለውን ኮርስ ሰጥቶዎታል። በትምህርቶቼ ውስጥ ዝግጁ ሆኖ ይጠብቅዎታል።`,
+    ],
+    cta: { label: 'መማር ይጀምሩ', href: '/my-courses' },
+  }),
 };
 
 export const amLayout: LayoutStrings = {

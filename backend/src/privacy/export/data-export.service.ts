@@ -108,6 +108,8 @@ export const EXPORT_SOURCES: Source[] = [
   u('messages_sent', 'directMessage', 'sender_id'),
   u('blocked_people', 'userBlock', 'blocker_id'),
   u('message_reports', 'directMessageReport', 'reporter_id'),
+  u('organisations', 'orgMember'),
+  u('organisation_courses', 'orgEnrollment'),
   u('account_activity', 'auditLog', 'actor_id'),
   // As an instructor
   p('instructor_courses', 'course'),

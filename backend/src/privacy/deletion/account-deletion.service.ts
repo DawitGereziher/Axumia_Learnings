@@ -316,6 +316,12 @@ export class AccountDeletionService {
       await tx.directMessageReport.deleteMany({
         where: { reporter_id: userId },
       });
+      // Organisations lose them as a member; the courses they were given go with the purchases
+      await tx.orgMember.deleteMany({ where: { user_id: userId } });
+      await tx.orgEnrollment.deleteMany({ where: { user_id: userId } });
+      await tx.orgInvite.deleteMany({
+        where: { email: user.email.trim().toLowerCase() },
+      });
       await tx.newsletterSubscriber.deleteMany({
         where: { email: user.email.trim().toLowerCase() },
       });
