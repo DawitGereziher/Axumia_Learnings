@@ -168,4 +168,14 @@ class ApiConstants {
   static const String transactions = '/api/payments/transactions';
   static const String earnings = '/api/payments/instructor/earnings';
   static const String requestPayout = '/api/payments/instructor/payout-request';
+
+  // ── Private messages (platform checklist part 26) ──────────────────────────
+  static const String conversations = '/api/messages/conversations';
+  static const String messagesUnread = '/api/messages/unread-count';
+  static String conversation(String id) => '/api/messages/conversations/$id';
+  static String conversationMessages(String id) => '/api/messages/conversations/$id/messages';
+  static String conversationRead(String id) => '/api/messages/conversations/$id/read';
+  static String message(String id) => '/api/messages/$id';
+  static String reportMessage(String id) => '/api/messages/$id/report';
+  static String blockUser(String userId) => '/api/messages/blocks/$userId';
 }

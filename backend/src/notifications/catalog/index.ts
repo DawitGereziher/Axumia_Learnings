@@ -84,9 +84,15 @@ export function localiseParams<P>(
   locale?: string | null,
   timeZone?: string | null,
 ): P {
-  const p = params as { slot?: string };
-  if (p && typeof p.slot === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(p.slot)) {
-    return { ...params, slot: formatSlot(p.slot, locale, timeZone) };
-  }
-  return params;
+  const iso = (v: unknown): v is string =>
+    typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v);
+  const p = params as { slot?: string; from_slot?: string };
+  if (!p || (!iso(p.slot) && !iso(p.from_slot))) return params;
+  return {
+    ...params,
+    ...(iso(p.slot) && { slot: formatSlot(p.slot, locale, timeZone) }),
+    ...(iso(p.from_slot) && {
+      from_slot: formatSlot(p.from_slot, locale, timeZone),
+    }),
+  };
 }
