@@ -114,6 +114,8 @@ export const EXPORT_SOURCES: Source[] = [
   // out by the secret-column rule
   u('reach_settings', 'reachSetting'),
   u('reminders_and_questions_sent', 'channelPrompt'),
+  // Phase C: mock exam sittings with answers and scores
+  u('mock_exams', 'examAttempt'),
   u('messages_sent', 'directMessage', 'sender_id'),
   u('blocked_people', 'userBlock', 'blocker_id'),
   u('message_reports', 'directMessageReport', 'reporter_id'),

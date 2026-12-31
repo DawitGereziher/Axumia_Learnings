@@ -2443,3 +2443,62 @@ model ChannelPrompt {
   @@index([channel, sent_at])
   @@map("channel_prompts")
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Grade 12 exam practice (phase C, docs/EXAMS.md)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// The shape of a timed mock exam: subject, length, time and how many questions per skill.
+model ExamBlueprint {
+  id             String   @id @default(uuid()) @db.Uuid
+  slug           String   @unique @db.VarChar(80)
+  title          String   @db.VarChar(200)
+  title_am       String?  @db.VarChar(200)
+  /// natural | social | common
+  stream         String   @db.VarChar(10)
+  subject        String   @db.VarChar(60)
+  grade          Int      @default(12)
+  duration_min   Int
+  question_count Int
+  /// [{ skill_id, count }]: questions drawn per skill (and its sub-skills); the rest from the subject
+  sections       Json     @default("[]")
+  /// Percentage treated as a pass, for the prediction
+  pass_percent   Int      @default(50)
+  /// draft | published | archived
+  status         String   @default("draft") @db.VarChar(20)
+  /// Where the format comes from, shown to learners
+  format_note    String?  @db.VarChar(300)
+  created_at     DateTime @default(now()) @db.Timestamptz
+  updated_at     DateTime @updatedAt @db.Timestamptz
+
+  attempts ExamAttempt[]
+
+  @@index([status, stream])
+  @@map("exam_blueprints")
+}
+
+/// One sitting of a mock exam, timed by the server.
+model ExamAttempt {
+  id           String        @id @default(uuid()) @db.Uuid
+  user_id      String        @db.Uuid
+  blueprint_id String        @db.Uuid
+  blueprint    ExamBlueprint @relation(fields: [blueprint_id], references: [id], onDelete: Cascade)
+  /// in_progress | submitted | expired
+  status       String        @default("in_progress") @db.VarChar(12)
+  started_at   DateTime      @default(now()) @db.Timestamptz
+  deadline_at  DateTime      @db.Timestamptz
+  submitted_at DateTime?     @db.Timestamptz
+  /// Bank question ids, in the order shown
+  question_ids String[]      @db.Uuid
+  /// { questionId: answer } as the learner gave it
+  answers      Json          @default("{}")
+  correct      Int?
+  total        Int?
+  percent      Float?
+  /// [{ skill_id, correct, total }]
+  by_skill     Json?
+
+  @@index([user_id, started_at])
+  @@index([blueprint_id, status])
+  @@map("exam_attempts")
+}
