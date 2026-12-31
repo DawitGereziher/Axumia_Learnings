@@ -70,6 +70,8 @@ const PUBLIC_ROUTES = new Set([
   '/leaderboard',
   '/oauth-success',
   '/oauth-video-success',
+  // An invitation explains itself before asking the person to sign in (part 33)
+  '/organisations/invite',
 ]);
 
 function isPublicRoute(pathname: string) {
