@@ -2091,3 +2091,81 @@ model UserBlock {
   @@index([blocked_id])
   @@map("user_blocks")
 }
+
+/// A company, school or other group that gives its people courses (platform checklist part 33).
+/// A platform admin sets it up with a number of seats and the courses it may hand out.
+model Organisation {
+  id         String   @id @default(uuid()) @db.Uuid
+  name       String   @db.VarChar(120)
+  seat_limit Int
+  /// active | suspended
+  status     String   @default("active") @db.VarChar(20)
+  created_by String   @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz
+
+  members     OrgMember[]
+  invites     OrgInvite[]
+  courses     OrgCourse[]
+  enrollments OrgEnrollment[]
+
+  @@map("organisations")
+}
+
+model OrgMember {
+  org_id    String       @db.Uuid
+  org       Organisation @relation(fields: [org_id], references: [id], onDelete: Cascade)
+  user_id   String       @db.Uuid
+  /// owner | admin | member
+  role      String       @db.VarChar(10)
+  joined_at DateTime     @default(now()) @db.Timestamptz
+
+  @@id([org_id, user_id])
+  @@index([user_id])
+  @@map("org_members")
+}
+
+model OrgInvite {
+  id          String       @id @default(uuid()) @db.Uuid
+  org_id      String       @db.Uuid
+  org         Organisation @relation(fields: [org_id], references: [id], onDelete: Cascade)
+  email       String       @db.VarChar(254)
+  role        String       @db.VarChar(10)
+  /// SHA-256 of the link's token; the token itself is only in the email
+  token_hash  String       @unique @db.VarChar(64)
+  invited_by  String       @db.Uuid
+  expires_at  DateTime     @db.Timestamptz
+  accepted_at DateTime?    @db.Timestamptz
+  revoked_at  DateTime?    @db.Timestamptz
+  created_at  DateTime     @default(now()) @db.Timestamptz
+
+  @@index([org_id, email])
+  @@map("org_invites")
+}
+
+/// A course the organisation may hand out to its members.
+model OrgCourse {
+  org_id     String       @db.Uuid
+  org        Organisation @relation(fields: [org_id], references: [id], onDelete: Cascade)
+  course_id  String       @db.Uuid
+  added_by   String       @db.Uuid
+  created_at DateTime     @default(now()) @db.Timestamptz
+
+  @@id([org_id, course_id])
+  @@map("org_courses")
+}
+
+/// Course access an organisation gave. Recorded only when the organisation created or restored
+/// the enrolment, so taking it away never removes a course someone paid for themselves.
+model OrgEnrollment {
+  org_id      String       @db.Uuid
+  org         Organisation @relation(fields: [org_id], references: [id], onDelete: Cascade)
+  user_id     String       @db.Uuid
+  course_id   String       @db.Uuid
+  purchase_id String       @db.Uuid
+  assigned_by String       @db.Uuid
+  created_at  DateTime     @default(now()) @db.Timestamptz
+
+  @@id([org_id, user_id, course_id])
+  @@index([purchase_id])
+  @@map("org_enrollments")
+}

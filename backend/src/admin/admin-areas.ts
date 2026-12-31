@@ -24,6 +24,7 @@ const RULES: Rule[] = [
   ['*', /^\/bookings\/(admin$|:id\/(complete|no-show)$)/, 'support'],
   ['*', /^\/help-requests\/admin\//, 'support'],
   ['*', /^\/messages\/admin\//, 'support'],
+  ['*', /^\/organisations\/admin(\/|$)/, 'support'],
   ['*', /^\/admin\/session-monitoring(\/|$)/, 'support'],
 
   ['*', /^\/admin\/kyc(\/|$)/, 'kyc'],

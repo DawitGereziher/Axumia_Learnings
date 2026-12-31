@@ -44,7 +44,8 @@ export class NotificationsService {
       secure: config.get('SMTP_SECURE') === 'true',
       auth: {
         user: config.get('SMTP_USER') || '',
-        pass: config.get('SMTP_PASS') || '',
+        // .env.example has used both names
+        pass: config.get('SMTP_PASS') || config.get('SMTP_PASSWORD') || '',
       },
     });
   }
