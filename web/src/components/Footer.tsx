@@ -21,6 +21,7 @@ export default function Footer() {
       { label: t('footer.privacy'), href: '/privacy' },
       { label: t('footer.terms'), href: '/terms' },
       { label: t('footer.cookies'), href: '/cookies' },
+      { label: t('footer.accessibility'), href: '/accessibility' },
       { label: t('footer.yourData'), href: '/account/privacy' },
     ],
   };
@@ -29,9 +30,9 @@ export default function Footer() {
 
   return (
     <footer style={{
-      borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+      borderTop: '1px solid var(--card-border)',
       background: 'var(--pine-dark)',
-      color: '#f8fafc',
+      color: '#ffffff',
       // The footer is dark in both themes, so its text uses the dark theme's colours
       ['--text-primary' as string]: '#f8fafc',
       ['--text-secondary' as string]: '#cbd5e1',
@@ -58,11 +59,11 @@ export default function Footer() {
                 alt=""
                 style={{ height: '36px', width: 'auto', objectFit: 'contain' }}
               />
-              <span style={{ fontFamily: 'Outfit,sans-serif', fontWeight: 800, fontSize: '1.3rem', color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
+              <span style={{ fontFamily: 'Outfit,sans-serif', fontWeight: 800, fontSize: '1.3rem', color: '#ffffff', letterSpacing: '-0.02em' }}>
                 AXumia{' '}<span style={{ color: 'var(--accent-text)', fontWeight: 700 }}>Learnings</span>
               </span>
             </Link>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', lineHeight: 1.7, maxWidth: 240 }}>
+            <p style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.85rem', lineHeight: 1.7, maxWidth: 240 }}>
               {t('footer.description')}
             </p>
             {/* Payment badges */}
@@ -70,9 +71,9 @@ export default function Footer() {
               {paymentMethods.map(m => (
                 <span key={m} style={{
                   fontSize: '0.7rem', padding: '0.2rem 0.6rem',
-                  background: 'rgba(255, 255, 255, 0.04)',
+                  background: 'var(--overlay-1)',
                   border: '1px solid var(--card-border)',
-                  borderRadius: 6, color: 'var(--text-secondary)', fontWeight: 500,
+                  borderRadius: 6, color: 'rgba(255,255,255,0.8)', fontWeight: 500,
                 }}>{m}</span>
               ))}
             </div>
@@ -81,13 +82,13 @@ export default function Footer() {
           {/* Nav columns */}
           {Object.entries(links).map(([section, items]) => (
             <div key={section}>
-              <h4 style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--text-primary)', marginBottom: '1rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              <h4 style={{ fontWeight: 700, fontSize: '0.82rem', color: '#ffffff', marginBottom: '1rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                 {section}
               </h4>
               <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
                 {items.map(({ label, href }) => (
                   <li key={label}>
-                    <Link href={href} style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontSize: '0.875rem', transition: 'color 0.2s' }}
+                    <Link href={href} style={{ color: 'rgba(255,255,255,0.8)', textDecoration: 'none', fontSize: '0.875rem', transition: 'color 0.2s' }}
                       onMouseEnter={e => (e.currentTarget.style.color = 'var(--text-primary)')}
                       onMouseLeave={e => (e.currentTarget.style.color = 'var(--text-secondary)')}>
                       {label}
@@ -106,10 +107,10 @@ export default function Footer() {
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           flexWrap: 'wrap', gap: '1rem',
         }}>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
+          <p style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.8rem' }}>
             © {new Date().getFullYear()} AXumia Learnings. {t('footer.copyright')}
           </p>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
+          <p style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.8rem' }}>
             {t('footer.madeIn')}
           </p>
         </div>

@@ -37,7 +37,7 @@ export default function ReceiptPage() {
       <Navbar />
       <main style={{ maxWidth: 760, margin: '0 auto', padding: '6rem 1.25rem 3rem' }}>
         {error && (
-          <p role="alert" style={{ color: '#dc2626' }}>
+          <p role="alert" style={{ color: 'var(--error)' }}>
             {error}
           </p>
         )}

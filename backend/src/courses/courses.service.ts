@@ -578,12 +578,12 @@ export class CoursesService {
           },
         },
       });
-      await this.inbox?.notify(owner?.instructor.user_id, {
-        type: 'course_published',
-        title: 'Your course is live',
-        body: `"${title}" is published and in the catalogue.`,
-        link: '/instructor/courses',
-      });
+      await this.inbox?.notifyEvent(
+        owner?.instructor.user_id,
+        'course_published',
+        { title },
+        '/instructor/courses',
+      );
       const email = owner?.instructor.user.email;
       if (!email) return;
       await this.notifications.add(JOB_COURSE_PUBLISHED, {

@@ -57,7 +57,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
 
   const StarRating = ({ rating, onRate, label }: { rating: number; onRate: (r: number) => void; label: string }) => (
     <div style={{ marginBottom: '1rem' }}>
-      <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: '#e2e8f0' }}>
+      <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: 'var(--text-primary)' }}>
         {label}
       </label>
       <div style={{ display: 'flex', gap: '0.25rem' }}>
@@ -152,8 +152,8 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
   };
 
   return (
-    <div className="card" style={{ padding: '2rem', background: '#09090b', borderRadius: 16 }}>
-      <h3 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '1.5rem', color: '#fff' }}>
+    <div className="card" style={{ padding: '2rem', background: 'var(--card-bg)', borderRadius: 16 }}>
+      <h3 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '1.5rem', color: 'var(--text-primary)' }}>
         {t('writeAReview')}
       </h3>
 
@@ -163,7 +163,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
           border: '1px solid rgba(239,68,68,0.3)',
           borderRadius: 8,
           padding: '0.75rem 1rem',
-          color: '#fca5a5',
+          color: 'var(--error)',
           marginBottom: '1rem',
           fontSize: '0.9rem',
         }}>
@@ -182,7 +182,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
           border: '1px solid rgba(251,191,36,0.3)',
           borderRadius: 8,
           padding: '0.75rem 1rem',
-          color: '#fcd34d',
+          color: 'var(--warning)',
           marginBottom: '1rem',
           fontSize: '0.9rem',
         }}>
@@ -203,7 +203,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
         />
 
         <div style={{ marginTop: '1.5rem', marginBottom: '1rem' }}>
-          <label style={{ display: 'block', fontWeight: 600, marginBottom: '0.75rem', color: '#e2e8f0' }}>
+          <label style={{ display: 'block', fontWeight: 600, marginBottom: '0.75rem', color: 'var(--text-primary)' }}>
             {t('detailedRatingsOptional')}
           </label>
           
@@ -233,7 +233,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
         </div>
 
         <div style={{ marginBottom: '1rem' }}>
-          <label htmlFor="reviews-reviewform-reviewtitleoptional" style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: '#e2e8f0' }}>
+          <label htmlFor="reviews-reviewform-reviewtitleoptional" style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: 'var(--text-primary)' }}>
             {t('reviewTitleOptional')}
           </label>
           <input id="reviews-reviewform-reviewtitleoptional"
@@ -246,15 +246,15 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
               padding: '0.75rem',
               borderRadius: 8,
               border: '1px solid #374151',
-              background: '#18181b',
-              color: '#fff',
+              background: 'var(--bg-surface)',
+              color: 'var(--text-primary)',
               fontSize: '0.95rem',
             }}
           />
         </div>
 
         <div style={{ marginBottom: '1rem' }}>
-          <label htmlFor="reviews-reviewform-yourreviewoptional" style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: '#e2e8f0' }}>
+          <label htmlFor="reviews-reviewform-yourreviewoptional" style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: 'var(--text-primary)' }}>
             {t('yourReviewOptional')}
           </label>
           <textarea id="reviews-reviewform-yourreviewoptional"
@@ -267,8 +267,8 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
               padding: '0.75rem',
               borderRadius: 8,
               border: '1px solid #374151',
-              background: '#18181b',
-              color: '#fff',
+              background: 'var(--bg-surface)',
+              color: 'var(--text-primary)',
               fontSize: '0.95rem',
               resize: 'vertical',
             }}
@@ -276,7 +276,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
         </div>
 
         <div style={{ marginBottom: '1rem' }}>
-          <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: '#e2e8f0' }}>
+          <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: 'var(--text-primary)' }}>
             {t('whatYouLikedPros')}
           </label>
           <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
@@ -291,8 +291,8 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
                 padding: '0.5rem 0.75rem',
                 borderRadius: 6,
                 border: '1px solid #374151',
-                background: '#18181b',
-                color: '#fff',
+                background: 'var(--bg-surface)',
+                color: 'var(--text-primary)',
                 fontSize: '0.9rem',
               }}
             />
@@ -319,7 +319,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
                   key={index}
                   style={{
                     background: 'rgba(16,163,74,0.2)',
-                    color: '#4ade80',
+                    color: 'var(--success)',
                     padding: '0.25rem 0.75rem',
                     borderRadius: 16,
                     fontSize: '0.85rem',
@@ -335,7 +335,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
                     style={{
                       background: 'none',
                       border: 'none',
-                      color: '#4ade80',
+                      color: 'var(--success)',
                       cursor: 'pointer',
                       fontSize: '1rem',
                       lineHeight: 1,
@@ -350,7 +350,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
         </div>
 
         <div style={{ marginBottom: '1.5rem' }}>
-          <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: '#e2e8f0' }}>
+          <label style={{ display: 'block', fontWeight: 500, marginBottom: '0.5rem', color: 'var(--text-primary)' }}>
             {t('whatCouldBeImproved')}
           </label>
           <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
@@ -365,8 +365,8 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
                 padding: '0.5rem 0.75rem',
                 borderRadius: 6,
                 border: '1px solid #374151',
-                background: '#18181b',
-                color: '#fff',
+                background: 'var(--bg-surface)',
+                color: 'var(--text-primary)',
                 fontSize: '0.9rem',
               }}
             />
@@ -393,7 +393,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
                   key={index}
                   style={{
                     background: 'rgba(220,38,38,0.2)',
-                    color: '#f87171',
+                    color: 'var(--error)',
                     padding: '0.25rem 0.75rem',
                     borderRadius: 16,
                     fontSize: '0.85rem',
@@ -409,7 +409,7 @@ export default function ReviewForm({ courseId, onSuccess, onCancel }: ReviewForm
                     style={{
                       background: 'none',
                       border: 'none',
-                      color: '#f87171',
+                      color: 'var(--error)',
                       cursor: 'pointer',
                       fontSize: '1rem',
                       lineHeight: 1,

@@ -27,7 +27,12 @@
     "myHelpRequests": "የእኔ የእገዛ ጥያቄዎች",
     "myBids": "የእኔ ጨረታዎች",
     "notifications": "ማሳወቂያዎች",
-    "notificationsUnread": "ማሳወቂያዎች፣ {count, plural, one {# ያልተነበበ} other {# ያልተነበቡ}}"
+    "notificationsUnread": "ማሳወቂያዎች፣ {count, plural, one {# ያልተነበበ} other {# ያልተነበቡ}}",
+    "certificates": "የእኔ ሰርተፍኬቶች",
+    "messages": "መልእክቶች",
+    "messagesUnread": "{count, plural, one {መልእክቶች፣ # ያልተነበበ} other {መልእክቶች፣ # ያልተነበቡ}}",
+    "analytics": "የኮርስ ትንታኔ",
+    "organisations": "ድርጅቶች"
   },
   "hero": {
     "badge": "🌍 የኢትዮጵያ እና ዓለም አቀፍ ትምህርት መድረክ",
@@ -82,7 +87,8 @@
     "madeIn": "በኢትዮጵያ በ❤️ የተሰራ",
     "cookies": "ኩኪዎች",
     "yourData": "የእርስዎ መረጃ እና ግላዊነት",
-    "community": "ማኅበረሰብ"
+    "community": "ማኅበረሰብ",
+    "accessibility": "ተደራሽነት"
   },
   "settings": {
     "titleStudent": "የመለያ ቅንብሮች",
@@ -156,7 +162,11 @@
     "instructorFallback": "አስተማሪ",
     "breadcrumbHome": "መነሻ",
     "breadcrumbCourses": "ኮርሶች",
-    "breadcrumbInstructors": "አስተማሪዎች"
+    "breadcrumbInstructors": "አስተማሪዎች",
+    "certificateTitle": "{name} {course}ን አጠናቀዋል",
+    "certificateRevokedTitle": "ሰርተፍኬት {number} ተሰርዟል",
+    "certificateTitleFallback": "የሰርተፍኬት ማረጋገጫ",
+    "certificateDescription": "ሰርተፍኬት {number}፣ በ{issuer} የተሰጠ። እውነተኛ መሆኑን ለማረጋገጥ ሊንኩን ይክፈቱ።"
   },
   "a11y": {
     "skipToContent": "ወደ ዋናው ይዘት ይዝለሉ",
@@ -593,9 +603,59 @@
       "accepted": "ምርጥ መልስ",
       "markAccepted": "እንደ ምርጥ መልስ ምልክት አድርግ",
       "yourAnswer": "መልስ ይጻፉ",
-      "reply": "መልስ ስጥ"
+      "reply": "መልስ ስጥ",
+      "enrolToSee": "ጥያቄዎችን ለማንበብና ለመጠየቅ በዚህ ኮርስ ይመዝገቡ።",
+      "views": {
+        "lesson": "ይህ ትምህርት",
+        "all": "ሙሉ ኮርሱ",
+        "unanswered": "ያልተመለሱ",
+        "mine": "የእኔ ጥያቄዎች"
+      },
+      "showLabel": "ጥያቄዎችን አሳይ",
+      "aboutThisLesson": "ይህ ጥያቄ አሁን ስላለሁበት ትምህርት ነው",
+      "noneUnanswered": "ሁሉም ጥያቄ መልስ አለው።",
+      "hidden": "ከሌሎች ተማሪዎች ተደብቋል",
+      "edited": "ተስተካክሏል",
+      "generalQuestion": "ስለ ኮርሱ",
+      "edit": "አስተካክል",
+      "delete": "ሰርዝ",
+      "hide": "ደብቅ",
+      "show": "እንደገና አሳይ",
+      "save": "አስቀምጥ",
+      "cancel": "ይቅር",
+      "saveFailed": "ለውጡን ማስቀመጥ አልተቻለም። እንደገና ይሞክሩ።",
+      "deleteFailed": "መሰረዝ አልተቻለም። እንደገና ይሞክሩ።",
+      "deleteQuestionConfirm": "ይህን ጥያቄና መልሶቹን ይሰርዙ?",
+      "deleteAnswerConfirm": "ይህን መልስ ይሰርዙ?",
+      "hideReasonPrompt": "ለምን ይደብቁታል? ምክንያቱ ለመዝገብዎ ይቀመጣል (አማራጭ)።",
+      "unmarkAccepted": "ምርጥ መልስነቱን አንሳ",
+      "loadMore": "ተጨማሪ ጥያቄዎችን አሳይ"
     },
-    "selectForQa": "ጥያቄዎቹን ለማየት ትምህርት ይምረጡ።"
+    "selectForQa": "ጥያቄዎቹን ለማየት ትምህርት ይምረጡ።",
+    "notesSaving": "በማስቀመጥ ላይ…",
+    "notesSaveFailed": "ማስቀመጥ አልተቻለም። በዚህ አሳሽ ውስጥ ተይዟል፣ እንደገና ሲጽፉ ይቀመጣል።",
+    "exportAllNotes": "ሁሉንም ማስታወሻዎች አውርድ (.md)",
+    "notesSynced": "ማስታወሻዎችዎ በመለያዎ ላይ ይቀመጣሉ፣ ስለዚህ በስልክ መተግበሪያውም ይታያሉ።",
+    "player": {
+      "speed": "የማጫወቻ ፍጥነት",
+      "shortcutsTitle": "የቁልፍ ሰሌዳ አቋራጮች",
+      "close": "ዝጋ",
+      "keys": {
+        "playPause": "አጫውት ወይም ለአፍታ አቁም (ቪዲዮው ሲመረጥ ስፔስም)",
+        "back10": "10 ሰከንድ ወደ ኋላ",
+        "forward10": "10 ሰከንድ ወደ ፊት",
+        "seek5": "5 ሰከንድ ወደ ኋላ ወይም ወደ ፊት",
+        "mute": "ድምፅ አጥፋ ወይም አብራ",
+        "fullscreen": "ሙሉ ማያ",
+        "captions": "የጽሑፍ ትርጉም አብራ ወይም አጥፋ",
+        "speedKeys": "ቀስ ወይም ፈጣን",
+        "next": "ቀጣይ ትምህርት",
+        "previous": "ቀዳሚ ትምህርት",
+        "help": "እነዚህን አቋራጮች አሳይ"
+      }
+    },
+    "messageInstructor": "ለአስተማሪው መልእክት ይላኩ",
+    "messageInstructorHint": "ለግል ጉዳይ። ሌሎችም የሚጠቅማቸው ጥያቄ ከታች ባለው ጥያቄና መልስ ይግባ።"
   },
   "ui": {
     "ssoButtons": {
@@ -692,7 +752,9 @@
       "loadingReviews": "ግምገማዎችን በመጫን ላይ...",
       "noReviewsYetBe": "እስካሁን ምንም ግምገማ የለም። ይህን ኮርስ የሚገመግሙ የመጀመሪያው ይሁኑ!",
       "sortReviews": "ግምገማዎችን ደርድር",
-      "filterByRating": "በደረጃ አጣራ"
+      "filterByRating": "በደረጃ አጣራ",
+      "reportSignIn": "ግምገማ ሪፖርት ለማድረግ ይግቡ።",
+      "reportFailed": "ሪፖርቱን መላክ አልተቻለም። እንደገና ይሞክሩ።"
     },
     "reviewsCommentThread": {
       "failedToFetchComments": "አስተያየቶችን ማምጣት አልተቻለም",
@@ -844,7 +906,12 @@
       "starting": "በመጀመር ላይ…",
       "resumeQuiz": "ፈተናውን ቀጥል",
       "startQuiz": "ፈተናውን ጀምር",
-      "youVeUsedAll": "ለዚህ ፈተና ያሉዎትን {maxAttempts} ሙከራዎች በሙሉ ተጠቅመዋል።"
+      "youVeUsedAll": "ለዚህ ፈተና ያሉዎትን {maxAttempts} ሙከራዎች በሙሉ ተጠቅመዋል።",
+      "chooseAllThatApply": "የሚመለከታቸውን ሁሉ ይምረጡ።",
+      "gradedSavedAnswers": "ከማስገባትዎ በፊት ጊዜው አልቋል፣ ስለዚህ ከዚያ በፊት የተቀመጡት መልሶች ታርመዋል።",
+      "savingAnswers": "መልሶችዎን በማስቀመጥ ላይ…",
+      "answersSaved": "መልሶች ተቀምጠዋል። ይህን ገጽ ቢዘጉም ሲመለሱ እዚህ ይገኛሉ።",
+      "answersNotSaved": "መልሶችዎን ማስቀመጥ አልተቻለም። ከማስገባትዎ በፊት ግንኙነትዎን ያረጋግጡ።"
     },
     "quizQuizBuilder": {
       "questionType": "የጥያቄ ዓይነት",
@@ -928,19 +995,26 @@
       "deleteQuestion": "ጥያቄውን ሰርዝ",
       "noQuestionsYet": "እስካሁን ምንም ጥያቄ የለም",
       "clickAddQuestionTo": "ፈተናዎን ለመገንባት \"ጥያቄ ጨምር\"ን ይጫኑ።",
-      "removeOption": "አማራጩን አስወግድ"
+      "removeOption": "አማራጩን አስወግድ",
+      "multipleSelect": "የሚመለከታቸውን ሁሉ ምረጥ",
+      "answerOptionsSelectAll": "የመልስ አማራጮች (ትክክለኛዎቹን ሁሉ ምልክት ያድርጉ)",
+      "markAsCorrectOption": "አማራጭ {option}ን እንደ ትክክለኛ መልስ ምልክት አድርግ",
+      "typeShortChoice": "አንድ መልስ",
+      "typeShortSelect": "የሚመለከቱ ሁሉ",
+      "typeShortTrueFalse": "እውነት/ሐሰት"
     },
     "settingsAvatarUploader": {
-      "failedToGetUpload": "የመጫኛ አድራሻ ማግኘት አልተቻለም ({resStatus})፦ {errBody}",
-      "backendDidNotReturn": "አገልጋዩ የመጫኛ አድራሻ አልመለሰም — በbackend/.env ውስጥ ያሉትን የR2 ምስክርነቶች ያረጋግጡ",
-      "r2UploadFailedCheck": "ወደ R2 መጫን አልተሳካም ({uploadResStatus})፦ {uploadResStatusText}። የR2 ባልዲዎ CORS ፖሊሲ ከዚህ ምንጭ PUTን እንደሚፈቅድ ያረጋግጡ።",
       "uploadCourseThumbnail": "የኮርስ ምስል ጫን",
       "uploadCoverPhoto": "የሽፋን ፎቶ ጫን",
       "uploadPhoto": "ፎቶ ጫን",
       "uploading": "በመጫን ላይ...",
       "change": "ቀይር",
-      "dragDropOrClick": "ይጎትቱ እና ይጣሉ ወይም ለመጫን ይጫኑ · JPG፣ PNG፣ WEBP",
-      "uploadFailed": "መጫን አልተሳካም — {uploadError}"
+      "dragDropOrClick": "ይጎትቱና ይልቀቁ ወይም ለመጫን ይጫኑ · JPG፣ PNG፣ WebP ወይም HEIC፣ እስከ 15 ሜባ። እንዲገጥም ይከረከማል።",
+      "uploadFailed": "መጫን አልተሳካም — {uploadError}",
+      "tooLarge": "ያ ፎቶ ከ15 ሜባ በላይ ነው። እባክዎ ትንሽ ይምረጡ።",
+      "notImage": "እባክዎ JPG፣ PNG፣ WebP ወይም HEIC ፎቶ ይምረጡ።",
+      "unreadable": "ያንን ፎቶ መክፈት አልተቻለም። እባክዎ ሌላ ይሞክሩ።",
+      "uploadUnavailable": "ፎቶውን አሁን መጫን አልተቻለም። እባክዎ ትንሽ ቆይተው እንደገና ይሞክሩ።"
     },
     "settingsTwoStepVerification": {
       "somethingWentWrongPlease": "የሆነ ችግር ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።",
@@ -1015,10 +1089,6 @@
     },
     "settingsSecurityPanel": {
       "failedToUpdatePassword": "የይለፍ ቃሉን ማዘመን አልተቻለም",
-      "thisWillInvalidateAll": "ይህ በሌሎች አሳሾች እና የሞባይል መሣሪያዎች ላይ ያሉትን ሁሉንም የገቡ ክፍለ ጊዜዎች ያቋርጣል። ይቀጥሉ?",
-      "allOtherDeviceSessions": "የሌሎች መሣሪያዎች ክፍለ ጊዜዎች በሙሉ በተሳካ ሁኔታ ተቋርጠዋል።",
-      "failedToRevokeOther": "ሌሎቹን ክፍለ ጊዜዎች ማቋረጥ አልተቻለም።",
-      "networkErrorWhileRevoking": "ክፍለ ጊዜዎችን በማቋረጥ ላይ የአውታረ መረብ ስህተት ተፈጥሯል።",
       "accountSecurityStatusHigh": "የመለያ ደህንነት ሁኔታ፦ ከፍተኛ ጥበቃ",
       "sessionsUseSecureCookies": "ክፍለ ጊዜዎች በእያንዳንዱ እድሳት የሚቀየሩ ደህንነታቸው የተጠበቀ ኩኪዎችን ይጠቀማሉ፣ የይለፍ ቃሎች በbcrypt ይመሰጠራሉ፣ ባለ ሁለት ደረጃ ማረጋገጫም ከታች ይገኛል።",
       "tls13Active": "TLS 1.3 በሥራ ላይ",
@@ -1040,11 +1110,6 @@
       "updatePassword": "ይለፍ ቃል አዝምን",
       "activeDeviceSessions": "ንቁ የመሣሪያ ክፍለ ጊዜዎች",
       "manageWhereYourAccount": "መለያዎ አሁን የገባባቸውን ቦታዎች ያስተዳድሩ።",
-      "currentDesktopBrowser": "የአሁኑ የኮምፒውተር አሳሽ",
-      "windowsAddisAbabaEt": "Windows · አዲስ አበባ፣ ET · አሁን ንቁ",
-      "thisDevice": "ይህ መሣሪያ",
-      "revoking": "በማቋረጥ ላይ…",
-      "revokeAllOtherSessions": "ሌሎቹን ክፍለ ጊዜዎች በሙሉ አቋርጥ",
       "dangerZoneAccountTermination": "አደገኛ ክፍል፦ መለያ መዝጋት",
       "deletingYourAccountPermanently": "መለያዎን መሰረዝ መገለጫዎን፣ የኮርስ ሂደትዎን፣ ያስገቧቸውን የቤት ሥራዎች እና የአስጠኚነት ዝርዝሮችዎን እስከመጨረሻው ያስወግዳል። ይህ ሊቀለበስ አይችልም።",
       "requestAccountDeletion": "መለያ እንዲሰረዝ ጠይቅ",
@@ -1131,7 +1196,89 @@
         "pdf": "የPDF ሰነድ",
         "link": "የውጭ አገናኝ",
         "embedded": "የተካተተ ይዘት"
+      },
+      "transcode": {
+        "queued": "ቪዲዮዎ ለስርጭት እንዲዘጋጅ በመጠባበቅ ላይ ነው። ተማሪዎች ዋናውን አሁንም ማየት ይችላሉ።",
+        "processing": "ቪዲዮዎ በተለያዩ ጥራቶች ለስርጭት እየተዘጋጀ ነው። ተማሪዎች ዋናውን አሁንም ማየት ይችላሉ።",
+        "ready": "ቪዲዮዎ የእያንዳንዱ ተማሪ ግንኙነት በሚፈቅደው ጥራት ለመሰራጨት ዝግጁ ነው።",
+        "failed": "ይህን ቪዲዮ ለስርጭት ማዘጋጀት አልቻልንም፣ ስለዚህ ተማሪዎች ዋናውን ፋይል ያገኛሉ። እንደ MP4 እንደገና መስቀል ብዙ ጊዜ ይህን ያስተካክላል።"
       }
+    },
+    "states": {
+      "loading": "በመጫን ላይ…",
+      "errorTitle": "የሆነ ችግር ተፈጥሯል",
+      "errorBody": "ይህ አልተጫነም። ግንኙነትዎን አረጋግጠው እንደገና ይሞክሩ።",
+      "retry": "እንደገና ይሞክሩ"
+    },
+    "signedInDevices": {
+      "loading": "መሣሪያዎችዎን በመጫን ላይ…",
+      "loadError": "የገቡባቸውን ቦታዎች መጫን አልተቻለም። እባክዎ እንደገና ይሞክሩ።",
+      "actionError": "ያንን ማስወጣት አልተቻለም። እባክዎ እንደገና ይሞክሩ።",
+      "deviceOn": "{browser} በ{os}",
+      "unknownDevice": "ያልታወቀ መሣሪያ",
+      "lastActive": "ንቁ የነበረው {when}",
+      "signedIn": "የገቡት {when}",
+      "thisDevice": "ይህ መሣሪያ",
+      "signOut": "ውጣ",
+      "signOutDevice": "{device}ን አስወጣ",
+      "signOutOthers": "ከሌሎቹ ሁሉ ውጣ",
+      "othersConfirm": "ከሌሎች መሣሪያዎችና አሳሾች ሁሉ ይውጡ? እዚህ እንደገቡ ይቆያሉ።",
+      "signedOutOne": "{device} ወጥቷል።",
+      "signedOutOthers": "{count, plural, =0 {ሌላ የገባ መሣሪያ አልነበረም።} one {ከ# ሌላ መሣሪያ ወጥተዋል።} other {ከ# ሌሎች መሣሪያዎች ወጥተዋል።}}"
+    },
+    "quizResults": {
+      "show": "ተማሪዎች እንዴት እየሰሩ እንደሆነ ይመልከቱ",
+      "hide": "ውጤቶችን ደብቅ",
+      "loading": "ውጤቶችን በመጫን ላይ…",
+      "loadFailed": "ውጤቶቹን መጫን አልተቻለም። እንደገና ይሞክሩ።",
+      "none": "እስካሁን ማንም ይህን ፈተና አልወሰደም።",
+      "passed": "ያለፉ ተማሪዎች",
+      "averageScore": "አማካይ ውጤት",
+      "passMark": "የማለፊያ ነጥብ {score}%",
+      "attempts": "ሙከራዎች",
+      "averageTime": "አማካይ ጊዜ",
+      "minutes": "{minutes} ደቂቃ",
+      "byQuestion": "በጥያቄ ትክክለኛ መልሶች",
+      "answeredBy": "{count, plural, one {አንድ ጊዜ ተመልሷል} other {# ጊዜ ተመልሷል}}",
+      "worthALook": "እንደገና መታየት ያለበት",
+      "recent": "የቅርብ ጊዜ ሙከራዎች",
+      "learner": "ተማሪ",
+      "attempt": "ሙከራ",
+      "score": "ውጤት",
+      "when": "መቼ",
+      "aLearner": "አንድ ተማሪ",
+      "timedOut": "ጊዜው አልቋል"
+    },
+    "reportReview": {
+      "title": "ይህን ግምገማ ሪፖርት ያድርጉ",
+      "intro": "ምን እንደተሳሳተ ለአወያዮቻችን ይንገሩ። እስኪወስኑ ድረስ ግምገማው ይቆያል።",
+      "reasonLegend": "ምክንያት",
+      "reasons": {
+        "spam": "አይፈለጌ ወይም ማስታወቂያ",
+        "offensive": "ጨዋነት የጎደለው፣ የጥላቻ ወይም ትንኮሳ",
+        "fake": "ሐሰተኛ ወይም ስለ እውነተኛ ልምድ ያልሆነ",
+        "off_topic": "ስለዚህ ኮርስ ያልሆነ",
+        "personal_info": "የሌላ ሰውን የግል መረጃ ያጋራል",
+        "other": "ሌላ ነገር"
+      },
+      "details": "ተጨማሪ ዝርዝር (አማራጭ)",
+      "cancel": "ይቅር",
+      "send": "ሪፖርት ላክ",
+      "sending": "በመላክ ላይ…",
+      "pickReason": "ምክንያት ይምረጡ።"
+    },
+    "reschedule": {
+      "title": "ይህን ክፍለ ጊዜ ያዛውሩ",
+      "introPending": "ከተመሳሳይ አስተማሪ ሌላ ነፃ ሰዓት ይምረጡ። አስተማሪው አዲሱን ሰዓት ያረጋግጣሉ።",
+      "introConfirmed": "ከተመሳሳይ አስተማሪ ሌላ ነፃ ሰዓት ይምረጡ። ክፍለ ጊዜው ለማረጋገጥ ወደ እነሱ ይመለሳል፣ የስብሰባ ሊንኩንም እንደገና ይልካሉ። ከመጀመሩ 24 ሰዓት በፊት ድረስ፣ ቢበዛ ሁለት ጊዜ ማዛወር ይችላሉ።",
+      "loading": "ነፃ ሰዓቶችን በመፈለግ ላይ…",
+      "none": "ይህ አስተማሪ አሁን ተመሳሳይ ርዝመት ያለው ሌላ ነፃ ሰዓት የላቸውም። ይህን ሰዓት መያዝ ወይም ሰርዘው በኋላ እንደገና መያዝ ይችላሉ።",
+      "pick": "አዲስ ሰዓት",
+      "cancel": "ይህን ሰዓት ያዙ",
+      "confirm": "ክፍለ ጊዜውን አዛውር",
+      "saving": "በማዛወር ላይ…",
+      "failed": "ክፍለ ጊዜውን ማዛወር አልተቻለም። እንደገና ይሞክሩ።",
+      "done": "ክፍለ ጊዜው ተዛውሯል። አስተማሪው አዲሱን ሰዓት ያረጋግጣሉ።"
     }
   },
   "pages": {
@@ -1143,7 +1290,9 @@
       "student": "ተማሪ",
       "instructor": "መምህር",
       "free": "ነፃ",
-      "courses": "ኮርሶች"
+      "courses": "ኮርሶች",
+      "navMessageReports": "የመልእክት ሪፖርቶች",
+      "navOrganisations": "ድርጅቶች"
     },
     "paymentFailure": {
       "paymentUnsuccessful": "ክፍያው አልተሳካም",
@@ -1237,7 +1386,12 @@
       "proposalMessage": "የሀሳብ መልእክት *",
       "explainWhyYouRe": "ለምን ትክክለኛው አስጠኚ እንደሆኑ እና እንዴት እንደሚቀርቡት ያብራሩ…",
       "sending": "በመላክ ላይ…",
-      "sendProposal": "ሀሳቡን ላክ"
+      "sendProposal": "ሀሳቡን ላክ",
+      "sortLabel": "ጥያቄዎችን ደርድር",
+      "sortNewest": "አዲስ",
+      "sortDeadline": "ቀነ ገደቡ የቀረበ",
+      "sortBudget": "ከፍተኛ በጀት",
+      "maxBudgetLabel": "በጀት እስከ (ብር/ሰዓት)"
     },
     "myCourses": {
       "welcomeBackKeepYour": "እንኳን ደህና ተመለሱ። ጉዞዎን",
@@ -1274,7 +1428,11 @@
         "completed": "ተጠናቋል",
         "cancelled": "ተሰርዟል",
         "no_show": "አልተገኙም"
-      }
+      },
+      "addToCalendar": "ወደ ቀን መቁጠሪያ አክል",
+      "changeTime": "ሰዓቱን ቀይር",
+      "calendarFailed": "የቀን መቁጠሪያ ፋይሉን ማግኘት አልተቻለም። እንደገና ይሞክሩ።",
+      "messageInstructor": "መልእክት"
     },
     "wishlist": {
       "yourPersonal": "የእርስዎ የግል",
@@ -1465,7 +1623,10 @@
       "theStudentHasAccepted": "ተማሪው ጨረታዎን ተቀብለዋል። ለዚህ ክፍለ ጊዜ የGoogle Meet / Zoom ስብሰባ ክፍልዎን ይፍጠሩ ወይም ያያይዙ።",
       "connectVirtualClassroom": "ምናባዊ ክፍል ያገናኙ",
       "axumiaEscrowProtection": "የAxumia የዋስትና ጥበቃ",
-      "fundsAreSecuredIn": "ቅናሹ ሲቀበል ገንዘቡ በዋስትና ይያዛል። ክፍያው ለአስተማሪው የሚሰጠው መጠናቀቁን አረጋግጠው የተሰጠውን እገዛ ከገመገሙ በኋላ ብቻ ነው።"
+      "fundsAreSecuredIn": "ቅናሹ ሲቀበል ገንዘቡ በዋስትና ይያዛል። ክፍያው ለአስተማሪው የሚሰጠው መጠናቀቁን አረጋግጠው የተሰጠውን እገዛ ከገመገሙ በኋላ ብቻ ነው።",
+      "helperRating": "★ {average} ከ{count, plural, one {# ክፍለ ጊዜ} other {# ክፍለ ጊዜዎች}}",
+      "helperNoRating": "እስካሁን የክፍለ ጊዜ ደረጃ የለም",
+      "messageHelper": "መልእክት"
     },
     "helpRequestsMine": {
       "viewDetails": "ዝርዝሮችን ይመልከቱ",
@@ -1514,7 +1675,14 @@
         "completed": "ክፍለ ጊዜው ተጠናቋል",
         "disputed": "ክፍለ ጊዜው ክርክር ላይ ነው",
         "cancelled": "ክፍለ ጊዜው ተሰርዟል"
-      }
+      },
+      "autoConfirmAt": "ምንም ካላደረጉ ክፍለ ጊዜው በ{at} በራሱ ይረጋገጣል።",
+      "disputeReasonRequired": "ተቃውሞውን ከመላክዎ በፊት ምን እንደተበላሸ ይግለጹ።",
+      "disputeReasonLabel": "ምን ተበላሸ?",
+      "disputeReasonPlaceholder": "ለምሳሌ፦ ረዳቱ አልተቀላቀሉም፣ ወይም ክፍለ ጊዜው ቀድሞ አለቀ።",
+      "disputeReasonHint": "ረዳቱና የድጋፍ ቡድናችን ይህን ያነባሉ። ከተላከ በኋላ ስክሪንሾት ወይም ፋይሎች ማከል ይችላሉ።",
+      "sendDispute": "ተቃውሞ ላክ",
+      "messageHelper": "ለረዳቱ መልእክት ይላኩ"
     },
     "helpRequestsBids": {
       "failedToSetMeeting": "የስብሰባ አገናኝ ማስቀመጥ አልተቻለም",
@@ -1556,7 +1724,9 @@
       "withdrawBidFailed": "ጨረታውን ማንሳት አልተቻለም።",
       "awaitingStudentConfirmation": "ይህን ክፍለ ጊዜ እንደተጠናቀቀ ምልክት አድርገዋል። ተማሪው እስኪያረጋግጡ በመጠበቅ ላይ (ከ24 ሰዓታት በኋላ በራሱ ይረጋገጣል)።",
       "sessionDisputed": "ተማሪው በዚህ ክፍለ ጊዜ ላይ ችግር ሪፖርት አድርገዋል። አስተዳዳሪ እየገመገሙት ነው።",
-      "awaitingStudent": "የተማሪውን ማረጋገጫ በመጠበቅ ላይ"
+      "awaitingStudent": "የተማሪውን ማረጋገጫ በመጠበቅ ላይ",
+      "autoConfirmAt": "ተማሪው ምንም ካላደረጉ በ{at} በራሱ ይረጋገጣል።",
+      "messageStudent": "ለተማሪው መልእክት ይላኩ"
     },
     "instructorPayouts": {
       "failedToLoadPayout": "የክፍያ መረጃን መጫን አልተቻለም",
@@ -1648,7 +1818,10 @@
         "completed": "የተጠናቀቁ",
         "cancelled": "የተሰረዙ",
         "no_show": "ያልተገኙ"
-      }
+      },
+      "movedByStudent": "ተማሪው ይህን ክፍለ ጊዜ ወደዚህ አዲስ ሰዓት አዛውረዋል። የስብሰባ ሊንኩን ለመላክ ያረጋግጡ።",
+      "addToCalendar": "ወደ ቀን መቁጠሪያ አክል",
+      "messageStudent": "ለተማሪው መልእክት ይላኩ"
     },
     "instructorAvailability": {
       "couldNotCreateSlot": "ክፍት ጊዜውን መፍጠር አልተቻለም",
@@ -2363,6 +2536,71 @@
         "published": "የታተመ",
         "archived": "በማህደር የገባ"
       }
+    },
+    "certificates": {
+      "title": "የእኔ ሰርተፍኬቶች",
+      "intro": "ሰርተፍኬቶችዎን ያውርዱ፣ እያንዳንዳቸው እውነተኛ መሆናቸውን የሚያረጋግጠውን ሊንክ ያጋሩ፣ ወይም ወደ LinkedIn ያክሉ።",
+      "loadFailed": "ሰርተፍኬቶችዎን መጫን አልተቻለም።",
+      "emptyTitle": "እስካሁን ሰርተፍኬት የለም",
+      "emptyBody": "ሰርተፍኬቱን ለማግኘት ኮርስ ያጠናቅቁ። ልክ እንደተሰጠ እዚህ ይታያል።",
+      "goToCourses": "ወደ ኮርሶቼ ሂድ",
+      "untitledCourse": "ኮርስ",
+      "issued": "የተሰጠበት {date}",
+      "valid": "የሚሰራ",
+      "revoked": "የተሰረዘ",
+      "revokedBecause": "ተሰርዟል፦ {reason}",
+      "downloadPdf": "PDF አውርድ",
+      "preparing": "በማዘጋጀት ላይ…",
+      "openVerification": "የማረጋገጫ ገጽ",
+      "copyLink": "ሊንኩን ቅዳ",
+      "copied": "ሊንኩ ተቀድቷል። ያለው ማንኛውም ሰው ሰርተፍኬቱን ማረጋገጥ ይችላል።",
+      "addToLinkedIn": "ወደ LinkedIn አክል",
+      "opensNewTab": "(በአዲስ ትር ይከፈታል)",
+      "downloadCredential": "የተፈረመ ምስክርነት",
+      "credentialHelp": "ለዲጂታል ቦርሳዎች እና ምስክርነትን ለሚያረጋግጡ ሌሎች ሥርዓቶች የተፈረመው የOpen Badges ፋይል",
+      "actionFailed": "አልተሳካም። እንደገና ይሞክሩ።"
+    },
+    "adminMessageReports": {
+      "title": "ሪፖርት የተደረጉ መልእክቶች",
+      "intro": "እያንዳንዱ ሪፖርት መልእክቱንና በአንድ ሰዓት ውስጥ የተላኩትን መልእክቶች ያሳያል። መልእክት ማስወገድ ጽሑፉን ለሁለቱም ያጠፋል።",
+      "loading": "ሪፖርቶች እየተጫኑ ነው",
+      "empty": "የሚጠብቅ ሪፖርት የለም።",
+      "reporterSaid": "ሪፖርት ያደረጉት ያከሉት፦ {details}",
+      "aroundIt": "ሪፖርት በተደረገው ዙሪያ ያሉ መልእክቶች",
+      "reporter": "ሪፖርት ያደረገው",
+      "reported": "ሪፖርት የተደረገበት",
+      "thisOne": "ሪፖርት የተደረገ",
+      "remove": "መልእክቱን አስወግድ",
+      "dismiss": "ይቆይ",
+      "removeConfirm": "ይህን መልእክት ለሁለቱም ያስወግዱ?",
+      "removed": "መልእክቱ ተወግዷል።",
+      "dismissed": "ሪፖርቱ ተዘግቷል፣ መልእክቱም ቀርቷል።"
+    },
+    "adminOrganisations": {
+      "newHeading": "ድርጅት ያዘጋጁ",
+      "newHint": "ባለቤቱ በኢሜይል ግብዣ ያገኛሉ። በመቀመጫዎቹ ውስጥ የቀሩትን ሰዎቻቸውን መጋበዝ ይችላሉ።",
+      "name": "ስም",
+      "seats": "መቀመጫዎች",
+      "ownerEmail": "የባለቤቱ ኢሜይል",
+      "create": "አዘጋጅ",
+      "created": "ተዘጋጅቷል። ግብዣው ወደ {email} ተልኳል።",
+      "listHeading": "ድርጅቶች",
+      "loading": "ድርጅቶች እየተጫኑ ነው",
+      "empty": "እስካሁን ድርጅት የለም።",
+      "suspended": "ታግዷል",
+      "summary": "ከ{seats} መቀመጫዎች {members} ጥቅም ላይ · {courses, plural, one {# ኮርስ} other {# ኮርሶች}}",
+      "courses": "ኮርሶች",
+      "changeSeats": "መቀመጫዎችን ቀይር",
+      "seatsPrompt": "ስንት መቀመጫዎች?",
+      "suspend": "አግድ",
+      "restore": "መልስ",
+      "saved": "ተቀምጧል።",
+      "removeCourse": "አስወግድ",
+      "removeCourseConfirm": "ይህን ኮርስ ያስወግዱ? ከድርጅቱ ያገኙት አባላት መዳረሻ ያጣሉ፣ ራሳቸው ካልገዙት በስተቀር።",
+      "noCourses": "እስካሁን ኮርስ የለም።",
+      "addCourse": "የታተመ ኮርስ ጨምር",
+      "searchCourses": "በርዕስ ፈልግ",
+      "courseAdded": "{title} ተጨምሯል።"
     }
   },
   "privacy": {
@@ -2433,7 +2671,8 @@
     "loadMore": "ተጨማሪ ጫን",
     "loadError": "ማሳወቂያዎችዎን መጫን አልተቻለም። እባክዎ እንደገና ይሞክሩ።",
     "actionError": "ማሳወቂያውን ማዘመን አልተቻለም። እባክዎ እንደገና ይሞክሩ።",
-    "new": "አዲስ"
+    "new": "አዲስ",
+    "settingsLink": "የማሳወቂያ ቅንብሮች"
   },
   "newsletter": {
     "title": "የAXumia ጋዜጣን ያግኙ",
@@ -2454,5 +2693,356 @@
     "unsubscribeError": "አሁን ምዝገባውን መሰረዝ አልተቻለም። እባክዎ ቆይተው እንደገና ይሞክሩ።",
     "backHome": "ወደ መነሻ ገጽ ተመለስ",
     "thanks": "እናመሰግናለን። ይህ አድራሻ በጋዜጣ ዝርዝራችን ውስጥ ነው፤ እያንዳንዱ ጋዜጣ የምዝገባ መሰረዣ አገናኝ አለው።"
+  },
+  "notificationSettings": {
+    "title": "የማሳወቂያ ቅንብሮች",
+    "subtitle": "በኢሜይል እና በስልክዎ ምን እንደሚደርስዎ ይምረጡ። የማሳወቂያዎች ገጽዎ ሁሉንም ሁልጊዜ ይይዛል።",
+    "backToInbox": "ወደ ማሳወቂያዎች ይመለሱ",
+    "loadError": "የማሳወቂያ ቅንብሮችዎን መጫን አልተቻለም። እባክዎ እንደገና ይሞክሩ።",
+    "saveError": "ይህን ለውጥ ማስቀመጥ አልተቻለም። እባክዎ እንደገና ይሞክሩ።",
+    "saving": "በማስቀመጥ ላይ…",
+    "saved": "ተቀምጧል",
+    "kindsTitle": "ስለምን ልንነግርዎ",
+    "kindsIntro": "ያንን ዓይነት መልእክት በኢሜይል ወይም በፑሽ ለማቆም ምልክቱን ያንሱ። አሁንም በማሳወቂያዎች ገጽዎ ላይ ያዩታል።",
+    "kind": "ዓይነት",
+    "email": "ኢሜይል",
+    "push": "ፑሽ",
+    "emailFor": "ስለ {kind} ኢሜይል",
+    "pushFor": "ስለ {kind} የፑሽ ማሳወቂያዎች",
+    "alwaysOn": "ሁልጊዜ በርቷል",
+    "pushNotReady": "ወደ ስልክዎ የሚላኩ የፑሽ ማሳወቂያዎች ለAxumia ገና አልበሩም። ሲበሩ እዚህ ያደረጓቸው ምርጫዎች ይሠራሉ።",
+    "category": {
+      "bookings": {
+        "name": "የማስጠኛ ክፍለ ጊዜዎች",
+        "hint": "ጥያቄዎች፣ ማረጋገጫዎች፣ ማስታወሻዎች እና ስረዛዎች"
+      },
+      "payments": {
+        "name": "ክፍያዎች እና ተመላሾች",
+        "hint": "ለሚገዙት ደረሰኞች እና ተመላሾች"
+      },
+      "payouts": {
+        "name": "የአስተማሪ ክፍያዎች",
+        "hint": "ገቢዎ ሲላክ ወይም ክፍያ ሳይሳካ ሲቀር"
+      },
+      "courses": {
+        "name": "ኮርሶችዎ",
+        "hint": "የሚያስተምሩት ኮርስ ሲታተም"
+      },
+      "help": {
+        "name": "የእገዛ ጥያቄዎች",
+        "hint": "ያቀረቡት ጨረታ ተቀባይነት ሲያገኝ"
+      },
+      "account": {
+        "name": "መለያዎ",
+        "hint": "የመግቢያ ኮዶች፣ የይለፍ ቃል እና የክፍያ መለያ ለውጦች እና ሌሎች የደህንነት መልእክቶች"
+      },
+      "messages": {
+        "name": "መልእክቶች",
+        "hint": "አንድ ሰው የግል መልእክት ሲልክልዎ"
+      }
+    },
+    "digestTitle": "የማጠቃለያ ኢሜይል",
+    "digestIntro": "ገና ያላነበቧቸውን ማሳወቂያዎች የሚዘረዝር አንድ ኢሜይል ያግኙ። ሁሉም ከተነበበ ምንም አይላክም።",
+    "digest": {
+      "off": "ማጠቃለያ የለም",
+      "daily": "በየጠዋቱ",
+      "weekly": "በየሰኞ ጠዋት"
+    },
+    "unsubscribeTitle": "እነዚህን ኢሜይሎች አቁም",
+    "unsubscribeIntro": "ይህን ዓይነት ኢሜይል ለማቆም አዝራሩን ይጫኑ። እነዚህን ማሳወቂያዎች አሁንም በAxumia ላይ ያያሉ።",
+    "unsubscribeButton": "እነዚህን ኢሜይሎች አቁም",
+    "unsubscribing": "በማቆም ላይ…",
+    "unsubscribeDone": "ተጠናቋል። ከእንግዲህ ስለ {kind} ኢሜይል አይደርስዎትም።",
+    "unsubscribeDoneGeneric": "ተጠናቋል። ከእንግዲህ ይህ ዓይነት ኢሜይል አይደርስዎትም።",
+    "unsubscribeInvalid": "ይህ ማስፈንጠሪያ ትክክል አይደለም። የሚደርስዎትን ለመምረጥ የማሳወቂያ ቅንብሮችዎን ይክፈቱ።",
+    "unsubscribeError": "ይህን አሁን መቀየር አልተቻለም። እባክዎ ቆይተው እንደገና ይሞክሩ።",
+    "chooseOthers": "ሌሎች የማሳወቂያ ቅንብሮችን ይምረጡ"
+  },
+  "instructorOnboarding": {
+    "title": "ማስተማር ለመጀመር ደረጃዎችዎ",
+    "titleDone": "ለማስተማር ዝግጁ ነዎት",
+    "progress": "ከ{total} {done} ተጠናቋል",
+    "optional": "አማራጭ",
+    "stepDone": "ተጠናቋል",
+    "stepToDo": "ይቀራል",
+    "fixAndResend": "አስተካክለው እንደገና ይላኩ",
+    "profile": {
+      "title": "መገለጫዎን ይጻፉ",
+      "todo": "ተማሪዎች ምን እንደሚያስተምሩ እንዲያውቁ ርዕስ እና ቢያንስ ሁለት ዓረፍተ ነገር ያለው መግለጫ ያክሉ።",
+      "done": "ርዕስዎ እና መግለጫዎ ገብተዋል።",
+      "action": "ይጻፉት"
+    },
+    "photo": {
+      "title": "ፎቶ ያክሉ",
+      "todo": "የፊትዎ ግልጽ ፎቶ ተማሪዎች እንዲያምኑዎት ይረዳል።",
+      "done": "ፎቶዎ ገብቷል።",
+      "action": "ፎቶ ያክሉ"
+    },
+    "identity": {
+      "title": "ማንነትዎን ያረጋግጡ",
+      "pending": "መታወቂያዎን እና የራስ ፎቶ ይላኩ። አስተዳዳሪ ብዙውን ጊዜ በሁለት የሥራ ቀናት ውስጥ ይፈትሻቸዋል።",
+      "submitted": "ተልኳል። አስተዳዳሪ በመፈተሽ ላይ ነው፤ ብዙውን ጊዜ በሁለት የሥራ ቀናት ውስጥ። ውጤቱን በኢሜይል እናሳውቅዎታለን።",
+      "approved": "ተረጋግጧል። መገለጫዎ የተረጋገጠ ምልክት ያሳያል።",
+      "rejected": "ገና አልጸደቀም። ገምጋሚው የጠየቀውን አስተካክለው እንደገና ይላኩ።",
+      "reason": "ማስተካከል ያለብዎ፦ {reason}",
+      "action": "ይጀምሩ"
+    },
+    "teach": {
+      "title": "ኮርስ ያትሙ ወይም የማስጠኛ ጊዜ ይክፈቱ",
+      "todo": "የመጀመሪያ ኮርስዎን ያትሙ፣ ወይም ለቀጥታ ማስጠኛ ክፍለ ጊዜዎች ጊዜ ይክፈቱ። ይህን ከተረጋገጡ በኋላ ማድረግ ይችላሉ።",
+      "done": "ተማሪዎች ሊያገኙዎት ይችላሉ።",
+      "action": "ኮርስ ይፍጠሩ"
+    },
+    "payout": {
+      "title": "ክፍያ ይቀበሉ",
+      "todo": "ገቢ ሲኖርዎት ወደ ባንክ ወይም የሞባይል ገንዘብ ሂሳብዎ ክፍያ ይጠይቁ።",
+      "done": "ክፍያ ጠይቀዋል።",
+      "action": "ክፍያዎችን ይክፈቱ"
+    },
+    "status": {
+      "pending": "አልተላከም",
+      "submitted": "በግምገማ ላይ",
+      "approved": "ተረጋግጧል",
+      "rejected": "ለውጥ ያስፈልገዋል"
+    }
+  },
+  "helpDispute": {
+    "title": "ተቃውሞ",
+    "decidedTitle": "ተቃውሞው ተወስኗል",
+    "decided": "የድጋፍ ቡድናችን ይህን ተቃውሞ ወስኗል።",
+    "decidedWithNote": "የድጋፍ ቡድናችን ይህን ተቃውሞ ወስኗል፦ {note}",
+    "studentSaid": "ተማሪው ያሉት",
+    "helperSaid": "የረዳቱ ወገን",
+    "noReason": "ምክንያት አልተሰጠም።",
+    "noResponse": "እስካሁን መልስ የለም።",
+    "responsePlaceholder": "በክፍለ ጊዜው የሆነውን በራስዎ ቃል ይግለጹ።",
+    "saveResponse": "መልሴን አስቀምጥ",
+    "responseSaved": "መልስዎ ተቀምጧል።",
+    "evidence": "ማስረጃ",
+    "noEvidence": "እስካሁን ምንም ፋይል አልተጨመረም።",
+    "fromStudent": "ከተማሪው",
+    "fromHelper": "ከረዳቱ",
+    "notePlaceholder": "ስለ ፋይሉ ማስታወሻ (አማራጭ)",
+    "addFile": "ፋይል አክል",
+    "fileHint": "PNG፣ JPEG፣ WebP ወይም PDF፣ እስከ 10 MB። እናንተ ሁለታችሁና ድጋፍ ብቻ ታዩታላችሁ።",
+    "fileTooLarge": "ፋይሉ ከ10 MB በላይ ነው።",
+    "uploaded": "{name} ተጨምሯል።",
+    "uploadFailed": "ፋይሉ ሊጨመር አልቻለም።",
+    "saveFailed": "መልስዎ ሊቀመጥ አልቻለም።",
+    "loadFailed": "ተቃውሞው ሊጫን አልቻለም።"
+  },
+  "messages": {
+    "title": "መልእክቶች",
+    "conversations": "ውይይቶች",
+    "message": "መልእክት",
+    "openFailed": "ውይይቱ ሊከፈት አልቻለም።",
+    "loadFailed": "መልእክቶችዎ ሊጫኑ አልቻሉም።",
+    "emptyTitle": "እስካሁን መልእክት የለም",
+    "emptyBody": "ከሚማሩት ኮርስ ለአስተማሪ፣ ወይም በቦታ ማስያዝ ወይም በእገዛ ጥያቄ ውስጥ ላለው ሰው መልእክት መላክ ይችላሉ።",
+    "someone": "አንድ ሰው",
+    "youPrefix": "እርስዎ፦ ",
+    "removedShort": "መልእክት ተወግዷል",
+    "unreadCount": "{count, plural, one {# ያልተነበበ መልእክት} other {# ያልተነበቡ መልእክቶች}}",
+    "loadMore": "ተጨማሪ አሳይ",
+    "aboutCourse": "ስለ {title} ኮርስ",
+    "aboutBooking": "በ{when} ስላለው ክፍለ ጊዜ",
+    "aboutBookingNoTime": "ስለተያዘ ክፍለ ጊዜ",
+    "aboutHelpRequest": "ስለ \"{title}\" የእገዛ ጥያቄ",
+    "allConversations": "ሁሉም ውይይቶች",
+    "conversationWith": "ከ{name} ጋር ያለ ውይይት",
+    "block": "አግድ",
+    "unblock": "እገዳ አንሳ",
+    "blockConfirm": "{name}ን ያግዳሉ? እገዳውን እስኪያነሱ ድረስ እነሱ ሊልኩልዎ፣ እርስዎም ሊልኩላቸው አይችሉም።",
+    "blocked": "ታግደዋል። አሁን መልእክት ሊልኩልዎ አይችሉም።",
+    "unblocked": "እገዳው ተነስቷል።",
+    "blockFailed": "ሊቀየር አልቻለም።",
+    "safetyNote": "ክፍያዎችን በAxumia Learnings ውስጥ ያድርጉ፣ እዚያ ጥበቃ አላቸው። የይለፍ ቃል ወይም ኮድ በፍጹም አያጋሩ። የሚያሳስብዎትን ሁሉ ሪፖርት ያድርጉ።",
+    "messagesLog": "መልእክቶች",
+    "olderMessages": "የቆዩ መልእክቶችን አሳይ",
+    "startHint": "{name}ን ሰላም ይበሉ። ይህን ውይይት እናንተ ሁለታችሁ ብቻ ታያላችሁ።",
+    "removed": "ይህ መልእክት ተወግዷል።",
+    "removedByAdmin": "ድጋፍ ይህን መልእክት አስወግዷል።",
+    "removedDeleted": "መለያው ሲሰረዝ ይህ መልእክት ተወግዷል።",
+    "remove": "መልእክቴን አስወግድ",
+    "removeConfirm": "ይህን መልእክት ያስወግዱ? ሌላው ሰው መልእክት እንደተወገደ ያያሉ።",
+    "removeFailed": "መልእክቱ ሊወገድ አልቻለም።",
+    "report": "ይህን መልእክት ሪፖርት አድርግ",
+    "reportReason": "ለምን ሪፖርት ያደርጋሉ?",
+    "reportDetails": "ድጋፍ ማወቅ ያለበት ሌላ ነገር (አማራጭ)",
+    "sendReport": "ሪፖርት ላክ",
+    "reported": "እናመሰግናለን። ድጋፍ ያየዋል።",
+    "reportFailed": "ሪፖርቱ ሊላክ አልቻለም።",
+    "reason": {
+      "harassment": "ትንኮሳ ወይም ማስፈራራት",
+      "spam": "አይፈለጌ መልእክት",
+      "scam": "ማጭበርበር",
+      "inappropriate": "ተገቢ ያልሆነ ይዘት",
+      "off_platform_payment": "ከAxumia ውጭ እንዲከፍሉ መጠየቅ",
+      "other": "ሌላ ነገር"
+    },
+    "seen": "ታይቷል",
+    "placeholder": "ለ{name} ይጻፉ",
+    "send": "ላክ",
+    "sendFailed": "መልእክትዎ ሊላክ አልቻለም።",
+    "youBlocked": "ይህን ሰው አግደዋል። መልእክት ለመላክ እገዳውን ያንሱ።",
+    "cantSend": "በዚህ ውይይት መልእክት መላክ አይችሉም።",
+    "pick": "ለማንበብ ውይይት ይምረጡ።"
+  },
+  "earningsReport": {
+    "title": "ባለፉት 12 ወራት ገቢ",
+    "summary": "{fees} ክፍያ እና {refunded} ተመላሽ ከተቀነሰ በኋላ የተጣራ {net}",
+    "etb": "{amount} ብር",
+    "chartLabel": "የተጣራ ገቢ በወር",
+    "barLabel": "{month}፦ የተጣራ {net}",
+    "month": "ወር",
+    "gross": "የተሸጠ",
+    "refunded": "ተመላሽ የሆነ",
+    "fees": "የመድረክ ክፍያ",
+    "net": "የተጣራ",
+    "showTable": "እንደ ሰንጠረዥ አሳይ",
+    "hideTable": "ሰንጠረዡን ደብቅ",
+    "byItem": "በኮርስ",
+    "item": "ኮርስ ወይም አገልግሎት",
+    "bookings": "የአንድ ለአንድ ክፍለ ጊዜዎች",
+    "help": "የእገዛ ጥያቄዎች",
+    "other": "ሌላ",
+    "courseRemoved": "የተወገደ ኮርስ",
+    "noSales": "ባለፉት 12 ወራት ሽያጭ የለም።",
+    "upcoming": "የሚለቀቅ ገንዘብ",
+    "upcomingHint": "ከቅርብ ጊዜ ሽያጮች የተገኘ ገንዘብ ለተመላሽ ሲባል ለጥቂት ቀናት ይያዛል፣ ከዚያ ማውጣት ይችላሉ።",
+    "nothingHeld": "የሚለቀቅ የተያዘ ገንዘብ የለም።",
+    "statement": "ዓመታዊ መግለጫ",
+    "statementHint": "የአንድ ዓመት ሽያጭ፣ ተመላሽ፣ ክፍያና የተከፈለ ገንዘብ ከተቀነሰ ግብር ጋር በተመን ሉህ ፋይል። ለራስዎ መዝገብ ወይም ለግብር አማካሪዎ ያስቀምጡት፤ የግብር ቅጽ አይደለም።",
+    "year": "ዓመት",
+    "download": "አውርድ",
+    "downloadFailed": "መግለጫው ሊወርድ አልቻለም።",
+    "loading": "ገቢዎ እየተጫነ ነው",
+    "loadFailed": "የገቢ ሪፖርትዎ ሊጫን አልቻለም።"
+  },
+  "courseAnalytics": {
+    "title": "የኮርስ ትንታኔ",
+    "intro": "ተማሪዎች እያንዳንዱን ኮርስ እንዴት እንደሚያልፉ። በጊዜ ሂደት ያለው ገቢ በ",
+    "earningsLink": "የገቢ ገጹ ላይ ነው።",
+    "loadFailed": "የኮርስ ትንታኔዎ ሊጫን አልቻለም።",
+    "notYours": "የዚህን ኮርስ ትንታኔ ማየት የሚችሉት አስተማሪው ብቻ ናቸው።",
+    "noCourses": "እስካሁን ኮርስ የለዎትም",
+    "createCourse": "ኮርስ ይፍጠሩ",
+    "course": "ኮርስ",
+    "enrolled": "ተማሪዎች",
+    "last30": "በ30 ቀናት አዲስ",
+    "completion": "ያጠናቀቁ",
+    "rating": "ደረጃ",
+    "noRating": "እስካሁን ደረጃ የለም",
+    "pct": "{value}%",
+    "status": {
+      "draft": "ረቂቅ",
+      "archived": "በማህደር የተቀመጠ"
+    },
+    "allCourses": "ሁሉም ኮርሶች",
+    "completedLearners": "ኮርሱን ያጠናቀቁ",
+    "active30": "ባለፉት 30 ቀናት ንቁ",
+    "ratingValue": "★ {average} ከ{count}",
+    "enrolmentsByMonth": "አዲስ ተማሪዎች በወር",
+    "noEnrolments": "ባለፉት 12 ወራት ማንም አልተመዘገበም።",
+    "month": "ወር",
+    "newLearners": "አዲስ ተማሪዎች",
+    "finishedSoFar": "ከእነሱ ያጠናቀቁ",
+    "lessonByLesson": "ትምህርት በትምህርት",
+    "lessonHint": "እያንዳንዱን ትምህርት የጀመሩና ያጠናቀቁ ተማሪዎች ብዛት፣ ከተመዘገቡት ሁሉ አንጻር።",
+    "biggestDrop": "ብዙ ተማሪዎች የሚያቆሙት \"{lesson}\" ላይ ነው፦ ከዚያ በፊት ያለውን ትምህርት ካጠናቀቁት {share}% ይህን አያጠናቅቁም ({lost} ሰዎች)።",
+    "noLessons": "ይህ ኮርስ የታተመ ትምህርት የለውም።",
+    "lesson": "ትምህርት",
+    "started": "የጀመሩ",
+    "finishedShare": "ያጠናቀቁ",
+    "quizzes": "ፈተናዎች",
+    "noQuizzes": "ይህ ኮርስ ፈተና የለውም።",
+    "quiz": "ፈተና",
+    "learners": "ተማሪዎች",
+    "attempts": "ሙከራዎች",
+    "averageScore": "አማካይ ውጤት",
+    "passedFirstTry": "በመጀመሪያ ሙከራ ያለፉ",
+    "passedEventually": "ያለፉ",
+    "passMark": "ማለፊያ {score}%",
+    "ratings": "ደረጃዎች",
+    "stars": "{count, plural, one {# ኮከብ} other {# ኮከቦች}}"
+  },
+  "organisations": {
+    "title": "ድርጅቶች",
+    "loadFailed": "ድርጅቶችዎ ሊጫኑ አልቻሉም።",
+    "noneTitle": "በማንኛውም ድርጅት ውስጥ የሉም",
+    "noneBody": "ድርጅትዎ ወይም ትምህርት ቤትዎ ሲጋብዝዎት ግብዣው በኢሜይል ይመጣል፣ ድርጅቱም እዚህ ይታያል።",
+    "role": {
+      "owner": "ባለቤት",
+      "admin": "አስተዳዳሪ",
+      "member": "አባል"
+    },
+    "roleArticle": {
+      "owner": "ባለቤት",
+      "admin": "አስተዳዳሪ",
+      "member": "አባል"
+    },
+    "suspended": "ታግዷል",
+    "manage": "አስተዳድር",
+    "leave": "ውጣ",
+    "leaveConfirm": "ከ{name} ይወጣሉ? የሰጣችሁ ኮርሶች ይመለሳሉ። እርስዎ የገዟቸው ኮርሶች ይቀራሉ።",
+    "left": "ከ{name} ወጥተዋል።",
+    "leaveFailed": "አሁን መውጣት አልቻሉም።",
+    "whatTheySee": "የድርጅት ባለቤቶችና አስተዳዳሪዎች ስምዎን፣ ኢሜይልዎንና በሰጡዎት ኮርሶች ውስጥ ያለዎትን እድገት ማየት ይችላሉ። መልእክቶችዎን ወይም እርስዎ የገዟቸውን ኮርሶች ማየት አይችሉም።",
+    "inviteMissing": "ይህ የግብዣ ማገናኛ ያልተሟላ ነው። ከኢሜይሉ ማገናኛውን እንደገና ይክፈቱ።",
+    "inviteGone": "ይህ ግብዣ ጊዜው አልፏል ወይም ተሰርዟል።",
+    "inviteTitle": "{name}ን ይቀላቀሉ",
+    "inviteTitleGeneric": "ግብዣ",
+    "inviteBodyBy": "{who} {name}ን በAxumia Learnings ላይ እንደ {role} እንዲቀላቀሉ ጋብዘዎታል።",
+    "inviteBody": "{name}ን በAxumia Learnings ላይ እንደ {role} እንዲቀላቀሉ ተጋብዘዋል።",
+    "willSeeTitle": "ከተቀላቀሉ {name}፦",
+    "willSee1": "ኮርሶችን ሊሰጥዎ ይችላል፣ እነሱም በትምህርቶቼ ውስጥ ይታያሉ",
+    "willSee2": "ስምዎን፣ ኢሜይልዎንና በእነዚያ ኮርሶች ያለዎትን እድገት ማየት ይችላል፦ የጨረሷቸው ትምህርቶች፣ የፈተና ውጤቶችና መጨረሻ ንቁ የነበሩበት ጊዜ",
+    "willNotSee": "መልእክቶችዎን ወይም እርስዎ የገዟቸውን ኮርሶች ማየት አይችልም።",
+    "inviteFor": "ይህ ግብዣ ለ{email} ነው፣ እስከ {date} ይሰራል።",
+    "alreadyUsed": "ይህ ግብዣ አስቀድሞ ጥቅም ላይ ውሏል።",
+    "join": "{name}ን ተቀላቀል",
+    "signInToJoin": "ለመቀላቀል ይግቡ",
+    "createAccount": "መለያ ይፍጠሩ",
+    "acceptFailed": "አሁን መቀላቀል አልቻሉም።",
+    "seatsLine": "ከ{limit} መቀመጫዎች {used} በጥቅም ላይ ናቸው፣ {invites} ክፍት ግብዣዎችን ጨምሮ",
+    "inviteHeading": "ሰዎችን ይጋብዙ",
+    "emailsLabel": "የኢሜይል አድራሻዎች፣ በኮማ ወይም በአዲስ መስመር የተለዩ",
+    "roleLabel": "ሚና",
+    "sendInvites": "ግብዣዎችን ላክ",
+    "seatsLeft": "{count, plural, one {# መቀመጫ ቀርቷል} other {# መቀመጫዎች ቀርተዋል}}",
+    "noSeats": "መቀመጫ አልቀረም። ተጨማሪ ለማግኘት የAxumia ድጋፍን ይጠይቁ።",
+    "invitesSent": "{sent, plural, one {# ግብዣ ተልኳል} other {# ግብዣዎች ተልከዋል}}{skipped, plural, =0 {} other {፤ # አስቀድመው አባላት ናቸው}}።",
+    "membersHeading": "አባላት",
+    "choose": "ምረጥ",
+    "chooseName": "{name}ን ምረጥ",
+    "person": "ሰው",
+    "joined": "የተቀላቀሉበት",
+    "actions": "ድርጊቶች",
+    "roleFor": "የ{name} ሚና",
+    "roleChanged": "ሚናው ተቀይሯል።",
+    "remove": "አስወግድ",
+    "removeConfirm": "{name}ን ያስወግዱ? ድርጅቱ የሰጣቸው ኮርሶች ይመለሳሉ።",
+    "removed": "ተወግዷል።",
+    "invitedUntil": "ተጋብዘዋል፣ ማገናኛው እስከ {date} ይሰራል",
+    "cancelInvite": "ግብዣውን ሰርዝ",
+    "inviteCancelled": "ግብዣው ተሰርዟል።",
+    "giveCourse": "ለተመረጡት ሰዎች ስጥ",
+    "giveTo": "{count, plural, =0 {መጀመሪያ ሰዎችን ይምረጡ} one {ለ# ሰው ስጥ} other {ለ# ሰዎች ስጥ}}",
+    "noCourses": "ይህ ድርጅት እስካሁን የሚሰጠው ኮርስ የለውም። የAxumia ድጋፍ ይጨምራቸዋል።",
+    "assigned": "{assigned, plural, one {# ሰው ኮርሱን አግኝቷል} other {# ሰዎች ኮርሱን አግኝተዋል}}{had, plural, =0 {} other {፤ # አስቀድመው ነበራቸው}}።",
+    "reportHeading": "እድገት",
+    "downloadCsv": "CSV አውርድ",
+    "downloadFailed": "ሪፖርቱ ሊወርድ አልቻለም።",
+    "reportEmpty": "እስካሁን ማንም ከዚህ ድርጅት ኮርስ የለውም።",
+    "course": "ኮርስ",
+    "progress": "እድገት",
+    "lastActive": "መጨረሻ ንቁ",
+    "finished": "ጨርሷል",
+    "pct": "{value}%",
+    "notStarted": "አልጀመረም",
+    "takeBack": "መልስ",
+    "takeBackConfirm": "ይህን ኮርስ ይመልሱ? እንደገና ከተሰጠ እድገታቸው ይቀራል።",
+    "takenBack": "ኮርሱ ተመልሷል።",
+    "actionFailed": "አልሰራም። እንደገና ይሞክሩ።"
   }
 }

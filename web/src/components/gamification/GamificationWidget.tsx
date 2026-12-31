@@ -112,10 +112,10 @@ export function BadgeToast({ badgeIds, onDone }: { badgeIds: string[]; onDone: (
           }}>
             <span style={{ fontSize: '1.8rem' }}>{b.icon}</span>
             <div>
-              <div style={{ fontSize: '0.7rem', color: '#fde047', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+              <div style={{ fontSize: '0.7rem', color: 'var(--highlight-text)', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
                 {tr('newBadgeEarned')}
               </div>
-              <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#f8fafc', fontFamily: 'Outfit, sans-serif' }}>
+              <div style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif' }}>
                 {b.label}
               </div>
             </div>
@@ -151,7 +151,7 @@ export default function GamificationWidget({ compact = false }: GamificationWidg
 
   if (loading) {
     return (
-      <div style={{ height: compact ? 56 : 160, background: 'rgba(255,255,255,0.02)', borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ height: compact ? 56 : 160, background: 'var(--overlay-1)', borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ width: 20, height: 20, borderRadius: '50%', border: '2px solid #0c3b2e', borderTopColor: '#fde047', animation: 'spin 0.8s linear infinite' }} />
       </div>
     );
@@ -183,18 +183,18 @@ export default function GamificationWidget({ compact = false }: GamificationWidg
         </div>
         {/* XP bar */}
         <div style={{ flex: 1, minWidth: 80 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: '#64748b', marginBottom: '0.2rem' }}>
-            <span style={{ color: '#94a3b8', fontWeight: 600 }}>{levelName}</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: 'var(--text-muted)', marginBottom: '0.2rem' }}>
+            <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{levelName}</span>
             <span>{t('xp', { totalXp: stats.total_xp ?? '' })}</span>
           </div>
-          <div style={{ height: 5, borderRadius: 999, background: 'rgba(255,255,255,0.07)', overflow: 'hidden' }}>
+          <div style={{ height: 5, borderRadius: 999, background: 'var(--overlay-2)', overflow: 'hidden' }}>
             <div style={{ height: '100%', borderRadius: 999, width: `${pct}%`, background: 'linear-gradient(90deg, #0c3b2e, #fde047)', transition: 'width 0.6s ease' }} />
           </div>
         </div>
         {/* Streak */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', flexShrink: 0 }}>
           <span style={{ fontSize: '1rem' }}>🔥</span>
-          <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#fde047' }}>{stats.current_streak}</span>
+          <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--highlight-text)' }}>{stats.current_streak}</span>
         </div>
       </div>
     );
@@ -229,21 +229,21 @@ export default function GamificationWidget({ compact = false }: GamificationWidg
             </defs>
           </svg>
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-            <span style={{ fontSize: '1.4rem', fontWeight: 900, color: '#fde047', lineHeight: 1 }}>{stats.level}</span>
-            <span style={{ fontSize: '0.6rem', color: '#64748b', marginTop: 1 }}>{t('level')}</span>
+            <span style={{ fontSize: '1.4rem', fontWeight: 900, color: 'var(--highlight-text)', lineHeight: 1 }}>{stats.level}</span>
+            <span style={{ fontSize: '0.6rem', color: 'var(--text-muted)', marginTop: 1 }}>{t('level')}</span>
           </div>
         </div>
 
         {/* XP info */}
         <div style={{ flex: 1, minWidth: 160 }}>
-          <div style={{ fontSize: '0.72rem', color: '#fde047', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '0.25rem' }}>
+          <div style={{ fontSize: '0.72rem', color: 'var(--highlight-text)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '0.25rem' }}>
             {levelName}
           </div>
-          <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#f8fafc', fontFamily: 'Outfit, sans-serif', lineHeight: 1, marginBottom: '0.5rem' }}>
-            {format.number(Number(stats.total_xp))} <span style={{ fontSize: '0.9rem', color: '#64748b', fontWeight: 500 }}>{t('xp2')}</span>
+          <div style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'Outfit, sans-serif', lineHeight: 1, marginBottom: '0.5rem' }}>
+            {format.number(Number(stats.total_xp))} <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)', fontWeight: 500 }}>{t('xp2')}</span>
           </div>
           {/* XP progress bar */}
-          <div style={{ height: 8, borderRadius: 999, background: 'rgba(255,255,255,0.07)', overflow: 'hidden', marginBottom: '0.35rem' }}>
+          <div style={{ height: 8, borderRadius: 999, background: 'var(--overlay-2)', overflow: 'hidden', marginBottom: '0.35rem' }}>
             <div style={{
               height: '100%', borderRadius: 999, width: `${pct}%`,
               background: 'linear-gradient(90deg, #0c3b2e, #15805a, #fde047)',
@@ -252,12 +252,12 @@ export default function GamificationWidget({ compact = false }: GamificationWidg
             }} />
           </div>
           {needed > 0 && (
-            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
               {t('xpToLevel', { current: current ?? '', needed: needed ?? '', statsLevel: stats.level + 1 })}
             </div>
           )}
           {needed === 0 && (
-            <div style={{ fontSize: '0.75rem', color: '#fde047', fontWeight: 600 }}>{t('maxLevel')}</div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--highlight-text)', fontWeight: 600 }}>{t('maxLevel')}</div>
           )}
         </div>
 
@@ -269,12 +269,12 @@ export default function GamificationWidget({ compact = false }: GamificationWidg
           borderRadius: 14, padding: '1rem 1.25rem', flexShrink: 0,
         }}>
           <span style={{ fontSize: '2rem' }}>🔥</span>
-          <span style={{ fontSize: '1.8rem', fontWeight: 900, color: '#fde047', lineHeight: 1, fontFamily: 'Outfit, sans-serif' }}>
+          <span style={{ fontSize: '1.8rem', fontWeight: 900, color: 'var(--highlight-text)', lineHeight: 1, fontFamily: 'Outfit, sans-serif' }}>
             {stats.current_streak}
           </span>
-          <span style={{ fontSize: '0.7rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{t('dayStreak')}</span>
+          <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{t('dayStreak')}</span>
           {stats.longest_streak > 0 && (
-            <span style={{ fontSize: '0.68rem', color: '#475569', marginTop: '0.2rem' }}>
+            <span style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
               {t('best', { longestStreak: stats.longest_streak ?? '' })}
             </span>
           )}
@@ -283,16 +283,16 @@ export default function GamificationWidget({ compact = false }: GamificationWidg
 
       {/* Badges section */}
       <div style={{
-        background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)',
+        background: 'var(--overlay-1)', border: '1px solid var(--card-border)',
         borderRadius: 18, padding: '1.25rem',
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-          <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+          <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
             {t('badges', { earnedCount: earnedCount ?? '', statsBadgesCount: stats.badges.length })}
           </div>
           <button
             onClick={() => setShowBadges(!showBadges)}
-            style={{ fontSize: '0.78rem', color: '#64748b', background: 'none', border: 'none', cursor: 'pointer' }}
+            style={{ fontSize: '0.78rem', color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer' }}
           >
             {showBadges ? t('hide') : t('showAll')}
           </button>
@@ -321,13 +321,13 @@ export default function GamificationWidget({ compact = false }: GamificationWidg
                 onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.transform = 'scale(1)'; }}
               >
                 <span style={{ fontSize: '1.1rem' }}>{b.icon}</span>
-                <span style={{ fontSize: '0.8rem', fontWeight: b.earned ? 700 : 400, color: b.earned ? '#f1f5f9' : '#64748b' }}>
+                <span style={{ fontSize: '0.8rem', fontWeight: b.earned ? 700 : 400, color: b.earned ? 'var(--text-primary)' : 'var(--text-muted)' }}>
                   {b.label}
                 </span>
               </div>
             ))}
           {!showBadges && earnedCount === 0 && (
-            <p style={{ fontSize: '0.85rem', color: '#64748b', padding: '0.5rem 0' }}>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', padding: '0.5rem 0' }}>
               {t('completeLessonsAndQuizzes')}
             </p>
           )}
@@ -337,17 +337,17 @@ export default function GamificationWidget({ compact = false }: GamificationWidg
       {/* Recent XP activity */}
       {stats.recent_xp.length > 0 && (
         <div style={{
-          background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)',
+          background: 'var(--overlay-1)', border: '1px solid var(--card-border)',
           borderRadius: 18, padding: '1.25rem',
         }}>
-          <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.75rem' }}>
+          <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.75rem' }}>
             {t('recentActivity')}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
             {stats.recent_xp.slice(0, 5).map((log) => (
               <div key={log.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.82rem' }}>
-                <span style={{ color: '#94a3b8' }}>{REASON_LABELS[log.reason] ?? log.reason}</span>
-                <span style={{ color: '#fde047', fontWeight: 700 }}>+{log.amount}</span>
+                <span style={{ color: 'var(--text-secondary)' }}>{REASON_LABELS[log.reason] ?? log.reason}</span>
+                <span style={{ color: 'var(--highlight-text)', fontWeight: 700 }}>+{log.amount}</span>
               </div>
             ))}
           </div>

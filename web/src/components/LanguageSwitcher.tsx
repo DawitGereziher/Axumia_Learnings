@@ -79,7 +79,7 @@ export default function LanguageSwitcher() {
       >
         <Globe size={14} aria-hidden="true" />
         <span lang={currentLanguageOption.code}>{currentLanguageOption.nativeName}</span>
-        <span aria-hidden="true" style={{ fontSize: '0.65rem', color: '#d4af37' }}>▼</span>
+        <span aria-hidden="true" style={{ fontSize: '0.65rem', color: 'var(--gold)' }}>▼</span>
       </button>
 
       {open && (

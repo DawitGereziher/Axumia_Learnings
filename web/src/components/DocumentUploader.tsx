@@ -101,7 +101,7 @@ export default function DocumentUploader({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        {label && <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8' }}>{label}</label>}
+        {label && <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{label}</label>}
         {currentUrl && !uploadedFile && (
           <a
             href={getFullUrl(currentUrl) || currentUrl}
@@ -145,9 +145,9 @@ export default function DocumentUploader({
           </>
         ) : uploadedFile ? (
           <>
-            <CheckCircle2 size={24} color="#34d399" />
+            <CheckCircle2 size={24} color="var(--success)" />
             <div>
-              <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#34d399' }}>
+              <div style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--success)' }}>
                 {uploadedFile.name}
               </div>
               <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
@@ -157,7 +157,7 @@ export default function DocumentUploader({
           </>
         ) : currentUrl ? (
           <>
-            <CheckCircle2 size={24} color="#34d399" />
+            <CheckCircle2 size={24} color="var(--success)" />
             <div>
               <span style={{ fontSize: '0.86rem', color: 'var(--text-primary)', fontWeight: 700 }}>
                 {tr('documentOnFile')}
@@ -183,7 +183,7 @@ export default function DocumentUploader({
       </div>
 
       {error && (
-        <div style={{ fontSize: '0.78rem', color: '#fca5a5', display: 'flex', alignItems: 'center', gap: '0.3rem', marginTop: 2 }}>
+        <div style={{ fontSize: '0.78rem', color: 'var(--error)', display: 'flex', alignItems: 'center', gap: '0.3rem', marginTop: 2 }}>
           <AlertCircle size={13} /> {error}
         </div>
       )}

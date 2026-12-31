@@ -59,7 +59,7 @@ function ErrorFallback({ message, onReload }: { message?: string; onReload: () =
         {message && process.env.NODE_ENV !== 'production' && (
           <code style={{
             display: 'block', marginTop: '0.75rem', fontSize: '0.75rem',
-            background: 'rgba(255,255,255,0.05)', padding: '0.5rem 1rem',
+            background: 'var(--overlay-1)', padding: '0.5rem 1rem',
             borderRadius: 8, color: 'var(--error)',
           }}>
             {message}
