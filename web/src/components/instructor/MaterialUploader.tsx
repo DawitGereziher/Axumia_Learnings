@@ -121,13 +121,13 @@ export default function MaterialUploader({
         />
 
         {uploading ? (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.6rem', color: '#818cf8', fontSize: '0.85rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.6rem', color: 'var(--info)', fontSize: '0.85rem' }}>
             <Loader2 size={18} className="animate-spin" />
             <span>{t('uploadingToSecureStorage')}</span>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.35rem' }}>
-            <Paperclip size={20} color="#94a3b8" />
+            <Paperclip size={20} color="var(--text-secondary)" />
             <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary, #fff)' }}>
               {label}
             </div>
@@ -139,7 +139,7 @@ export default function MaterialUploader({
       </div>
 
       {error && (
-        <div style={{ marginTop: '0.5rem', color: '#ef4444', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: 4 }}>
+        <div style={{ marginTop: '0.5rem', color: 'var(--error)', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: 4 }}>
           <X size={13} /> {error}
         </div>
       )}

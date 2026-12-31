@@ -264,6 +264,9 @@ export interface Certificate {
   revoked_at: string | null;
   revocation_reason: string | null;
   verification_url: string;
+  issuer_name?: string;
+  /** Opens LinkedIn's "add certification" form filled in for this certificate; null when revoked */
+  linkedin_url?: string | null;
   /** API path to the PDF; needs the owner's session */
   download_url: string;
   /** API path to the signed Open Badges credential */

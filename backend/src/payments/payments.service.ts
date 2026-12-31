@@ -621,12 +621,16 @@ export class PaymentsService {
       if (!t) return;
       const meta = (t.metadata ?? {}) as Record<string, unknown>;
       const itemTitle = (meta.item_title as string) || 'Axumia purchase';
-      await this.inbox?.notify(t.user_id, {
-        type: 'payment_received',
-        title: 'Payment received',
-        body: `We received your payment of ${Number(t.amount)} ${t.currency} for ${itemTitle}.`,
-        link: '/dashboard',
-      });
+      await this.inbox?.notifyEvent(
+        t.user_id,
+        'payment_received',
+        {
+          amount: String(Number(t.amount)),
+          currency: t.currency,
+          item: itemTitle,
+        },
+        '/dashboard',
+      );
       await this.notificationsQueue.add(JOB_PAYMENT_RECEIVED, {
         email: t.user.email,
         amount: Number(t.amount),
@@ -643,12 +647,16 @@ export class PaymentsService {
             student: { select: { first_name: true, last_name: true } },
           },
         });
-        await this.inbox?.notify(booking?.instructor.user_id, {
-          type: 'booking_requested',
-          title: 'New session request',
-          body: 'A student booked and paid for a session with you. Confirm it with a meeting link or decline it.',
-          link: '/instructor/bookings',
-        });
+        await this.inbox?.notifyEvent(
+          booking?.instructor.user_id,
+          'booking_requested',
+          {
+            student:
+              `${booking?.student.first_name || ''} ${booking?.student.last_name || ''}`.trim() ||
+              undefined,
+          },
+          '/instructor/bookings',
+        );
         if (booking?.instructor.user.email) {
           await this.notificationsQueue.add(JOB_BOOKING_NEW, {
             instructorEmail: booking.instructor.user.email,
@@ -668,14 +676,12 @@ export class PaymentsService {
           },
         });
         // The helper learns the bid was accepted only once the student has paid.
-        await this.inbox?.notify(session?.helper.user_id, {
-          type: 'bid_accepted',
-          title: 'Your help bid was accepted',
-          body: session
-            ? `Your bid on "${session.request.title}" was accepted and paid for.`
-            : 'Your bid was accepted and paid for.',
-          link: '/help-requests/bids',
-        });
+        await this.inbox?.notifyEvent(
+          session?.helper.user_id,
+          'bid_accepted',
+          { request: session?.request.title },
+          '/help-requests/bids',
+        );
         if (session?.helper.user.email) {
           await this.notificationsQueue.add(JOB_BID_ACCEPTED, {
             email: session.helper.user.email,
@@ -737,15 +743,12 @@ export class PaymentsService {
         where: { provider_tx_ref: txRef },
         select: { user_id: true, currency: true },
       });
-      await this.inbox.notify(t?.user_id, {
-        type: 'refund',
-        title:
-          outcome.status === 'succeeded'
-            ? 'Your refund was sent'
-            : 'Your refund is on its way',
-        body: `A refund of ${outcome.amount} ${t?.currency ?? 'ETB'} was ${outcome.status === 'succeeded' ? 'sent to your original payment method' : 'started; it can take a few days to arrive'}.`,
-        link: '/dashboard',
-      });
+      await this.inbox.notifyEvent(
+        t?.user_id,
+        outcome.status === 'succeeded' ? 'refund_sent' : 'refund_started',
+        { amount: String(outcome.amount), currency: t?.currency ?? 'ETB' },
+        '/dashboard',
+      );
     } catch (err) {
       this.logger.warn(
         `Could not write the refund inbox entry for ${txRef}: ${(err as Error).message}`,
