@@ -8,10 +8,11 @@ import { useTranslations } from 'next-intl';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import ThemeToggle from '@/components/ThemeToggle';
 import NotificationBell from '@/components/NotificationBell';
+import MessagesLink from '@/components/messages/MessagesLink';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 
-import { Settings, LogOut, ShieldCheck, Wallet, Search, Heart, Trophy, BookOpen, LifeBuoy, Gavel, Bell, Award } from 'lucide-react';
+import { Settings, LogOut, ShieldCheck, Wallet, Search, Heart, Trophy, BookOpen, LifeBuoy, Gavel, Bell, Award, MessageSquare, BarChart3, Building2 } from 'lucide-react';
 
 const getFullUrl = (url?: string | null) => {
   if (!url) return null;
@@ -171,6 +172,7 @@ export default function Navbar() {
 
             {user ? (
               <>
+                <MessagesLink />
                 <NotificationBell />
                 <Link href="/my-courses" className="btn-ghost" style={{ padding: '0.45rem 1rem', fontSize: '0.85rem', fontWeight: 600, borderRadius: 999 }}>
                   {t('nav.myLearning')}
@@ -184,7 +186,8 @@ export default function Navbar() {
                     id="user-avatar-btn"
                     type="button"
                     title={user.email}
-                    aria-label={t('nav.accountMenu')}
+                    // Starts with the initials it shows, so voice control can name it (WCAG 2.5.3)
+                    aria-label={userAvatar ? t('nav.accountMenu') : `${initials}, ${t('nav.accountMenu')}`}
                     aria-haspopup="true"
                     aria-expanded={accountOpen}
                     aria-controls="account-menu"
@@ -235,12 +238,20 @@ export default function Navbar() {
                         <BookOpen size={15} aria-hidden="true" /> {t('nav.myTeachingCourses')}
                       </Link>
                     )}
+                    <Link id="nav-organisations-link" href="/organisations" style={dropdownItemStyle}>
+                      <Building2 size={15} aria-hidden="true" /> {t('nav.organisations')}
+                    </Link>
                     <Link id="nav-help-mine-link" href="/help-requests/mine" style={dropdownItemStyle}>
                       <LifeBuoy size={15} aria-hidden="true" /> {t('nav.myHelpRequests')}
                     </Link>
                     {(user.role === 'instructor' || user.role === 'admin') && (
                       <Link id="nav-help-bids-link" href="/help-requests/bids" style={dropdownItemStyle}>
                         <Gavel size={15} aria-hidden="true" /> {t('nav.myBids')}
+                      </Link>
+                    )}
+                    {(user.role === 'instructor') && (
+                      <Link id="nav-analytics-link" href="/instructor/analytics" style={dropdownItemStyle}>
+                        <BarChart3 size={15} aria-hidden="true" /> {t('nav.analytics')}
                       </Link>
                     )}
                     {(user.role === 'instructor') && (
@@ -408,6 +419,9 @@ export default function Navbar() {
               </Link>
               <Link href="/certificates" className="btn-ghost" style={{ textAlign: 'center', padding: '0.65rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
                 <Award size={15} aria-hidden="true" /> {t('nav.certificates')}
+              </Link>
+              <Link href="/messages" className="btn-ghost" style={{ textAlign: 'center', padding: '0.65rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+                <MessageSquare size={15} aria-hidden="true" /> {t('nav.messages')}
               </Link>
               <Link href="/dashboard" className="btn-ghost" style={{ textAlign: 'center', padding: '0.65rem' }}>
                 {t('nav.dashboard')}

@@ -54,6 +54,28 @@ export class ConfirmSessionDto {
   @Type(() => Boolean)
   @IsBoolean()
   confirmed: boolean;
+
+  /** When disputing: what went wrong, shown to the helper and to support (part 25) */
+  @ApiPropertyOptional({ maxLength: 2000 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  reason?: string;
+}
+
+export class DisputeResponseDto {
+  @ApiProperty({ maxLength: 2000 })
+  @IsString()
+  @MaxLength(2000)
+  text!: string;
+}
+
+export class DisputeEvidenceDto {
+  @ApiPropertyOptional({ maxLength: 500 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string;
 }
 
 export class ResolveSessionDto {

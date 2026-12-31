@@ -77,6 +77,7 @@ export const EXPORT_SOURCES: Source[] = [
   u('bookings', 'booking', 'student_id'),
   u('help_requests', 'helpRequest', 'student_id'),
   u('help_sessions', 'helpSession', 'student_id'),
+  u('help_dispute_evidence', 'helpDisputeEvidence', 'uploaded_by'),
   u('transactions', 'transaction'),
   u('receipts', 'receipt'),
   u('coupon_redemptions', 'couponRedemption'),
@@ -104,6 +105,11 @@ export const EXPORT_SOURCES: Source[] = [
   // The registration token column is left out by the secret-column rule above
   u('push_devices', 'pushDevice'),
   u('lesson_notes', 'lessonNote'),
+  u('messages_sent', 'directMessage', 'sender_id'),
+  u('blocked_people', 'userBlock', 'blocker_id'),
+  u('message_reports', 'directMessageReport', 'reporter_id'),
+  u('organisations', 'orgMember'),
+  u('organisation_courses', 'orgEnrollment'),
   u('account_activity', 'auditLog', 'actor_id'),
   // As an instructor
   p('instructor_courses', 'course'),

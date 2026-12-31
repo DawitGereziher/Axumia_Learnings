@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import PageTemplate from '@/components/PageTemplate';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -61,6 +61,8 @@ export default function HelpRequestMarketplacePage() {
   const [search, setSearch] = useState('');
   const [subjectFilter, setSubjectFilter] = useState('All');
   const [feedTab, setFeedTab] = useState<'all' | 'mine'>('all');
+  const [sort, setSort] = useState<'newest' | 'deadline' | 'budget'>('newest');
+  const [maxBudget, setMaxBudget] = useState('');
 
   // Post Request Modal
   const [showModal, setShowModal] = useState(false);
@@ -82,16 +84,23 @@ export default function HelpRequestMarketplacePage() {
   const [submittingBid, setSubmittingBid] = useState(false);
   const [bidError, setBidError] = useState('');
 
-  const fetchRequests = () => {
+  // The server searches every open request, not just the first page (part 25)
+  const fetchRequests = useCallback(() => {
     setLoading(true);
-    fetch(`${API}/api/help-requests`)
+    const params = new URLSearchParams({ sort });
+    if (search.trim().length >= 2) params.set('q', search.trim());
+    if (maxBudget && Number(maxBudget) > 0) params.set('max_budget', maxBudget);
+    fetch(`${API}/api/help-requests?${params}`)
       .then(res => res.ok ? res.json() : [])
       .then(data => setRequests(Array.isArray(data) ? data : data.data || []))
       .catch(() => {})
       .finally(() => setLoading(false));
-  };
+  }, [search, sort, maxBudget]);
 
-  useEffect(() => { fetchRequests(); }, []);
+  useEffect(() => {
+    const timer = setTimeout(fetchRequests, 300);
+    return () => clearTimeout(timer);
+  }, [fetchRequests]);
 
   const myRequestsCount = useMemo(() => {
     if (!user) return 0;
@@ -356,6 +365,29 @@ export default function HelpRequestMarketplacePage() {
               }}
             />
           </div>
+
+          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <select
+              aria-label={t('sortLabel')}
+              value={sort}
+              onChange={e => setSort(e.target.value as typeof sort)}
+              style={{ padding: '0.6rem 0.8rem', background: 'var(--bg-secondary)', border: '1px solid var(--card-border)', borderRadius: 999, color: 'var(--text-primary)', fontSize: '0.85rem' }}
+            >
+              <option value="newest">{t('sortNewest')}</option>
+              <option value="deadline">{t('sortDeadline')}</option>
+              <option value="budget">{t('sortBudget')}</option>
+            </select>
+            <input
+              type="number"
+              min={0}
+              inputMode="numeric"
+              aria-label={t('maxBudgetLabel')}
+              placeholder={t('maxBudgetLabel')}
+              value={maxBudget}
+              onChange={e => setMaxBudget(e.target.value)}
+              style={{ width: 150, padding: '0.6rem 0.8rem', background: 'var(--bg-secondary)', border: '1px solid var(--card-border)', borderRadius: 999, color: 'var(--text-primary)', fontSize: '0.85rem' }}
+            />
+          </div>
         </div>
 
         {/* ── Subject Filter Pills ──────────────────────────────────── */}
@@ -386,9 +418,9 @@ export default function HelpRequestMarketplacePage() {
             <div style={{ fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-primary)' }}>
               {t('showing')}{' '}{visibleRequests.length} {feedTab === 'mine' ? t('ofYour') : 'active'}{' '}{t('learningRequest')}{visibleRequests.length !== 1 ? 's' : ''}
             </div>
-            {(search || subjectFilter !== 'All' || feedTab !== 'all') && (
+            {(search || subjectFilter !== 'All' || feedTab !== 'all' || maxBudget || sort !== 'newest') && (
               <button
-                onClick={() => { setSearch(''); setSubjectFilter('All'); setFeedTab('all'); }}
+                onClick={() => { setSearch(''); setSubjectFilter('All'); setFeedTab('all'); setMaxBudget(''); setSort('newest'); }}
                 style={{ background: 'none', border: 'none', color: 'var(--accent-text)', cursor: 'pointer', fontWeight: 700, fontSize: '0.85rem' }}
               >
                 {t('resetFilters')}
