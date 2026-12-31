@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useTranslations, useFormatter } from 'next-intl';
 import { useModal } from '@/lib/useModal';
+import EarningsReport from '@/components/instructor/EarningsReport';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -142,6 +143,7 @@ export default function InstructorEarningsPage() {
     <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)', display: 'flex', flexDirection: 'column' }}>
       <Navbar />
 
+      <main id="main-content" tabIndex={-1} style={{ flex: 1 }}>
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <div style={{
         paddingTop: 90, paddingBottom: '2.5rem',
@@ -247,6 +249,8 @@ export default function InstructorEarningsPage() {
 
         </div>
 
+        <EarningsReport />
+
         {/* ── Payout History & Ledger Tables ──────────────────────────────── */}
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '2rem' }}>
 
@@ -328,6 +332,8 @@ export default function InstructorEarningsPage() {
 
         </div>
       </div>
+
+      </main>
 
       {/* ── Request Payout Modal ───────────────────────────────────────── */}
       {showPayoutModal && (

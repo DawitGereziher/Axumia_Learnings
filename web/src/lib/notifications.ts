@@ -66,7 +66,7 @@ export async function markAllNotificationsRead(): Promise<void> {
 // ── Notification settings (platform checklist part 8) ──────────────────────────────────────
 
 /** Kinds of notification people can turn off; account messages always arrive. */
-export const NOTIFICATION_CATEGORIES = ['bookings', 'payments', 'payouts', 'courses', 'help'] as const;
+export const NOTIFICATION_CATEGORIES = ['bookings', 'payments', 'payouts', 'courses', 'help', 'messages'] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 export type DigestFrequency = 'off' | 'daily' | 'weekly';
 
