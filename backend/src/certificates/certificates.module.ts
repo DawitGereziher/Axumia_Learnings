@@ -13,6 +13,6 @@ import { LearningModule } from '../learning/learning.module';
   imports: [PrismaModule, LearningModule, IntegrationsModule],
   controllers: [CertificatesController, CredentialsController],
   providers: [CertificatesService, CredentialSignerService],
-  exports: [CertificatesService],
+  exports: [CertificatesService, CredentialSignerService],
 })
 export class CertificatesModule {}

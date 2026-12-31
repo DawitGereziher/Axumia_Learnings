@@ -242,16 +242,62 @@ export class ExamsService {
     };
   }
 
-  async start(userId: string, blueprintId: string, now = new Date()) {
+  /**
+   * A supervision code (phase F) marks the sitting as supervised by an organisation: it must be
+   * for this exam, inside the organisation's window, and the learner must be a member.
+   */
+  private async supervisionFor(
+    userId: string,
+    blueprintId: string,
+    code: string,
+    now: Date,
+  ) {
+    const sup = await this.prisma.examSupervision.findUnique({
+      where: { code: code.toUpperCase().replace(/[^A-Z0-9]/g, '') },
+    });
+    if (!sup || sup.blueprint_id !== blueprintId) {
+      throw new BadRequestException(
+        'That supervision code is not for this exam',
+      );
+    }
+    if (now < sup.opens_at || now > sup.closes_at) {
+      throw new ConflictException('This supervised sitting is not open now');
+    }
+    const member = await this.prisma.orgMember.findUnique({
+      where: { org_id_user_id: { org_id: sup.org_id, user_id: userId } },
+    });
+    if (!member)
+      throw new ForbiddenException(
+        'Supervised sittings are for members of the organisation',
+      );
+    return sup.id;
+  }
+
+  async start(
+    userId: string,
+    blueprintId: string,
+    now = new Date(),
+    supervisionCode?: string,
+  ) {
     await this.expireOverdue(userId, now);
     const bp = await this.prisma.examBlueprint.findFirst({
       where: { id: blueprintId, status: 'published' },
     });
     if (!bp) throw new NotFoundException('Exam not found');
+    const supervisionId = supervisionCode
+      ? await this.supervisionFor(userId, bp.id, supervisionCode, now)
+      : null;
     const open = await this.prisma.examAttempt.findFirst({
       where: { user_id: userId, blueprint_id: bp.id, status: 'in_progress' },
     });
-    if (open) return { id: open.id, resumed: true };
+    if (open) {
+      if (supervisionId && open.supervision_id !== supervisionId) {
+        throw new ConflictException(
+          'Finish or hand in your open sitting of this exam first',
+        );
+      }
+      return { id: open.id, resumed: true };
+    }
 
     const seenRows = await this.prisma.examAttempt.findMany({
       where: { user_id: userId, blueprint_id: bp.id },
@@ -285,6 +331,7 @@ export class ExamsService {
         user_id: userId,
         blueprint_id: bp.id,
         question_ids: ids,
+        supervision_id: supervisionId,
         started_at: now,
         deadline_at: new Date(now.getTime() + minutes * 60_000),
       },

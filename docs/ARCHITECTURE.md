@@ -77,6 +77,7 @@ Flutter app ───────┼─> Nginx ─ /api, /auth ─> NestJS proce
 | `reach` | Data saver settings, Telegram bot and mini app sign-in, SMS reminders and replies, daily review reminders (docs/REACH.md) | Telegram and SMS switch off when their settings are empty |
 | `exams` | Grade 12 mock exam blueprints, server-timed sittings drawn from question banks, score prediction, study plans, results for organisations (docs/EXAMS.md) | Pure model in `exam-model.ts`; answers feed mastery |
 | `cohorts` | Cohorts with weekly plans, live classes with attendance, study groups (under-18s grouped apart), private group boards, peer-reviewed assignments, group challenges (docs/COHORTS.md) | Rules in `cohort-rules.ts` |
+| `credentials` | Open Badges 3.0 skill and exam badges, public skills profiles, supervised mock exam windows, job board with consented applications (docs/CREDENTIALS.md) | Signs with the certificates key |
 | `tutor` | AI tutor grounded in course text, instructor co-pilot (questions, summaries, Amharic captions, grading suggestions), guardrails, daily limits, usage report (docs/AI_TUTOR.md) | Mock provider by default; a live provider needs AI_DATA_TRANSFER_APPROVED |
 | `resources` | Study resource library with MIME allow-list | |
 | `storage` | Presigned PUT URLs and direct upload (50 MB) to R2; signed GET for private files | |

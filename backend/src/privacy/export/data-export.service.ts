@@ -123,6 +123,10 @@ export const EXPORT_SOURCES: Source[] = [
   u('study_group_posts', 'studyGroupPost'),
   u('assignment_work', 'assignmentSubmission'),
   u('peer_reviews_written', 'peerReview', 'reviewer_id'),
+  // Phase F: badges (signed credentials), the skills profile and job applications
+  u('badges', 'badge'),
+  u('skills_profile', 'skillsProfile'),
+  u('job_applications', 'jobApplication'),
   // Phase B: tutor conversations (their messages follow below) and AI use per day
   u('tutor_conversations', 'tutorConversation'),
   u('ai_usage', 'aiUsage'),

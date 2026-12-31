@@ -12,6 +12,10 @@ import { IS_PUBLIC_KEY } from './identity.decorators';
 const APPROVED_PUBLIC = [
   'GET /',
   'GET /certificates/verify/:number',
+  'GET /credentials/badges/:number/verify',
+  'GET /credentials/badges/:number/credential',
+  'GET /credentials/profiles/:handle',
+  'GET /credentials/achievements/:kind/:id',
   'GET /certificates/:number/credential',
   // Chapa's GET callback; it only makes the server ask Chapa for the real status.
   'GET /payments/webhook/chapa',

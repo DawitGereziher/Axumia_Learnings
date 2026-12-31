@@ -12,7 +12,7 @@ import MessagesLink from '@/components/messages/MessagesLink';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 
-import { Settings, LogOut, ShieldCheck, Wallet, Search, Heart, Trophy, BookOpen, LifeBuoy, Gavel, Bell, Award, MessageSquare, BarChart3, Building2, Brain, GraduationCap, Library, ClipboardCheck, Users } from 'lucide-react';
+import { Settings, LogOut, ShieldCheck, Wallet, Search, Heart, Trophy, BookOpen, LifeBuoy, Gavel, Bell, Award, MessageSquare, BarChart3, Building2, Brain, GraduationCap, Library, ClipboardCheck, Users, BadgeCheck, Briefcase } from 'lucide-react';
 
 const getFullUrl = (url?: string | null) => {
   if (!url) return null;
@@ -235,6 +235,12 @@ export default function Navbar() {
                     </Link>
                     <Link id="nav-cohorts-link" href="/cohorts" style={dropdownItemStyle}>
                       <Users size={15} aria-hidden="true" /> {t('nav.cohorts')}
+                    </Link>
+                    <Link id="nav-badges-link" href="/my-badges" style={dropdownItemStyle}>
+                      <BadgeCheck size={15} aria-hidden="true" /> {t('nav.badges')}
+                    </Link>
+                    <Link id="nav-jobs-link" href="/jobs" style={dropdownItemStyle}>
+                      <Briefcase size={15} aria-hidden="true" /> {t('nav.jobs')}
                     </Link>
                     <Link id="nav-my-skills-link" href="/my-skills" style={dropdownItemStyle}>
                       <GraduationCap size={15} aria-hidden="true" /> {t('nav.mySkills')}
