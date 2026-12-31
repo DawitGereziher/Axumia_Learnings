@@ -10,6 +10,8 @@
  *    the person typing the emailed code;
  *  - every new video lesson gets an English caption track, as instructors must add before
  *    publishing (phase 6); suites that test the captions rule itself use the API directly;
+ *  - a new course gets a "Regression" category and a text lesson gets its text, which publishing
+ *    needs since the course flow work;
  *  - the administrator signs in with two-step verification (TOTP), using the secret that
  *    seed-admin.mjs enrolled, and the session is reused for the run (a TOTP code works once).
  *
@@ -123,6 +125,18 @@ async function addCaptions(lessonUrl, headers, lessonId) {
   }
 }
 
+let categoryId = null;
+/** The suites create courses as they were before categories became required to publish. */
+async function regressionCategory() {
+  if (categoryId) return categoryId;
+  const { rows } = await db().query(
+    `INSERT INTO categories (id, name, slug) VALUES (gen_random_uuid(), 'Regression', 'regression')
+     ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+  );
+  categoryId = rows[0].id;
+  return categoryId;
+}
+
 export function installHarness() {
   if (!process.env.DATABASE_URL || globalThis.__axumiaHarness) return;
   if (process.env.NODE_ENV === 'production') {
@@ -149,9 +163,21 @@ export function installHarness() {
       }
       return res;
     }
-    if (method === 'POST' && /\/api\/courses\/[^/]+\/lessons(\?|$)/.test(target)) {
-      const res = await nativeFetch(url, init);
+    if (method === 'POST' && /\/api\/courses(\?|$)/.test(target)) {
       const body = jsonBody(init);
+      if (body && typeof body === 'object' && body.category_id === undefined) {
+        body.category_id = await regressionCategory();
+        init = { ...init, body: JSON.stringify(body) };
+      }
+    }
+    if (method === 'POST' && /\/api\/courses\/[^/]+\/lessons(\?|$)/.test(target)) {
+      let body = jsonBody(init);
+      // A text lesson needs its text to be published (course flow); the old suites sent a link
+      if (body?.content_type === 'text' && !body.description) {
+        body = { ...body, description: 'Read this lesson before the quiz.' };
+        init = { ...init, body: JSON.stringify(body) };
+      }
+      const res = await nativeFetch(url, init);
       if (res.ok && ['youtube', 'video'].includes(body?.content_type)) {
         const lesson = await res.clone().json().catch(() => null);
         if (lesson?.id) await addCaptions(target, init.headers, lesson.id);
