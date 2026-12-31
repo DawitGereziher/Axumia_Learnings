@@ -302,6 +302,7 @@ export class AccountDeletionService {
       await tx.xapiStatement.deleteMany({ where });
       await tx.guardianConsent.deleteMany({ where });
       await tx.notification.deleteMany({ where });
+      await tx.leaderboardPreference.deleteMany({ where });
       await tx.notificationSetting.deleteMany({ where });
       await tx.pushDevice.deleteMany({ where });
       await tx.lessonNote.deleteMany({ where });

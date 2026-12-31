@@ -31,6 +31,8 @@ const APPROVED_PUBLIC = [
   'GET /courses/lessons/:lessonId/tracks/:trackId/vtt',
   // Display names, avatars and XP only (X-07)
   'GET /gamification/leaderboard',
+  'GET /leaderboards/instructors',
+  'GET /leaderboards/learners',
   'GET /health',
   'GET /health/live',
   'GET /health/ready',
