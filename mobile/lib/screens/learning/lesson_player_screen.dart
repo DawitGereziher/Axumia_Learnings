@@ -11,6 +11,7 @@ import '../../core/network/api_client.dart';
 import '../../core/utils/media_utils.dart';
 import '../../models/course_model.dart';
 import 'lesson_notes.dart';
+import 'lesson_qa.dart';
 import 'package_player_screen.dart';
 import 'quiz_sheet.dart';
 import '../../l10n/app_localizations.dart';
@@ -88,8 +89,8 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
   bool _certificatePrompted = false;
 
   late TabController _tabController;
-  // Curriculum (or the lesson's text), resources, notes, and the quiz when the lesson has one
-  int _tabCount = 3;
+  // Curriculum (or the lesson's text), resources, notes, Q&A, and the quiz when the lesson has one
+  int _tabCount = 4;
 
   /// Playback speed of uploaded video and audio, remembered on the phone (part 18).
   double _speed = 1;
@@ -265,7 +266,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
 
   /// The quiz tab shows only when the active lesson has a quiz.
   void _syncTabs() {
-    final wanted = (_activeLesson?.hasQuiz ?? false) ? 4 : 3;
+    final wanted = (_activeLesson?.hasQuiz ?? false) ? 5 : 4;
     if (wanted == _tabCount) return;
     final old = _tabController;
     final index = math.min(old.index, wanted - 1);
@@ -914,7 +915,8 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
               ),
               Tab(text: l10n.resourcesCount.replaceAll('{count}', '${lesson.materials.length}')),
               Tab(text: l10n.lessonNotes),
-              if (_tabCount == 4) Tab(text: l10n.quiz),
+              Tab(text: l10n.qaTab),
+              if (_tabCount == 5) Tab(text: l10n.quiz),
             ],
           ),
           Expanded(
@@ -928,7 +930,12 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
                   lessonId: lesson.id,
                   enabled: _isOwner || lesson.isPreview,
                 ),
-                if (_tabCount == 4)
+                LessonQa(
+                  key: ValueKey('qa-${lesson.id}'),
+                  lessonId: lesson.id,
+                  enabled: _isOwner,
+                ),
+                if (_tabCount == 5)
                   _isOwner
                       ? QuizSheet(
                           key: ValueKey(lesson.id),

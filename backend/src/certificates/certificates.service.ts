@@ -527,10 +527,41 @@ export class CertificatesService {
       revoked_at: cert.revoked_at,
       revocation_reason: cert.revocation_reason,
       verification_url: this.verifyUrl(cert.certificate_number),
+      issuer_name: this.issuerName,
+      // Adds the certificate to the learner's LinkedIn profile, pointing back to our verify page
+      linkedin_url: cert.revoked_at
+        ? null
+        : linkedInAddUrl({
+            name: cert.course_title ?? 'Course certificate',
+            organization: this.issuerName,
+            issuedAt: cert.issued_at,
+            url: this.verifyUrl(cert.certificate_number),
+            id: cert.certificate_number,
+          }),
       download_url: `/api/certificates/${cert.certificate_number}/download`,
       credential_url: cert.credential_jwt
         ? `/api/certificates/${cert.certificate_number}/credential`
         : null,
     };
   }
+}
+
+/** LinkedIn's "Add licence or certification" link, filled in for one certificate (part 20). */
+export function linkedInAddUrl(c: {
+  name: string;
+  organization: string;
+  issuedAt: Date;
+  url: string;
+  id: string;
+}): string {
+  const q = new URLSearchParams({
+    startTask: 'CERTIFICATION_NAME',
+    name: c.name,
+    organizationName: c.organization,
+    issueYear: String(c.issuedAt.getUTCFullYear()),
+    issueMonth: String(c.issuedAt.getUTCMonth() + 1),
+    certUrl: c.url,
+    certId: c.id,
+  });
+  return `https://www.linkedin.com/profile/add?${q.toString()}`;
 }

@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { authFetch } from '@/lib/auth';
 import { useTranslations, useFormatter } from 'next-intl';
+import ReportReviewDialog, { type ReportReason } from './ReportReviewDialog';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -77,19 +78,32 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
     }
   };
 
-  const handleReport = async (reviewId: string) => {
+  // The review being reported; the dialog asks why (part 22)
+  const [reporting, setReporting] = useState<string | null>(null);
+  const handleReport = (reviewId: string) => {
     if (reportedReviews[reviewId]) return;
+    setReporting(reviewId);
+  };
+  const sendReport = async (reason: ReportReason, description: string): Promise<string | null> => {
+    const reviewId = reporting;
+    if (!reviewId) return null;
     try {
       const res = await authFetch(`/api/reviews/${reviewId}/report`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reason: 'Reported by user for moderation' }),
+        body: JSON.stringify({ reason, ...(description ? { description } : {}) }),
       });
-      if (res.ok) {
+      // 409: this person already reported it, which is the outcome they wanted
+      if (res.ok || res.status === 409) {
         setReportedReviews(prev => ({ ...prev, [reviewId]: true }));
+        setReporting(null);
+        return null;
       }
-    } catch (e) {
-      console.error('Failed to report review', e);
+      if (res.status === 401) return t('reportSignIn');
+      const data = await res.json().catch(() => ({}));
+      return typeof data?.message === 'string' ? data.message : t('reportFailed');
+    } catch {
+      return t('reportFailed');
     }
   };
 
@@ -352,8 +366,10 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
           <span>{t('replies', { replyCount: review.reply_count ?? '' })}</span>
           <span>•</span>
           <button
+            type="button"
             onClick={() => handleReport(review.id)}
             disabled={reportedReviews[review.id]}
+            aria-haspopup="dialog"
             style={{
               background: 'none',
               border: 'none',
@@ -371,6 +387,7 @@ export default function ReviewList({ courseId, showWriteReview, onWriteReview, u
 
   return (
     <div>
+      {reporting && <ReportReviewDialog onSubmit={sendReport} onClose={() => setReporting(null)} />}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
         <h3 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)' }}>
           {t('reviews', { reviewsCount: reviews.length })}

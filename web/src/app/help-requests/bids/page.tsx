@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import MeetingCreator from '@/components/MeetingCreator';
 import { useTranslations, useFormatter } from 'next-intl';
+import DisputePanel from '@/components/help/DisputePanel';
+import MessageButton from '@/components/messages/MessageButton';
 import { responseError } from '@/lib/http';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
@@ -36,6 +38,8 @@ interface HelpBid {
     budget_max_per_hour: number;
   };
   session: {
+    auto_confirm_at?: string | null;
+    disputed_at?: string | null;
     id: string;
     status: 'awaiting_payment' | 'scheduled' | 'in_progress' | 'helper_completed' | 'completed' | 'disputed' | 'cancelled';
     meeting_link: string | null;
@@ -459,6 +463,12 @@ export default function MyBidsPage() {
                       {bid.message}
                     </div>
 
+                    {bid.status !== 'rejected' && (
+                      <div style={{ marginBottom: '0.75rem' }}>
+                        <MessageButton contextType="help_request" contextId={bid.request.id} label={t('messageStudent')} compact />
+                      </div>
+                    )}
+
                     {bid.status === 'pending' && (
                       <div style={{ marginBottom: '0.5rem' }}>
                         <button
@@ -532,6 +542,12 @@ export default function MyBidsPage() {
                         {bid.session.status === 'helper_completed' && (
                           <p style={{ marginTop: '1rem', fontSize: '0.82rem', color: 'var(--warning)', marginBottom: 0 }}>
                             {t('awaitingStudentConfirmation')}
+                            {bid.session.auto_confirm_at && (
+                              <>
+                                {' '}
+                                {t('autoConfirmAt', { at: format.dateTime(new Date(bid.session.auto_confirm_at), { dateStyle: 'medium', timeStyle: 'short' }) })}
+                              </>
+                            )}
                           </p>
                         )}
 
@@ -539,6 +555,9 @@ export default function MyBidsPage() {
                           <p style={{ marginTop: '1rem', fontSize: '0.82rem', color: 'var(--error)', marginBottom: 0 }}>
                             {t('sessionDisputed')}
                           </p>
+                        )}
+                        {(bid.session.status === 'disputed' || bid.session.disputed_at) && (
+                          <DisputePanel sessionId={bid.session.id} />
                         )}
 
                         {/* Completed session info */}
