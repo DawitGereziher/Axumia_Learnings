@@ -328,6 +328,9 @@ export class AccountDeletionService {
       // Phase G: the organisation's sign-in link and directory record
       await tx.orgSsoLink.deleteMany({ where });
       await tx.orgScimUser.deleteMany({ where });
+      // Phase H: experiment versions seen and course reminders
+      await tx.experimentExposure.deleteMany({ where });
+      await tx.learningNudge.deleteMany({ where });
       // Phase B: messages go with their conversations
       await tx.tutorConversation.deleteMany({ where });
       await tx.aiUsage.deleteMany({ where });

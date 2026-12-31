@@ -90,6 +90,8 @@ const APPROVED_PUBLIC = [
   'POST /scim/v2/Users',
   'PUT /scim/v2/Users/:id',
   'ALL /scim/v2/Users/:id',
+  // Features switched on for everyone, for pages shown before sign-in (phase H)
+  'GET /flags/public',
   // Crash reports from the web and phone apps; a crash can happen before sign-in (part 7)
   'POST /telemetry/client-errors',
   'GET /resources',

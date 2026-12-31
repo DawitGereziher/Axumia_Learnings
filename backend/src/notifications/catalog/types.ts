@@ -49,6 +49,8 @@ export interface EventParams {
   org_course_assigned: { org: string; course: string };
   cohort_class_scheduled: { cohort: string; title: string; when: string };
   cohort_review_received: { assignment: string };
+  learning_nudge: { course: string };
+  org_stalled_digest: { org: string; count: number };
 }
 export type NotificationEvent = keyof EventParams;
 
@@ -83,6 +85,8 @@ export const EVENT_CATEGORY: Record<NotificationEvent, NotificationCategory> = {
   org_course_assigned: 'courses',
   cohort_class_scheduled: 'courses',
   cohort_review_received: 'courses',
+  learning_nudge: 'courses',
+  org_stalled_digest: 'courses',
 };
 
 /** One notification written out: inbox and push use title and body, email the rest too. */

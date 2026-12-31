@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
   AlertTriangle, BarChart3, BookOpen, Calendar, CheckCircle2, DollarSign, Flag, History,
-  Settings, ShieldCheck, Users, Wallet, MessageSquare, Building2, Network, Bot, ClipboardCheck } from 'lucide-react';
+  Settings, ShieldCheck, Users, Wallet, MessageSquare, Building2, Network, Bot, ClipboardCheck, FlaskConical } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
@@ -38,6 +38,7 @@ const NAV: NavItem[] = [
   { href: '/admin/bookings', labelKey: 'tabBookings', icon: <Calendar size={15} />, area: 'support' },
   { href: '/admin/disputes', labelKey: 'tabHelpDisputes', icon: <ShieldCheck size={15} />, area: 'support' },
   { href: '/admin/sessions', labelKey: 'navSessions', icon: <Flag size={15} />, area: 'support' },
+  { href: '/admin/insights', labelKey: 'navInsights', icon: <FlaskConical size={15} />, area: 'full' },
   { href: '/admin/audit', labelKey: 'navAudit', icon: <History size={15} />, area: 'full' },
 ];
 

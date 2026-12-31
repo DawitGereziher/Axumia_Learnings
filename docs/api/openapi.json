@@ -5830,6 +5830,41 @@
         "summary": "One of my receipts or credit notes"
       }
     },
+    "/api/flags": {
+      "get": {
+        "tags": [
+          "insights"
+        ],
+        "operationId": "Insights_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Features and experiment versions for me (records seeing an experiment)"
+      }
+    },
+    "/api/flags/public": {
+      "get": {
+        "tags": [
+          "insights"
+        ],
+        "operationId": "Insights_publicFlags",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Features switched on for everyone"
+      }
+    },
     "/api/gamification/award": {
       "post": {
         "tags": [
@@ -6504,6 +6539,176 @@
           }
         ],
         "summary": "[Instructor] Submit a bid on a help request"
+      }
+    },
+    "/api/insights/admin/flags": {
+      "get": {
+        "tags": [
+          "insights"
+        ],
+        "operationId": "Insights_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/insights/admin/flags/{key}": {
+      "delete": {
+        "tags": [
+          "insights"
+        ],
+        "operationId": "Insights_remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "insights"
+        ],
+        "operationId": "Insights_save",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlagDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/insights/admin/flags/{key}/results": {
+      "get": {
+        "tags": [
+          "insights"
+        ],
+        "operationId": "Insights_results",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Results of an experiment per version"
+      }
+    },
+    "/api/insights/admin/metrics": {
+      "get": {
+        "tags": [
+          "insights"
+        ],
+        "operationId": "Insights_series",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Platform totals per day"
+      }
+    },
+    "/api/insights/admin/metrics/recompute": {
+      "post": {
+        "tags": [
+          "insights"
+        ],
+        "operationId": "Insights_recompute",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecomputeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
       }
     },
     "/api/instructor/courses/{courseId}/analytics": {
@@ -11031,6 +11236,26 @@
         "summary": "A t.me link that connects my Telegram chat to the bot"
       }
     },
+    "/api/recommendations/me": {
+      "get": {
+        "tags": [
+          "insights"
+        ],
+        "operationId": "Insights_recommendations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reviews due, hardest skills and suggested courses"
+      }
+    },
     "/api/resources": {
       "get": {
         "tags": [
@@ -14396,6 +14621,10 @@
         "properties": {},
         "type": "object"
       },
+      "FlagDto": {
+        "properties": {},
+        "type": "object"
+      },
       "GradeDto": {
         "properties": {},
         "type": "object"
@@ -14595,6 +14824,10 @@
         "type": "object"
       },
       "QuestionsDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "RecomputeDto": {
         "properties": {},
         "type": "object"
       },

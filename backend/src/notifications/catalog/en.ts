@@ -297,6 +297,24 @@ export const en: Catalog = {
     ],
     cta: { label: 'See the review', href: '/cohorts' },
   }),
+  learning_nudge: ({ course }) => ({
+    title: 'Pick up where you left off',
+    body: `Your place in "${course}" is saved. A few minutes today keeps it going.`,
+    subject: 'Pick up where you left off',
+    paragraphs: [
+      `You started "${course}" and your place is saved. A short lesson or a few practice questions today will help you remember what you learned.`,
+    ],
+    cta: { label: 'Continue the course', href: '/my-courses' },
+  }),
+  org_stalled_digest: ({ org, count }) => ({
+    title: `${count === 1 ? '1 member has' : `${count} members have`} stopped a course`,
+    body: `In ${org}, ${count === 1 ? 'one member has' : `${count} members have`} done nothing in a course for over a week.`,
+    subject: `${org}: members who stopped a course`,
+    paragraphs: [
+      `In ${org}, ${count === 1 ? 'one member has' : `${count} members have`} done nothing for over a week in a course you gave them. The dashboard shows who and where they stopped.`,
+    ],
+    cta: { label: 'Open the dashboard', href: '/organisations' },
+  }),
 };
 
 export const enLayout: LayoutStrings = {

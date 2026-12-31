@@ -62,6 +62,8 @@ const SAMPLE: { [E in NotificationEvent]: Parameters<(typeof en)[E]>[0] } = {
     when: '2030-03-04 18:00',
   },
   cohort_review_received: { assignment: 'Essay 1' },
+  learning_nudge: { course: 'Excel basics' },
+  org_stalled_digest: { org: 'Bole School', count: 3 },
 };
 
 describe('notification catalog (part 8)', () => {

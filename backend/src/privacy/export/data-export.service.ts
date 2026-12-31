@@ -130,6 +130,9 @@ export const EXPORT_SOURCES: Source[] = [
   // Phase G: organisation sign-in links and directory (SCIM) records
   u('organisation_sign_in_links', 'orgSsoLink'),
   u('organisation_directory_records', 'orgScimUser'),
+  // Phase H: which version of an experiment the person saw, and course reminders sent
+  u('experiments_seen', 'experimentExposure'),
+  u('course_reminders', 'learningNudge'),
   // Phase B: tutor conversations (their messages follow below) and AI use per day
   u('tutor_conversations', 'tutorConversation'),
   u('ai_usage', 'aiUsage'),

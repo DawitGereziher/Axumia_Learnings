@@ -219,7 +219,8 @@ suite('badges, profiles, supervised exams and jobs (database)', () => {
       questions: { id: string }[];
     };
     const answers = Object.fromEntries(
-      v.questions.map((q, i) => [q.id, i < 8 ? '0' : '1']),
+      // Two wrong first, then eight right: the skill ends mastered
+      v.questions.map((q, i) => [q.id, i >= 2 ? '0' : '1']),
     );
     const r = await exams.submit(learner, s.id, answers);
     expect(r.percent).toBe(80);

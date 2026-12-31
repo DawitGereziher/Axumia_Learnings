@@ -93,6 +93,8 @@ model User {
   pushDevices               PushDevice[]
   lessonNotes               LessonNote[]
   ssoLinks                  OrgSsoLink[]               @relation("SsoLinks")
+  experimentExposures       ExperimentExposure[]
+  learningNudges            LearningNudge[]
   scimUsers                 OrgScimUser[]              @relation("ScimUsers")
 
   @@index([deletion_scheduled_for])
@@ -3006,4 +3008,67 @@ model OrgInvoice {
 
   @@index([org_id, period_start])
   @@map("org_invoices")
+}
+
+// ── Phase H: feature flags and experiments, daily metrics, nudges ─────────────
+
+/// A feature switch, or an experiment when it has variants. Who gets it is worked out from a hash
+/// of the key and the person's id, so nothing is stored until someone sees an experiment.
+model FeatureFlag {
+  key            String    @id @db.VarChar(60)
+  description    String    @db.VarChar(300)
+  enabled        Boolean   @default(false)
+  /// 0–100: the share of the audience that gets the feature or takes part in the experiment
+  rollout_pct    Int       @default(0)
+  /// all | students | instructors | adults
+  audience       String    @default("all") @db.VarChar(12)
+  /// Experiments only: [{ "key": "control", "weight": 50 }, { "key": "b", "weight": 50 }]
+  variants       Json?
+  /// Experiments only: lesson_completed | course_enrolled | practice_answered | mock_exam_finished
+  primary_metric String?   @db.VarChar(40)
+  started_at     DateTime? @db.Timestamptz
+  updated_by     String?   @db.Uuid
+  updated_at     DateTime  @updatedAt @db.Timestamptz
+  created_at     DateTime  @default(now()) @db.Timestamptz
+
+  exposures ExperimentExposure[]
+
+  @@map("feature_flags")
+}
+
+/// The first time a person saw an experiment, and which version they got.
+model ExperimentExposure {
+  flag_key String      @db.VarChar(60)
+  flag     FeatureFlag @relation(fields: [flag_key], references: [key], onDelete: Cascade)
+  user_id  String      @db.Uuid
+  user     User        @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  variant  String      @db.VarChar(40)
+  first_at DateTime    @default(now()) @db.Timestamptz
+
+  @@id([flag_key, user_id])
+  @@index([flag_key, variant])
+  @@map("experiment_exposures")
+}
+
+/// Platform totals per day (Africa/Addis_Ababa days). Counts only, never per person.
+model MetricDaily {
+  day        DateTime @db.Date
+  metric     String   @db.VarChar(40)
+  value      Float
+  updated_at DateTime @updatedAt @db.Timestamptz
+
+  @@id([day, metric])
+  @@map("metric_daily")
+}
+
+/// When a learner was last reminded about a course they stopped, so reminders stay rare.
+model LearningNudge {
+  user_id   String   @db.Uuid
+  user      User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  course_id String   @db.Uuid
+  sent_at   DateTime @db.Timestamptz
+
+  @@id([user_id, course_id])
+  @@index([sent_at])
+  @@map("learning_nudges")
 }
