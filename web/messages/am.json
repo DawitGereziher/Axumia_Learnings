@@ -668,7 +668,8 @@
     "messageInstructorHint": "ለግል ጉዳይ። ሌሎችም የሚጠቅማቸው ጥያቄ ከታች ባለው ጥያቄና መልስ ይግባ።",
     "dataUse": "{mb} ሜባ ያህል",
     "dataSaverOn": "ዳታ ቆጣቢ በርቷል",
-    "dataSaverOff": "ዳታ ቆጣቢ ጠፍቷል"
+    "dataSaverOff": "ዳታ ቆጣቢ ጠፍቷል",
+    "tabTutor": "አስጠኚ"
   },
   "ui": {
     "ssoButtons": {
@@ -1311,7 +1312,35 @@
       "free": "ነፃ",
       "courses": "ኮርሶች",
       "navMessageReports": "የመልእክት ሪፖርቶች",
-      "navOrganisations": "ድርጅቶች"
+      "navOrganisations": "ድርጅቶች",
+      "navAi": "የAI አስጠኚ",
+      "aiTitle": "የAI አስጠኚ",
+      "aiIntro": "አስጠኚው እና የአስተማሪ ረዳቱ ምን ያህል እንደሚጠቀሙ፣ የዕለት ገደቦቹ እና ተማሪዎች ሪፖርት ያደረጓቸው መልሶች።",
+      "aiLive": "የሚሠራ አቅራቢ፦ {provider}።",
+      "aiMock": "የልምምድ ሁኔታ፦ ምንም የAI አቅራቢ ጥቅም ላይ አልዋለም።",
+      "aiHeldBack": {
+        "not_configured": "አቅራቢ ተመርጧል ነገር ግን ቁልፉ ወይም ሞዴሉ የለም።",
+        "transfer_not_approved": "አቅራቢ ተዘጋጅቷል ነገር ግን የተማሪዎችን ጥያቄዎች ወደ ውጭ መላክ እስኪፈቀድ ድረስ ጠፍቶ ይቆያል።"
+      },
+      "aiLimits": "ገደቦች፦ በቀን ለአንድ ተማሪ {messages} ጥያቄዎች እና ለአንድ አስተማሪ {copilot} የረዳት አጠቃቀሞች፤ በአጠቃላይ በቀን {budget} ቶከኖች (ዛሬ {left} ቀርተዋል)።",
+      "aiTotals": "ያለፉት 30 ቀናት፦ {requests} ጥያቄዎች፣ {tokens} ቶከኖች። ደረጃዎች፦ {helpful} ጠቃሚ፣ {notHelpful} ጠቃሚ ያልሆኑ።",
+      "aiTableCaption": "የAI አጠቃቀም በቀን",
+      "aiDay": "ቀን",
+      "aiPurpose": "የተጠቀመበት",
+      "aiPeople": "ሰዎች",
+      "aiRequests": "ጥያቄዎች",
+      "aiTokens": "ቶከኖች",
+      "aiNoUse": "እስካሁን አጠቃቀም የለም።",
+      "aiPurposes": {
+        "tutor": "አስጠኚ",
+        "copilot": "የአስተማሪ ረዳት",
+        "grading": "የመልስ ፍተሻዎች"
+      },
+      "aiReportsTitle": "ሪፖርት የተደረጉ መልሶች",
+      "aiNoReports": "ለግምገማ የሚጠብቁ መልሶች የሉም።",
+      "aiReason": "ምክንያት፦",
+      "aiResolve": "እንደተፈተሸ ምልክት አድርግ",
+      "aiReportResolved": "እንደተፈተሸ ምልክት ተደርጓል።"
     },
     "paymentFailure": {
       "paymentUnsuccessful": "ክፍያው አልተሳካም",
@@ -2809,6 +2838,48 @@
         "TELEGRAM_STAFF": "የሠራተኛ መለያዎች በድር ላይ ይገባሉ።",
         "FAILED": "የሆነ ችግር ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።"
       }
+    },
+    "aiHelper": {
+      "back": "ወደ ኮርሱ ተመለስ",
+      "title": "የAI ረዳት",
+      "intro": "ከአንድ ትምህርት ጥያቄዎችን፣ ማጠቃለያዎችን እና የአማርኛ የግርጌ ጽሑፎችን ያዘጋጁ። ለማስቀመጥ እስኪመርጡ ድረስ ምንም አይቀመጥም።",
+      "practiceMode": "የልምምድ ሁኔታ፦ ረቂቆቹ ያለ ሙሉ AI ከትምህርቱ ጽሑፍ ይዘጋጃሉ፣ ስለዚህ በጥንቃቄ ይፈትሹዋቸው።",
+      "lesson": "ትምህርት",
+      "tooShort": "መጀመሪያ ለዚህ ትምህርት መግለጫ፣ ግልባጭ ወይም የግርጌ ጽሑፍ ያክሉ።",
+      "limit": "ለAI ረዳቱ የዛሬ ገደብ ላይ ደርሰዋል።",
+      "failed": "የሆነ ችግር ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።",
+      "working": "እየሠራ ነው…",
+      "questionsTitle": "የልምምድ ጥያቄዎች",
+      "questionsIntro": "ከዚህ ትምህርት አምስት ባለብዙ ምርጫ ጥያቄዎች፣ ሲመርጡ በጥያቄ ባንክ ውስጥ እንደ ረቂቅ ይቀመጣሉ።",
+      "draftQuestions": "ጥያቄዎችን አዘጋጅ",
+      "saveTo": "በጥያቄ ባንክ ውስጥ አስቀምጥ",
+      "noBank": "ይህ ኮርስ ገና የጥያቄ ባንክ የለውም።",
+      "makeBank": "አንድ ፍጠር",
+      "correct": "ትክክል",
+      "saveDraft": "እንደ ረቂቅ አስቀምጥ",
+      "savedToBank": "በጥያቄ ባንኩ ውስጥ እንደ ረቂቅ ተቀምጧል።",
+      "summaryTitle": "የትምህርት ማጠቃለያ",
+      "draftSummary": "ማጠቃለያ አዘጋጅ",
+      "summaryEdit": "ማጠቃለያ (ከመጠቀምዎ በፊት ያርሙት)",
+      "captionsTitle": "የአማርኛ የግርጌ ጽሑፎች",
+      "captionsIntro": "ከትምህርቱ የእንግሊዝኛ የግርጌ ጽሑፎች ተዘጋጅቷል፣ ጊዜዎቹ ተመሳሳይ ናቸው።",
+      "draftCaptions": "የአማርኛ የግርጌ ጽሑፎችን አዘጋጅ",
+      "notTranslated": "እነዚህ አሁንም በእንግሊዝኛ ናቸው፦ ከማስቀመጥዎ በፊት ጽሑፉን ይተርጉሙ።",
+      "captionsEdit": "የግርጌ ጽሑፎች (WebVTT)",
+      "saveCaptions": "እንደ አማርኛ የግርጌ ጽሑፍ አስቀምጥ",
+      "captionsSaved": "የአማርኛ የግርጌ ጽሑፎች በትምህርቱ ላይ ተቀምጠዋል።",
+      "gradeTitle": "የጽሑፍ መልስን ይፈትሹ",
+      "gradeIntro": "የአንድ ተማሪ የጽሑፍ መልስ ትክክል መሆኑን በተመለከተ ሐሳብ ያግኙ። ውሳኔው የእርስዎ ነው።",
+      "question": "ጥያቄ",
+      "pickQuestion": "የጽሑፍ መልስ ጥያቄ ይምረጡ",
+      "answer": "የተማሪው መልስ",
+      "suggest": "ሐሳብ ስጥ",
+      "verdict": {
+        "likely_correct": "ምናልባት ትክክል ነው።",
+        "likely_wrong": "ምናልባት ስህተት ነው።",
+        "unsure": "እርግጠኛ አይደለም።"
+      },
+      "noQuiz": "ይህ ትምህርት የፈተና ጥያቄዎች የሉትም።"
     }
   },
   "privacy": {
@@ -3518,7 +3589,36 @@
       },
       "itemsLeft": "{count, plural, one {# አስፈላጊ ነገር ይቀራል} other {# አስፈላጊ ነገሮች ይቀራሉ}}",
       "reviewsIntro": "ከተማሪዎች የተሰጡ ግምገማዎች። ለእያንዳንዳቸው በይፋ መመለስ ይችላሉ።",
-      "skills": "ክህሎቶች"
+      "skills": "ክህሎቶች",
+      "aiHelper": "የAI ረዳት"
+    }
+  },
+  "tutor": {
+    "title": "የጥናት አስጠኚ",
+    "loading": "አስጠኚው እየተጫነ ነው…",
+    "left": "ዛሬ ከ{total} ጥያቄዎች {left} ቀርተዋል",
+    "history": "ቀደም ያሉ ውይይቶች",
+    "newConversation": "አዲስ ውይይት",
+    "delete": "ይህን ውይይት ሰርዝ",
+    "practiceMode": "የልምምድ ሁኔታ፦ መልሶች ያለ ሙሉ AI ከትምህርቱ ጽሑፍ ይዘጋጃሉ።",
+    "intro": "ስለዚህ ኮርስ ማንኛውንም ነገር ይጠይቁ። መልሶቹ ከትምህርቶቹ የሚመጡ ሲሆን ከየትኛው ትምህርት እንደመጡ ይገልጻሉ።",
+    "hintOnly": "ፍንጭ",
+    "sources": "ምንጭ፦ {lessons}",
+    "helpful": "ጠቃሚ ነው",
+    "notHelpful": "ጠቃሚ አይደለም",
+    "report": "ሪፖርት አድርግ",
+    "reportPrompt": "የዚህ መልስ ችግር ምንድን ነው?",
+    "reported": "እናመሰግናለን። አንድ ሰው ይህን መልስ ይፈትሻል።",
+    "placeholder": "ጥያቄዎን ይጻፉ",
+    "send": "ጠይቅ",
+    "thinking": "እያሰበ ነው…",
+    "disclaimer": "አስጠኚው ሊሳሳት ይችላል። አስፈላጊ መልሶችን ከትምህርቶችዎ ወይም ከአስተማሪዎ ጋር ያረጋግጡ።",
+    "error": {
+      "AI_DAILY_LIMIT": "የዛሬን ጥያቄዎች ተጠቅመዋል። ነገ ተጨማሪ ያገኛሉ።",
+      "AI_BUDGET_REACHED": "አስጠኚው ለዛሬ እያረፈ ነው። ነገ እንደገና ይሞክሩ።",
+      "TUTOR_MINOR_BLOCKED": "አስጠኚው ከ18 ዓመት በታች ለሆኑ ተማሪዎች ገና ክፍት አይደለም።",
+      "AI_OFF": "አስጠኚው ጠፍቷል።",
+      "FAILED": "የሆነ ችግር ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።"
     }
   }
 }

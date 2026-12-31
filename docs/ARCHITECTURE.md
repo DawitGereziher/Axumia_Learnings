@@ -75,6 +75,7 @@ Flutter app ───────┼─> Nginx ─ /api, /auth ─> NestJS proce
 | `leaderboard` | Learner and instructor boards by period and course, privacy choices, admin exclusions (docs/LEADERBOARD.md) | Computed in SQL from existing records, cached 60 s |
 | `mastery` | Skills map, tagging, question banks, learning event stream, mastery (knowledge tracing + recall half-life), daily review, adaptive practice, placement tests (docs/MASTERY.md) | Pure model in `mastery-model.ts`; quizzes and finished lessons feed it |
 | `reach` | Data saver settings, Telegram bot and mini app sign-in, SMS reminders and replies, daily review reminders (docs/REACH.md) | Telegram and SMS switch off when their settings are empty |
+| `tutor` | AI tutor grounded in course text, instructor co-pilot (questions, summaries, Amharic captions, grading suggestions), guardrails, daily limits, usage report (docs/AI_TUTOR.md) | Mock provider by default; a live provider needs AI_DATA_TRANSFER_APPROVED |
 | `resources` | Study resource library with MIME allow-list | |
 | `storage` | Presigned PUT URLs and direct upload (50 MB) to R2; signed GET for private files | |
 | `session-monitoring` | Instructor Zoom/Google OAuth (tokens AES-GCM encrypted), meeting creation, webhooks that record start/end events and flag short sessions | |

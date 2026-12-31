@@ -313,6 +313,9 @@ export class AccountDeletionService {
       // Phase D: phone, Telegram link and what was sent through them
       await tx.reachSetting.deleteMany({ where });
       await tx.channelPrompt.deleteMany({ where });
+      // Phase B: messages go with their conversations
+      await tx.tutorConversation.deleteMany({ where });
+      await tx.aiUsage.deleteMany({ where });
       // Private messages they sent lose their text; the other person sees that one was removed
       await tx.directMessage.updateMany({
         where: { sender_id: userId, removed_at: null },

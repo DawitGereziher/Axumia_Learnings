@@ -3,7 +3,7 @@
 import React, { use, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { ArrowLeft, ExternalLink, Loader2, PlayCircle, Tags } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Loader2, PlayCircle, Tags, Sparkles } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import ReviewList from '@/components/reviews/ReviewList';
 import InstructorResponseForm from '@/components/reviews/InstructorResponseForm';
@@ -192,6 +192,11 @@ export default function CourseEditorPage({ params }: { params: Promise<{ id: str
             {lessonCount > 0 && (
               <Link href={`/instructor/courses/${course.id}/skills`} className="btn-ghost" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, textDecoration: 'none' }}>
                 <Tags size={15} aria-hidden="true" /> {t('skills')}
+              </Link>
+            )}
+            {lessonCount > 0 && (
+              <Link href={`/instructor/courses/${course.id}/ai`} className="btn-ghost" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, textDecoration: 'none' }}>
+                <Sparkles size={15} aria-hidden="true" /> {t('aiHelper')}
               </Link>
             )}
             {lessonCount > 0 && (

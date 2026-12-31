@@ -2284,6 +2284,132 @@
         "summary": "Certificate PDF opened with a download link"
       }
     },
+    "/api/copilot/grade-suggestion": {
+      "post": {
+        "tags": [
+          "copilot"
+        ],
+        "operationId": "Copilot_grade",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GradeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Suggest whether a written answer is right (the instructor decides)"
+      }
+    },
+    "/api/copilot/lessons/{lessonId}/captions/translate": {
+      "post": {
+        "tags": [
+          "copilot"
+        ],
+        "operationId": "Copilot_translate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Draft Amharic captions from the English ones (instructor saves them as a track)"
+      }
+    },
+    "/api/copilot/lessons/{lessonId}/questions": {
+      "post": {
+        "tags": [
+          "copilot"
+        ],
+        "operationId": "Copilot_questions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Draft practice questions from a lesson (instructor reviews before saving)"
+      }
+    },
+    "/api/copilot/lessons/{lessonId}/summary": {
+      "post": {
+        "tags": [
+          "copilot"
+        ],
+        "operationId": "Copilot_summary",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/courses": {
       "get": {
         "tags": [
@@ -10038,6 +10164,235 @@
         "summary": "Report an error the web or phone app could not recover from"
       }
     },
+    "/api/tutor/admin/reports": {
+      "get": {
+        "tags": [
+          "tutor"
+        ],
+        "operationId": "Tutor_reports",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/tutor/admin/reports/{id}/resolve": {
+      "patch": {
+        "tags": [
+          "tutor"
+        ],
+        "operationId": "Tutor_resolve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/tutor/admin/usage": {
+      "get": {
+        "tags": [
+          "tutor"
+        ],
+        "operationId": "Tutor_usage",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "AI use by day and purpose, limits and ratings (admin)"
+      }
+    },
+    "/api/tutor/ask": {
+      "post": {
+        "tags": [
+          "tutor"
+        ],
+        "operationId": "Tutor_ask",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ask the tutor about a course I am enrolled in"
+      }
+    },
+    "/api/tutor/conversations": {
+      "get": {
+        "tags": [
+          "tutor"
+        ],
+        "operationId": "Tutor_conversations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/tutor/conversations/{id}": {
+      "delete": {
+        "tags": [
+          "tutor"
+        ],
+        "operationId": "Tutor_remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "tutor"
+        ],
+        "operationId": "Tutor_conversation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/tutor/messages/{id}/feedback": {
+      "post": {
+        "tags": [
+          "tutor"
+        ],
+        "operationId": "Tutor_feedback",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rate a tutor answer, or report it for review"
+      }
+    },
+    "/api/tutor/status": {
+      "get": {
+        "tags": [
+          "tutor"
+        ],
+        "operationId": "Tutor_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Whether the tutor is open to me, and how many questions I have left today"
+      }
+    },
     "/api/users/admin/{userId}/kyc": {
       "patch": {
         "tags": [
@@ -11029,6 +11384,10 @@
         "properties": {},
         "type": "object"
       },
+      "AskDto": {
+        "properties": {},
+        "type": "object"
+      },
       "AssignDto": {
         "properties": {},
         "type": "object"
@@ -11568,6 +11927,14 @@
         "properties": {},
         "type": "object"
       },
+      "FeedbackDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "GradeDto": {
+        "properties": {},
+        "type": "object"
+      },
       "GuardianDecisionDto": {
         "properties": {
           "decision": {
@@ -11719,6 +12086,10 @@
         "type": "object"
       },
       "PlacementAnswerDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "QuestionsDto": {
         "properties": {},
         "type": "object"
       },
