@@ -78,3 +78,8 @@ spec:
           labels: { severity: warning }
           annotations:
             summary: An API pod's event loop was blocked for over half a second for 10 minutes
+        - alert: AxumiaClientErrorSpike
+          expr: sum by (platform) (increase(client_errors_total{namespace="ethiolearn"}[15m])) > 50
+          labels: { severity: warning }
+          annotations:
+            summary: "The {{ $labels.platform }} app reported over 50 errors in 15 minutes; a release may be broken"

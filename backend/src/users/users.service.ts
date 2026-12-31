@@ -3,7 +3,10 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  Optional,
 } from '@nestjs/common';
+import { NotificationsInboxService } from '../notifications/inbox/notifications-inbox.service';
+import { AdminAlertsService } from '../notifications/admin-alerts.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UpdatePreferencesDto } from './dto/update-preferences.dto';
@@ -24,6 +27,8 @@ export class UsersService {
   constructor(
     private prisma: PrismaService,
     private readonly kycVault: KycVaultService,
+    @Optional() private readonly inbox?: NotificationsInboxService,
+    @Optional() private readonly adminAlerts?: AdminAlertsService,
   ) {}
 
   // ── Profile ────────────────────────────────────────────────────────────────
@@ -144,7 +149,7 @@ export class UsersService {
     };
     const submittedAt = new Date();
     const sealed = this.kycVault.sealed(application);
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const workflow = {
         kyc_status: 'submitted',
         kyc_submitted_at: submittedAt,
@@ -173,6 +178,23 @@ export class UsersService {
         },
       };
     });
+    // The applicant hears it arrived; identity-check admins get it in their queue (part 13)
+    await this.inbox?.notifyEventAndEmail(
+      userId,
+      'kyc_submitted',
+      {},
+      '/settings/instructor?tab=kyc',
+    );
+    await this.adminAlerts
+      ?.alert({
+        type: 'admin_kyc_submitted',
+        title: 'New identity check to review',
+        body: 'An instructor sent an identity check. It is waiting in the KYC reviews.',
+        link: '/admin/kyc',
+        area: 'kyc',
+      })
+      .catch(() => undefined);
+    return result;
   }
 
   /** The instructor's own application, decrypted, so the form can be filled in again. */

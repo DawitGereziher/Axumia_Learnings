@@ -82,8 +82,8 @@ export default function PackagePlayer({
     alignItems: 'center',
     justifyContent: 'center',
     gap: '1rem',
-    background: '#0f172a',
-    color: '#e2e8f0',
+    background: 'var(--card-bg)',
+    color: 'var(--text-primary)',
     textAlign: 'center',
     padding: '1.5rem',
   };

@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Fragment, type ReactNode } from 'react';
 
-export type LegalDoc = 'privacy' | 'terms' | 'cookies';
+export type LegalDoc = 'privacy' | 'terms' | 'cookies' | 'accessibility';
 
 /** Reads web/legal/<doc>.<locale>.md, falling back to English. Runs on the server only. */
 export function readLegal(doc: LegalDoc, locale: string): string {

@@ -14,7 +14,7 @@ import { redact, redactValue } from './redact';
 let enabled = false;
 
 export interface ErrorContext {
-  source: 'http' | 'queue' | 'process';
+  source: 'http' | 'queue' | 'process' | 'client';
   route?: string;
   method?: string;
   userId?: string;
@@ -79,6 +79,47 @@ export function reportError(error: unknown, context: ErrorContext) {
     if (context.queue) scope.setTag('queue', context.queue);
     if (context.job) scope.setTag('job', context.job);
     if (context.userId) scope.setUser({ id: context.userId });
+    Sentry.captureException(error);
+  });
+}
+
+export interface ClientErrorReport {
+  platform: string;
+  kind: string;
+  message: string;
+  stack?: string;
+  where?: string;
+  release?: string;
+  environment?: string;
+}
+
+/**
+ * An error the web or phone app reported (see ClientErrorsController). Sent as an exception of
+ * the client's own type with the client's stack, tagged by platform so it can be filtered apart
+ * from the API's errors. The caller has already removed personal data from message and stack.
+ */
+export function reportClientError(report: ClientErrorReport) {
+  appMetrics.errorsReported.inc({ source: 'client' });
+  if (!enabled) return;
+  const error = new Error(report.message);
+  error.name = report.kind;
+  error.stack = report.stack
+    ? `${report.kind}: ${report.message}\n${report.stack}`
+    : `${report.kind}: ${report.message}`;
+  Sentry.withScope((scope) => {
+    scope.setTag('source', 'client');
+    scope.setTag('platform', report.platform);
+    if (report.where) scope.setTag('where', report.where);
+    if (report.release) scope.setTag('client_release', report.release);
+    if (report.environment)
+      scope.setTag('client_environment', report.environment);
+    // One issue per type and place, however the message varies (ids, counts)
+    scope.setFingerprint([
+      'client',
+      report.platform,
+      report.kind,
+      report.where ?? '',
+    ]);
     Sentry.captureException(error);
   });
 }

@@ -87,8 +87,8 @@ export default function CourseCard({ course, initialWishlisted = false }: Course
             <span style={{
               position: 'absolute', top: 10, insetInlineStart: 10,
               background: 'rgba(12, 59, 46, 0.92)', backdropFilter: 'blur(8px)',
-              border: '1px solid rgba(255, 255, 255, 0.12)', borderRadius: 999,
-              padding: '0.2rem 0.65rem', fontSize: '0.7rem', color: '#ffffff', fontWeight: 600,
+              border: '1px solid var(--card-border)', borderRadius: 999,
+              padding: '0.2rem 0.65rem', fontSize: '0.7rem', color: 'var(--text-primary)', fontWeight: 600,
               zIndex: 2,
             }}>
               {course.category.name}
@@ -107,9 +107,9 @@ export default function CourseCard({ course, initialWishlisted = false }: Course
               position: 'absolute', top: 10, insetInlineEnd: 10,
               width: 32, height: 32, borderRadius: '50%',
               background: wishlisted ? 'rgba(239, 68, 68, 0.9)' : 'rgba(9, 10, 15, 0.75)',
-              backdropFilter: 'blur(8px)', border: '1px solid rgba(255, 255, 255, 0.12)',
+              backdropFilter: 'blur(8px)', border: '1px solid var(--card-border)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              cursor: 'pointer', transition: 'all 0.15s ease', color: wishlisted ? '#ffffff' : '#f87171',
+              cursor: 'pointer', transition: 'all 0.15s ease', color: wishlisted ? '#ffffff' : 'var(--error)',
               zIndex: 3,
             }}
           >
@@ -136,7 +136,7 @@ export default function CourseCard({ course, initialWishlisted = false }: Course
           </div>
 
           <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: '0.65rem', marginTop: '0.4rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#f59e0b', fontSize: '0.82rem', fontWeight: 700 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--warning)', fontSize: '0.82rem', fontWeight: 700 }}>
               {rating > 0 ? (
                 <>
                   <Star size={14} fill="#f59e0b" aria-hidden="true" />

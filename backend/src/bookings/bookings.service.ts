@@ -37,9 +37,14 @@ import {
   JOB_BOOKING_CANCELLED,
 } from '../queue/queue.constants';
 import { GamificationService } from '../gamification/gamification.service';
+import { sessionInvite } from './calendar-invite';
 import { NotificationsInboxService } from '../notifications/inbox/notifications-inbox.service';
 
 /** Fixed ids, so a reminder can be removed when the booking is cancelled. */
+/** Times a student may move one session, and how close to a confirmed start they still can. */
+export const MAX_RESCHEDULES = 2;
+export const RESCHEDULE_CUTOFF_HOURS = 24;
+
 export function reminderJobId(bookingId: string, when: '24h' | '1h') {
   return `booking-reminder-${when}-${bookingId}`;
 }
@@ -353,8 +358,9 @@ export class BookingsService {
       },
     });
 
+    // ISO, so each email shows it in the reader's own time zone and language
     const slotTime = booking.slot?.starts_at
-      ? new Date(booking.slot.starts_at).toLocaleString()
+      ? new Date(booking.slot.starts_at).toISOString()
       : undefined;
 
     try {
@@ -395,11 +401,9 @@ export class BookingsService {
       }
     } catch {
       await this.notifications
-        .notifyStudentBookingConfirmed(
-          booking.student.email,
-          meetingLink,
-          slotTime,
-        )
+        .sendEvent(booking.student.email, 'booking_confirmed', {
+          slot: booking.slot?.starts_at?.toISOString(),
+        })
         .catch((err: Error) =>
           this.logger.warn(
             `Booking ${bookingId} confirmed but the email failed: ${err.message}`,
@@ -407,14 +411,12 @@ export class BookingsService {
         );
     }
 
-    await this.inbox?.notify(booking.student_id, {
-      type: 'booking_confirmed',
-      title: 'Your session is confirmed',
-      body: slotTime
-        ? `Your tutoring session on ${slotTime} is confirmed. The meeting link is on your bookings page.`
-        : 'Your tutoring session is confirmed. The meeting link is on your bookings page.',
-      link: '/my-courses',
-    });
+    await this.inbox?.notifyEvent(
+      booking.student_id,
+      'booking_confirmed',
+      { slot: booking.slot?.starts_at?.toISOString() },
+      '/my-courses',
+    );
 
     // The student earns XP for a session once the instructor confirms it.
     await this.gamification.awardFromServer(booking.student_id, {
@@ -474,12 +476,16 @@ export class BookingsService {
       reason: reason || undefined,
       refunded: Boolean(refund),
     });
-    await this.inbox?.notify(booking.student_id, {
-      type: 'booking_rejected',
-      title: 'Your session request was declined',
-      body: `The instructor declined your session request${reason ? `: ${reason}` : '.'}${refund ? ' Your payment is being refunded.' : ''}`,
-      link: '/my-courses',
-    });
+    await this.inbox?.notifyEvent(
+      booking.student_id,
+      'booking_rejected',
+      {
+        slot: booking.slot?.starts_at?.toISOString(),
+        reason: reason || undefined,
+        refunded: Boolean(refund),
+      },
+      '/my-courses',
+    );
     return {
       message: refund
         ? 'Booking rejected. The payment is being refunded.'
@@ -543,14 +549,12 @@ export class BookingsService {
       audience: 'student',
       refunded: Boolean(refund),
     });
-    await this.inbox?.notify(booking.student_id, {
-      type: 'booking_cancelled',
-      title: 'Your session booking is cancelled',
-      body: refund
-        ? 'You cancelled your session booking. Your payment is being refunded.'
-        : 'You cancelled your session booking.',
-      link: '/my-courses',
-    });
+    await this.inbox?.notifyEvent(
+      booking.student_id,
+      'booking_cancelled',
+      { slot: slotTime, refunded: Boolean(refund) },
+      '/my-courses',
+    );
     if (booking.status === BookingStatus.PENDING) {
       await this.queueEmail(JOB_BOOKING_CANCELLED, {
         email: booking.instructor?.user?.email,
@@ -558,12 +562,12 @@ export class BookingsService {
         slotTime,
         audience: 'instructor',
       });
-      await this.inbox?.notify(booking.instructor?.user_id, {
-        type: 'booking_cancelled',
-        title: 'A student cancelled a session request',
-        body: 'A student cancelled their session request before you confirmed it. The slot is open again.',
-        link: '/instructor/bookings',
-      });
+      await this.inbox?.notifyEvent(
+        booking.instructor?.user_id,
+        'booking_cancelled_notice',
+        { slot: slotTime },
+        '/instructor/bookings',
+      );
     }
 
     return {
@@ -572,6 +576,198 @@ export class BookingsService {
         : 'Booking cancelled.',
       refund,
     };
+  }
+
+  // ── Moving a session (part 24) ─────────────────────────────────────────────
+
+  /**
+   * The student moves their session to another free slot of the same instructor, of the same
+   * kind and price. A confirmed session moves only until RESCHEDULE_CUTOFF_HOURS before it
+   * starts, and goes back to the instructor to confirm the new time.
+   */
+  async rescheduleBooking(
+    bookingId: string,
+    studentId: string,
+    newSlotId: string,
+  ) {
+    const booking = await this.prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: {
+        slot: true,
+        student: { select: { first_name: true, last_name: true } },
+        instructor: {
+          select: {
+            user_id: true,
+            hourly_rate: true,
+            user: { select: { email: true } },
+          },
+        },
+      },
+    });
+    if (!booking) throw new NotFoundException('Booking not found');
+    if (booking.student_id !== studentId)
+      throw new ForbiddenException('Not your booking');
+    if (
+      ![BookingStatus.PENDING, BookingStatus.CONFIRMED].includes(
+        booking.status as BookingStatus,
+      )
+    ) {
+      throw new BadRequestException(
+        `A session in status '${booking.status}' can't be moved`,
+      );
+    }
+    if (booking.reschedule_count >= MAX_RESCHEDULES) {
+      throw new BadRequestException(
+        `This session has already been moved ${MAX_RESCHEDULES} times. Cancel it or contact support.`,
+      );
+    }
+    const now = Date.now();
+    if (
+      booking.status === BookingStatus.CONFIRMED &&
+      booking.slot.starts_at.getTime() - now <
+        RESCHEDULE_CUTOFF_HOURS * 3_600_000
+    ) {
+      throw new BadRequestException(
+        `A confirmed session can be moved up to ${RESCHEDULE_CUTOFF_HOURS} hours before it starts`,
+      );
+    }
+    if (newSlotId === booking.slot_id)
+      throw new BadRequestException('Pick a different time');
+
+    const next = await this.prisma.availabilitySlot.findUnique({
+      where: { id: newSlotId },
+    });
+    if (!next || next.instructor_id !== booking.instructor_id) {
+      throw new BadRequestException(
+        "That time isn't one of this instructor's slots",
+      );
+    }
+    if (next.starts_at.getTime() <= now)
+      throw new BadRequestException('That time has already started');
+    const type = isSessionType(next.session_type)
+      ? next.session_type
+      : '1-on-1';
+    const price = sessionPrice(
+      Number(booking.instructor.hourly_rate || 500),
+      next.starts_at,
+      next.ends_at,
+      type,
+    );
+    if (
+      type !== booking.session_type ||
+      Number(price) !== Number(booking.price_paid ?? price)
+    ) {
+      throw new BadRequestException(
+        'Pick a time of the same length and kind, so the price stays the same',
+      );
+    }
+
+    const maxCap = Math.max(next.max_participants || 1, 1);
+    await this.prisma.$transaction(async (tx) => {
+      const reserved = await tx.availabilitySlot.updateMany({
+        where: {
+          id: newSlotId,
+          is_booked: false,
+          current_participants: { lt: maxCap },
+        },
+        data: { current_participants: { increment: 1 } },
+      });
+      if (reserved.count === 0)
+        throw new BadRequestException('That time was just taken');
+      const fresh = await tx.availabilitySlot.findUnique({
+        where: { id: newSlotId },
+      });
+      if (fresh && fresh.current_participants >= fresh.max_participants) {
+        await tx.availabilitySlot.update({
+          where: { id: newSlotId },
+          data: { is_booked: true },
+        });
+      }
+      const moved = await tx.booking.updateMany({
+        where: {
+          id: bookingId,
+          status: booking.status,
+          slot_id: booking.slot_id,
+        },
+        data: {
+          slot_id: newSlotId,
+          status: BookingStatus.PENDING,
+          meeting_link: null,
+          platform: null,
+          platform_meeting_id: null,
+          reschedule_count: { increment: 1 },
+        },
+      });
+      if (moved.count === 0)
+        throw new BadRequestException('This booking has already changed');
+      await this.releaseSlot(tx, booking.slot_id);
+    });
+    // Reminders were for the old time; they are queued again when the instructor confirms
+    await this.removeReminders(bookingId);
+
+    const from = booking.slot.starts_at.toISOString();
+    const to = next.starts_at.toISOString();
+    const student =
+      [booking.student?.first_name, booking.student?.last_name]
+        .filter(Boolean)
+        .join(' ') || undefined;
+    await this.inbox
+      ?.notifyEventAndEmail(
+        booking.instructor.user_id,
+        'booking_rescheduled',
+        { slot: to, from_slot: from, ...(student ? { student } : {}) },
+        '/instructor/bookings',
+      )
+      .catch(() => undefined);
+    return {
+      message: 'The session moved. The instructor will confirm the new time.',
+      booking_id: bookingId,
+      starts_at: next.starts_at,
+      ends_at: next.ends_at,
+      status: BookingStatus.PENDING,
+    };
+  }
+
+  /** The session as a calendar file, for its student or instructor. */
+  async calendarFile(bookingId: string, userId: string): Promise<string> {
+    const booking = await this.prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: {
+        slot: true,
+        student: { select: { first_name: true, last_name: true } },
+        instructor: {
+          select: {
+            user_id: true,
+            user: { select: { first_name: true, last_name: true } },
+          },
+        },
+      },
+    });
+    if (
+      !booking ||
+      (booking.student_id !== userId && booking.instructor.user_id !== userId)
+    ) {
+      throw new NotFoundException('Booking not found');
+    }
+    const forStudent = booking.student_id === userId;
+    const other = forStudent ? booking.instructor.user : booking.student;
+    const otherName =
+      [other?.first_name, other?.last_name].filter(Boolean).join(' ') ||
+      (forStudent ? 'your instructor' : 'your student');
+    const confirmed = booking.status === BookingStatus.CONFIRMED;
+    return sessionInvite({
+      bookingId,
+      startsAt: booking.slot.starts_at,
+      endsAt: booking.slot.ends_at,
+      title: `Axumia session with ${otherName}`,
+      description:
+        confirmed && booking.meeting_link
+          ? `Join: ${booking.meeting_link}`
+          : 'The instructor adds the meeting link when they confirm. Open Axumia for the latest.',
+      url: confirmed ? booking.meeting_link : null,
+      cancelled: booking.status === BookingStatus.CANCELLED,
+      sequence: booking.reschedule_count,
+    });
   }
 
   /** Admin/cron: complete booking after session time passes, gates payout */

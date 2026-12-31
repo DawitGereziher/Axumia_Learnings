@@ -8,6 +8,7 @@ import {
   LOCALE_COOKIE,
   TIME_ZONE_COOKIE,
   isCalendar,
+  isComplete,
   isLocale,
   isTimeZone,
   localeNames,
@@ -21,6 +22,8 @@ import {
 export interface LanguageOption {
   code: Locale;
   nativeName: string;
+  /** False while the translation is incomplete (see completeLocales) */
+  complete: boolean;
 }
 
 interface PreferencesContextType {
@@ -109,7 +112,7 @@ export function LanguageProvider({ children, calendar }: { children: ReactNode; 
   }, [router]);
 
   const value = useMemo<PreferencesContextType>(() => {
-    const languageOptions = locales.map((code) => ({ code, nativeName: localeNames[code] }));
+    const languageOptions = locales.map((code) => ({ code, nativeName: localeNames[code], complete: isComplete(code) }));
     return {
       language,
       languageOptions,

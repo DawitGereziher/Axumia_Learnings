@@ -3,7 +3,9 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
+  Optional,
 } from '@nestjs/common';
+import { TranscodingService } from '../transcoding/transcoding.service';
 import { isOwnUploadKey } from '../storage/upload-policy';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
@@ -29,6 +31,7 @@ export class LessonsService {
     private accessLog: AccessLogService,
     private versions: CourseVersionsService,
     private gate: LearningGateService,
+    @Optional() private transcoding?: TranscodingService,
   ) {}
 
   /**
@@ -97,6 +100,9 @@ export class LessonsService {
       data.external_url = dto.youtube_url;
       data.youtube_video_id = processed?.encryptedId ?? null;
       data.video_key = null;
+      data.hls_key = null;
+      data.poster_key = null;
+      data.transcode_status = null;
       data.embed_code = null;
     }
 
@@ -105,6 +111,12 @@ export class LessonsService {
         throw new ForbiddenException('Upload the video yourself first');
       }
       data.video_key = dto.video_key;
+      // A new file: drop the old HLS until the new one is transcoded (part 17)
+      data.hls_key = null;
+      data.poster_key = null;
+      data.transcoded_from = null;
+      data.transcode_status = null;
+      data.transcode_error = null;
       data.content_type = ContentType.VIDEO;
       data.storage_type = 's3';
       data.youtube_video_id = null;
@@ -166,6 +178,8 @@ export class LessonsService {
     };
 
     const lesson = await this.prisma.courseLesson.create({ data: lessonData });
+    if (lesson.video_key)
+      await this.transcoding?.enqueue(lesson.id, lesson.video_key);
 
     await this.prisma.course.update({
       where: { id: courseId },
@@ -226,6 +240,9 @@ export class LessonsService {
       where: { id: lessonId },
       data,
     });
+    if (changed.video_key && updated.video_key) {
+      await this.transcoding?.enqueue(updated.id, updated.video_key);
+    }
     await this.onCurriculumChanged(lesson.course_id, instructorUserId);
     return updated;
   }
@@ -244,6 +261,12 @@ export class LessonsService {
     const deleted = await this.prisma.courseLesson.delete({
       where: { id: lessonId },
     });
+    // Streaming copies are only ever played through this lesson (part 17)
+    if (lesson.hls_key && this.storage.privateStorageReady()) {
+      await this.storage
+        .deletePrefix('private', `hls/${lessonId}/`)
+        .catch(() => undefined);
+    }
     await this.prisma.course.updateMany({
       where: { id: lesson.course_id, total_lessons: { gt: 0 } },
       data: { total_lessons: { decrement: 1 } },
@@ -518,10 +541,20 @@ export class LessonsService {
         }
       }
 
-      const contentUrl = await this.contentService.generateContentUrl(
-        lesson,
-        userId,
-      );
+      // A transcoded video plays as HLS in the quality the connection allows (part 17)
+      const hlsReady =
+        lesson.content_type === 'video' &&
+        !!lesson.hls_key &&
+        lesson.transcode_status === 'ready' &&
+        lesson.transcoded_from === lesson.video_key &&
+        !!this.transcoding;
+      const contentUrl = hlsReady
+        ? `/content/hls/${lesson.id}/${this.transcoding!.playbackToken(lesson.id, userId)}/master.m3u8`
+        : await this.contentService.generateContentUrl(lesson, userId);
+      const poster =
+        hlsReady && lesson.poster_key
+          ? await this.storage.getSignedUrl(lesson.poster_key).catch(() => null)
+          : null;
 
       // Uploaded files come back as short-lived signed storage links. YouTube and other
       // third-party links are returned as they are: a token appended to them was never
@@ -539,7 +572,18 @@ export class LessonsService {
         success: true,
       });
 
-      return { url: signedUrl, content_type: lesson.content_type ?? 'youtube' };
+      return {
+        url: signedUrl,
+        content_type: lesson.content_type ?? 'youtube',
+        // hls: url is a path on this API to an HLS playlist; file: a signed link to the upload
+        ...(lesson.content_type === 'video'
+          ? {
+              format: hlsReady ? 'hls' : 'file',
+              poster,
+              transcode_status: lesson.transcode_status ?? null,
+            }
+          : {}),
+      };
     } catch (error) {
       await this.accessLog.logAccess({
         userId,

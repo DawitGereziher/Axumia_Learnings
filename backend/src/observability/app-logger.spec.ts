@@ -40,6 +40,16 @@ describe('AppLogger (JSON)', () => {
     expect(lines[1]).toMatchObject({ data: { code: 'P2034' } });
   });
 
+  it('takes msg from an object message and keeps the rest as data', () => {
+    const { logger, lines } = jsonLogger();
+    logger.warn({ msg: 'client error', platform: 'ios' }, 'ClientError');
+    expect(lines[0]).toMatchObject({
+      msg: 'client error',
+      context: 'ClientError',
+      data: { platform: 'ios' },
+    });
+  });
+
   it('redacts secrets and emails in messages and data', () => {
     const { logger, lines } = jsonLogger();
     logger.warn(

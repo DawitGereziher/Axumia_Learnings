@@ -4,9 +4,11 @@ import { Inter, Outfit } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
 import './globals.css';
+import './tokens.css';
 import { AuthProvider } from '@/context/AuthContext';
 import { ToastProvider } from '@/components/Toast';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import ClientErrorListener from '@/components/ClientErrorListener';
 import ApiInitializer from '@/components/ApiInitializer';
 import PrivacyPrompt from '@/components/PrivacyPrompt';
 import EmailVerificationPrompt from '@/components/EmailVerificationPrompt';
@@ -14,38 +16,21 @@ import PreferenceSync from '@/components/PreferenceSync';
 import SkipLink from '@/components/SkipLink';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { ThemeProvider } from '@/context/ThemeContext';
-import { PATH_HEADER, direction, locales, localisedPath, type Locale } from '@/i18n/locales';
+import { PATH_HEADER, direction, type Locale } from '@/i18n/locales';
+import { alternatesFor, isPrivatePath, openGraphFor } from '@/lib/seo/metadata';
+import { siteUrl } from '@/lib/seo/public-api';
 import { resolveCalendar } from '@/i18n/request';
 
 const inter  = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 const outfit = Outfit({ subsets: ['latin'], variable: '--font-outfit', display: 'swap' });
 
-/** Open Graph wants language_TERRITORY */
-const OG_LOCALE: Record<Locale, string> = {
-  en: 'en_US', am: 'am_ET', om: 'om_ET', ti: 'ti_ET', ar: 'ar_SA', fr: 'fr_FR', es: 'es_ES', de: 'de_DE',
-};
-
-/** Pages that are private to a signed-in user get no language alternates. */
-const PRIVATE_PREFIXES = ['/admin', '/dashboard', '/instructor/', '/my-courses', '/settings', '/receipts', '/wishlist', '/lti', '/oauth-success', '/payment-'];
-
 export async function generateMetadata(): Promise<Metadata> {
   const locale = (await getLocale()) as Locale;
   const t = await getTranslations({ locale, namespace: 'meta' });
   const path = (await headers()).get(PATH_HEADER) ?? '/';
-  const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, '');
-  const isPrivate = PRIVATE_PREFIXES.some((p) => path.startsWith(p));
-
-  // hreflang: one address per language plus x-default (Google's guidance), only when the site's address is known
-  const alternates: Metadata['alternates'] =
-    site && !isPrivate
-      ? {
-          canonical: `${site}${localisedPath(locale, path)}`,
-          languages: {
-            ...Object.fromEntries(locales.map((l) => [l, `${site}${localisedPath(l, path)}`])),
-            'x-default': `${site}${path}`,
-          },
-        }
-      : undefined;
+  const site = siteUrl();
+  const isPrivate = isPrivatePath(path);
+  const alternates = isPrivate ? undefined : alternatesFor(locale, path);
 
   return {
     ...(site ? { metadataBase: new URL(site) } : {}),
@@ -55,14 +40,12 @@ export async function generateMetadata(): Promise<Metadata> {
     authors: [{ name: t('siteName') }],
     icons: { icon: '/logo.svg', shortcut: '/logo.svg', apple: '/logo.png' },
     alternates,
-    openGraph: {
+    openGraph: openGraphFor(locale, t('siteName'), {
       title: t('title'),
       description: t('ogDescription'),
-      type: 'website',
-      locale: OG_LOCALE[locale],
-      alternateLocale: locales.filter((l) => l !== locale).map((l) => OG_LOCALE[l]),
-      siteName: t('siteName'),
-    },
+      image: site ? `${site}/logo.png` : undefined,
+      path,
+    }),
     twitter: { card: 'summary_large_image', title: t('siteName'), description: t('ogDescription') },
     robots: { index: !isPrivate, follow: true },
   };
@@ -87,6 +70,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <ApiInitializer />
                   <PrivacyPrompt />
                   <EmailVerificationPrompt />
+                  <ClientErrorListener />
                   <ErrorBoundary>
                     {children}
                   </ErrorBoundary>
