@@ -3,7 +3,7 @@
 import React, { use, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { ArrowLeft, ExternalLink, Loader2, PlayCircle } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Loader2, PlayCircle, Tags } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import ReviewList from '@/components/reviews/ReviewList';
 import InstructorResponseForm from '@/components/reviews/InstructorResponseForm';
@@ -189,6 +189,11 @@ export default function CourseEditorPage({ params }: { params: Promise<{ id: str
             <Link href={`/courses/${course.slug || course.id}`} className="btn-ghost" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, textDecoration: 'none' }}>
               <ExternalLink size={15} aria-hidden="true" /> {t('viewPage')}
             </Link>
+            {lessonCount > 0 && (
+              <Link href={`/instructor/courses/${course.id}/skills`} className="btn-ghost" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, textDecoration: 'none' }}>
+                <Tags size={15} aria-hidden="true" /> {t('skills')}
+              </Link>
+            )}
             {lessonCount > 0 && (
               <Link href={`/courses/${course.slug || course.id}/learn`} className="btn-ghost" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, textDecoration: 'none' }}>
                 <PlayCircle size={15} aria-hidden="true" /> {t('openPlayer')}

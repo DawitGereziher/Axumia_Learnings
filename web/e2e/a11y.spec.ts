@@ -24,6 +24,9 @@ const PUBLIC_PAGES = [
   '/guardian-consent?token=fixture-token',
   // Leaderboards: the learner board opens first
   '/leaderboard',
+  // Phase A: the public skills map
+  '/skills',
+  '/am/skills',
   // Part 8: the page an email's "stop these emails" link opens
   '/notifications/unsubscribe?token=fixture.token',
   '/am/notifications/unsubscribe?token=fixture.token',

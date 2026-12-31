@@ -73,6 +73,7 @@ Flutter app ───────┼─> Nginx ─ /api, /auth ─> NestJS proce
 | `reviews` | Course reviews (validation rules), helpful votes, reports, threaded comments, instructor responses, session reviews | |
 | `gamification` | XP table, levels, badges, streaks; the server awards XP and `POST /award` re-checks the DB | |
 | `leaderboard` | Learner and instructor boards by period and course, privacy choices, admin exclusions (docs/LEADERBOARD.md) | Computed in SQL from existing records, cached 60 s |
+| `mastery` | Skills map, tagging, question banks, learning event stream, mastery (knowledge tracing + recall half-life), daily review, adaptive practice, placement tests (docs/MASTERY.md) | Pure model in `mastery-model.ts`; quizzes and finished lessons feed it |
 | `resources` | Study resource library with MIME allow-list | |
 | `storage` | Presigned PUT URLs and direct upload (50 MB) to R2; signed GET for private files | |
 | `session-monitoring` | Instructor Zoom/Google OAuth (tokens AES-GCM encrypted), meeting creation, webhooks that record start/end events and flag short sessions | |
