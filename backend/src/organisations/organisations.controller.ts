@@ -56,6 +56,7 @@ class UpdateOrgDto {
   @Max(100000)
   seat_limit?: number;
   @IsOptional() @IsIn(['active', 'suspended']) status?: 'active' | 'suspended';
+  @IsOptional() @IsIn(['company', 'school']) kind?: 'company' | 'school';
 }
 
 class CourseRefDto {

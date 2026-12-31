@@ -8042,6 +8042,311 @@
         "summary": "[Admin] Take a course away, with the access the organisation gave for it"
       }
     },
+    "/api/organisations/admin/{id}/invoices": {
+      "post": {
+        "tags": [
+          "enterprise"
+        ],
+        "operationId": "AdminEnterprise_draft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/organisations/admin/{id}/invoices/{invoiceId}/issue": {
+      "post": {
+        "tags": [
+          "enterprise"
+        ],
+        "operationId": "AdminEnterprise_issue",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invoiceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/organisations/admin/{id}/invoices/{invoiceId}/paid": {
+      "post": {
+        "tags": [
+          "enterprise"
+        ],
+        "operationId": "AdminEnterprise_paid",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invoiceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaidDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/organisations/admin/{id}/invoices/{invoiceId}/void": {
+      "post": {
+        "tags": [
+          "enterprise"
+        ],
+        "operationId": "AdminEnterprise_voidIt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invoiceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/organisations/admin/{id}/sso": {
+      "delete": {
+        "tags": [
+          "enterprise"
+        ],
+        "operationId": "AdminEnterprise_ssoRemove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "enterprise"
+        ],
+        "operationId": "AdminEnterprise_ssoGet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "enterprise"
+        ],
+        "operationId": "AdminEnterprise_ssoSave",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set up the organisation’s OpenID Connect sign-in (staff check the domains first)"
+      }
+    },
+    "/api/organisations/admin/{id}/sso/status": {
+      "post": {
+        "tags": [
+          "enterprise"
+        ],
+        "operationId": "AdminEnterprise_ssoStatus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/organisations/invites/accept": {
       "post": {
         "tags": [
@@ -8235,6 +8540,102 @@
         "summary": "[Owner or admin] Take back a course the organisation gave"
       }
     },
+    "/api/organisations/{id}/billing": {
+      "get": {
+        "tags": [
+          "enterprise"
+        ],
+        "operationId": "OrgEnterprise_billingView",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Billing details and invoices (owners and admins)"
+      }
+    },
+    "/api/organisations/{id}/billing/profile": {
+      "put": {
+        "tags": [
+          "enterprise"
+        ],
+        "operationId": "OrgEnterprise_saveProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/organisations/{id}/dashboard": {
+      "get": {
+        "tags": [
+          "enterprise"
+        ],
+        "operationId": "OrgEnterprise_dashboard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Seats, activity, progress per course and stalled members"
+      }
+    },
     "/api/organisations/{id}/invites": {
       "post": {
         "tags": [
@@ -8309,6 +8710,42 @@
           }
         ],
         "summary": "[Owner or admin] Cancel an invitation"
+      }
+    },
+    "/api/organisations/{id}/invoices/{invoiceId}": {
+      "get": {
+        "tags": [
+          "enterprise"
+        ],
+        "operationId": "OrgEnterprise_invoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invoiceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
       }
     },
     "/api/organisations/{id}/leave": {
@@ -8507,6 +8944,110 @@
           }
         ],
         "summary": "[Owner or admin] The progress report as CSV"
+      }
+    },
+    "/api/organisations/{id}/scim-tokens": {
+      "post": {
+        "tags": [
+          "enterprise"
+        ],
+        "operationId": "OrgEnterprise_createToken",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Make a directory (SCIM) token; it is shown once"
+      }
+    },
+    "/api/organisations/{id}/scim-tokens/{tokenId}": {
+      "delete": {
+        "tags": [
+          "enterprise"
+        ],
+        "operationId": "OrgEnterprise_revokeToken",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "tokenId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/organisations/{id}/sso": {
+      "get": {
+        "tags": [
+          "enterprise"
+        ],
+        "operationId": "OrgEnterprise_ssoStatus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The organisation’s single sign-on and directory tokens (owners)"
       }
     },
     "/api/payments/admin/cleanup-abandoned": {
@@ -11839,6 +12380,81 @@
         "summary": "One skill with its place in the map"
       }
     },
+    "/api/sso/exchange": {
+      "post": {
+        "tags": [
+          "enterprise"
+        ],
+        "operationId": "Sso_exchange",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Trade the one-time code for a session"
+      }
+    },
+    "/api/sso/lookup": {
+      "post": {
+        "tags": [
+          "enterprise"
+        ],
+        "operationId": "Sso_lookup",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Whether this address signs in through its organisation"
+      }
+    },
+    "/api/sso/start": {
+      "post": {
+        "tags": [
+          "enterprise"
+        ],
+        "operationId": "Sso_start",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Start signing in with the organisation; answers the address to go to"
+      }
+    },
     "/api/storage/upload": {
       "post": {
         "tags": [
@@ -13369,6 +13985,10 @@
         ],
         "type": "object"
       },
+      "ConnectionDto": {
+        "properties": {},
+        "type": "object"
+      },
       "ConsentUpdateDto": {
         "properties": {
           "marketing_email": {
@@ -13756,11 +14376,19 @@
         ],
         "type": "object"
       },
+      "DraftDto": {
+        "properties": {},
+        "type": "object"
+      },
       "EditAnswerDto": {
         "properties": {},
         "type": "object"
       },
       "EditQuestionDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "EmailDto": {
         "properties": {},
         "type": "object"
       },
@@ -13818,6 +14446,10 @@
         "type": "object"
       },
       "InviteDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "IssueDto": {
         "properties": {},
         "type": "object"
       },
@@ -13932,6 +14564,10 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "PaidDto": {
+        "properties": {},
         "type": "object"
       },
       "PayoutDecisionDto": {
@@ -15065,6 +15701,10 @@
         "type": "object"
       },
       "VerifyUserEmailDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "VoidDto": {
         "properties": {},
         "type": "object"
       }

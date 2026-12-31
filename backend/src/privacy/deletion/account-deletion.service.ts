@@ -325,6 +325,9 @@ export class AccountDeletionService {
       await tx.badge.deleteMany({ where });
       await tx.skillsProfile.deleteMany({ where });
       await tx.jobApplication.deleteMany({ where });
+      // Phase G: the organisation's sign-in link and directory record
+      await tx.orgSsoLink.deleteMany({ where });
+      await tx.orgScimUser.deleteMany({ where });
       // Phase B: messages go with their conversations
       await tx.tutorConversation.deleteMany({ where });
       await tx.aiUsage.deleteMany({ where });

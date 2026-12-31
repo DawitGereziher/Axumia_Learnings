@@ -92,6 +92,8 @@ model User {
   notificationSetting       NotificationSetting?
   pushDevices               PushDevice[]
   lessonNotes               LessonNote[]
+  ssoLinks                  OrgSsoLink[]               @relation("SsoLinks")
+  scimUsers                 OrgScimUser[]              @relation("ScimUsers")
 
   @@index([deletion_scheduled_for])
   @@map("users")
@@ -2124,10 +2126,15 @@ model Organisation {
   seat_limit Int
   /// active | suspended
   status     String   @default("active") @db.VarChar(20)
+  /// company | school (phase G: a school sees exam readiness on its dashboard)
+  kind       String   @default("company") @db.VarChar(10)
   created_by String   @db.Uuid
   created_at DateTime @default(now()) @db.Timestamptz
 
   members     OrgMember[]
+  sso         OrgSsoConnection?
+  scimTokens  OrgScimToken[]
+  scimUsers   OrgScimUser[]
   invites     OrgInvite[]
   courses     OrgCourse[]
   enrollments OrgEnrollment[]
@@ -2853,4 +2860,150 @@ model JobApplication {
   @@unique([job_id, user_id])
   @@index([user_id])
   @@map("job_applications")
+}
+
+// ── Phase G: single sign-on, SCIM provisioning and seat invoices ──────────────
+
+/// An organisation's own sign-in (OpenID Connect). Set up by Axumia staff, who check that the
+/// organisation owns the email domains before turning it on.
+model OrgSsoConnection {
+  id                String       @id @default(uuid()) @db.Uuid
+  org_id            String       @unique @db.Uuid
+  org               Organisation @relation(fields: [org_id], references: [id], onDelete: Cascade)
+  /// oidc (SAML is not built yet)
+  protocol          String       @default("oidc") @db.VarChar(10)
+  issuer            String       @db.VarChar(300)
+  client_id         String       @db.VarChar(300)
+  /// Encrypted with ENCRYPTION_KEY (FieldCipher purpose "sso-client-secret")
+  client_secret_enc String
+  email_domains     String[]
+  /// Members whose address is on these domains join the organisation when they first sign in
+  auto_join         Boolean      @default(true)
+  /// active | disabled
+  status            String       @default("disabled") @db.VarChar(10)
+  created_at        DateTime     @default(now()) @db.Timestamptz
+  updated_at        DateTime     @updatedAt @db.Timestamptz
+
+  links OrgSsoLink[]
+
+  @@map("org_sso_connections")
+}
+
+model OrgSsoLink {
+  id            String           @id @default(uuid()) @db.Uuid
+  connection_id String           @db.Uuid
+  connection    OrgSsoConnection @relation(fields: [connection_id], references: [id], onDelete: Cascade)
+  sub           String           @db.VarChar(255)
+  user_id       String           @db.Uuid
+  user          User             @relation("SsoLinks", fields: [user_id], references: [id], onDelete: Cascade)
+  created_at    DateTime         @default(now()) @db.Timestamptz
+  last_login_at DateTime?        @db.Timestamptz
+
+  @@unique([connection_id, sub])
+  @@index([user_id])
+  @@map("org_sso_links")
+}
+
+/// A sign-in that went to the organisation's identity provider and has not come back yet.
+model SsoLoginState {
+  state_hash    String   @id @db.VarChar(64)
+  connection_id String   @db.Uuid
+  nonce         String   @db.VarChar(64)
+  verifier      String   @db.VarChar(128)
+  expires_at    DateTime @db.Timestamptz
+
+  @@index([expires_at])
+  @@map("sso_login_states")
+}
+
+/// One-time code the web app trades for a session after the identity provider sent the person back.
+model SsoLoginCode {
+  code_hash     String    @id @db.VarChar(64)
+  user_id       String    @db.Uuid
+  connection_id String    @db.Uuid
+  expires_at    DateTime  @db.Timestamptz
+  used_at       DateTime? @db.Timestamptz
+
+  @@index([expires_at])
+  @@map("sso_login_codes")
+}
+
+model OrgScimToken {
+  id           String       @id @default(uuid()) @db.Uuid
+  org_id       String       @db.Uuid
+  org          Organisation @relation(fields: [org_id], references: [id], onDelete: Cascade)
+  token_hash   String       @unique @db.VarChar(64)
+  label        String       @db.VarChar(80)
+  created_by   String       @db.Uuid
+  created_at   DateTime     @default(now()) @db.Timestamptz
+  last_used_at DateTime?    @db.Timestamptz
+  revoked_at   DateTime?    @db.Timestamptz
+
+  @@index([org_id])
+  @@map("org_scim_tokens")
+}
+
+/// A person the organisation's directory provisioned through SCIM.
+model OrgScimUser {
+  id           String       @id @default(uuid()) @db.Uuid
+  org_id       String       @db.Uuid
+  org          Organisation @relation(fields: [org_id], references: [id], onDelete: Cascade)
+  user_id      String       @db.Uuid
+  user         User         @relation("ScimUsers", fields: [user_id], references: [id], onDelete: Cascade)
+  external_id  String?      @db.VarChar(255)
+  user_name    String       @db.VarChar(254)
+  /// pending (an existing account was invited and has not accepted) | active | inactive
+  state        String       @default("active") @db.VarChar(10)
+  /// True when SCIM made the account; only then may the directory change the person's name
+  made_by_scim Boolean      @default(false)
+  created_at   DateTime     @default(now()) @db.Timestamptz
+  updated_at   DateTime     @updatedAt @db.Timestamptz
+
+  @@unique([org_id, user_id])
+  @@unique([org_id, external_id])
+  @@map("org_scim_users")
+}
+
+model OrgBillingProfile {
+  org_id         String   @id @db.Uuid
+  legal_name     String   @db.VarChar(200)
+  /// Ethiopian taxpayer identification number (10 digits)
+  tin            String?  @db.VarChar(20)
+  vat_registered Boolean  @default(false)
+  address        String?  @db.VarChar(300)
+  billing_email  String?  @db.VarChar(254)
+  updated_at     DateTime @updatedAt @db.Timestamptz
+
+  @@map("org_billing_profiles")
+}
+
+/// Seat invoices. Kept when an organisation is closed, because tax records must be kept.
+model OrgInvoice {
+  id               String    @id @default(uuid()) @db.Uuid
+  org_id           String    @db.Uuid
+  number           String?   @unique @db.VarChar(30)
+  period_start     DateTime  @db.Date
+  period_end       DateTime  @db.Date
+  seats            Int
+  unit_price_cents Int
+  subtotal_cents   Int
+  /// basis points, 1500 = 15%
+  vat_rate_bp      Int
+  vat_cents        Int
+  total_cents      Int
+  currency         String    @default("ETB") @db.VarChar(3)
+  buyer            Json
+  seller           Json?
+  /// draft | issued | paid | void
+  status           String    @default("draft") @db.VarChar(10)
+  issued_at        DateTime? @db.Timestamptz
+  due_on           DateTime? @db.Date
+  paid_at          DateTime? @db.Timestamptz
+  payment_ref      String?   @db.VarChar(120)
+  void_reason      String?   @db.VarChar(300)
+  created_by       String    @db.Uuid
+  created_at       DateTime  @default(now()) @db.Timestamptz
+
+  @@index([org_id, period_start])
+  @@map("org_invoices")
 }

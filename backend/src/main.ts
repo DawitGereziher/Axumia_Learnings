@@ -88,6 +88,8 @@ async function bootstrap() {
     logger: appLogger,
   });
   app.enableShutdownHooks();
+  // Directories (Entra ID, Okta) send SCIM requests as application/scim+json (phase G).
+  app.useBodyParser('json', { type: 'application/scim+json', limit: '256kb' });
   const config = app.get(ConfigService);
 
   // Behind a load balancer the visitor's address is in X-Forwarded-For. TRUST_PROXY says how many

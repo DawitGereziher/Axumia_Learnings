@@ -64,6 +64,7 @@ function LoginContent() {
       reason === 'oauth_no_email' ? 'oauthNoEmail'
       : reason === 'oauth_email_unverified' ? 'oauthEmailUnverified'
       : reason === 'account_disabled' ? 'oauthAccountDisabled'
+      : reason === 'sso_failed' ? 'ssoFailed'
       : 'oauthFailed';
     queueMicrotask(() => setError(t(key)));
   }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -426,6 +427,12 @@ function LoginContent() {
                 {loading ? t('signingIn') : mfaToken ? t('verifyAndSignIn') : isInstructor ? t('signInInstructor') : t('signInStudent')}
               </button>
             </form>
+
+            <p style={{ textAlign: 'center', marginTop: '1rem', fontSize: '0.88rem' }}>
+              <Link href="/sso" style={{ color: 'var(--accent-text)', fontWeight: 700, textDecoration: 'none' }}>
+                {t('ssoLink')}
+              </Link>
+            </p>
 
             <p style={{ textAlign: 'center', marginTop: '1.5rem', color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
               {t('noAccount')}{' '}
