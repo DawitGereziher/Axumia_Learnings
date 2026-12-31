@@ -52,6 +52,10 @@ const SAMPLE: { [E in NotificationEvent]: Parameters<(typeof en)[E]>[0] } = {
     note: 'The session did not take place',
   },
   message_received: { sender: 'Abebe' },
+  org_course_assigned: {
+    org: 'Ethio Telecom',
+    course: 'Amharic for Beginners',
+  },
 };
 
 describe('notification catalog (part 8)', () => {

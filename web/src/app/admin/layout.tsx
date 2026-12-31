@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
   AlertTriangle, BarChart3, BookOpen, Calendar, CheckCircle2, DollarSign, Flag, History,
-  Settings, ShieldCheck, Users, Wallet, MessageSquare,
+  Settings, ShieldCheck, Users, Wallet, MessageSquare, Building2,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import Navbar from '@/components/Navbar';
@@ -32,6 +32,7 @@ const NAV: NavItem[] = [
   { href: '/admin/refunds', labelKey: 'tabRefunds', icon: <DollarSign size={15} />, area: 'finance' },
   { href: '/admin/reports', labelKey: 'tabReviewReports', icon: <AlertTriangle size={15} />, area: 'support' },
   { href: '/admin/message-reports', labelKey: 'navMessageReports', icon: <MessageSquare size={15} />, area: 'support' },
+  { href: '/admin/organisations', labelKey: 'navOrganisations', icon: <Building2 size={15} />, area: 'support' },
   { href: '/admin/bookings', labelKey: 'tabBookings', icon: <Calendar size={15} />, area: 'support' },
   { href: '/admin/disputes', labelKey: 'tabHelpDisputes', icon: <ShieldCheck size={15} />, area: 'support' },
   { href: '/admin/sessions', labelKey: 'navSessions', icon: <Flag size={15} />, area: 'support' },
