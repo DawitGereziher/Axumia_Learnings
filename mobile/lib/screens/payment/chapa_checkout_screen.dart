@@ -3,6 +3,33 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/services/payment_service.dart';
 import 'payment_result_screen.dart';
+import '../../l10n/app_localizations.dart';
+
+/// Opens the payment page for a checkout the server started, or goes straight to the result
+/// when the server already settled it (no payment page needed).
+Future<void> openCheckout(
+  BuildContext context, {
+  required PaymentInitiationResult result,
+  required String itemTitle,
+  required PayableEntityType entityType,
+  bool replace = false,
+}) async {
+  final Widget screen = result.isSettled || result.checkoutUrl == null
+      ? PaymentResultScreen(txRef: result.txRef ?? '', entityType: entityType)
+      : ChapaCheckoutScreen(
+          checkoutUrl: result.checkoutUrl!,
+          txRef: result.txRef ?? '',
+          itemTitle: itemTitle,
+          entityType: entityType,
+        );
+  final route = MaterialPageRoute<void>(builder: (_) => screen);
+  final navigator = Navigator.of(context);
+  if (replace) {
+    await navigator.pushReplacement(route);
+  } else {
+    await navigator.push(route);
+  }
+}
 
 class ChapaCheckoutScreen extends StatefulWidget {
   final String checkoutUrl;
@@ -142,6 +169,7 @@ class _ChapaCheckoutScreenState extends State<ChapaCheckoutScreen> {
           ),
           actions: [
             IconButton(
+              tooltip: AppLocalizations.of(context).close,
               icon: const Icon(Icons.close_rounded),
               onPressed: () async {
                 final shouldPop = await _onWillPop();

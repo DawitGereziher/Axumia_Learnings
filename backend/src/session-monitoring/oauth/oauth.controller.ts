@@ -19,6 +19,7 @@ import { ApiTags, ApiOperation } from '@nestjs/swagger';
 // Reuses whatever guard pattern the rest of your NestJS app uses
 import { DAuthGuard } from '../../common/guards/d-auth.guard';
 import { Public } from '../../identity/identity.decorators';
+import { frontendUrl } from '../../config/frontend-url';
 
 @ApiTags('Session Monitoring — OAuth')
 @Controller('session-monitoring')
@@ -48,10 +49,8 @@ export class OAuthController {
     @Res() res: Response,
   ) {
     await this.oauthService.handleZoomCallback(code, state);
-    const frontendUrl =
-      this.config.get('FRONTEND_URL') ?? 'http://localhost:3001';
     return res.redirect(
-      `${frontendUrl}/settings/instructor?tab=video&connected=zoom`,
+      `${frontendUrl(this.config.get('FRONTEND_URL'))}/settings/instructor?tab=video&connected=zoom`,
     );
   }
 
@@ -75,10 +74,8 @@ export class OAuthController {
     @Res() res: Response,
   ) {
     await this.oauthService.handleGoogleCallback(code, state);
-    const frontendUrl =
-      this.config.get('FRONTEND_URL') ?? 'http://localhost:3001';
     return res.redirect(
-      `${frontendUrl}/settings/instructor?tab=video&connected=google`,
+      `${frontendUrl(this.config.get('FRONTEND_URL'))}/settings/instructor?tab=video&connected=google`,
     );
   }
 

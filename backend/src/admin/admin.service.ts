@@ -3,24 +3,35 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  Optional,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { NotificationsInboxService } from '../notifications/inbox/notifications-inbox.service';
 import { AuditService } from '../identity/audit.service';
 import type { AuthUser } from '../common/decorators/current-user.decorator';
-import { InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
+import { ModuleRef } from '@nestjs/core';
+import { getQueueToken } from '@nestjs/bullmq';
+import { Prisma } from '@prisma/client';
+import type { Queue } from 'bullmq';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  KycVaultService,
+  documentKeys,
+} from '../privacy/kyc/kyc-vault.service';
+import { PrivacySettings } from '../privacy/privacy.settings';
 import { StorageService } from '../storage/storage.service';
 import {
   PayoutsService,
   PayoutDecision,
 } from '../finance/payouts/payouts.service';
 import { SETTLED_TRANSACTION_STATUSES } from '../common/enums';
-import {
-  QUEUE_NOTIFICATIONS,
-  QUEUE_TRANSCODING,
-  QUEUE_PAYOUTS,
-} from '../queue/queue.constants';
+import { toCsv } from '../common/csv/csv';
+import { ALL_QUEUES, QueueName } from '../queue/queue.constants';
+import { CoursesService } from '../courses/courses.service';
+import type {
+  CreateCategoryDto,
+  UpdateCategoryDto,
+} from './dto/admin-content.dto';
 
 @Injectable()
 export class AdminService {
@@ -28,11 +39,23 @@ export class AdminService {
     private prisma: PrismaService,
     private storage: StorageService,
     private audit: AuditService,
-    @InjectQueue(QUEUE_NOTIFICATIONS) private notificationsQueue: Queue,
-    @InjectQueue(QUEUE_TRANSCODING) private transcodingQueue: Queue,
-    @InjectQueue(QUEUE_PAYOUTS) private payoutsQueue: Queue,
+    private moduleRef: ModuleRef,
     private payouts: PayoutsService,
+    private kycVault: KycVaultService,
+    private privacySettings: PrivacySettings,
+    private courses: CoursesService,
+    @Optional() private inbox?: NotificationsInboxService,
   ) {}
+
+  /** A registered BullMQ queue (QueueModule is global), or null when the name is unknown. */
+  private queue(name: string): Queue | null {
+    if (!(ALL_QUEUES as readonly string[]).includes(name)) return null;
+    try {
+      return this.moduleRef.get<Queue>(getQueueToken(name), { strict: false });
+    } catch {
+      return null;
+    }
+  }
 
   // ── Users ─────────────────────────────────────────────────────────────────
   async listUsers(opts: {
@@ -41,7 +64,9 @@ export class AdminService {
     role?: string;
     search?: string;
   }) {
-    const { page, limit, role, search } = opts;
+    const { role, search } = opts;
+    const page = Math.max(Math.floor(opts.page) || 1, 1);
+    const limit = Math.min(Math.max(Math.floor(opts.limit) || 50, 1), 100);
     const skip = (page - 1) * limit;
     const where: any = {};
     if (role) where.role = role;
@@ -65,6 +90,7 @@ export class AdminService {
           role: true,
           is_email_verified: true,
           status: true,
+          admin_areas: true,
           last_login_at: true,
           created_at: true,
           instructorProfile: { select: { kyc_status: true, is_active: true } },
@@ -92,6 +118,68 @@ export class AdminService {
    * Change a user's role. Ends every session of that user, so the new role applies at once
    * (the API also reads the role from the database on each request). Admins cannot change their own role.
    */
+  /** Email addresses for a set of user ids, for the audit log viewer. */
+  async userLabels(ids: Array<string | null>): Promise<Map<string, string>> {
+    const unique = [...new Set(ids.filter((i): i is string => !!i))];
+    if (unique.length === 0) return new Map();
+    const rows = await this.prisma.user.findMany({
+      where: { id: { in: unique } },
+      select: { id: true, email: true },
+    });
+    return new Map(rows.map((r) => [r.id, r.email]));
+  }
+
+  /** The signed-in admin's own areas, so the console shows only what they can use. */
+  async adminMe(actor: AuthUser) {
+    const row = await this.prisma.user.findUnique({
+      where: { id: actor.id },
+      select: { admin_areas: true },
+    });
+    const areas = row?.admin_areas ?? [];
+    return { areas, full: areas.length === 0 };
+  }
+
+  /**
+   * Limits another admin to some areas of the console, or gives back every area (empty list).
+   * Only full admins can do this (admin-areas.ts), and nobody can limit themselves, so the last
+   * full admin can't lock everyone out.
+   */
+  async setAdminAreas(
+    actor: AuthUser,
+    userId: string,
+    areas: string[],
+    req?: Request,
+  ) {
+    if (actor.id === userId) {
+      throw new ForbiddenException('You cannot change your own admin areas');
+    }
+    const unique = [...new Set(areas)];
+    return this.prisma.$transaction(async (tx) => {
+      const before = await tx.user.findUnique({
+        where: { id: userId },
+        select: { role: true, admin_areas: true },
+      });
+      if (!before) throw new NotFoundException('User not found');
+      if (before.role !== 'admin') {
+        throw new BadRequestException('Only admins have admin areas');
+      }
+      const updated = await tx.user.update({
+        where: { id: userId },
+        data: { admin_areas: unique },
+        select: { ...this.safeUserSelect, admin_areas: true },
+      });
+      await this.audit.recordIn(tx, {
+        action: 'admin.user.areas_changed',
+        actor,
+        targetType: 'user',
+        targetId: userId,
+        metadata: { from: before.admin_areas, to: unique },
+        req,
+      });
+      return updated;
+    });
+  }
+
   async updateUserRole(
     actor: AuthUser,
     userId: string,
@@ -109,7 +197,12 @@ export class AdminService {
       if (!before) throw new NotFoundException('User not found');
       const updated = await tx.user.update({
         where: { id: userId },
-        data: { role, token_version: { increment: 1 } },
+        data: {
+          role,
+          token_version: { increment: 1 },
+          // Areas only mean something for admins
+          ...(role !== 'admin' ? { admin_areas: [] } : {}),
+        },
         select: this.safeUserSelect,
       });
       await tx.refreshToken.updateMany({
@@ -225,68 +318,72 @@ export class AdminService {
       orderBy: { updated_at: 'desc' },
     });
 
-    return await Promise.all(
-      profiles.map(async (p) => {
-        const kycData = (p.kyc_data as any) || {};
+    // The queue shows masked numbers only; the full application is one audited read away.
+    const summaries = await this.kycVault.summaries(profiles.map((p) => p.id));
+    return profiles.map((p) => ({
+      ...p,
+      kyc: summaries.get(p.id) ?? null,
+    }));
+  }
 
-        const docKeys = Array.from(
-          new Set(
-            [
-              kycData.id_front_doc,
-              kycData.id_back_doc,
-              kycData.selfie_doc,
-              kycData.certificate_doc,
-              ...(p.kyc_docs || []),
-            ].filter(Boolean) as string[],
-          ),
-        );
-
-        const signedKycDocs = await Promise.all(
-          docKeys.map(async (docKey) => {
-            if (docKey.startsWith('http://') || docKey.startsWith('https://')) {
-              return { key: docKey, url: docKey };
-            }
-            try {
-              const url = await this.storage.getSignedUrl(docKey);
-              return { key: docKey, url };
-            } catch (err) {
-              return { key: docKey, url: null };
-            }
-          }),
-        );
-
-        const docPreviews: Record<string, string | null> = {};
-        for (const [field, key] of Object.entries({
-          id_front: kycData.id_front_doc,
-          id_back: kycData.id_back_doc,
-          selfie: kycData.selfie_doc,
-          certificate: kycData.certificate_doc,
-        })) {
-          if (!key) continue;
-          if (
-            typeof key === 'string' &&
-            (key.startsWith('http://') || key.startsWith('https://'))
-          ) {
-            docPreviews[field] = key;
-          } else if (typeof key === 'string') {
-            try {
-              docPreviews[field] = await this.storage.getSignedUrl(key);
-            } catch {
-              docPreviews[field] = null;
-            }
-          }
-        }
-
-        return {
-          ...p,
-          kyc_data: kycData,
-          fayda_fan_number: p.fayda_fan_number || kycData.fayda_fan_number,
-          tin_number: p.tin_number || kycData.tin_number,
-          signedKycDocs,
-          docPreviews,
-        };
-      }),
+  /**
+   * One instructor's full application with short-lived links to the documents. The route
+   * requires an admin with MFA and is audited; nothing else returns decrypted KYC data.
+   */
+  async getKycApplication(profileId: string) {
+    const profile = await this.prisma.instructorProfile.findUnique({
+      where: { id: profileId },
+      select: {
+        id: true,
+        user_id: true,
+        kyc_status: true,
+        kyc_submitted_at: true,
+        kyc_reviewed_at: true,
+        kyc_reviewed_by: true,
+        kyc_rejection_reason: true,
+        user: {
+          select: { id: true, email: true, first_name: true, last_name: true },
+        },
+      },
+    });
+    if (!profile) throw new NotFoundException('Instructor profile not found');
+    const application = await this.kycVault.read(profile.id);
+    const summary = (await this.kycVault.summaries([profile.id])).get(
+      profile.id,
     );
+
+    const sign = async (key?: string | null) => {
+      if (!key) return null;
+      if (key.startsWith('http://') || key.startsWith('https://')) return key;
+      try {
+        return await this.storage.getSignedUrl(key);
+      } catch {
+        return null;
+      }
+    };
+    const documents = application
+      ? await Promise.all(
+          documentKeys(application).map(async (key) => ({
+            key,
+            url: await sign(key),
+          })),
+        )
+      : [];
+    const previews = application
+      ? {
+          id_front: await sign(application.id_front_doc),
+          id_back: await sign(application.id_back_doc),
+          selfie: await sign(application.selfie_doc),
+          certificate: await sign(application.certificate_doc),
+        }
+      : {};
+    return {
+      ...profile,
+      application,
+      kyc: summary ?? null,
+      documents,
+      previews,
+    };
   }
 
   async updateKycStatus(
@@ -319,17 +416,62 @@ export class AdminService {
       where: { id: profileId },
       data,
     });
+    // A rejected application is erased after the retention period unless the instructor
+    // sends a new one; an approved one is kept while they teach (docs/phases/PHASE_7.md 3.6).
+    const purgeAfter =
+      status === 'rejected'
+        ? new Date(
+            Date.now() +
+              this.privacySettings.number('RETENTION_KYC_REJECTED_DAYS') *
+                86_400_000,
+          )
+        : null;
+    await this.prisma.instructorKyc.updateMany({
+      where: { profile_id: profileId },
+      data: { purge_after: purgeAfter },
+    });
 
+    // Approval makes a student an instructor; an admin who applied keeps the admin role.
     if (status === 'approved') {
-      await this.prisma.user
-        .update({
-          where: { id: profile.user_id },
-          data: { role: 'instructor' },
-        })
-        .catch(() => {});
+      await this.prisma.user.updateMany({
+        where: { id: profile.user_id, role: 'student' },
+        data: { role: 'instructor' },
+      });
+    }
+
+    // The applicant learns the decision, with what to fix when it is a rejection (part 13)
+    if (status === 'approved') {
+      await this.inbox?.notifyEventAndEmail(
+        profile.user_id,
+        'kyc_approved',
+        {},
+        '/instructor/courses',
+      );
+    } else {
+      await this.inbox?.notifyEventAndEmail(
+        profile.user_id,
+        'kyc_rejected',
+        { reason: data.kyc_rejection_reason as string },
+        '/settings/instructor?tab=kyc',
+      );
     }
 
     return updated;
+  }
+
+  /** The same decision, addressed by the applicant's user id (PATCH /users/admin/:userId/kyc). */
+  async updateKycStatusForUser(
+    userId: string,
+    status: 'approved' | 'rejected',
+    notes?: string,
+    adminId?: string,
+  ) {
+    const profile = await this.prisma.instructorProfile.findUnique({
+      where: { user_id: userId },
+      select: { id: true },
+    });
+    if (!profile) throw new NotFoundException('Instructor profile not found');
+    return this.updateKycStatus(profile.id, status, notes, adminId);
   }
 
   // ── Payouts (all money movement goes through the finance module) ──────────
@@ -389,50 +531,59 @@ export class AdminService {
   }
 
   // ── BullMQ Queue Monitoring ────────────────────────────────────────────────
+  /** Job counts for every queue in ALL_QUEUES; a queue that cannot be read shows zeros and an error flag. */
   async getQueueStatus() {
-    const getCounts = async (q: Queue) => {
-      try {
-        const counts = await q.getJobCounts(
-          'active',
-          'completed',
-          'failed',
-          'delayed',
-          'waiting',
-        );
-        return counts;
-      } catch {
-        return { active: 0, completed: 0, failed: 0, delayed: 0, waiting: 0 };
-      }
+    const empty = {
+      active: 0,
+      completed: 0,
+      failed: 0,
+      delayed: 0,
+      waiting: 0,
     };
-
-    const [notifications, transcoding, payouts] = await Promise.all([
-      getCounts(this.notificationsQueue),
-      getCounts(this.transcodingQueue),
-      getCounts(this.payoutsQueue),
-    ]);
-
+    const entries = await Promise.all(
+      ALL_QUEUES.map(async (name) => {
+        const q = this.queue(name);
+        if (!q) return [name, { ...empty, unavailable: true }] as const;
+        try {
+          const counts = await q.getJobCounts(
+            'active',
+            'completed',
+            'failed',
+            'delayed',
+            'waiting',
+          );
+          return [name, { ...empty, ...counts }] as const;
+        } catch {
+          return [name, { ...empty, unavailable: true }] as const;
+        }
+      }),
+    );
     return {
-      queues: {
-        [QUEUE_NOTIFICATIONS]: notifications,
-        [QUEUE_TRANSCODING]: transcoding,
-        [QUEUE_PAYOUTS]: payouts,
-      },
+      queues: Object.fromEntries(entries) as Record<
+        QueueName,
+        (typeof entries)[number][1]
+      >,
     };
   }
 
   async retryFailedJobs(queueName: string) {
-    let q: Queue | null = null;
-    if (queueName === QUEUE_NOTIFICATIONS) q = this.notificationsQueue;
-    if (queueName === QUEUE_TRANSCODING) q = this.transcodingQueue;
-    if (queueName === QUEUE_PAYOUTS) q = this.payoutsQueue;
-
-    if (!q) throw new BadRequestException('Invalid queue name');
-
-    const failed = await q.getFailed();
-    for (const job of failed) {
-      await job.retry();
+    const q = this.queue(queueName);
+    if (!q) {
+      throw new BadRequestException(
+        `Unknown queue; expected one of: ${ALL_QUEUES.join(', ')}`,
+      );
     }
-    return { retried: failed.length };
+    const failed = await q.getFailed();
+    let retried = 0;
+    for (const job of failed) {
+      try {
+        await job.retry();
+        retried++;
+      } catch {
+        // The job was removed or retried meanwhile; go on with the rest.
+      }
+    }
+    return { queue: queueName, retried, failed: failed.length };
   }
 
   // ── Course Management ──────────────────────────────────────────────────────
@@ -442,7 +593,9 @@ export class AdminService {
     status?: string;
     search?: string;
   }) {
-    const { page, limit, status, search } = opts;
+    const { status, search } = opts;
+    const page = Math.max(Math.floor(opts.page) || 1, 1);
+    const limit = Math.min(Math.max(Math.floor(opts.limit) || 50, 1), 100);
     const skip = (page - 1) * limit;
     const where: any = {};
     if (status) where.status = status;
@@ -475,18 +628,70 @@ export class AdminService {
     return { data, total, page, limit };
   }
 
-  async updateCourseStatus(courseId: string, status: string) {
-    const valid = ['draft', 'published', 'archived'];
-    if (!valid.includes(status))
-      throw new BadRequestException('Invalid course status');
-    return this.prisma.course.update({
+  /**
+   * Publishing goes through the course service, so it gets the same checks, version snapshot
+   * and cache invalidation as an instructor's publish. Archiving does too.
+   */
+  async updateCourseStatus(
+    courseId: string,
+    status: 'draft' | 'published' | 'archived',
+    adminUserId: string,
+    reason?: string,
+  ) {
+    if (status === 'published') {
+      const result = await this.courses.publishCourse(courseId, adminUserId);
+      return 'course' in result && 'message' in result ? result.course : result;
+    }
+    const before = await this.prisma.course.findUnique({
       where: { id: courseId },
-      data: { status },
+      select: { status: true },
     });
+    const changed =
+      status === 'archived'
+        ? await this.courses.archiveCourse(courseId, adminUserId)
+        : await this.courses.unpublishCourse(courseId);
+    // The instructor hears about a course an admin took out of the catalogue.
+    if (before?.status === 'published') {
+      await this.courses.notifyTakenDown(courseId, status, reason);
+    }
+    return changed;
   }
 
-  async deleteCourse(courseId: string) {
-    return this.prisma.course.delete({ where: { id: courseId } });
+  /**
+   * A course that has buyers or reviews is archived instead of deleted, so purchases,
+   * receipts and reviews keep pointing at it. Others are deleted for good.
+   */
+  async deleteCourse(courseId: string, adminUserId: string) {
+    const course = await this.prisma.course.findUnique({
+      where: { id: courseId },
+      select: {
+        id: true,
+        _count: { select: { purchases: true, courseReviews: true } },
+      },
+    });
+    if (!course) throw new NotFoundException('Course not found');
+    if (course._count.purchases > 0 || course._count.courseReviews > 0) {
+      const archived = await this.courses.archiveCourse(courseId, adminUserId);
+      return { deleted: false, archived: true, course: archived };
+    }
+    try {
+      await this.prisma.course.delete({ where: { id: courseId } });
+    } catch (err) {
+      // Something else still refers to it (foreign key): keep it, archived.
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2003'
+      ) {
+        const archived = await this.courses.archiveCourse(
+          courseId,
+          adminUserId,
+        );
+        return { deleted: false, archived: true, course: archived };
+      }
+      throw err;
+    }
+    await this.courses.invalidateListCache();
+    return { deleted: true, archived: false, id: courseId };
   }
 
   // ── Financial Ledger & CSV Export ──────────────────────────────────────────
@@ -495,7 +700,9 @@ export class AdminService {
     limit: number;
     search?: string;
   }) {
-    const { page, limit, search } = opts;
+    const { search } = opts;
+    const page = Math.max(Math.floor(opts.page) || 1, 1);
+    const limit = Math.min(Math.max(Math.floor(opts.limit) || 50, 1), 100);
     const skip = (page - 1) * limit;
     const where: any = {};
     if (search) {
@@ -527,16 +734,29 @@ export class AdminService {
       orderBy: { created_at: 'desc' },
     });
 
-    const header =
-      'ID,TxRef,UserEmail,Amount,PlatformFee,Currency,Status,CreatedAt\n';
-    const rows = transactions
-      .map(
-        (t) =>
-          `"${t.id}","${t.provider_tx_ref || ''}","${t.user?.email || ''}",${t.amount},${t.platform_fee},"${t.currency}","${t.status}","${t.created_at.toISOString()}"`,
-      )
-      .join('\n');
-
-    return header + rows;
+    return toCsv(
+      [
+        'ID',
+        'TxRef',
+        'UserEmail',
+        'Amount',
+        'PlatformFee',
+        'Currency',
+        'Status',
+        'CreatedAt',
+      ],
+      transactions.map((t) => [
+        t.id,
+        t.provider_tx_ref,
+        t.user?.email,
+        // Decimal columns as plain numbers with two places
+        t.amount?.toFixed(2),
+        t.platform_fee?.toFixed(2),
+        t.currency,
+        t.status,
+        t.created_at,
+      ]),
+    );
   }
 
   // ── Categories Management ──────────────────────────────────────────────────
@@ -547,26 +767,23 @@ export class AdminService {
     });
   }
 
-  async createCategory(dto: { name: string; slug?: string; icon?: string }) {
-    const slug =
-      dto.slug ||
-      dto.name
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)/g, '');
+  async createCategory(dto: CreateCategoryDto) {
+    const name = dto.name.trim();
+    const slug = dto.slug || slugify(name);
+    if (!slug) {
+      throw new BadRequestException('Give a slug for this category name');
+    }
     return this.prisma.category.create({
-      data: { name: dto.name, slug, icon: dto.icon },
+      data: { name, slug, icon: dto.icon },
     });
   }
 
-  async updateCategory(
-    id: string,
-    dto: { name?: string; slug?: string; icon?: string },
-  ) {
-    return this.prisma.category.update({
-      where: { id },
-      data: dto,
-    });
+  async updateCategory(id: string, dto: UpdateCategoryDto) {
+    const data: { name?: string; slug?: string; icon?: string } = {};
+    if (dto.name !== undefined) data.name = dto.name.trim();
+    if (dto.slug !== undefined) data.slug = dto.slug;
+    if (dto.icon !== undefined) data.icon = dto.icon;
+    return this.prisma.category.update({ where: { id }, data });
   }
 
   async deleteCategory(id: string) {
@@ -578,4 +795,11 @@ export class AdminService {
     // Destinations are shown masked; the full one is a separate, audited request.
     return this.payouts.listForAdmin();
   }
+}
+
+export function slugify(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
 }

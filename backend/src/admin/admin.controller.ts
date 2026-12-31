@@ -1,6 +1,7 @@
 import {
   Controller,
   Get,
+  Header,
   Patch,
   Post,
   Param,
@@ -12,12 +13,20 @@ import {
 import type { Request } from 'express';
 import { AuditService } from '../identity/audit.service';
 import { Audited } from '../identity/audited.decorator';
+import { RequireMfa } from '../identity/identity.decorators';
 import {
   AuditLogQueryDto,
+  UpdateAdminAreasDto,
   UpdateUserRoleDto,
   UpdateUserStatusDto,
   VerifyUserEmailDto,
 } from './dto/admin-users.dto';
+import {
+  CreateCategoryDto,
+  KycDecisionDto,
+  UpdateCategoryDto,
+  UpdateCourseStatusDto,
+} from './dto/admin-content.dto';
 import { AdminService } from './admin.service';
 import { LegacyPayoutStatusDto } from '../finance/dto/finance.dto';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -33,6 +42,12 @@ export class AdminController {
     private readonly adminService: AdminService,
     private readonly audit: AuditService,
   ) {}
+
+  /** The signed-in admin's areas (empty: every area). */
+  @Get('me')
+  me(@CurrentUser() actor: AuthUser) {
+    return this.adminService.adminMe(actor);
+  }
 
   // ── Users ─────────────────────────────────────────────────────────────────
   @Get('users')
@@ -58,6 +73,17 @@ export class AdminController {
     @Req() req: Request,
   ) {
     return this.adminService.updateUserRole(actor, id, body.role, req);
+  }
+
+  /** Limit another admin to some areas of the console; an empty list gives every area. */
+  @Patch('users/:id/admin-areas')
+  setAdminAreas(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdateAdminAreasDto,
+    @CurrentUser() actor: AuthUser,
+    @Req() req: Request,
+  ) {
+    return this.adminService.setAdminAreas(actor, id, body.areas, req);
   }
 
   /** Suspend or reactivate an account. Suspension signs the person out everywhere at once. */
@@ -96,8 +122,18 @@ export class AdminController {
   // ── Audit log ─────────────────────────────────────────────────────────────
   /** Security and admin events, newest first. Page with the returned nextCursor. */
   @Get('audit-logs')
-  listAuditLogs(@Query() q: AuditLogQueryDto) {
-    return this.audit.list(q);
+  async listAuditLogs(@Query() q: AuditLogQueryDto) {
+    const page = await this.audit.list(q);
+    const actors = await this.adminService.userLabels(
+      page.items.map((i) => i.actor_id),
+    );
+    return {
+      ...page,
+      items: page.items.map((i) => ({
+        ...i,
+        actor_email: i.actor_id ? (actors.get(i.actor_id) ?? null) : null,
+      })),
+    };
   }
 
   // ── KYC ───────────────────────────────────────────────────────────────────
@@ -111,6 +147,16 @@ export class AdminController {
     return this.adminService.getPendingKyc(status || 'all');
   }
 
+  @Get('kyc/:profileId/application')
+  @RequireMfa()
+  @Audited('admin.kyc.viewed', {
+    targetType: 'instructor_profile',
+    targetParam: 'profileId',
+  })
+  kycApplication(@Param('profileId') profileId: string) {
+    return this.adminService.getKycApplication(profileId);
+  }
+
   @Patch('kyc/:profileId')
   @Audited('admin.kyc.decided', {
     targetType: 'instructor_profile',
@@ -119,7 +165,7 @@ export class AdminController {
   })
   updateKyc(
     @Param('profileId') profileId: string,
-    @Body() body: { status: 'approved' | 'rejected'; notes?: string },
+    @Body() body: KycDecisionDto,
     @CurrentUser() adminUser: AuthUser,
   ) {
     return this.adminService.updateKycStatus(
@@ -151,19 +197,28 @@ export class AdminController {
   @Audited('admin.course.status_changed', {
     targetType: 'course',
     targetParam: 'id',
-    bodyFields: ['status'],
+    bodyFields: ['status', 'reason'],
   })
   updateCourseStatus(
-    @Param('id') id: string,
-    @Body() body: { status: string },
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdateCourseStatusDto,
+    @CurrentUser() adminUser: AuthUser,
   ) {
-    return this.adminService.updateCourseStatus(id, body.status);
+    return this.adminService.updateCourseStatus(
+      id,
+      body.status,
+      adminUser.id,
+      body.reason,
+    );
   }
 
   @Post('courses/:id/delete')
   @Audited('admin.course.deleted', { targetType: 'course', targetParam: 'id' })
-  deleteCourse(@Param('id') id: string) {
-    return this.adminService.deleteCourse(id);
+  deleteCourse(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() adminUser: AuthUser,
+  ) {
+    return this.adminService.deleteCourse(id, adminUser.id);
   }
 
   // ── Financial Ledger & CSV Export ──────────────────────────────────────────
@@ -182,6 +237,13 @@ export class AdminController {
 
   @Get('transactions/export-csv')
   @Audited('admin.transactions.exported')
+  @Header('Content-Type', 'text/csv; charset=utf-8')
+  @Header(
+    'Content-Disposition',
+    'attachment; filename="axumia-transactions.csv"',
+  )
+  @Header('Cache-Control', 'no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
   async exportTransactionsCsv() {
     return this.adminService.exportTransactionsCsv();
   }
@@ -197,7 +259,7 @@ export class AdminController {
     targetType: 'category',
     bodyFields: ['name', 'slug'],
   })
-  createCategory(@Body() body: { name: string; slug?: string; icon?: string }) {
+  createCategory(@Body() body: CreateCategoryDto) {
     return this.adminService.createCategory(body);
   }
 
@@ -208,8 +270,8 @@ export class AdminController {
     bodyFields: ['name', 'slug'],
   })
   updateCategory(
-    @Param('id') id: string,
-    @Body() body: { name?: string; slug?: string; icon?: string },
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdateCategoryDto,
   ) {
     return this.adminService.updateCategory(id, body);
   }
@@ -219,7 +281,7 @@ export class AdminController {
     targetType: 'category',
     targetParam: 'id',
   })
-  deleteCategory(@Param('id') id: string) {
+  deleteCategory(@Param('id', ParseUUIDPipe) id: string) {
     return this.adminService.deleteCategory(id);
   }
 
@@ -271,6 +333,7 @@ export class AdminController {
     targetParam: 'queueName',
   })
   retryFailedJobs(@Param('queueName') queueName: string) {
+    // Every queue in ALL_QUEUES (src/queue/queue.constants.ts); others answer 400.
     return this.adminService.retryFailedJobs(queueName);
   }
 }

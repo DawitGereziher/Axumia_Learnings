@@ -1,4 +1,5 @@
 import {
+  IsIn,
   IsOptional,
   IsString,
   MaxLength,
@@ -262,6 +263,12 @@ export class CreateInstructorReviewDto {
 }
 
 export class UpdateKycStatusDto {
-  @IsString()
+  @IsIn(['approved', 'rejected'])
   status!: 'approved' | 'rejected';
+
+  /** Shown to the instructor when the application is rejected */
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  notes?: string;
 }

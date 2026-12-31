@@ -1,11 +1,20 @@
+import { generateKeyPairSync } from 'crypto';
 import {
   collectEnvErrors,
+  credentialKeyError,
   isPlaceholder,
   validateEnv,
   RawEnv,
 } from './env.validation';
 
 const strong = (n: number, ch = 'k') => ch.repeat(n);
+
+const rsaPem = (bits: number) =>
+  generateKeyPairSync('rsa', { modulusLength: bits }).privateKey.export({
+    type: 'pkcs8',
+    format: 'pem',
+  }) as string;
+const SIGNING_KEY = rsaPem(2048);
 
 function validProductionEnv(): RawEnv {
   return {
@@ -22,6 +31,7 @@ function validProductionEnv(): RawEnv {
     FRONTEND_URL: 'https://learn.axumia.com',
     API_PUBLIC_URL: 'https://api.axumia.com',
     TRUST_PROXY: '1',
+    CREDENTIAL_SIGNING_KEY: SIGNING_KEY,
   };
 }
 
@@ -212,5 +222,166 @@ describe('environment validation', () => {
       expect(errors).toMatch(/SELLER_VAT_RATE_PERCENT must be an integer/);
       expect(errors).toMatch(/PAYOUT_WITHHOLDING_PERCENT must be an integer/);
     });
+  });
+
+  describe('learning settings (phase 4)', () => {
+    it('requires a certificate signing key in production', () => {
+      const env = validProductionEnv();
+      delete env.CREDENTIAL_SIGNING_KEY;
+      expect(collectEnvErrors(env)).toContain(
+        'CREDENTIAL_SIGNING_KEY is required in production',
+      );
+    });
+
+    it('accepts a PEM key with escaped line breaks, as hosting panels store it', () => {
+      expect(credentialKeyError(SIGNING_KEY.replace(/\n/g, '\\n'))).toBeNull();
+    });
+
+    it('rejects keys that are not RSA, too short or unreadable', () => {
+      const ec = generateKeyPairSync('ec', {
+        namedCurve: 'P-256',
+      }).privateKey.export({
+        type: 'pkcs8',
+        format: 'pem',
+      }) as string;
+      expect(credentialKeyError(ec)).toBe('must be an RSA private key');
+      expect(credentialKeyError(rsaPem(1024))).toBe(
+        'must be at least 2048 bits',
+      );
+      expect(credentialKeyError('not a key')).toBe(
+        'is not a readable PEM private key',
+      );
+    });
+
+    it('checks the quiz grace period', () => {
+      expect(
+        collectEnvErrors({
+          DATABASE_URL: 'x',
+          JWT_SECRET: 'd',
+          QUIZ_SUBMIT_GRACE_SECONDS: '9000',
+        }),
+      ).toEqual([expect.stringContaining('QUIZ_SUBMIT_GRACE_SECONDS')]);
+    });
+  });
+  describe('interoperability settings (phase 5)', () => {
+    it('accepts a full phase 5 production setup', () => {
+      const env = {
+        ...validProductionEnv(),
+        LTI_TOOL_PRIVATE_KEY: rsaPem(2048),
+        XAPI_LRS_ENDPOINT: 'https://lrs.example.org/xapi/',
+        XAPI_LRS_USERNAME: 'key',
+        XAPI_LRS_PASSWORD: 'secret',
+        CONTENT_ORIGIN: 'https://content.axumia.com',
+        API_CONTRACT_VERSION: '1.2.0',
+      };
+      expect(collectEnvErrors(env)).toEqual([]);
+    });
+
+    it('refuses an unsafe content host, a weak LTI key and a half-set LRS', () => {
+      const errors = collectEnvErrors({
+        ...validProductionEnv(),
+        LTI_TOOL_PRIVATE_KEY: rsaPem(1024),
+        XAPI_LRS_ENDPOINT: 'http://lrs.example.org/xapi/',
+        CONTENT_ORIGIN: 'https://learn.axumia.com',
+        API_CONTRACT_VERSION: 'v1',
+        OUTBOUND_ALLOW_PRIVATE: 'true',
+      }).join('\n');
+      expect(errors).toMatch(/LTI_TOOL_PRIVATE_KEY must be at least 2048 bits/);
+      expect(errors).toMatch(/XAPI_LRS_ENDPOINT must use https in production/);
+      expect(errors).toMatch(
+        /XAPI_LRS_USERNAME and XAPI_LRS_PASSWORD are required/,
+      );
+      expect(errors).toMatch(/CONTENT_ORIGIN must be its own host/);
+      expect(errors).toMatch(/API_CONTRACT_VERSION must look like 1.2.3/);
+      expect(errors).toMatch(
+        /OUTBOUND_ALLOW_PRIVATE must not be true in production/,
+      );
+    });
+  });
+  describe('privacy (phase 7)', () => {
+    it('accepts the defaults and sensible values', () => {
+      expect(collectEnvErrors(validProductionEnv())).toEqual([]);
+      expect(
+        collectEnvErrors({
+          ...validProductionEnv(),
+          PRIVACY_MIN_AGE: '13',
+          PRIVACY_CONSENT_AGE: '18',
+          LEGAL_TERMS_VERSION: '2027-01-10',
+          PRIVACY_PARTICIPATION_GATE: 'off',
+        }),
+      ).toEqual([]);
+    });
+
+    it('rejects ages in the wrong order, bad versions and an unknown gate value', () => {
+      const errors = collectEnvErrors({
+        ...validProductionEnv(),
+        PRIVACY_MIN_AGE: '16',
+        PRIVACY_CONSENT_AGE: '13',
+        LEGAL_PRIVACY_VERSION: 'v1 <script>',
+        PRIVACY_PARTICIPATION_GATE: 'maybe',
+        RETENTION_FINANCE_DAYS: '30',
+      }).join('\n');
+      expect(errors).toMatch(/PRIVACY_MIN_AGE cannot be above/);
+      expect(errors).toMatch(/LEGAL_PRIVACY_VERSION must be a short version/);
+      expect(errors).toMatch(/PRIVACY_PARTICIPATION_GATE must be on or off/);
+      expect(errors).toMatch(/RETENTION_FINANCE_DAYS/);
+    });
+  });
+  describe('logging, metrics and error tracking', () => {
+    it('accepts valid settings', () => {
+      expect(
+        collectEnvErrors({
+          ...validProductionEnv(),
+          LOG_FORMAT: 'json',
+          LOG_LEVEL: 'warn',
+          METRICS_TOKEN: 'm'.repeat(40),
+          SENTRY_DSN: 'https://abc123@errors.axumia.com/4',
+        }),
+      ).toEqual([]);
+    });
+
+    it('rejects unknown levels and formats, short tokens and bad DSNs', () => {
+      const errors = collectEnvErrors({
+        ...validProductionEnv(),
+        LOG_FORMAT: 'xml',
+        LOG_LEVEL: 'loud',
+        METRICS_TOKEN: 'short',
+        SENTRY_DSN: 'http://errors.axumia.com/4',
+      }).join('\n');
+      expect(errors).toMatch(/LOG_FORMAT must be json or pretty/);
+      expect(errors).toMatch(/LOG_LEVEL must be one of/);
+      expect(errors).toMatch(/METRICS_TOKEN must be at least 32/);
+      expect(errors).toMatch(/SENTRY_DSN must look like/);
+    });
+
+    it('rejects a placeholder metrics token and plain-http DSN in production', () => {
+      const errors = collectEnvErrors({
+        ...validProductionEnv(),
+        METRICS_TOKEN: 'replace-me-with-a-long-random-token-value',
+        SENTRY_DSN: 'http://key@errors.axumia.com/4',
+      }).join('\n');
+      expect(errors).toMatch(/METRICS_TOKEN is still a placeholder/);
+      expect(errors).toMatch(/SENTRY_DSN must use https in production/);
+    });
+  });
+
+  it('accepts the three process roles and rejects anything else', () => {
+    for (const role of ['all', 'api', 'worker']) {
+      expect(
+        collectEnvErrors({ ...validProductionEnv(), APP_ROLE: role }),
+      ).toEqual([]);
+    }
+    expect(
+      collectEnvErrors({ ...validProductionEnv(), APP_ROLE: 'web' }).join('\n'),
+    ).toMatch(/APP_ROLE must be all, api or worker/);
+  });
+  it('refuses sample hosts for the public URLs in production', () => {
+    const errors = collectEnvErrors({
+      ...validProductionEnv(),
+      FRONTEND_URL: 'https://learn.example.com',
+      API_PUBLIC_URL: 'https://ethiolearn.local',
+    }).join('\n');
+    expect(errors).toMatch(/FRONTEND_URL still points at a sample host/);
+    expect(errors).toMatch(/API_PUBLIC_URL still points at a sample host/);
   });
 });

@@ -6,6 +6,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   UnauthorizedException,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -17,6 +18,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   QUEUE_NOTIFICATIONS,
   JOB_PAYMENT_RECEIVED,
+  JOB_BOOKING_NEW,
+  JOB_BID_ACCEPTED,
 } from '../queue/queue.constants';
 import {
   BookingStatus,
@@ -38,6 +41,9 @@ import { LedgerService } from '../finance/ledger/ledger.service';
 import { FinanceSettings } from '../finance/finance.settings';
 import { ACCOUNT } from '../finance/finance.constants';
 import { fromMinor, minorToNumber, percentOf, toMinor } from '../finance/money';
+import { frontendUrl } from '../config/frontend-url';
+import { NotificationsInboxService } from '../notifications/inbox/notifications-inbox.service';
+import { appMetrics } from '../observability/metrics';
 
 type EntityType = 'course' | 'booking' | 'help_session';
 
@@ -92,6 +98,7 @@ export class PaymentsService {
     private readonly config: ConfigService,
     @InjectQueue(QUEUE_NOTIFICATIONS)
     private readonly notificationsQueue: Queue,
+    @Optional() private readonly inbox?: NotificationsInboxService,
   ) {}
 
   // ── Checkout ────────────────────────────────────────────────────────────────
@@ -106,7 +113,10 @@ export class PaymentsService {
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
     });
-    if (!course) throw new NotFoundException('Course not found');
+    // Drafts and archived courses are not for sale.
+    if (!course || course.status !== 'published') {
+      throw new NotFoundException('Course not found');
+    }
     const price = toMinor(course.price.toString());
     if (price === 0n) {
       throw new BadRequestException(
@@ -453,6 +463,7 @@ export class PaymentsService {
 
     const valid = this.chapa.verifyWebhookSignature(rawBody, signature);
     const record = async (outcome: string) => {
+      appMetrics.paymentWebhooks.inc({ outcome });
       try {
         await this.prisma.paymentWebhookEvent.create({
           data: {
@@ -537,6 +548,21 @@ export class PaymentsService {
     };
   }
 
+  /** Chapa's GET callback: look the payment up by its reference and confirm it with Chapa. */
+  async confirmByReference(txRef: string) {
+    const ref = (txRef ?? '').trim();
+    if (!ref || ref.length > 100) return { received: true, status: 'ignored' };
+    const transaction = await this.prisma.transaction.findFirst({
+      where: { provider_tx_ref: ref, provider: 'chapa' },
+      select: { id: true, status: true },
+    });
+    if (!transaction) return { received: true, status: 'ignored' };
+    const status = FINAL_STATUSES.includes(transaction.status)
+      ? transaction.status
+      : await this.confirmWithGateway(transaction.id);
+    return { received: true, status };
+  }
+
   /** Ask Chapa what happened to a payment and act on the answer. Returns the new status. */
   async confirmWithGateway(transactionId: string): Promise<string> {
     const t = await this.prisma.transaction.findUniqueOrThrow({
@@ -547,6 +573,7 @@ export class PaymentsService {
     try {
       response = await this.chapa.verifyTransaction(t.provider_tx_ref);
     } catch (err) {
+      appMetrics.paymentVerifications.inc({ outcome: 'error' });
       this.logger.warn(
         `Chapa verify for ${t.provider_tx_ref} failed: ${(err as Error).message}`,
       );
@@ -557,6 +584,7 @@ export class PaymentsService {
       amount: t.amount,
       currency: t.currency,
     });
+    appMetrics.paymentVerifications.inc({ outcome: verdict.outcome });
 
     if (verdict.outcome === 'success') {
       if (verdict.overpaidMinor > 0n) {
@@ -592,11 +620,22 @@ export class PaymentsService {
       });
       if (!t) return;
       const meta = (t.metadata ?? {}) as Record<string, unknown>;
+      const itemTitle = (meta.item_title as string) || 'Axumia purchase';
+      await this.inbox?.notifyEvent(
+        t.user_id,
+        'payment_received',
+        {
+          amount: String(Number(t.amount)),
+          currency: t.currency,
+          item: itemTitle,
+        },
+        '/dashboard',
+      );
       await this.notificationsQueue.add(JOB_PAYMENT_RECEIVED, {
         email: t.user.email,
         amount: Number(t.amount),
         currency: t.currency,
-        itemTitle: (meta.item_title as string) || 'Axumia purchase',
+        itemTitle,
       });
       if (result.refundedLatePayment || !result.entityId) return;
 
@@ -608,8 +647,18 @@ export class PaymentsService {
             student: { select: { first_name: true, last_name: true } },
           },
         });
+        await this.inbox?.notifyEvent(
+          booking?.instructor.user_id,
+          'booking_requested',
+          {
+            student:
+              `${booking?.student.first_name || ''} ${booking?.student.last_name || ''}`.trim() ||
+              undefined,
+          },
+          '/instructor/bookings',
+        );
         if (booking?.instructor.user.email) {
-          await this.notificationsQueue.add('booking_new', {
+          await this.notificationsQueue.add(JOB_BOOKING_NEW, {
             instructorEmail: booking.instructor.user.email,
             bookingId: booking.id,
             studentName:
@@ -626,7 +675,19 @@ export class PaymentsService {
             request: { select: { title: true } },
           },
         });
+        // The helper learns the bid was accepted only once the student has paid.
+        await this.inbox?.notifyEvent(
+          session?.helper.user_id,
+          'bid_accepted',
+          { request: session?.request.title },
+          '/help-requests/bids',
+        );
         if (session?.helper.user.email) {
+          await this.notificationsQueue.add(JOB_BID_ACCEPTED, {
+            email: session.helper.user.email,
+            requestTitle: session.request.title,
+            sessionId: session.id,
+          });
           await this.notificationsQueue.add(JOB_PAYMENT_RECEIVED, {
             email: session.helper.user.email,
             amount: Number(t.amount),
@@ -660,6 +721,7 @@ export class PaymentsService {
       reason: reason || 'Customer requested refund',
       requestedBy: requestedByUserId,
     });
+    if (outcome.status !== 'failed') await this.notifyRefund(txRef, outcome);
     return {
       status: outcome.status === 'succeeded' ? 'success' : outcome.status,
       message: outcome.message,
@@ -668,6 +730,30 @@ export class PaymentsService {
       refundId: outcome.refundId,
       transactionStatus: outcome.transactionStatus,
     };
+  }
+
+  /** In-app entry for the buyer when an admin refunds a payment. Never throws. */
+  private async notifyRefund(
+    txRef: string,
+    outcome: { status: string; amount: number },
+  ) {
+    if (!this.inbox) return;
+    try {
+      const t = await this.prisma.transaction.findFirst({
+        where: { provider_tx_ref: txRef },
+        select: { user_id: true, currency: true },
+      });
+      await this.inbox.notifyEvent(
+        t?.user_id,
+        outcome.status === 'succeeded' ? 'refund_sent' : 'refund_started',
+        { amount: String(outcome.amount), currency: t?.currency ?? 'ETB' },
+        '/dashboard',
+      );
+    } catch (err) {
+      this.logger.warn(
+        `Could not write the refund inbox entry for ${txRef}: ${(err as Error).message}`,
+      );
+    }
   }
 
   // ── History ─────────────────────────────────────────────────────────────────
@@ -701,7 +787,17 @@ export class PaymentsService {
       }),
       this.prisma.transaction.count({ where: { user_id: userId } }),
     ]);
-    return { data, total, page: current, limit: take };
+    // metadata holds internal checkout details (commission rate, coupon reservation keys);
+    // the buyer sees only what was bought.
+    return {
+      data: data.map(({ metadata, ...t }) => ({
+        ...t,
+        item: purchasedItem(metadata),
+      })),
+      total,
+      page: current,
+      limit: take,
+    };
   }
 
   // ── Instructor earnings and payouts ─────────────────────────────────────────
@@ -814,18 +910,42 @@ export class PaymentsService {
 
   requestInstructorPayout(
     instructorUserId: string,
-    dto: { amount: number; method: string; account_details: string },
+    dto: {
+      amount: number;
+      method: string;
+      account_details: string;
+      confirmation_code?: string;
+    },
   ) {
     return this.payouts.request(instructorUserId, dto);
   }
 
   private urls(): { frontendUrl: string; apiUrl: string } {
     return {
-      frontendUrl:
-        this.config.get<string>('FRONTEND_URL') || 'http://localhost:3002',
+      frontendUrl: frontendUrl(this.config.get<string>('FRONTEND_URL')),
       apiUrl:
         this.config.get<string>('API_PUBLIC_URL') ||
         `http://localhost:${this.config.get<string>('PORT') || 3000}`,
     };
   }
+}
+
+/** The buyer-facing description of what a transaction paid for. */
+export function purchasedItem(metadata: unknown): {
+  type: string | null;
+  id: string | null;
+  title: string | null;
+  slug: string | null;
+} {
+  const meta =
+    metadata && typeof metadata === 'object'
+      ? (metadata as Record<string, unknown>)
+      : {};
+  const text = (v: unknown) => (typeof v === 'string' ? v : null);
+  return {
+    type: text(meta.entity_type),
+    id: text(meta.entity_id),
+    title: text(meta.item_title),
+    slug: text(meta.course_slug),
+  };
 }

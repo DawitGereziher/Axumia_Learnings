@@ -15,6 +15,13 @@ export interface CspOptions {
   dev?: boolean;
   /** Where browsers send violation reports, if anywhere. */
   reportUri?: string;
+  /** Origin that serves course packages (CONTENT_ORIGIN); the package player frames it. */
+  contentOrigin?: string;
+  /**
+   * LMS origins allowed to frame this page and receive its form posts. Only the /lti pages pass
+   * these (LTI_FRAME_ANCESTORS); every other page refuses framing.
+   */
+  lmsOrigins?: string[];
 }
 
 const MEDIA_HOSTS = ['https://*.r2.dev', 'https://*.r2.cloudflarestorage.com'];
@@ -35,8 +42,17 @@ function origin(url?: string): string | null {
   }
 }
 
-export function buildCsp({ nonce, apiUrl, dev = false, reportUri }: CspOptions): string {
+export function buildCsp({
+  nonce,
+  apiUrl,
+  dev = false,
+  reportUri,
+  contentOrigin,
+  lmsOrigins,
+}: CspOptions): string {
   const api = origin(apiUrl);
+  const content = origin(contentOrigin);
+  const lms = lmsOrigins?.map((o) => origin(o)).filter((o): o is string => !!o);
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
     'script-src': ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...(dev ? ["'unsafe-eval'"] : [])],
@@ -45,12 +61,12 @@ export function buildCsp({ nonce, apiUrl, dev = false, reportUri }: CspOptions):
     'img-src': ["'self'", 'data:', 'blob:', ...IMAGE_HOSTS],
     'media-src': ["'self'", 'blob:', ...MEDIA_HOSTS],
     'connect-src': ["'self'", ...(api ? [api] : []), ...MEDIA_HOSTS, ...(dev ? ['ws:', 'wss:'] : [])],
-    'frame-src': [...YOUTUBE],
+    'frame-src': [...YOUTUBE, ...(content ? [content] : [])],
     'worker-src': ["'self'", 'blob:'],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],
-    'form-action': ["'self'"],
-    'frame-ancestors': ["'none'"],
+    'form-action': ["'self'", ...(lms ?? [])],
+    'frame-ancestors': lms ? (lms.length ? lms : ["'none'"]) : ["'none'"],
   };
   const parts = Object.entries(directives).map(([k, v]) => `${k} ${v.join(' ')}`);
   if (!dev) parts.push('upgrade-insecure-requests');
@@ -58,12 +74,28 @@ export function buildCsp({ nonce, apiUrl, dev = false, reportUri }: CspOptions):
   return parts.join('; ');
 }
 
-/** Headers sent with every page, alongside the CSP. */
-export function securityHeaders(dev: boolean): Record<string, string> {
+/** LTI_FRAME_ANCESTORS: LMS origins, separated by spaces or commas. */
+export function parseOrigins(value?: string): string[] {
+  return (value ?? '')
+    .split(/[\s,]+/)
+    .map((v) => origin(v))
+    .filter((v): v is string => !!v && /^https?:\/\//.test(v));
+}
+
+/** Pages an LMS may frame: the launch, the content picker and the embedded course player. */
+export function isLtiPath(pathname: string): boolean {
+  return pathname === '/lti' || pathname.startsWith('/lti/');
+}
+
+/**
+ * Headers sent with every page, alongside the CSP. Framable pages drop X-Frame-Options, which can't
+ * name origins; their CSP frame-ancestors decides instead.
+ */
+export function securityHeaders(dev: boolean, framable = false): Record<string, string> {
   return {
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'X-Content-Type-Options': 'nosniff',
-    'X-Frame-Options': 'DENY',
+    ...(framable ? {} : { 'X-Frame-Options': 'DENY' }),
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
     'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
     ...(dev ? {} : { 'Strict-Transport-Security': 'max-age=63072000; includeSubDomains' }),

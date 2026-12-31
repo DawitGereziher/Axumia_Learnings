@@ -1,5 +1,7 @@
+import type { Request } from 'express';
 import {
   Controller,
+  Delete,
   Get,
   Patch,
   Post,
@@ -10,6 +12,7 @@ import {
   UseInterceptors,
   UploadedFile,
   ParseIntPipe,
+  ParseUUIDPipe,
   DefaultValuePipe,
   Req,
   HttpCode,
@@ -30,7 +33,10 @@ import {
   CurrentUser,
   AuthUser,
 } from '../common/decorators/current-user.decorator';
+import { InstructorOnboardingService } from './onboarding/instructor-onboarding.service';
+import { AccountSessionsService } from './sessions/account-sessions.service';
 import { UsersService } from './users.service';
+import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import {
   SubmitInstructorProfileDto,
@@ -40,9 +46,11 @@ import {
   UpdateKycStatusDto,
 } from './dto/instructor-profile.dto';
 import { StorageService } from '../storage/storage.service';
+import { AdminService } from '../admin/admin.service';
 import { BadRequestException } from '@nestjs/common';
 import { Public, RequireVerifiedEmail } from '../identity/identity.decorators';
 import { Audited } from '../identity/audited.decorator';
+import { RequireParticipation } from '../privacy/age/participation.guard';
 
 @ApiTags('Users')
 @ApiBearerAuth()
@@ -51,6 +59,9 @@ export class UsersController {
   constructor(
     private usersService: UsersService,
     private storageService: StorageService,
+    private adminService: AdminService,
+    private sessions: AccountSessionsService,
+    private onboarding: InstructorOnboardingService,
   ) {}
 
   // ── Student: My Profile ──────────────────────────────────────────────────
@@ -71,6 +82,56 @@ export class UsersController {
   })
   async updateMe(@CurrentUser() user: AuthUser, @Body() dto: UpdateProfileDto) {
     return this.usersService.updateProfile(user.id, dto);
+  }
+
+  @Patch('me/preferences')
+  @UseGuards(DAuthGuard)
+  @ApiOperation({
+    summary: 'Set language, time zone and calendar (null clears a choice)',
+  })
+  async updatePreferences(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: UpdatePreferencesDto,
+  ) {
+    return this.usersService.updatePreferences(user.id, dto);
+  }
+
+  // ── Becoming an instructor (part 13) ─────────────────────────────────────
+
+  @Get('me/instructor-onboarding')
+  @ApiOperation({
+    summary:
+      'My steps from sign-up to teaching: profile, photo, identity check, first course',
+  })
+  instructorOnboarding(@CurrentUser('id') userId: string) {
+    return this.onboarding.forUser(userId);
+  }
+
+  // ── Where I'm signed in (part 12) ────────────────────────────────────────
+
+  @Get('me/sessions')
+  @ApiOperation({
+    summary: 'The devices and browsers my account is signed in on',
+  })
+  listMySessions(@CurrentUser() user: AuthUser) {
+    return this.sessions.list(user);
+  }
+
+  @Post('me/sessions/sign-out-others')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Sign out everywhere except here' })
+  signOutOtherSessions(@CurrentUser() user: AuthUser, @Req() req: Request) {
+    return this.sessions.revokeOthers(user, req);
+  }
+
+  @Delete('me/sessions/:id')
+  @ApiOperation({ summary: 'Sign out one device or browser' })
+  signOutSession(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Req() req: Request,
+  ) {
+    return this.sessions.revoke(user, id, req);
   }
 
   // ── Student: Avatar Upload ───────────────────────────────────────────────
@@ -153,6 +214,7 @@ export class UsersController {
   // ── Instructor: KYC ──────────────────────────────────────────────────────
 
   @Post('me/instructor-profile')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @UseGuards(DAuthGuard)
   @ApiOperation({
@@ -166,6 +228,7 @@ export class UsersController {
   }
 
   @Post('me/kyc')
+  @RequireParticipation()
   @UseGuards(DAuthGuard)
   @ApiOperation({
     summary:
@@ -176,6 +239,16 @@ export class UsersController {
     @Body() dto: SubmitKycApplicationDto,
   ) {
     return this.usersService.submitKycApplication(user.id, dto);
+  }
+
+  @Get('me/kyc')
+  @UseGuards(DAuthGuard)
+  @ApiOperation({
+    summary:
+      'Your own KYC application and its review status (decrypted for you only)',
+  })
+  async getOwnKyc(@CurrentUser() user: AuthUser) {
+    return this.usersService.getOwnKycApplication(user.id);
   }
 
   @Patch('me/instructor-profile/rich')
@@ -232,6 +305,7 @@ export class UsersController {
   // ── Public: Instructor Reviews ────────────────────────────────────────────
 
   @Post('instructors/:profileId/reviews')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @UseGuards(DAuthGuard)
   @HttpCode(HttpStatus.CREATED)
@@ -285,9 +359,16 @@ export class UsersController {
   @Roles('admin')
   @ApiOperation({ summary: '[Admin] Approve or reject instructor KYC' })
   async updateKyc(
-    @Param('userId') userId: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
     @Body() dto: UpdateKycStatusDto,
+    @CurrentUser() admin: AuthUser,
   ) {
-    return this.usersService.updateKycStatus(userId, dto.status);
+    // One code path for KYC decisions: the admin service's (A-05).
+    return this.adminService.updateKycStatusForUser(
+      userId,
+      dto.status,
+      dto.notes,
+      admin.id,
+    );
   }
 }

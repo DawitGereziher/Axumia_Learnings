@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { authFetch } from '@/lib/auth';
+import { useTranslations } from 'next-intl';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -24,6 +25,7 @@ export default function InstructorResponseForm({
   onResponseSubmitted,
   onCancel,
 }: InstructorResponseFormProps) {
+  const t = useTranslations('ui.reviewsInstructorResponseForm');
   const [response, setResponse] = useState(existingResponse?.response || '');
   const [isPublic, setIsPublic] = useState(existingResponse?.is_public ?? true);
   const [submitting, setSubmitting] = useState(false);
@@ -32,7 +34,7 @@ export default function InstructorResponseForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!response.trim()) {
-      setError('Please enter a response');
+      setError(t('pleaseEnterAResponse'));
       return;
     }
 
@@ -51,7 +53,7 @@ export default function InstructorResponseForm({
 
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.message || 'Failed to submit response');
+        throw new Error(data.message || t('failedToSubmitResponse'));
       }
 
       if (onResponseSubmitted) onResponseSubmitted();
@@ -72,7 +74,7 @@ export default function InstructorResponseForm({
 
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.message || 'Failed to toggle visibility');
+        throw new Error(data.message || t('failedToToggleVisibility'));
       }
 
       setIsPublic(!isPublic);
@@ -83,7 +85,7 @@ export default function InstructorResponseForm({
 
   const handleDelete = async () => {
     if (!existingResponse) return;
-    if (!confirm('Are you sure you want to delete this response?')) return;
+    if (!confirm(t('areYouSureYou'))) return;
 
     try {
       const res = await authFetch(`/api/reviews/instructor-responses/${existingResponse.id}`, {
@@ -92,7 +94,7 @@ export default function InstructorResponseForm({
 
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.message || 'Failed to delete response');
+        throw new Error(data.message || t('failedToDeleteResponse'));
       }
 
       if (onResponseSubmitted) onResponseSubmitted();
@@ -109,8 +111,8 @@ export default function InstructorResponseForm({
       borderRadius: 12,
       marginTop: '1rem',
     }}>
-      <h4 style={{ fontWeight: 600, color: '#fde047', marginBottom: '1rem', fontSize: '1rem' }}>
-        {existingResponse ? 'Edit Your Response' : 'Respond as Instructor'}
+      <h4 style={{ fontWeight: 600, color: 'var(--highlight-text)', marginBottom: '1rem', fontSize: '1rem' }}>
+        {existingResponse ? t('editYourResponse') : t('respondAsInstructor')}
       </h4>
 
       {error && (
@@ -119,7 +121,7 @@ export default function InstructorResponseForm({
           border: '1px solid rgba(239,68,68,0.3)',
           borderRadius: 8,
           padding: '0.75rem',
-          color: '#fca5a5',
+          color: 'var(--error)',
           marginBottom: '1rem',
           fontSize: '0.9rem',
         }}>
@@ -128,18 +130,18 @@ export default function InstructorResponseForm({
       )}
 
       <form onSubmit={handleSubmit}>
-        <textarea
+        <textarea aria-label={t('thankTheStudentFor')}
           value={response}
           onChange={(e) => setResponse(e.target.value)}
-          placeholder="Thank the student for their feedback and address any specific points they mentioned..."
+          placeholder={t('thankTheStudentFor')}
           rows={4}
           style={{
             width: '100%',
             padding: '0.75rem',
             borderRadius: 8,
             border: '1px solid #22c55e',
-            background: '#09090b',
-            color: '#fff',
+            background: 'var(--card-bg)',
+            color: 'var(--text-primary)',
             fontSize: '0.95rem',
             resize: 'vertical',
             marginBottom: '1rem',
@@ -155,7 +157,7 @@ export default function InstructorResponseForm({
             style={{ accentColor: '#22c55e' }}
           />
           <label htmlFor="isPublic" style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', cursor: 'pointer' }}>
-            Make response visible to all students
+            {t('makeResponseVisibleTo')}
           </label>
         </div>
 
@@ -171,7 +173,7 @@ export default function InstructorResponseForm({
               cursor: submitting || !response.trim() ? 'not-allowed' : 'pointer',
             }}
           >
-            {submitting ? 'Submitting...' : existingResponse ? 'Update Response' : 'Submit Response'}
+            {submitting ? t('submitting') : existingResponse ? t('updateResponse') : t('submitResponse')}
           </button>
 
           {existingResponse && (
@@ -183,13 +185,13 @@ export default function InstructorResponseForm({
                   padding: '0.6rem 1.2rem',
                   borderRadius: 8,
                   background: isPublic ? '#374151' : '#16a34a',
-                  color: '#fff',
+                  color: 'var(--text-primary)',
                   border: 'none',
                   cursor: 'pointer',
                   fontSize: '0.9rem',
                 }}
               >
-                {isPublic ? 'Hide' : 'Show'}
+                {isPublic ? t('hide') : t('show')}
               </button>
               <button
                 type="button"
@@ -204,7 +206,7 @@ export default function InstructorResponseForm({
                   fontSize: '0.9rem',
                 }}
               >
-                Delete
+                {t('delete')}
               </button>
             </>
           )}
@@ -223,7 +225,7 @@ export default function InstructorResponseForm({
                 fontSize: '0.9rem',
               }}
             >
-              Cancel
+              {t('cancel')}
             </button>
           )}
         </div>

@@ -34,10 +34,14 @@ class InstructorProvider extends ChangeNotifier {
     }
   }
 
-  Future<({bool success, String? errorMessage})> requestPayout({
+  /// Asks for a payout. A first payout to a new account answers with the reason code
+  /// DESTINATION_CONFIRMATION_REQUIRED: the server mails a 6-digit code, and the same request is
+  /// sent again with [confirmationCode]. MFA_REQUIRED means two-step sign-in must be on first.
+  Future<({bool success, String? errorMessage, String? code})> requestPayout({
     required double amount,
     required String method,
     required String accountDetails,
+    String? confirmationCode,
   }) async {
     _isSubmittingPayout = true;
     notifyListeners();
@@ -49,6 +53,8 @@ class InstructorProvider extends ChangeNotifier {
           'amount': amount,
           'method': method,
           'account_details': accountDetails,
+          if (confirmationCode != null && confirmationCode.trim().isNotEmpty)
+            'confirmation_code': confirmationCode.trim(),
         },
       );
 
@@ -56,16 +62,15 @@ class InstructorProvider extends ChangeNotifier {
         await fetchEarnings();
         _isSubmittingPayout = false;
         notifyListeners();
-        return (success: true, errorMessage: null);
-      } else {
-        _isSubmittingPayout = false;
-        notifyListeners();
-        return (success: false, errorMessage: res.errorMessage ?? 'Payout request failed');
+        return (success: true, errorMessage: null, code: null);
       }
+      _isSubmittingPayout = false;
+      notifyListeners();
+      return (success: false, errorMessage: res.errorMessage ?? 'Payout request failed', code: res.code);
     } catch (e) {
       _isSubmittingPayout = false;
       notifyListeners();
-      return (success: false, errorMessage: e.toString());
+      return (success: false, errorMessage: e.toString(), code: null);
     }
   }
 }

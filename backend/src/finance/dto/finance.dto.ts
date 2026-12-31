@@ -31,6 +31,12 @@ export class PayoutRequestDto {
   @MinLength(5)
   @MaxLength(200)
   account_details!: string;
+
+  /** The 6-digit code emailed when this destination has not been paid to before */
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{6}$/)
+  confirmation_code?: string;
 }
 
 export const PAYOUT_DECISIONS = [

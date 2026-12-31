@@ -1,0 +1,85 @@
+# Monitoring for the API with the Prometheus Operator (kube-prometheus-stack).
+# Apply only where the operator's CRDs are installed:  kubectl apply -f k8s/monitoring.yaml
+# What each metric and alert means: docs/operations/OBSERVABILITY.md
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: axumia-api
+  namespace: ethiolearn
+spec:
+  selector:
+    matchLabels:
+      app: backend
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+      # The same METRICS_TOKEN the API reads from ethiolearn-secrets
+      authorization:
+        type: Bearer
+        credentials:
+          name: ethiolearn-secrets
+          key: METRICS_TOKEN
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: axumia-api-alerts
+  namespace: ethiolearn
+spec:
+  groups:
+    - name: axumia-api
+      rules:
+        - alert: AxumiaApiDown
+          expr: absent(up{namespace="ethiolearn", service="backend-service"} == 1)
+          for: 5m
+          labels: { severity: critical }
+          annotations:
+            summary: No API pod has answered a metrics scrape for 5 minutes
+        - alert: AxumiaHighErrorRate
+          expr: |
+            sum(rate(http_request_duration_seconds_count{namespace="ethiolearn", status=~"5.."}[5m]))
+              / clamp_min(sum(rate(http_request_duration_seconds_count{namespace="ethiolearn"}[5m])), 1e-9) > 0.02
+          for: 10m
+          labels: { severity: critical }
+          annotations:
+            summary: More than 2% of API requests failed with a server error for 10 minutes
+        - alert: AxumiaSlowRequests
+          expr: |
+            histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{namespace="ethiolearn", route!~"not_found|other"}[5m]))) > 2
+          for: 15m
+          labels: { severity: warning }
+          annotations:
+            summary: The slowest 5% of API requests took over 2 seconds for 15 minutes
+        - alert: AxumiaQueueBacklog
+          expr: max by (queue) (queue_jobs{namespace="ethiolearn", state="waiting"}) > 500
+          for: 15m
+          labels: { severity: warning }
+          annotations:
+            summary: "Queue {{ $labels.queue }} has had over 500 waiting jobs for 15 minutes"
+        - alert: AxumiaJobsFailing
+          expr: sum by (queue) (increase(queue_jobs{namespace="ethiolearn", state="failed"}[30m])) > 10
+          labels: { severity: warning }
+          annotations:
+            summary: "More than 10 jobs in queue {{ $labels.queue }} failed for good in 30 minutes"
+        - alert: AxumiaPaymentMismatch
+          expr: sum(increase(payment_verifications_total{namespace="ethiolearn", outcome="mismatch"}[1h])) > 0
+          labels: { severity: critical }
+          annotations:
+            summary: Chapa reported a payment whose amount, currency or reference didn't match; check the security log
+        - alert: AxumiaWebhookSignatureFailures
+          expr: sum(increase(payment_webhooks_total{namespace="ethiolearn", outcome="rejected"}[15m])) > 5
+          labels: { severity: warning }
+          annotations:
+            summary: Several Chapa webhooks had a bad signature; the webhook secret may be wrong or someone is probing
+        - alert: AxumiaEventLoopLag
+          expr: max(nodejs_eventloop_lag_p99_seconds{namespace="ethiolearn"}) > 0.5
+          for: 10m
+          labels: { severity: warning }
+          annotations:
+            summary: An API pod's event loop was blocked for over half a second for 10 minutes
+        - alert: AxumiaClientErrorSpike
+          expr: sum by (platform) (increase(client_errors_total{namespace="ethiolearn"}[15m])) > 50
+          labels: { severity: warning }
+          annotations:
+            summary: "The {{ $labels.platform }} app reported over 50 errors in 15 minutes; a release may be broken"

@@ -25,6 +25,7 @@ export class UpdateProfileDto {
   @MaxLength(30)
   phone?: string;
 
+  // phone is accepted for older clients but not stored on users (no column).
   // NOTE: role, id, email, is_email_verified are intentionally excluded
   // — they cannot be self-assigned by the user.
 }

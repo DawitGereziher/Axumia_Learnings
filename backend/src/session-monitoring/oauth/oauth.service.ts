@@ -10,6 +10,12 @@ import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import * as crypto from 'crypto';
 import { google } from 'googleapis';
+import {
+  InvalidOAuthStateError,
+  OAuthPlatform,
+  signOAuthState,
+  verifyOAuthState,
+} from './oauth-state';
 
 const ALGORITHM = 'aes-256-gcm';
 
@@ -83,6 +89,40 @@ export class OAuthService {
     return k;
   }
 
+  /** The server secret that signs OAuth state (JWT_SECRET, required in every environment). */
+  private get stateSecret(): string {
+    const secret = this.config.get<string>('JWT_SECRET');
+    if (!secret) {
+      throw new InternalServerErrorException(
+        'JWT_SECRET is required to link video accounts',
+      );
+    }
+    return secret;
+  }
+
+  /** Signed, expiring state naming the instructor (X-01). */
+  createState(instructorId: string, platform: OAuthPlatform): string {
+    if (!instructorId) throw new BadRequestException('Sign in to continue');
+    return signOAuthState(this.stateSecret, instructorId, platform);
+  }
+
+  /** The instructor id from a callback's state; 400 when forged, for another platform or expired. */
+  readState(state: string, platform: OAuthPlatform): string {
+    try {
+      return verifyOAuthState(this.stateSecret, state, platform);
+    } catch (err) {
+      if (err instanceof InvalidOAuthStateError) {
+        this.logger.warn(`Rejected ${platform} OAuth callback: ${err.message}`);
+        throw new BadRequestException(
+          err.reason === 'expired'
+            ? 'This link has expired; start connecting your account again'
+            : 'Invalid OAuth state',
+        );
+      }
+      throw err;
+    }
+  }
+
   // ─────────────────────────────────────────────────────────────────────────────
   // Zoom OAuth
   // ─────────────────────────────────────────────────────────────────────────────
@@ -97,9 +137,7 @@ export class OAuthService {
         '/api/session-monitoring/',
       );
     }
-    const state = Buffer.from(
-      JSON.stringify({ instructorId, platform: 'zoom' }),
-    ).toString('base64url');
+    const state = this.createState(instructorId, 'zoom');
     const params = new URLSearchParams({
       response_type: 'code',
       client_id: clientId,
@@ -111,14 +149,7 @@ export class OAuthService {
   }
 
   async handleZoomCallback(code: string, state: string): Promise<void> {
-    let instructorId: string;
-    try {
-      ({ instructorId } = JSON.parse(
-        Buffer.from(state, 'base64url').toString('utf8'),
-      ));
-    } catch {
-      throw new BadRequestException('Invalid OAuth state');
-    }
+    const instructorId = this.readState(state, 'zoom');
 
     const clientId = this.config.getOrThrow('ZOOM_CLIENT_ID');
     const clientSecret = this.config.getOrThrow('ZOOM_CLIENT_SECRET');
@@ -265,9 +296,7 @@ export class OAuthService {
 
   getGoogleAuthUrl(instructorId: string): string {
     const oauth2 = this.getGoogleOAuth2Client();
-    const state = Buffer.from(
-      JSON.stringify({ instructorId, platform: 'google' }),
-    ).toString('base64url');
+    const state = this.createState(instructorId, 'google');
     return oauth2.generateAuthUrl({
       access_type: 'offline',
       prompt: 'consent', // force refresh_token every time
@@ -282,14 +311,7 @@ export class OAuthService {
   }
 
   async handleGoogleCallback(code: string, state: string): Promise<void> {
-    let instructorId: string;
-    try {
-      ({ instructorId } = JSON.parse(
-        Buffer.from(state, 'base64url').toString('utf8'),
-      ));
-    } catch {
-      throw new BadRequestException('Invalid OAuth state');
-    }
+    const instructorId = this.readState(state, 'google');
 
     // Ensure the redirect URI matches what was used in the auth URL
     let redirectUri = this.config.getOrThrow('GOOGLE_MEET_REDIRECT_URI');

@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Patch,
+  Put,
   Delete,
   Param,
   Body,
@@ -10,24 +11,46 @@ import {
   HttpCode,
   HttpStatus,
   Query,
+  ParseUUIDPipe,
+  StreamableFile,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
 } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { diskStorage } from 'multer';
+import { tmpdir } from 'os';
+import { promises as fs } from 'fs';
+import {
+  ApiTags,
+  ApiBearerAuth,
+  ApiOperation,
+  ApiConsumes,
+} from '@nestjs/swagger';
+import { Audited } from '../identity/audited.decorator';
+import { QtiService, MAX_QTI_BYTES } from './qti.service';
 import { DAuthGuard } from '../common/guards/d-auth.guard';
 import {
   CurrentUser,
   AuthUser,
 } from '../common/decorators/current-user.decorator';
 import { QuizService } from './quiz.service';
+import { QuizAttemptsService } from './quiz-attempts.service';
 import { CreateQuizDto } from './dto/create-quiz.dto';
 import { UpdateQuizDto } from './dto/update-quiz.dto';
 import { CreateQuestionDto } from './dto/create-question.dto';
 import { UpdateQuestionDto } from './dto/update-question.dto';
-import { SubmitAttemptDto } from './dto/submit-attempt.dto';
+import { SaveAnswersDto, SubmitAttemptDto } from './dto/submit-attempt.dto';
+import { Throttle } from '@nestjs/throttler';
 
 @ApiTags('Quizzes')
 @Controller('quizzes')
 export class QuizController {
-  constructor(private quiz: QuizService) {}
+  constructor(
+    private quiz: QuizService,
+    private attempts: QuizAttemptsService,
+    private qti: QtiService,
+  ) {}
 
   // ─── Student: Read quiz for a lesson ─────────────────────────────────────────
   // Returns the quiz with questions but WITHOUT correct answers (to prevent cheating)
@@ -46,18 +69,60 @@ export class QuizController {
     return this.quiz.getQuizForLesson(lessonId, user.id);
   }
 
+  // ─── Student: Start (or resume) an attempt ────────────────────────────────────
+
+  @Post(':id/attempts')
+  @UseGuards(DAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary:
+      'Start a quiz attempt, or resume the open one. The server records the start and deadline and returns the questions for this attempt.',
+  })
+  startAttempt(
+    @Param('id', ParseUUIDPipe) quizId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.attempts.start(user.id, quizId);
+  }
+
   // ─── Student: Submit an attempt ───────────────────────────────────────────────
 
   @Post(':id/attempt')
   @UseGuards(DAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Submit a quiz attempt (auto-graded)' })
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary:
+      'Submit a quiz attempt (auto-graded). Pass attempt_id from the start call; untimed quizzes without a draw or shuffle also accept a direct submit.',
+  })
   submitAttempt(
-    @Param('id') quizId: string,
+    @Param('id', ParseUUIDPipe) quizId: string,
     @Body() dto: SubmitAttemptDto,
     @CurrentUser() user: AuthUser,
   ) {
-    return this.quiz.submitAttempt(user.id, quizId, dto);
+    return this.attempts.submit(user.id, quizId, dto);
+  }
+
+  // ─── Student: Save answers while the attempt is open (part 19) ─────────────────
+
+  @Put(':id/attempts/:attemptId/answers')
+  @UseGuards(DAuthGuard)
+  @ApiBearerAuth()
+  @Throttle({
+    short: { limit: 5, ttl: 1000 },
+    long: { limit: 240, ttl: 60_000 },
+  })
+  @ApiOperation({
+    summary:
+      'Save the answers given so far on an open attempt. If time runs out before you submit, these are graded.',
+  })
+  saveAnswers(
+    @Param('id', ParseUUIDPipe) quizId: string,
+    @Param('attemptId', ParseUUIDPipe) attemptId: string,
+    @Body() dto: SaveAnswersDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.attempts.saveAnswers(user.id, quizId, attemptId, dto.answers);
   }
 
   // ─── Student: View my past attempts ──────────────────────────────────────────
@@ -66,8 +131,11 @@ export class QuizController {
   @UseGuards(DAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: "Get the current student's attempts for a quiz" })
-  getMyAttempts(@Param('id') quizId: string, @CurrentUser() user: AuthUser) {
-    return this.quiz.getMyAttempts(user.id, quizId);
+  getMyAttempts(
+    @Param('id', ParseUUIDPipe) quizId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.attempts.mine(user.id, quizId);
   }
 
   // ─── Instructor: Create a quiz for a lesson ───────────────────────────────────
@@ -103,6 +171,58 @@ export class QuizController {
   @ApiOperation({ summary: 'Delete a quiz and all its questions (instructor)' })
   deleteQuiz(@Param('id') quizId: string, @CurrentUser() user: AuthUser) {
     return this.quiz.deleteQuiz(user.id, quizId);
+  }
+
+  // ─── Instructor: QTI 3.0 question exchange (phase 5, I-04) ──────────────────
+
+  @Get(':id/qti')
+  @UseGuards(DAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Download the quiz as a QTI 3.0 package (instructor)',
+  })
+  async exportQti(
+    @Param('id', ParseUUIDPipe) quizId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    const { filename, zip } = await this.qti.exportQuiz(user.id, quizId);
+    return new StreamableFile(zip, {
+      type: 'application/zip',
+      disposition: `attachment; filename="${filename}"`,
+      length: zip.length,
+    });
+  }
+
+  @Post(':id/qti')
+  @UseGuards(DAuthGuard)
+  @ApiBearerAuth()
+  @Audited('quiz.qti_imported', { targetType: 'quiz', targetParam: 'id' })
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: diskStorage({ destination: tmpdir() }),
+      limits: { fileSize: MAX_QTI_BYTES, files: 1 },
+    }),
+  )
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({
+    summary:
+      'Add questions from a QTI 3.0 or 2.1 package or item file to the quiz (instructor)',
+  })
+  async importQti(
+    @Param('id', ParseUUIDPipe) quizId: string,
+    @CurrentUser() user: AuthUser,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ) {
+    if (!file?.path) {
+      throw new BadRequestException(
+        'Attach the QTI zip or XML file as "file".',
+      );
+    }
+    try {
+      return await this.qti.importFile(user.id, quizId, file.path);
+    } finally {
+      await fs.rm(file.path, { force: true });
+    }
   }
 
   // ─── Instructor: Add a question ───────────────────────────────────────────────
@@ -162,6 +282,22 @@ export class QuizController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.quiz.reorderQuestion(user.id, quizId, questionId, direction);
+  }
+
+  // ─── Instructor: Results (part 19) ─────────────────────────────────────────────
+
+  @Get(':id/results')
+  @UseGuards(DAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary:
+      'How a quiz is going: pass rate, average score and how often each question is answered right (instructor)',
+  })
+  getResults(
+    @Param('id', ParseUUIDPipe) quizId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.quiz.getResults(user.id, quizId);
   }
 
   // ─── Instructor: View all student attempts ────────────────────────────────────

@@ -99,3 +99,11 @@ test('access tokens pin algorithm, issuer and audience and need sid and tv', () 
     const none = jwt.sign({ sub: 'u1', sid: 'f', tv: 0 }, '', { algorithm: 'none', issuer: 'd-auth', audience: 'axumia-api' });
     assert.equal(verifyAccessToken(none, { env: ENV }), null);
 });
+
+test('one default FRONTEND_URL; lists use the first origin for links', () => {
+    const { DEFAULT_FRONTEND_URL, frontendUrl, frontendOrigins } = require('../config/frontendUrl');
+    assert.equal(frontendUrl(undefined), DEFAULT_FRONTEND_URL);
+    assert.equal(frontendUrl(''), DEFAULT_FRONTEND_URL);
+    assert.equal(frontendUrl('https://a.example/, https://b.example'), 'https://a.example');
+    assert.deepEqual(frontendOrigins('https://a.example/, https://b.example'), ['https://a.example', 'https://b.example']);
+});

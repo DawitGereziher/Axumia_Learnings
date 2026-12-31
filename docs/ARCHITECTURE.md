@@ -71,7 +71,8 @@ Flutter app ───────┼─> Nginx ─ /api, /auth ─> NestJS proce
 | `help-requests` | Requests, bids, accept → session, helper complete, student confirm/dispute, admin force-complete | |
 | `payments` | Chapa checkout for course/booking/help session, webhook, client-side verify, refunds, abandoned cleanup, earnings, payout requests | `transactions` row per payment; statuses are mutable |
 | `reviews` | Course reviews (validation rules), helpful votes, reports, threaded comments, instructor responses, session reviews | |
-| `gamification` | XP table, levels, badges, streaks, leaderboard; `POST /award` re-checks the DB before awarding | |
+| `gamification` | XP table, levels, badges, streaks; the server awards XP and `POST /award` re-checks the DB | |
+| `leaderboard` | Learner and instructor boards by period and course, privacy choices, admin exclusions (docs/LEADERBOARD.md) | Computed in SQL from existing records, cached 60 s |
 | `resources` | Study resource library with MIME allow-list | |
 | `storage` | Presigned PUT URLs and direct upload (50 MB) to R2; signed GET for private files | |
 | `session-monitoring` | Instructor Zoom/Google OAuth (tokens AES-GCM encrypted), meeting creation, webhooks that record start/end events and flag short sessions | |
@@ -84,7 +85,7 @@ Cross-cutting: global `ValidationPipe` (whitelist + forbid unknown), Helmet, com
 
 ## 5. Identity and access (D-auth)
 
-* Email + password (bcrypt), Google and Facebook OAuth wired in `main.ts` (Microsoft and Apple plugins exist but are not mounted).
+* Email + password (bcrypt); Google, Facebook, Microsoft and Apple sign-in wired in `main.ts`, each switched on by its settings (`docs/SIGN_IN_SETUP.md`); `GET /auth/providers` lists which are on.
 * Access token: HS256 JWT, 15 minutes, claims `id, email, name, role, isEmailVerified`, issuer `d-auth`. Shared secret `JWT_SECRET`.
 * Refresh token: 64 random bytes, stored as plain text in `refresh_tokens`, 30 days, rotated on every refresh.
 * OAuth success: tokens parked in an in-memory `Map` under a one-time code (30 s) and exchanged by the browser at `/auth/oauth/exchange`.

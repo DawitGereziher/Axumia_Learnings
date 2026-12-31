@@ -5,6 +5,8 @@ import {
   IsNumber,
   Min,
   IsBoolean,
+  IsIn,
+  MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -52,4 +54,42 @@ export class ConfirmSessionDto {
   @Type(() => Boolean)
   @IsBoolean()
   confirmed: boolean;
+
+  /** When disputing: what went wrong, shown to the helper and to support (part 25) */
+  @ApiPropertyOptional({ maxLength: 2000 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  reason?: string;
+}
+
+export class DisputeResponseDto {
+  @ApiProperty({ maxLength: 2000 })
+  @IsString()
+  @MaxLength(2000)
+  text!: string;
+}
+
+export class DisputeEvidenceDto {
+  @ApiPropertyOptional({ maxLength: 500 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string;
+}
+
+export class ResolveSessionDto {
+  @ApiProperty({
+    enum: ['release', 'refund'],
+    description:
+      'release: pay the helper; refund: give the student their money back',
+  })
+  @IsIn(['release', 'refund'])
+  outcome: 'release' | 'refund';
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  note?: string;
 }

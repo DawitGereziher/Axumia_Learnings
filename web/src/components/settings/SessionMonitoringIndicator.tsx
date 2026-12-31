@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Video, Clock, AlertTriangle, CheckCircle2, XCircle, Shield, ShieldAlert } from 'lucide-react';
+import { useTranslations, useFormatter } from 'next-intl';
 
 interface SessionMonitoringIndicatorProps {
   platform?: string | null;
@@ -18,6 +19,8 @@ export default function SessionMonitoringIndicator({
   sessionDurationM,
   sessionFlag,
 }: SessionMonitoringIndicatorProps) {
+  const format = useFormatter();
+  const t = useTranslations('ui.settingsSessionMonitoringIndicator');
   if (!platform && !sessionFlag) {
     return null;
   }
@@ -36,25 +39,25 @@ export default function SessionMonitoringIndicator({
     const flags: Record<string, { label: string; color: string; icon: React.ReactNode; description: string }> = {
       short_session: {
         label: 'Short Session',
-        color: '#f59e0b',
+        color: 'var(--warning)',
         icon: <AlertTriangle size={12} />,
         description: 'Session was 70-90% of booked duration',
       },
       early_end: {
         label: 'Early End',
-        color: '#ef4444',
+        color: 'var(--error)',
         icon: <XCircle size={12} />,
         description: 'Session was less than 70% of booked duration',
       },
       no_start: {
         label: 'No Start',
-        color: '#ef4444',
+        color: 'var(--error)',
         icon: <XCircle size={12} />,
         description: 'Session was never started',
       },
       unmonitored: {
         label: 'Unmonitored',
-        color: '#64748b',
+        color: 'var(--text-muted)',
         icon: <ShieldAlert size={12} />,
         description: 'Session could not be monitored',
       },
@@ -70,22 +73,22 @@ export default function SessionMonitoringIndicator({
 
   return (
     <div style={{
-      background: 'rgba(255,255,255,0.02)',
-      border: '1px solid rgba(255,255,255,0.08)',
+      background: 'var(--overlay-1)',
+      border: '1px solid var(--card-border)',
       borderRadius: 10,
       padding: '0.85rem 1rem',
       marginTop: '0.75rem',
     }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
-        <Video size={14} style={{ color: '#10b981' }} />
-        <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#94a3b8' }}>
-          Session Monitoring
+        <Video size={14} style={{ color: 'var(--success)' }} />
+        <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+          {t('sessionMonitoring')}
         </span>
         {isMonitored ? (
-          <CheckCircle2 size={12} style={{ color: '#10b981' }} />
+          <CheckCircle2 size={12} style={{ color: 'var(--success)' }} />
         ) : (
-          <AlertTriangle size={12} style={{ color: flagInfo?.color || '#f59e0b' }} />
+          <AlertTriangle size={12} style={{ color: flagInfo?.color || 'var(--warning)' }} />
         )}
       </div>
 
@@ -93,7 +96,7 @@ export default function SessionMonitoringIndicator({
       {platformInfo && (
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
           <span style={{ fontSize: '1rem' }}>{platformInfo.icon}</span>
-          <span style={{ fontSize: '0.85rem', color: '#e2e8f0', fontWeight: 500 }}>
+          <span style={{ fontSize: '0.85rem', color: 'var(--text-primary)', fontWeight: 500 }}>
             {platformInfo.name}
           </span>
         </div>
@@ -101,16 +104,16 @@ export default function SessionMonitoringIndicator({
 
       {/* Duration Info */}
       {hasMonitoringData && (
-        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', fontSize: '0.8rem', color: '#64748b' }}>
+        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
           {sessionDurationM !== null && sessionDurationM !== undefined && (
             <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
               <Clock size={12} />
-              Duration: <strong style={{ color: '#94a3b8' }}>{sessionDurationM}m</strong>
+              {t('duration')}{' '}<strong style={{ color: 'var(--text-secondary)' }}>{sessionDurationM}m</strong>
             </span>
           )}
           {sessionStartedAt && (
             <span>
-              Started: <strong style={{ color: '#94a3b8' }}>{new Date(sessionStartedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</strong>
+              {t('started')}{' '}<strong style={{ color: 'var(--text-secondary)' }}>{format.dateTime(new Date(sessionStartedAt), { hour: '2-digit', minute: '2-digit' })}</strong>
             </span>
           )}
         </div>
@@ -133,7 +136,7 @@ export default function SessionMonitoringIndicator({
             <span style={{ fontSize: '0.75rem', fontWeight: 600, color: flagInfo.color }}>
               {flagInfo.label}
             </span>
-            <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginLeft: '0.5rem' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginInlineStart: '0.5rem' }}>
               {flagInfo.description}
             </span>
           </div>
@@ -152,9 +155,9 @@ export default function SessionMonitoringIndicator({
           alignItems: 'center',
           gap: '0.5rem',
         }}>
-          <ShieldAlert size={12} style={{ color: '#64748b' }} />
-          <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
-            Waiting for session data...
+          <ShieldAlert size={12} style={{ color: 'var(--text-muted)' }} />
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+            {t('waitingForSessionData')}
           </span>
         </div>
       )}

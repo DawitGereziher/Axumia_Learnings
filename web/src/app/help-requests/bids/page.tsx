@@ -13,6 +13,10 @@ import {
   CalendarDays, DollarSign, Video, Star, BookOpen,
 } from 'lucide-react';
 import MeetingCreator from '@/components/MeetingCreator';
+import { useTranslations, useFormatter } from 'next-intl';
+import DisputePanel from '@/components/help/DisputePanel';
+import MessageButton from '@/components/messages/MessageButton';
+import { responseError } from '@/lib/http';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -34,8 +38,10 @@ interface HelpBid {
     budget_max_per_hour: number;
   };
   session: {
+    auto_confirm_at?: string | null;
+    disputed_at?: string | null;
     id: string;
-    status: 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
+    status: 'awaiting_payment' | 'scheduled' | 'in_progress' | 'helper_completed' | 'completed' | 'disputed' | 'cancelled';
     meeting_link: string | null;
     actual_hours: number | null;
     started_at: string | null;
@@ -46,9 +52,9 @@ interface HelpBid {
 // ── Status helpers ────────────────────────────────────────────────────────────
 function BidStatusBadge({ status }: { status: string }) {
   const map: Record<string, { icon: React.ReactNode; label: string; color: string; bg: string }> = {
-    pending:  { icon: <Clock size={12} />,        label: 'Pending',  color: '#f59e0b', bg: 'rgba(245,158,11,0.12)'  },
-    accepted: { icon: <CheckCircle2 size={12} />, label: 'Accepted', color: '#10b981', bg: 'rgba(16,185,129,0.12)'  },
-    rejected: { icon: <XCircle size={12} />,      label: 'Rejected', color: '#ef4444', bg: 'rgba(239,68,68,0.12)'  },
+    pending:  { icon: <Clock size={12} />,        label: 'Pending',  color: 'var(--warning)', bg: 'rgba(245,158,11,0.12)'  },
+    accepted: { icon: <CheckCircle2 size={12} />, label: 'Accepted', color: 'var(--success)', bg: 'rgba(16,185,129,0.12)'  },
+    rejected: { icon: <XCircle size={12} />,      label: 'Rejected', color: 'var(--error)', bg: 'rgba(239,68,68,0.12)'  },
   };
   const s = map[status] || map['pending'];
   return (
@@ -65,13 +71,18 @@ function BidStatusBadge({ status }: { status: string }) {
 }
 
 function SessionStatusBadge({ status }: { status: string }) {
+  const t = useTranslations('pages.helpRequestsMine');
+  const tb = useTranslations('pages.helpRequestsBids');
   const map: Record<string, { label: string; color: string }> = {
-    scheduled:   { label: 'Session Scheduled',   color: '#818cf8' },
-    in_progress: { label: 'Session In Progress',  color: '#f59e0b' },
-    completed:   { label: 'Session Completed',    color: '#10b981' },
-    cancelled:   { label: 'Session Cancelled',    color: '#ef4444' },
+    awaiting_payment: { label: t('sessionStatus.awaiting_payment'), color: 'var(--warning)' },
+    scheduled:        { label: t('sessionStatus.scheduled'),        color: 'var(--info)' },
+    in_progress:      { label: t('sessionStatus.in_progress'),      color: 'var(--warning)' },
+    helper_completed: { label: tb('awaitingStudent'),               color: 'var(--warning)' },
+    completed:        { label: t('sessionStatus.completed'),        color: 'var(--success)' },
+    disputed:         { label: t('sessionStatus.disputed'),         color: 'var(--error)' },
+    cancelled:        { label: t('sessionStatus.cancelled'),        color: 'var(--error)' },
   };
-  const s = map[status] || { label: status, color: '#94a3b8' };
+  const s = map[status] || { label: status, color: 'var(--text-secondary)' };
   return (
     <span style={{
       color: s.color, background: `${s.color}14`,
@@ -96,6 +107,7 @@ function SetLinkPanel({
   requestTitle?: string;
   estimatedHours?: number;
 }) {
+  const t = useTranslations('pages.helpRequestsBids');
   const [link, setLink] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -111,7 +123,7 @@ function SetLinkPanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ meetingLink: link }),
       });
-      if (!res.ok) throw new Error((await res.json()).message || 'Failed to set meeting link');
+      if (!res.ok) throw new Error(await responseError(res, t('failedToSetMeeting')));
       onSuccess();
     } catch (e: any) { setErr(e.message); }
     finally { setBusy(false); }
@@ -130,12 +142,9 @@ function SetLinkPanel({
         onSuccess();
         setShowMeetingCreator(false);
       } else {
-        const errorData = await res.json().catch(() => ({}));
-        console.error('Failed to update session:', errorData);
-        throw new Error(errorData.message || 'Failed to link meeting to session');
+        throw new Error(await responseError(res, t('failedToLinkMeeting')));
       }
     } catch (err: any) {
-      console.error('Error in handleMeetingCreated:', err);
       setErr(err.message);
     }
   };
@@ -154,24 +163,24 @@ function SetLinkPanel({
                 fontSize: '0.85rem',
                 background: 'rgba(16,185,129,0.1)',
                 border: '1px solid rgba(16,185,129,0.3)',
-                color: '#34d399',
+                color: 'var(--success)',
               }}
             >
-              Auto-Create Meeting
+              {t('autoCreateMeeting')}
             </button>
-            <span style={{ color: '#64748b', fontSize: '0.85rem', alignSelf: 'center' }}>or</span>
+            <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem', alignSelf: 'center' }}>{t('or')}</span>
           </div>
           
           <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-            <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#94a3b8' }}>
-              Paste manual link
+            <label htmlFor={`link-input-${sessionId}`} style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+              {t('pasteManualLink')}
             </label>
             <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <input
+              <input aria-label={t('httpsZoomUsJ')}
                 id={`link-input-${sessionId}`}
                 type="url"
                 className="input-field"
-                placeholder="https://zoom.us/j/... or https://meet.google.com/..."
+                placeholder={t('httpsZoomUsJ')}
                 value={link}
                 onChange={e => setLink(e.target.value)}
                 required
@@ -191,11 +200,11 @@ function SetLinkPanel({
                 }}
               >
                 {busy ? <Loader2 size={14} style={{ animation: 'spin 0.8s linear infinite' }} /> : <Link2 size={14} />}
-                {busy ? 'Saving…' : 'Set Link'}
+                {busy ? t('saving') : t('setLink')}
               </button>
             </div>
             {err && (
-              <span style={{ fontSize: '0.78rem', color: '#fca5a5', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+              <span style={{ fontSize: '0.78rem', color: 'var(--error)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                 <AlertTriangle size={12} /> {err}
               </span>
             )}
@@ -223,6 +232,7 @@ function CompletePanel({
   estimatedHours: number;
   onSuccess: () => void;
 }) {
+  const t = useTranslations('pages.helpRequestsBids');
   const [hours, setHours] = useState(String(estimatedHours));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -237,7 +247,7 @@ function CompletePanel({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ actualHours: parseFloat(hours) }),
       });
-      if (!res.ok) throw new Error((await res.json()).message || 'Failed to complete session');
+      if (!res.ok) throw new Error(await responseError(res, t('failedToCompleteSession')));
       onSuccess();
     } catch (e: any) { setErr(e.message); }
     finally { setBusy(false); }
@@ -245,8 +255,8 @@ function CompletePanel({
 
   return (
     <form onSubmit={submit} style={{ marginTop: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-      <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#94a3b8' }}>
-        Actual hours spent
+      <label htmlFor={`hours-input-${sessionId}`} style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+        {t('actualHoursSpent')}
       </label>
       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
         <input
@@ -275,11 +285,11 @@ function CompletePanel({
           }}
         >
           {busy ? <Loader2 size={14} style={{ animation: 'spin 0.8s linear infinite' }} /> : <Star size={14} />}
-          {busy ? 'Saving…' : 'Complete'}
+          {busy ? t('saving') : t('complete')}
         </button>
       </div>
       {err && (
-        <span style={{ fontSize: '0.78rem', color: '#fca5a5', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+        <span style={{ fontSize: '0.78rem', color: 'var(--error)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
           <AlertTriangle size={12} /> {err}
         </span>
       )}
@@ -289,6 +299,8 @@ function CompletePanel({
 
 // ── Main Component ─────────────────────────────────────────────────────────────
 export default function MyBidsPage() {
+  const format = useFormatter();
+  const t = useTranslations('pages.helpRequestsBids');
   const { user } = useAuth();
   const router = useRouter();
   const [bids, setBids] = useState<HelpBid[]>([]);
@@ -300,7 +312,7 @@ export default function MyBidsPage() {
     setError('');
     try {
       const res = await authFetch(`${API}/api/help-requests/bids/mine`);
-      if (!res.ok) throw new Error('Failed to fetch bids');
+      if (!res.ok) throw new Error(t('failedToFetchBids'));
       const data = await res.json();
       setBids(data);
     } catch (e: any) {
@@ -315,6 +327,22 @@ export default function MyBidsPage() {
   }, [user, fetchBids]);
 
   const handleRefresh = () => fetchBids();
+
+  const [withdrawingId, setWithdrawingId] = useState<string | null>(null);
+  const withdrawBid = async (bidId: string) => {
+    if (!confirm(t('withdrawBidConfirm'))) return;
+    setWithdrawingId(bidId);
+    setError('');
+    try {
+      const res = await authFetch(`${API}/api/help-requests/bids/${bidId}/withdraw`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(await responseError(res, t('withdrawBidFailed')));
+      setBids(prev => prev.filter(b => b.id !== bidId));
+    } catch (e) {
+      setError((e instanceof Error && e.message) || t('withdrawBidFailed'));
+    } finally {
+      setWithdrawingId(null);
+    }
+  };
 
   if (loading) {
     return (
@@ -333,10 +361,10 @@ export default function MyBidsPage() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
             <div>
               <h1 style={{ fontFamily: 'Outfit,sans-serif', fontWeight: 800, fontSize: '1.75rem', marginBottom: '0.5rem' }}>
-                My Bids
+                {t('myBids')}
               </h1>
-              <p style={{ color: '#64748b', fontSize: '0.95rem' }}>
-                Track your submitted bids and manage active sessions
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem' }}>
+                {t('trackYourSubmittedBids')}
               </p>
             </div>
             <button
@@ -345,28 +373,28 @@ export default function MyBidsPage() {
                 display: 'flex', alignItems: 'center', gap: '0.5rem',
                 padding: '0.65rem 1.2rem', borderRadius: 10,
                 background: 'rgba(99,102,241,0.1)', border: '1px solid rgba(99,102,241,0.3)',
-                color: '#818cf8', cursor: 'pointer', fontWeight: 600, fontSize: '0.9rem',
+                color: 'var(--info)', cursor: 'pointer', fontWeight: 600, fontSize: '0.9rem',
                 transition: 'background 0.15s',
               }}
             >
-              <RefreshCw size={16} /> Refresh
+              <RefreshCw size={16} />{' '}{t('refresh')}
             </button>
           </div>
 
           {error && (
-            <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 12, padding: '1rem', marginBottom: '1.5rem', color: '#fca5a5', fontSize: '0.9rem' }}>
+            <div role="alert" style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 12, padding: '1rem', marginBottom: '1.5rem', color: 'var(--error)', fontSize: '0.9rem' }}>
               {error}
             </div>
           )}
 
           {bids.length === 0 ? (
             <div className="glass" style={{ borderRadius: 20, padding: '3rem', textAlign: 'center' }}>
-              <Briefcase size={48} style={{ color: '#64748b', marginBottom: '1rem' }} />
-              <h3 style={{ fontWeight: 700, fontSize: '1.1rem', marginBottom: '0.5rem', color: '#94a3b8' }}>
-                No bids yet
+              <Briefcase size={48} style={{ color: 'var(--text-muted)', marginBottom: '1rem' }} />
+              <h3 style={{ fontWeight: 700, fontSize: '1.1rem', marginBottom: '0.5rem', color: 'var(--text-secondary)' }}>
+                {t('noBidsYet')}
               </h3>
-              <p style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
-                Start browsing help requests and submit your first bid
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
+                {t('startBrowsingHelpRequests')}
               </p>
               <Link
                 href="/help-requests"
@@ -374,10 +402,10 @@ export default function MyBidsPage() {
                   display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
                   padding: '0.75rem 1.5rem', borderRadius: 10,
                   background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.3)',
-                  color: '#818cf8', textDecoration: 'none', fontWeight: 600, fontSize: '0.9rem',
+                  color: 'var(--info)', textDecoration: 'none', fontWeight: 600, fontSize: '0.9rem',
                 }}
               >
-                Browse Requests <ChevronRight size={16} />
+                {t('browseRequests')}{' '}<ChevronRight className="flip-rtl" size={16} />
               </Link>
             </div>
           ) : (
@@ -396,27 +424,27 @@ export default function MyBidsPage() {
                         <Link
                           href={`/help-requests/${bid.request.id}`}
                           style={{
-                            fontWeight: 700, fontSize: '1.05rem', color: '#f1f5f9',
+                            fontWeight: 700, fontSize: '1.05rem', color: 'var(--text-primary)',
                             textDecoration: 'none', display: 'block', marginBottom: '0.4rem',
                           }}
                         >
                           {bid.request.title}
                         </Link>
-                        <div style={{ display: 'flex', gap: '1rem', fontSize: '0.8rem', color: '#64748b', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', gap: '1rem', fontSize: '0.8rem', color: 'var(--text-muted)', flexWrap: 'wrap' }}>
                           <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                             <BookOpen size={12} /> {bid.request.subject_area}
                           </span>
                           <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                            <CalendarDays size={12} /> {new Date(bid.request.deadline).toLocaleDateString()}
+                            <CalendarDays size={12} /> {format.dateTime(new Date(bid.request.deadline), { dateStyle: 'medium' })}
                           </span>
                         </div>
                       </div>
-                      <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                        <div style={{ fontWeight: 800, color: '#d4af37', fontSize: '1.15rem' }}>
-                          {bid.quoted_rate} ETB/hr
+                      <div style={{ textAlign: 'end', flexShrink: 0 }}>
+                        <div style={{ fontWeight: 800, color: 'var(--gold)', fontSize: '1.15rem' }}>
+                          {t('etbHr', { quotedRate: Number(bid.quoted_rate) })}
                         </div>
-                        <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                          ~{bid.estimated_hours}h · <strong style={{ color: '#94a3b8' }}>{totalEst} ETB</strong>
+                        <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                          ~{bid.estimated_hours}h · <strong style={{ color: 'var(--text-secondary)' }}>{t('etb', { totalEst: Number(totalEst) })}</strong>
                         </div>
                       </div>
                     </div>
@@ -429,11 +457,30 @@ export default function MyBidsPage() {
                       padding: '0.75rem 1rem', 
                       marginBottom: '1rem',
                       fontSize: '0.85rem', 
-                      color: '#94a3b8',
+                      color: 'var(--text-secondary)',
                       lineHeight: 1.6,
                     }}>
                       {bid.message}
                     </div>
+
+                    {bid.status !== 'rejected' && (
+                      <div style={{ marginBottom: '0.75rem' }}>
+                        <MessageButton contextType="help_request" contextId={bid.request.id} label={t('messageStudent')} compact />
+                      </div>
+                    )}
+
+                    {bid.status === 'pending' && (
+                      <div style={{ marginBottom: '0.5rem' }}>
+                        <button
+                          type="button"
+                          onClick={() => withdrawBid(bid.id)}
+                          disabled={withdrawingId === bid.id}
+                          style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.3)', color: 'var(--error)', borderRadius: 10, padding: '0.45rem 1rem', fontSize: '0.82rem', fontWeight: 700, cursor: withdrawingId === bid.id ? 'not-allowed' : 'pointer' }}
+                        >
+                          {withdrawingId === bid.id ? t('withdrawing') : t('withdrawBid')}
+                        </button>
+                      </div>
+                    )}
 
                     {/* ── Accepted bid: session management ── */}
                     {bid.status === 'accepted' && bid.session && (
@@ -443,30 +490,30 @@ export default function MyBidsPage() {
                         borderRadius: 14,
                         padding: '1.25rem',
                       }}>
-                        <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#34d399', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                          <Video size={14} /> Session Details
+                        <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--success)', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                          <Video size={14} />{' '}{t('sessionDetails')}
                         </div>
 
                         {/* Meeting link */}
                         {bid.session.meeting_link ? (
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: '0.82rem', color: '#64748b' }}>Meeting link:</span>
+                            <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{t('meetingLink')}</span>
                             <a
                               href={bid.session.meeting_link}
                               target="_blank"
                               rel="noopener noreferrer"
                               style={{
                                 display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
-                                color: '#34d399', fontSize: '0.88rem', fontWeight: 600,
+                                color: 'var(--success)', fontSize: '0.88rem', fontWeight: 600,
                                 textDecoration: 'none', background: 'rgba(16,185,129,0.1)',
                                 border: '1px solid rgba(16,185,129,0.25)', borderRadius: 8,
                                 padding: '0.3rem 0.75rem',
                               }}
                             >
-                              <ExternalLink size={12} /> Open Meeting
+                              <ExternalLink size={12} />{' '}{t('openMeeting')}
                             </a>
                           </div>
-                        ) : bid.session.status !== 'completed' && bid.session.status !== 'cancelled' ? (
+                        ) : ['scheduled', 'in_progress'].includes(bid.session.status) ? (
                           <SetLinkPanel 
                             sessionId={bid.session.id} 
                             onSuccess={handleRefresh}
@@ -477,12 +524,12 @@ export default function MyBidsPage() {
 
                         {/* Complete session */}
                         {bid.session.status === 'in_progress' && (
-                          <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                            <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#f59e0b', marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                              <Star size={13} /> Session is in progress
+                          <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--card-border)' }}>
+                            <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--warning)', marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                              <Star size={13} />{' '}{t('sessionIsInProgress')}
                             </div>
-                            <p style={{ fontSize: '0.8rem', color: '#64748b', marginBottom: '0.5rem' }}>
-                              When you've finished, enter the actual hours and mark as complete to trigger payout eligibility.
+                            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>
+                              {t('whenYouVeFinished')}
                             </p>
                             <CompletePanel
                               sessionId={bid.session.id}
@@ -492,33 +539,54 @@ export default function MyBidsPage() {
                           </div>
                         )}
 
+                        {bid.session.status === 'helper_completed' && (
+                          <p style={{ marginTop: '1rem', fontSize: '0.82rem', color: 'var(--warning)', marginBottom: 0 }}>
+                            {t('awaitingStudentConfirmation')}
+                            {bid.session.auto_confirm_at && (
+                              <>
+                                {' '}
+                                {t('autoConfirmAt', { at: format.dateTime(new Date(bid.session.auto_confirm_at), { dateStyle: 'medium', timeStyle: 'short' }) })}
+                              </>
+                            )}
+                          </p>
+                        )}
+
+                        {bid.session.status === 'disputed' && (
+                          <p style={{ marginTop: '1rem', fontSize: '0.82rem', color: 'var(--error)', marginBottom: 0 }}>
+                            {t('sessionDisputed')}
+                          </p>
+                        )}
+                        {(bid.session.status === 'disputed' || bid.session.disputed_at) && (
+                          <DisputePanel sessionId={bid.session.id} />
+                        )}
+
                         {/* Completed session info */}
                         {bid.session.status === 'completed' && (
-                          <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                            <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#10b981', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                              <CheckCircle2 size={13} /> Session Completed
+                          <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--card-border)' }}>
+                            <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--success)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                              <CheckCircle2 size={13} />{' '}{t('sessionCompleted')}
                             </div>
                             
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '0.75rem' }}>
                               <div>
-                                <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block' }}>Estimated Hours</span>
-                                <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#94a3b8' }}>{bid.estimated_hours}h</span>
+                                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block' }}>{t('estimatedHours')}</span>
+                                <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-secondary)' }}>{bid.estimated_hours}h</span>
                               </div>
                               <div>
-                                <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block' }}>Actual Hours</span>
-                                <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#10b981' }}>{bid.session.actual_hours}h</span>
+                                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block' }}>{t('actualHours')}</span>
+                                <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--success)' }}>{bid.session.actual_hours}h</span>
                               </div>
                             </div>
 
                             {bid.session.started_at && (
-                              <div style={{ fontSize: '0.78rem', color: '#64748b', marginBottom: '0.5rem' }}>
-                                <span style={{ fontWeight: 600 }}>Started:</span> {new Date(bid.session.started_at).toLocaleString()}
+                              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>
+                                <span style={{ fontWeight: 600 }}>{t('started')}</span> {format.dateTime(new Date(bid.session.started_at), { dateStyle: 'medium', timeStyle: 'short' })}
                               </div>
                             )}
                             
                             {bid.session.completed_at && (
-                              <div style={{ fontSize: '0.78rem', color: '#64748b', marginBottom: '0.5rem' }}>
-                                <span style={{ fontWeight: 600 }}>Completed:</span> {new Date(bid.session.completed_at).toLocaleString()}
+                              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>
+                                <span style={{ fontWeight: 600 }}>{t('completed')}</span> {format.dateTime(new Date(bid.session.completed_at), { dateStyle: 'medium', timeStyle: 'short' })}
                               </div>
                             )}
 
@@ -539,8 +607,8 @@ export default function MyBidsPage() {
                                   : '#10b981',
                               }}>
                                 {bid.session.actual_hours > bid.estimated_hours 
-                                  ? `⚠️ Session took ${Math.round((bid.session.actual_hours - bid.estimated_hours) * 60)} extra minutes`
-                                  : `✅ Session completed within estimated time`
+                                  ? t('sessionTookExtraMinutes', { estimatedHours: Math.round((bid.session.actual_hours - bid.estimated_hours) * 60) })
+                                  : t('sessionCompletedWithinEstimated')
                                 }
                               </div>
                             )}
@@ -557,10 +625,10 @@ export default function MyBidsPage() {
                         borderRadius: 10,
                         padding: '0.75rem 1rem',
                         fontSize: '0.82rem',
-                        color: '#fca5a5',
+                        color: 'var(--error)',
                         display: 'flex', alignItems: 'center', gap: '0.4rem',
                       }}>
-                        <XCircle size={14} /> This bid was not selected by the student
+                        <XCircle size={14} />{' '}{t('thisBidWasNot')}
                       </div>
                     )}
                   </div>

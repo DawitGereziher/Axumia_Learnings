@@ -7,6 +7,7 @@ import '../../providers/course_provider.dart';
 import '../course/course_detail_screen.dart';
 import '../course/wishlist_screen.dart';
 import '../gamification/leaderboard_screen.dart';
+import '../../l10n/app_localizations.dart';
 
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key});
@@ -44,7 +45,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
         child: RefreshIndicator(
           onRefresh: () => courseProv.fetchCourses(),
           color: AppColors.primary,
-          child: CustomScrollView(
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (n) {
+              // Loads the next page when the list nears its end.
+              if (n.metrics.axis == Axis.vertical && n.metrics.extentAfter < 400) {
+                courseProv.loadMore();
+              }
+              return false;
+            },
+            child: CustomScrollView(
             slivers: [
               // Top Header & Search Bar
               SliverToBoxAdapter(
@@ -85,7 +94,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                             children: [
                               IconButton(
                                 icon: const Icon(Icons.emoji_events_outlined, color: AppColors.accentAmber),
-                                tooltip: 'Leaderboard',
+                                tooltip: AppLocalizations.of(context).leaderboard,
                                 onPressed: () {
                                   Navigator.of(context).push(
                                     MaterialPageRoute(builder: (_) => const LeaderboardScreen()),
@@ -94,7 +103,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                               ),
                               IconButton(
                                 icon: const Icon(Icons.favorite_outline_rounded, color: AppColors.accentRose),
-                                tooltip: 'Saved Courses',
+                                tooltip: AppLocalizations.of(context).savedCourses,
                                 onPressed: () {
                                   Navigator.of(context).push(
                                     MaterialPageRoute(builder: (_) => const WishlistScreen()),
@@ -127,6 +136,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           prefixIcon: const Icon(Icons.search_rounded, color: AppColors.textMuted, size: 22),
                           suffixIcon: _searchController.text.isNotEmpty
                               ? IconButton(
+                                tooltip: AppLocalizations.of(context).clearSearch,
                                   icon: const Icon(Icons.clear_rounded, size: 18, color: AppColors.textMuted),
                                   onPressed: () {
                                     _searchController.clear();
@@ -147,9 +157,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           separatorBuilder: (_, __) => const SizedBox(width: 8),
                           itemBuilder: (context, i) {
                             final cat = courseProv.categories[i];
-                            final isSelected = courseProv.selectedCategory == cat;
+                            final isSelected = courseProv.selectedCategory.id == cat.id;
                             return ChoiceChip(
-                              label: Text(cat),
+                              label: Text(cat.isAll ? AppLocalizations.of(context).allCategories : cat.name),
                               selected: isSelected,
                               onSelected: (_) => courseProv.setCategory(cat),
                               backgroundColor: AppColors.surface,
@@ -219,7 +229,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     ),
                   ),
                 ),
+              if (!courseProv.isLoading && courseProv.isLoadingMore)
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: 24),
+                    child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+                  ),
+                ),
             ],
+          ),
           ),
         ),
       ),

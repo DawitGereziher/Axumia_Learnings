@@ -54,7 +54,7 @@ export default function PageTemplate({
     <div className="page-shell">
       {navbar && <Navbar />}
 
-      <main
+      <main id="main-content"
         className={`page-main ${className}`}
         style={{
           display: 'flex',

@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { authFetch } from '@/lib/auth';
 import { Video, Loader2, AlertCircle, CheckCircle2, Calendar, Clock } from 'lucide-react';
+import { useTranslations, useFormatter } from 'next-intl';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -19,6 +20,8 @@ export default function MeetingCreator({
   defaultTitle = 'Help Session',
   scheduledTime,
 }: MeetingCreatorProps) {
+  const format = useFormatter();
+  const t = useTranslations('ui.meetingCreator');
   const [platform, setPlatform] = useState<'zoom' | 'google' | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -81,15 +84,13 @@ export default function MeetingCreator({
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        console.error('Meeting creation failed:', errorData);
-        throw new Error(errorData.message || 'Failed to create meeting');
+        throw new Error(errorData.message || t('failedToCreateMeeting'));
       }
 
       const data = await response.json();
-      console.log('Meeting created successfully:', data);
       onMeetingCreated(data.meetingUrl, platform);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create meeting');
+      setError(err instanceof Error ? err.message : t('failedToCreateMeeting'));
     } finally {
       setIsCreating(false);
     }
@@ -107,15 +108,15 @@ export default function MeetingCreator({
 
   return (
     <div style={{
-      background: 'rgba(255,255,255,0.03)',
-      border: '1px solid rgba(255,255,255,0.08)',
+      background: 'var(--overlay-1)',
+      border: '1px solid var(--card-border)',
       borderRadius: 12,
       padding: '1.5rem',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
-        <Video size={18} style={{ color: '#10b981' }} />
+        <Video size={18} style={{ color: 'var(--success)' }} />
         <h3 style={{ fontFamily: 'Outfit,sans-serif', fontWeight: 600, fontSize: '1rem', margin: 0 }}>
-          Create Meeting
+          {t('createMeeting')}
         </h3>
       </div>
 
@@ -130,8 +131,8 @@ export default function MeetingCreator({
           alignItems: 'center',
           gap: '0.5rem',
         }}>
-          <AlertCircle size={16} style={{ color: '#ef4444' }} />
-          <span style={{ color: '#fca5a5', fontSize: '0.85rem' }}>{error}</span>
+          <AlertCircle size={16} style={{ color: 'var(--error)' }} />
+          <span style={{ color: 'var(--error)', fontSize: '0.85rem' }}>{error}</span>
         </div>
       )}
 
@@ -178,20 +179,20 @@ export default function MeetingCreator({
                 >
                   {info.icon}
                 </div>
-                <div style={{ textAlign: 'left' }}>
-                  <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#f1f5f9' }}>
+                <div style={{ textAlign: 'start' }}>
+                  <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-primary)' }}>
                     {info.name}
                   </div>
-                  <div style={{ fontSize: '0.8rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                     {info.isConnected ? (
                       <>
-                        <CheckCircle2 size={12} style={{ color: '#10b981' }} />
-                        Connected
+                        <CheckCircle2 size={12} style={{ color: 'var(--success)' }} />
+                        {t('connected')}
                       </>
                     ) : (
                       <>
-                        <AlertCircle size={12} style={{ color: '#ef4444' }} />
-                        Not connected
+                        <AlertCircle size={12} style={{ color: 'var(--error)' }} />
+                        {t('notConnected')}
                       </>
                     )}
                   </div>
@@ -222,16 +223,16 @@ export default function MeetingCreator({
       </div>
 
       {platform && (
-        <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-          <div style={{ display: 'flex', gap: '0.5rem', fontSize: '0.8rem', color: '#64748b', marginBottom: '0.75rem' }}>
+        <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--card-border)' }}>
+          <div style={{ display: 'flex', gap: '0.5rem', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.75rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
               <Clock size={12} />
-              Duration: {defaultDuration} min
+              {t('durationMin', { defaultDuration: defaultDuration ?? '' })}
             </div>
             {scheduledTime && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                 <Calendar size={12} />
-                {new Date(scheduledTime).toLocaleString()}
+                {format.dateTime(new Date(scheduledTime), { dateStyle: 'medium', timeStyle: 'short' })}
               </div>
             )}
           </div>
@@ -245,7 +246,7 @@ export default function MeetingCreator({
               background: 'rgba(16,185,129,0.15)',
               border: '1px solid rgba(16,185,129,0.3)',
               borderRadius: 8,
-              color: '#34d399',
+              color: 'var(--success)',
               fontSize: '0.9rem',
               fontWeight: 600,
               cursor: isCreating ? 'not-allowed' : 'pointer',
@@ -259,7 +260,7 @@ export default function MeetingCreator({
             {isCreating ? (
               <>
                 <Loader2 size={16} className="animate-spin" />
-                Creating meeting...
+                {t('creatingMeeting')}
               </>
             ) : (
               `Create ${platform === 'zoom' ? 'Zoom' : 'Google Meet'} Meeting`
@@ -276,10 +277,10 @@ export default function MeetingCreator({
           border: '1px solid rgba(245,158,11,0.3)',
           borderRadius: 8,
           fontSize: '0.8rem',
-          color: '#fcd34d',
+          color: 'var(--warning)',
           textAlign: 'center',
         }}>
-          Connect Zoom or Google Meet in settings to create meetings automatically
+          {t('connectZoomOrGoogle')}
         </div>
       )}
     </div>

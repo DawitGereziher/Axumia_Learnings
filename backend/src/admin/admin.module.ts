@@ -1,28 +1,23 @@
 import { Module } from '@nestjs/common';
-import { BullModule } from '@nestjs/bullmq';
+import { PrivacyModule } from '../privacy/privacy.module';
 import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { StorageModule } from '../storage/storage.module';
 import { FinanceModule } from '../finance/finance.module';
-import {
-  QUEUE_NOTIFICATIONS,
-  QUEUE_TRANSCODING,
-  QUEUE_PAYOUTS,
-} from '../queue/queue.constants';
+import { CoursesModule } from '../courses/courses.module';
 
 @Module({
   imports: [
     PrismaModule,
     StorageModule,
     FinanceModule,
-    BullModule.registerQueue(
-      { name: QUEUE_NOTIFICATIONS },
-      { name: QUEUE_TRANSCODING },
-      { name: QUEUE_PAYOUTS },
-    ),
+    PrivacyModule,
+    CoursesModule,
+    // Queues come from the global QueueModule; AdminService reads every one in ALL_QUEUES.
   ],
   controllers: [AdminController],
   providers: [AdminService],
+  exports: [AdminService],
 })
 export class AdminModule {}

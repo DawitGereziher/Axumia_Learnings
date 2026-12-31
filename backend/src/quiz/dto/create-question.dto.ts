@@ -5,6 +5,8 @@ import {
   IsNumber,
   IsIn,
   IsArray,
+  ArrayMaxSize,
+  MaxLength,
   Min,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -16,9 +18,11 @@ export class CreateQuestionDto {
   @IsNotEmpty()
   question: string;
 
-  @ApiProperty({ enum: ['multiple_choice', 'true_false', 'text'] })
-  @IsIn(['multiple_choice', 'true_false', 'text'])
-  type: 'multiple_choice' | 'true_false' | 'text';
+  @ApiProperty({
+    enum: ['multiple_choice', 'multiple_select', 'true_false', 'text'],
+  })
+  @IsIn(['multiple_choice', 'multiple_select', 'true_false', 'text'])
+  type: 'multiple_choice' | 'multiple_select' | 'true_false' | 'text';
 
   @ApiPropertyOptional({
     description: 'Options array for multiple_choice and true_false',
@@ -51,4 +55,16 @@ export class CreateQuestionDto {
   @IsNumber()
   @Min(1)
   points?: number;
+
+  @ApiPropertyOptional({
+    type: [String],
+    description:
+      'More accepted answers for text questions (matched exactly, ignoring case, spacing and end punctuation)',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  @MaxLength(500, { each: true })
+  accepted_answers?: string[];
 }

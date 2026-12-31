@@ -1,6 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AwardXPDto } from './dto/award-xp.dto';
+import {
+  SPEED_LEARNER_LESSONS_PER_DAY,
+  liveStreak,
+  nextStreak,
+  startOfLearningDay,
+} from './learning-day';
 
 // ─── XP amounts per reason ────────────────────────────────────────────────────
 // Edit these numbers to tune the economy without touching any other file.
@@ -102,8 +109,13 @@ export const BADGE_CATALOG = [
   },
 ];
 
+/** Kept for callers of the old name; the leaderboard module owns display names now. */
+export { learnerDisplayName as leaderboardName } from '../leaderboard/scoring';
+
 @Injectable()
 export class GamificationService {
+  private readonly logger = new Logger(GamificationService.name);
+
   constructor(private prisma: PrismaService) {}
 
   // ─── Get current user's full gamification profile ─────────────────────────
@@ -140,7 +152,7 @@ export class GamificationService {
     return {
       total_xp: stats.total_xp,
       level: stats.level,
-      current_streak: stats.current_streak,
+      current_streak: liveStreak(stats.current_streak, stats.last_active),
       longest_streak: stats.longest_streak,
       last_active: stats.last_active,
       next_level_xp: nextLevelXP,
@@ -149,41 +161,13 @@ export class GamificationService {
     };
   }
 
-  // ─── Leaderboard (top 10 by XP) ──────────────────────────────────────────
-
-  async getLeaderboard() {
-    const top = await this.prisma.userStats.findMany({
-      orderBy: { total_xp: 'desc' },
-      take: 50,
-    });
-
-    // Attach display names from users table
-    const enriched = await Promise.all(
-      top.map(async (s, i) => {
-        const user = await this.prisma.user.findUnique({
-          where: { id: s.user_id },
-          select: { first_name: true, last_name: true, image: true },
-        });
-        return {
-          rank: i + 1,
-          user_id: s.user_id,
-          name:
-            `${user?.first_name ?? ''} ${user?.last_name ?? ''}`.trim() ||
-            'Anonymous',
-          avatar: user?.image ?? null,
-          total_xp: s.total_xp,
-          level: s.level,
-          current_streak: s.current_streak,
-        };
-      }),
-    );
-
-    return enriched;
-  }
-
   // ─── Award XP (main entry point called from frontend) ─────────────────────
 
   async awardXP(userId: string, dto: AwardXPDto) {
+    // The duplicate check for this award, repeated inside the transaction under a lock.
+    let duplicateWhere: Prisma.XPLogWhereInput | null = null;
+    // The course the award comes from, so course boards and refunds apply (docs/LEADERBOARD.md)
+    let courseId: string | null = null;
     const baseXP = XP_TABLE[dto.reason] ?? 0;
     if (baseXP === 0)
       return { awarded: 0, message: 'Unknown reason — no XP awarded' };
@@ -207,6 +191,7 @@ export class GamificationService {
           completed: true,
           purchase: { user_id: userId },
         },
+        select: { id: true, lesson: { select: { course_id: true } } },
       });
       if (!progress) {
         return {
@@ -214,14 +199,16 @@ export class GamificationService {
           message: 'Lesson has not been completed by the student',
         };
       }
+      courseId = progress.lesson?.course_id ?? null;
 
       // Duplicate prevention: only once per lesson
+      duplicateWhere = {
+        user_id: userId,
+        reason: 'lesson_complete',
+        metadata: { path: ['lesson_id'], equals: lessonId },
+      };
       const already = await this.prisma.xPLog.findFirst({
-        where: {
-          user_id: userId,
-          reason: 'lesson_complete',
-          metadata: { path: ['lesson_id'], equals: lessonId },
-        },
+        where: duplicateWhere,
       });
       if (already)
         return { awarded: 0, message: 'XP already awarded for this lesson' };
@@ -236,9 +223,14 @@ export class GamificationService {
         where: {
           quiz_id: quizId,
           user_id: userId,
+          status: 'submitted',
           ...(dto.reason === 'quiz_perfect'
             ? { score: 100 }
             : { passed: true }),
+        },
+        select: {
+          id: true,
+          quiz: { select: { lesson: { select: { course_id: true } } } },
         },
       });
       if (!attempt) {
@@ -247,28 +239,30 @@ export class GamificationService {
           message: `No verified ${dto.reason === 'quiz_perfect' ? '100% score' : 'passing'} attempt found`,
         };
       }
+      courseId = attempt.quiz?.lesson?.course_id ?? null;
 
       // Duplicate prevention: only once per quiz
+      duplicateWhere = {
+        user_id: userId,
+        reason: { in: ['quiz_passed', 'quiz_perfect'] },
+        metadata: { path: ['quiz_id'], equals: quizId },
+      };
       const already = await this.prisma.xPLog.findFirst({
-        where: {
-          user_id: userId,
-          reason: { in: ['quiz_passed', 'quiz_perfect'] },
-          metadata: { path: ['quiz_id'], equals: quizId },
-        },
+        where: duplicateWhere,
       });
       if (already)
         return { awarded: 0, message: 'XP already awarded for this quiz' };
     }
 
     if (dto.reason === 'course_complete') {
-      const courseId = dto.metadata?.course_id;
-      if (!courseId) return { awarded: 0, message: 'course_id is required' };
+      const completedId = dto.metadata?.course_id;
+      if (!completedId) return { awarded: 0, message: 'course_id is required' };
 
       const purchase = await this.prisma.coursePurchase.findFirst({
         where: {
           access_revoked_at: null,
           user_id: userId,
-          course_id: courseId,
+          course_id: completedId,
           OR: [
             { completion_pct: { gte: 100 } },
             { completed_at: { not: null } },
@@ -281,27 +275,30 @@ export class GamificationService {
           message: 'Course completion requirements not yet satisfied',
         };
       }
+      courseId = completedId;
 
+      duplicateWhere = {
+        user_id: userId,
+        reason: 'course_complete',
+        metadata: { path: ['course_id'], equals: completedId },
+      };
       const already = await this.prisma.xPLog.findFirst({
-        where: {
-          user_id: userId,
-          reason: 'course_complete',
-          metadata: { path: ['course_id'], equals: courseId },
-        },
+        where: duplicateWhere,
       });
       if (already)
         return { awarded: 0, message: 'XP already awarded for this course' };
     }
 
     if (dto.reason === 'daily_checkin') {
-      const startOfToday = new Date();
-      startOfToday.setUTCHours(0, 0, 0, 0);
+      // The same calendar day as streaks use (LEARNING_TIME_ZONE)
+      const startOfToday = startOfLearningDay(new Date());
+      duplicateWhere = {
+        user_id: userId,
+        reason: 'daily_checkin',
+        created_at: { gte: startOfToday },
+      };
       const already = await this.prisma.xPLog.findFirst({
-        where: {
-          user_id: userId,
-          reason: 'daily_checkin',
-          created_at: { gte: startOfToday },
-        },
+        where: duplicateWhere,
       });
       if (already)
         return {
@@ -325,12 +322,13 @@ export class GamificationService {
         return { awarded: 0, message: 'No valid booking found' };
       }
 
+      duplicateWhere = {
+        user_id: userId,
+        reason: 'session_booked',
+        metadata: { path: ['booking_id'], equals: bookingId },
+      };
       const already = await this.prisma.xPLog.findFirst({
-        where: {
-          user_id: userId,
-          reason: 'session_booked',
-          metadata: { path: ['booking_id'], equals: bookingId },
-        },
+        where: duplicateWhere,
       });
       if (already)
         return { awarded: 0, message: 'XP already awarded for this booking' };
@@ -338,6 +336,14 @@ export class GamificationService {
 
     // Run everything in a transaction for consistency
     const result = await this.prisma.$transaction(async (tx) => {
+      // Awards for one learner run one at a time, so two requests at once (for example the
+      // server's own award and a client's) can't both pass the duplicate check.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`xp:${userId}`}, 0))`;
+      if (duplicateWhere) {
+        const again = await tx.xPLog.findFirst({ where: duplicateWhere });
+        if (again) return null;
+      }
+
       // 1. Log the XP event
       await tx.xPLog.create({
         data: {
@@ -345,6 +351,7 @@ export class GamificationService {
           reason: dto.reason,
           amount: baseXP,
           metadata: dto.metadata ?? {},
+          course_id: courseId,
         },
       });
 
@@ -355,14 +362,13 @@ export class GamificationService {
         update: {},
       });
 
-      // 3. Update streak
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const { streakDelta, streakBonusEarned } = this.computeStreakUpdate(
-        stats,
-        today,
+      // 3. Update streak (days counted in LEARNING_TIME_ZONE)
+      const now = new Date();
+      const { streak: newStreak, bonus: streakBonusEarned } = nextStreak(
+        stats.current_streak,
+        stats.last_active,
+        now,
       );
-      const newStreak = Math.max(0, stats.current_streak + streakDelta);
 
       // 4. Compute total XP (including streak bonus if applicable)
       let totalAwarded = baseXP;
@@ -389,12 +395,14 @@ export class GamificationService {
           level: newLevel,
           current_streak: newStreak,
           longest_streak: Math.max(stats.longest_streak, newStreak),
-          last_active: today,
+          last_active: now,
         },
       });
 
       return { stats, totalAwarded, streakBonusEarned, newStreak };
     });
+
+    if (!result) return { awarded: 0, message: 'XP already awarded' };
 
     // 6. Check and award badges (outside transaction — non-critical)
     const newBadges = await this.checkAndAwardBadges(
@@ -414,33 +422,19 @@ export class GamificationService {
     };
   }
 
-  // ─── Streak logic ─────────────────────────────────────────────────────────
-  // Returns whether the streak increments, resets, or stays the same.
-
-  private computeStreakUpdate(
-    stats: any,
-    today: Date,
-  ): { streakDelta: number; streakBonusEarned: boolean } {
-    if (!stats.last_active) return { streakDelta: 1, streakBonusEarned: false };
-
-    const lastActive = new Date(stats.last_active);
-    lastActive.setHours(0, 0, 0, 0);
-
-    const diffDays = Math.floor(
-      (today.getTime() - lastActive.getTime()) / 86_400_000,
-    );
-
-    if (diffDays === 0) return { streakDelta: 0, streakBonusEarned: false }; // same day, no change
-    if (diffDays === 1) {
-      const newStreak = stats.current_streak + 1;
-      const streakBonusEarned = newStreak === 7 || newStreak === 30;
-      return { streakDelta: 1, streakBonusEarned };
+  /**
+   * Awards XP for something the server has just recorded (a finished lesson or course, a passed
+   * quiz, a booking). The same checks apply as for a client's request, and a failure here never
+   * breaks the action that earned it.
+   */
+  async awardFromServer(userId: string, dto: AwardXPDto): Promise<void> {
+    try {
+      await this.awardXP(userId, dto);
+    } catch (err) {
+      this.logger.warn(
+        `XP award ${dto.reason} for ${userId} failed: ${(err as Error).message}`,
+      );
     }
-    // Missed a day — streak resets to 1
-    return {
-      streakDelta: -(stats.current_streak - 1),
-      streakBonusEarned: false,
-    };
   }
 
   // ─── Badge checker ────────────────────────────────────────────────────────
@@ -449,7 +443,7 @@ export class GamificationService {
   private async checkAndAwardBadges(
     userId: string,
     dto: AwardXPDto,
-    stats: any,
+    _stats: unknown,
     streak: number,
   ): Promise<string[]> {
     const alreadyEarned = (
@@ -463,6 +457,13 @@ export class GamificationService {
     });
     const courseCount = await this.prisma.xPLog.count({
       where: { user_id: userId, reason: 'course_complete' },
+    });
+    const lessonsToday = await this.prisma.xPLog.count({
+      where: {
+        user_id: userId,
+        reason: 'lesson_complete',
+        created_at: { gte: startOfLearningDay(new Date()) },
+      },
     });
     const quizCount = await this.prisma.xPLog.count({
       where: {
@@ -481,6 +482,7 @@ export class GamificationService {
       ['session_goer', dto.reason === 'session_booked'],
       ['week_streak', streak >= 7],
       ['month_streak', streak >= 30],
+      ['speed_learner', lessonsToday >= SPEED_LEARNER_LESSONS_PER_DAY],
     ];
 
     for (const [badgeId, condition] of checks) {

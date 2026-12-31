@@ -3,6 +3,8 @@
 import React, { useRef, useState } from 'react';
 import { Camera, Pencil, Loader2 } from 'lucide-react';
 import { authFetch } from '@/lib/auth';
+import { useTranslations } from 'next-intl';
+import { ImageError, prepareImage } from '@/lib/image';
 
 interface AvatarUploaderProps {
   currentUrl?: string | null;
@@ -31,6 +33,7 @@ export const getFullUrl = (url?: string | null) => {
 export default function AvatarUploader({
   currentUrl, label, aspectRatio = '1:1', onUpload, shape = 'circle', folder,
 }: AvatarUploaderProps) {
+  const t = useTranslations('ui.settingsAvatarUploader');
   const inputRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(getFullUrl(currentUrl));
   const [dragging, setDragging] = useState(false);
@@ -42,10 +45,19 @@ export default function AvatarUploader({
 
   const [uploadError, setUploadError] = useState<string | null>(null);
 
-  const handleFile = async (file: File) => {
-    if (!file.type.startsWith('image/')) return;
+  const handleFile = async (picked: File) => {
     setUploading(true);
     setUploadError(null);
+    let file: File;
+    try {
+      // Cropped to the shape it's shown in, resized, and saved again without camera metadata
+      file = await prepareImage(picked, aspectRatio);
+    } catch (err) {
+      const code = err instanceof ImageError ? err.code : 'unreadable';
+      setUploadError(t(code === 'too_large' ? 'tooLarge' : code === 'not_image' ? 'notImage' : 'unreadable'));
+      setUploading(false);
+      return;
+    }
     const localUrl = URL.createObjectURL(file);
     setPreview(localUrl); // show immediately for UX
 
@@ -66,14 +78,15 @@ export default function AvatarUploader({
       });
 
       if (!res.ok) {
-        const errBody = await res.text();
-        throw new Error(`Failed to get upload URL (${res.status}): ${errBody}`);
+        console.warn('Upload address request failed', res.status);
+        throw new Error(t('uploadUnavailable'));
       }
 
       const data = await res.json();
 
       if (!data.uploadUrl) {
-        throw new Error('Backend did not return an uploadUrl — check R2 credentials in backend/.env');
+        console.warn('The API returned no upload address');
+        throw new Error(t('uploadUnavailable'));
       }
 
       // 2. Upload file directly to Cloudflare R2 via pre-signed PUT URL
@@ -84,7 +97,8 @@ export default function AvatarUploader({
       });
 
       if (!uploadRes.ok) {
-        throw new Error(`R2 upload failed (${uploadRes.status}): ${uploadRes.statusText}. Check that your R2 bucket CORS policy allows PUT from this origin.`);
+        console.warn('Photo upload failed', uploadRes.status, uploadRes.statusText);
+        throw new Error(t('uploadUnavailable'));
       }
 
       // 3. Update preview with public CDN URL and trigger callback
@@ -93,7 +107,6 @@ export default function AvatarUploader({
       onUpload(data.key, finalUrl);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      console.error('[AvatarUploader] Upload failed:', msg);
       setUploadError(msg);
       // Revert preview to what was there before
       setPreview(getFullUrl(currentUrl));
@@ -114,9 +127,9 @@ export default function AvatarUploader({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-      <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#94a3b8' }}>{label}</label>
+      <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>{label}</label>
 
-      <div
+      <div role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
         onClick={() => inputRef.current?.click()}
         onDragOver={e => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
@@ -141,9 +154,9 @@ export default function AvatarUploader({
           <img src={preview} alt={label} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
         ) : (
           <div style={{ textAlign: 'center', padding: '0.75rem', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <Camera size={isWide ? 28 : 22} color="#94a3b8" style={{ marginBottom: 4 }} />
-            <div style={{ fontSize: '0.7rem', color: '#64748b' }}>
-              {isThumbnail ? 'Upload course thumbnail' : isCover ? 'Upload cover photo' : 'Upload photo'}
+            <Camera size={isWide ? 28 : 22} color="var(--text-secondary)" style={{ marginBottom: 4 }} />
+            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+              {isThumbnail ? t('uploadCourseThumbnail') : isCover ? t('uploadCoverPhoto') : t('uploadPhoto')}
             </div>
           </div>
         )}
@@ -158,12 +171,12 @@ export default function AvatarUploader({
           onMouseLeave={e => (e.currentTarget.style.opacity = '0')}
         >
           {uploading ? (
-            <span style={{ fontSize: '0.72rem', color: '#fff', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-              <Loader2 size={14} className="animate-spin" /> Uploading...
+            <span style={{ fontSize: '0.72rem', color: 'var(--text-primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+              <Loader2 size={14} className="animate-spin" />{' '}{t('uploading')}
             </span>
           ) : (
-            <span style={{ fontSize: '0.72rem', color: '#fff', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-              <Pencil size={13} /> Change
+            <span style={{ fontSize: '0.72rem', color: 'var(--text-primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+              <Pencil size={13} />{' '}{t('change')}
             </span>
           )}
         </div>
@@ -172,22 +185,22 @@ export default function AvatarUploader({
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif"
         style={{ display: 'none' }}
         onChange={e => e.target.files?.[0] && handleFile(e.target.files[0])}
       />
 
-      <p style={{ fontSize: '0.72rem', color: '#475569' }}>
-        Drag & drop or click to upload · JPG, PNG, WEBP
+      <p style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+        {t('dragDropOrClick')}
       </p>
       {uploadError && (
         <p style={{
-          fontSize: '0.7rem', color: '#fca5a5',
+          fontSize: '0.7rem', color: 'var(--error)',
           background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)',
           borderRadius: 6, padding: '0.4rem 0.6rem', marginTop: '0.25rem', lineHeight: 1.4,
           maxWidth: 260,
         }}>
-          Upload failed — {uploadError}
+          {t('uploadFailed', { uploadError: uploadError ?? '' })}
         </p>
       )}
     </div>

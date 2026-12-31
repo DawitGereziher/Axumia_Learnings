@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Patch,
+  Put,
   Delete,
   Param,
   Body,
@@ -11,6 +12,7 @@ import {
   HttpCode,
   HttpStatus,
   Req,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiBody } from '@nestjs/swagger';
 import { DAuthGuard } from '../common/guards/d-auth.guard';
@@ -33,6 +35,7 @@ import { AddLessonDto } from './dto/add-lesson.dto';
 import { UpdateLessonDto } from './dto/update-lesson.dto';
 import { AddSectionDto } from './dto/add-section.dto';
 import { AddMaterialDto } from './dto/add-material.dto';
+import { CurriculumOrderDto, UpdateSectionDto } from './dto/curriculum.dto';
 import {
   RecordProgressDto,
   AddQuestionDto,
@@ -41,6 +44,7 @@ import {
   ToggleCompleteDto,
 } from './dto/record-progress.dto';
 import { Public, RequireVerifiedEmail } from '../identity/identity.decorators';
+import { RequireParticipation } from '../privacy/age/participation.guard';
 
 @ApiTags('Courses')
 @Controller('courses')
@@ -142,6 +146,66 @@ export class CoursesController {
   })
   publishCourse(@Param('id') id: string, @CurrentUser() user: AuthUser) {
     return this.courses.publishCourse(id, user.id);
+  }
+
+  @Get(':id/readiness')
+  @ApiBearerAuth()
+  @UseGuards(DAuthGuard, RolesGuard)
+  @Roles('instructor', 'admin')
+  @ApiOperation({
+    summary:
+      '[Instructor] Publish checklist: required items block publishing, the others are advice',
+  })
+  getReadiness(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.courses.getReadiness(id, user.id);
+  }
+
+  @Post(':id/unpublish')
+  @ApiBearerAuth()
+  @UseGuards(DAuthGuard, RolesGuard)
+  @Roles('instructor', 'admin')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      '[Instructor] Back to draft: leaves the catalogue, buyers keep their access',
+  })
+  unpublishCourse(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.courses.unpublishByOwner(id, user.id);
+  }
+
+  @Post(':id/restore')
+  @ApiBearerAuth()
+  @UseGuards(DAuthGuard, RolesGuard)
+  @Roles('instructor', 'admin')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: '[Instructor] Restore an archived course to draft' })
+  restoreCourse(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.courses.restoreCourse(id, user.id);
+  }
+
+  @Put(':id/curriculum/order')
+  @ApiBearerAuth()
+  @UseGuards(DAuthGuard, RolesGuard)
+  @Roles('instructor', 'admin')
+  @ApiOperation({
+    summary:
+      "[Instructor] Set the order of every section and lesson, and each lesson's section",
+  })
+  reorderCurriculum(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+    @Body() dto: CurriculumOrderDto,
+  ) {
+    return this.lessons.reorderCurriculum(id, user.id, dto);
   }
 
   @Delete(':id')
@@ -248,9 +312,15 @@ export class CoursesController {
 
   @Public()
   @Get(':id/sections')
-  @ApiOperation({ summary: 'Get sections for a course (public)' })
-  getSections(@Param('id') courseId: string) {
-    return this.lessons.getCourseSections(courseId);
+  @ApiOperation({
+    summary:
+      'Course outline (public for published courses; drafts only for their instructor, admins and buyers)',
+  })
+  getSections(
+    @Param('id', ParseUUIDPipe) courseId: string,
+    @CurrentUser() user?: AuthUser,
+  ) {
+    return this.lessons.getCourseSections(courseId, user?.id);
   }
 
   @Post(':id/sections')
@@ -264,6 +334,21 @@ export class CoursesController {
     @Body() dto: AddSectionDto,
   ) {
     return this.lessons.addSection(courseId, user.id, dto);
+  }
+
+  @Patch('sections/:sectionId')
+  @ApiBearerAuth()
+  @UseGuards(DAuthGuard, RolesGuard)
+  @Roles('instructor', 'admin')
+  @ApiOperation({
+    summary: '[Instructor] Rename a section or change its description',
+  })
+  updateSection(
+    @Param('sectionId', ParseUUIDPipe) sectionId: string,
+    @CurrentUser() user: AuthUser,
+    @Body() dto: UpdateSectionDto,
+  ) {
+    return this.lessons.updateSection(sectionId, user.id, dto);
   }
 
   @Delete('sections/:sectionId')
@@ -333,8 +418,15 @@ export class CoursesController {
     @Param('id') courseId: string,
     @CurrentUser() user: AuthUser,
   ) {
-    const p = await this.enrollment.checkOwnership(user.id, courseId);
-    return { purchased: !!p, purchaseId: p?.id ?? null };
+    // A staff preview (the course's instructor or an admin) is owned without a purchase:
+    // purchased and owned are true, purchaseId is null (C-12).
+    const access = await this.enrollment.checkOwnership(user.id, courseId);
+    return {
+      purchased: !!access,
+      owned: !!access,
+      purchaseId: access?.purchaseId ?? null,
+      staffPreview: access?.staffPreview ?? false,
+    };
   }
 
   @Post(':id/enroll-free')
@@ -375,7 +467,8 @@ export class CoursesController {
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
   @ApiOperation({
-    summary: 'Toggle completion status for any lesson (video, pdf, reading)',
+    summary:
+      'Toggle completion for a reading or PDF lesson. Video and audio lessons complete by being watched.',
   })
   toggleLessonComplete(
     @Param('lessonId') lessonId: string,
@@ -402,6 +495,20 @@ export class CoursesController {
     return this.enrollment.getCourseProgress(user.id, courseId);
   }
 
+  @Post(':id/version/upgrade')
+  @ApiBearerAuth()
+  @UseGuards(DAuthGuard)
+  @ApiOperation({
+    summary:
+      "Move the learner's requirements to the course's latest version (new lessons become required)",
+  })
+  upgradeCourseVersion(
+    @Param('id', ParseUUIDPipe) courseId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.enrollment.upgradeCourseVersion(user.id, courseId);
+  }
+
   // ── Wishlist ──────────────────────────────────────────────────────────────────
 
   @Post(':id/wishlist')
@@ -409,8 +516,23 @@ export class CoursesController {
   @UseGuards(DAuthGuard)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Toggle wishlist status for a course' })
-  toggleWishlist(@Param('id') courseId: string, @CurrentUser() user: AuthUser) {
+  toggleWishlist(
+    @Param('id', ParseUUIDPipe) courseId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
     return this.enrollment.toggleWishlist(user.id, courseId);
+  }
+
+  @Delete(':id/wishlist')
+  @ApiBearerAuth()
+  @UseGuards(DAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Remove a course from the wishlist' })
+  removeFromWishlist(
+    @Param('id', ParseUUIDPipe) courseId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.enrollment.removeFromWishlist(user.id, courseId);
   }
 
   @Get('wishlist/mine')
@@ -435,11 +557,15 @@ export class CoursesController {
   @Public()
   @Get('lessons/:lessonId/questions')
   @ApiOperation({ summary: 'List Q&A questions for a lesson' })
-  getLessonQuestions(@Param('lessonId') lessonId: string) {
-    return this.qa.getLessonQuestions(lessonId);
+  getLessonQuestions(
+    @Param('lessonId') lessonId: string,
+    @Req() req: { user?: AuthUser },
+  ) {
+    return this.qa.getLessonQuestions(lessonId, req.user?.id ?? null);
   }
 
   @Post('lessons/:lessonId/questions')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
@@ -458,6 +584,7 @@ export class CoursesController {
   }
 
   @Post('questions/:questionId/answers')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
@@ -488,13 +615,13 @@ export class CoursesController {
   @UseGuards(DAuthGuard)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Upvote a question (auth required to prevent manipulation)',
+    summary:
+      'Toggle your upvote on a question (one per user); returns { upvoted, upvotes }',
   })
   upvoteQuestion(
-    @Param('questionId') questionId: string,
-    // Not used yet: one vote per user is enforced in phase 4 (gap L-series).
-    @CurrentUser() _user: AuthUser,
+    @Param('questionId', ParseUUIDPipe) questionId: string,
+    @CurrentUser() user: AuthUser,
   ) {
-    return this.qa.upvoteLessonQuestion(questionId);
+    return this.qa.toggleLessonQuestionUpvote(user.id, questionId);
   }
 }

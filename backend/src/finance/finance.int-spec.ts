@@ -223,6 +223,17 @@ suite('finance (database)', () => {
       where: { user_id: student.id, idempotency_key: `idem-${tag}-1` },
     });
 
+    // A certificate already earned for this course (phase 4): revoked only by the full refund
+    const cert = await prisma.certificate.create({
+      data: {
+        certificate_number: `AXM-T${tag.slice(0, 3).toUpperCase()}-0000-0000-0000`,
+        user_id: student.id,
+        course_id: courseId,
+        recipient_name: 'Test student',
+        course_title: 'Ledger course',
+      },
+    });
+
     const part = await settlement.refund({
       transactionId: t.id,
       amount: 333.33,
@@ -231,6 +242,10 @@ suite('finance (database)', () => {
     });
     expect(part.status).toBe('succeeded');
     expect(part.transactionStatus).toBe('partially_refunded');
+    expect(
+      (await prisma.certificate.findUniqueOrThrow({ where: { id: cert.id } }))
+        .revoked_at,
+    ).toBeNull();
     await expect(
       settlement.refund({
         transactionId: t.id,
@@ -268,6 +283,11 @@ suite('finance (database)', () => {
       where: { user_id: student.id, course_id: courseId },
     });
     expect(purchase.access_revoked_at).not.toBeNull();
+    const revoked = await prisma.certificate.findUniqueOrThrow({
+      where: { id: cert.id },
+    });
+    expect(revoked.revoked_at).not.toBeNull();
+    expect(revoked.revocation_reason).toBe('refunded');
     const notes = await prisma.receipt.findMany({
       where: { transaction_id: t.id, kind: 'credit_note' },
     });

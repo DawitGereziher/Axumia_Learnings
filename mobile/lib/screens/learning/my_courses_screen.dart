@@ -68,16 +68,15 @@ class _MyCoursesScreenState extends State<MyCoursesScreen> {
                         onTap: () async {
                           final fullCourse = await context.read<CourseProvider>().fetchCourseDetail(item.course.id);
                           if (!context.mounted) return;
-                          final courseToPlay = fullCourse ?? item.course;
-                          final firstLesson = courseToPlay.sections.isNotEmpty &&
-                                  courseToPlay.sections.first.lessons.isNotEmpty
-                              ? courseToPlay.sections.first.lessons.first
-                              : LessonModel(id: 'overview', title: 'Course Overview');
-                          Navigator.of(context).push(
+                          // The player loads the progress and opens the next unfinished lesson,
+                          // or says so when the course has no lessons yet.
+                          await Navigator.of(context).push(
                             MaterialPageRoute(
-                              builder: (_) => LessonPlayerScreen(course: courseToPlay, currentLesson: firstLesson),
+                              builder: (_) => LessonPlayerScreen(course: fullCourse ?? item.course),
                             ),
                           );
+                          // Progress changed while learning.
+                          if (context.mounted) context.read<CourseProvider>().fetchEnrolledCourses();
                         },
                       );
                     },

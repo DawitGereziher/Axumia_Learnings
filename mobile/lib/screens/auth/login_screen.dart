@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../providers/auth_provider.dart';
+import 'forgot_password_screen.dart';
 import 'register_screen.dart';
+import 'social_sign_in_screen.dart';
+import '../../l10n/app_localizations.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -17,6 +20,103 @@ class _LoginScreenState extends State<LoginScreen> {
   final _codeController = TextEditingController();
   bool _obscurePassword = true;
   bool _useRecoveryCode = false;
+  /// Social sign-ins the server has switched on (only those this app offers).
+  List<String> _socialProviders = const [];
+
+  static const List<String> _appSocialProviders = ['microsoft', 'apple'];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSocialProviders();
+  }
+
+  Future<void> _loadSocialProviders() async {
+    final enabled = await context.read<AuthProvider>().loadSocialProviders();
+    if (!mounted) return;
+    setState(() {
+      _socialProviders = _appSocialProviders.where((p) => enabled[p] == true).toList();
+    });
+  }
+
+  String _socialError(AppLocalizations l10n, String? reason) {
+    switch (reason) {
+      case 'oauth_no_email':
+        return l10n.socialNoEmail;
+      case 'oauth_email_unverified':
+        return l10n.socialEmailUnverified;
+      case 'account_disabled':
+        return l10n.socialAccountDisabled;
+      default:
+        return l10n.socialSignInFailed;
+    }
+  }
+
+  /// Signs in with Microsoft or Apple in a web view, then redeems the code in the app.
+  Future<void> _handleSocial(String provider) async {
+    final l10n = AppLocalizations.of(context);
+    final auth = context.read<AuthProvider>();
+    final verifier = AuthProvider.newOAuthVerifier();
+    final result = await Navigator.of(context).push<SocialSignInResult>(
+      MaterialPageRoute(
+        builder: (_) => SocialSignInScreen(
+          provider: provider,
+          verifier: verifier,
+          title: provider == 'apple' ? l10n.continueWithApple : l10n.continueWithMicrosoft,
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    final code = result.code;
+    if (code == null) {
+      _showError(_socialError(l10n, result.error));
+      return;
+    }
+    final ok = await auth.completeSocialSignIn(code, verifier);
+    if (!ok && !auth.mfaPending && mounted) {
+      _showError(_socialError(l10n, null));
+    }
+  }
+
+  Widget _buildSocialButtons(AppLocalizations l10n, bool isLoading) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 24),
+        Row(
+          children: [
+            const Expanded(child: Divider(color: AppColors.cardBorder)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text(
+                l10n.orContinueWith,
+                style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+              ),
+            ),
+            const Expanded(child: Divider(color: AppColors.cardBorder)),
+          ],
+        ),
+        const SizedBox(height: 16),
+        for (final provider in _socialProviders)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: OutlinedButton.icon(
+              key: ValueKey('social-$provider'),
+              onPressed: isLoading ? null : () => _handleSocial(provider),
+              icon: provider == 'apple'
+                  ? const Icon(Icons.apple, size: 20, color: AppColors.textPrimary)
+                  : const _MicrosoftLogo(),
+              label: Text(provider == 'apple' ? l10n.continueWithApple : l10n.continueWithMicrosoft),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.textPrimary,
+                side: const BorderSide(color: AppColors.cardBorder),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 
   @override
   void dispose() {
@@ -35,7 +135,8 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _handleVerify() async {
     final value = _codeController.text.trim();
     if (value.isEmpty) {
-      _showError(_useRecoveryCode ? 'Enter a recovery code' : 'Enter the 6-digit code');
+      final l10n = AppLocalizations.of(context);
+      _showError(_useRecoveryCode ? l10n.mfaEnterRecovery : l10n.mfaEnterCode);
       return;
     }
     final auth = context.read<AuthProvider>();
@@ -51,18 +152,17 @@ class _LoginScreenState extends State<LoginScreen> {
   /// Second step for accounts with two-step verification.
   Widget _buildCodeStep(BuildContext context, bool isLoading) {
     final auth = context.read<AuthProvider>();
+    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          _useRecoveryCode ? 'Recovery code' : 'Authentication code',
+          _useRecoveryCode ? l10n.mfaRecoveryTitle : l10n.mfaCodeTitle,
           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
         ),
         const SizedBox(height: 8),
         Text(
-          _useRecoveryCode
-              ? 'Enter one of the recovery codes you saved when you turned on two-step verification.'
-              : 'Enter the 6-digit code from your authenticator app.',
+          _useRecoveryCode ? l10n.mfaRecoveryHelp : l10n.mfaCodeHelp,
           style: TextStyle(fontSize: 13, color: AppColors.textMuted),
         ),
         const SizedBox(height: 12),
@@ -88,7 +188,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   width: 20,
                   child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                 )
-              : const Text('Verify and sign in'),
+              : Text(l10n.mfaVerify),
         ),
         const SizedBox(height: 8),
         Row(
@@ -99,7 +199,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 _useRecoveryCode = !_useRecoveryCode;
                 _codeController.clear();
               }),
-              child: Text(_useRecoveryCode ? 'Use authenticator app' : 'Use a recovery code'),
+              child: Text(_useRecoveryCode ? l10n.mfaUseAuthenticator : l10n.mfaUseRecovery),
             ),
             TextButton(
               onPressed: () {
@@ -107,7 +207,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 setState(() => _useRecoveryCode = false);
                 auth.cancelMfa();
               },
-              child: const Text('Start over'),
+              child: Text(l10n.startOver),
             ),
           ],
         ),
@@ -121,7 +221,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (email.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please fill in both email and password')),
+        SnackBar(content: Text(AppLocalizations.of(context).fillEmailAndPassword)),
       );
       return;
     }
@@ -138,6 +238,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final isLoading = auth.isBusy;
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       body: SafeArea(
@@ -179,7 +280,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 // Title
                 Text(
-                  'Welcome Back',
+                  l10n.loginTitle,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.displayLarge?.copyWith(
                         fontSize: 28,
@@ -188,7 +289,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Sign in to continue your learning journey on AXumia',
+                  l10n.loginSubtitle,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: AppColors.textMuted,
@@ -205,7 +306,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     children: [
                     // Email Field
                     Text(
-                      'Email Address',
+                      l10n.emailLabel,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -217,16 +318,16 @@ class _LoginScreenState extends State<LoginScreen> {
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       autocorrect: false,
-                      decoration: const InputDecoration(
-                        hintText: 'your.email@example.com',
-                        prefixIcon: Icon(Icons.email_outlined, color: AppColors.textMuted, size: 20),
+                      decoration: InputDecoration(
+                        hintText: l10n.emailHint,
+                        prefixIcon: const Icon(Icons.email_outlined, color: AppColors.textMuted, size: 20),
                       ),
                     ),
                     const SizedBox(height: 20),
 
                     // Password Field
                     Text(
-                      'Password',
+                      l10n.passwordLabel,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -238,9 +339,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       decoration: InputDecoration(
-                        hintText: 'Enter your password',
+                        hintText: l10n.passwordHint,
                         prefixIcon: const Icon(Icons.lock_outline_rounded, color: AppColors.textMuted, size: 20),
                         suffixIcon: IconButton(
+                          tooltip: _obscurePassword ? l10n.showPassword : l10n.hidePassword,
                           icon: Icon(
                             _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
                             color: AppColors.textMuted,
@@ -250,7 +352,18 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 28),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => ForgotPasswordScreen(initialEmail: _emailController.text),
+                          ),
+                        ),
+                        child: Text(l10n.forgotPassword),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
 
                     // Submit Button
                     ElevatedButton(
@@ -261,8 +374,9 @@ class _LoginScreenState extends State<LoginScreen> {
                               width: 20,
                               child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                             )
-                          : const Text('Sign In'),
+                          : Text(l10n.signIn),
                     ),
+                    if (_socialProviders.isNotEmpty) _buildSocialButtons(l10n, isLoading),
                     ],
                   ),
                 const SizedBox(height: 24),
@@ -272,7 +386,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      "Don't have an account? ",
+                      l10n.noAccount,
                       style: TextStyle(color: AppColors.textMuted, fontSize: 14),
                     ),
                     GestureDetector(
@@ -282,7 +396,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         );
                       },
                       child: Text(
-                        'Create Account',
+                        l10n.createAccount,
                         style: TextStyle(
                           color: AppColors.primaryLight,
                           fontWeight: FontWeight.w700,
@@ -296,6 +410,33 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Microsoft's four squares, drawn so no image asset is needed.
+class _MicrosoftLogo extends StatelessWidget {
+  const _MicrosoftLogo();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget square(Color color) => Container(width: 8, height: 8, color: color);
+    return SizedBox(
+      width: 18,
+      height: 18,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [square(const Color(0xFFF25022)), square(const Color(0xFF7FBA00))],
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [square(const Color(0xFF00A4EF)), square(const Color(0xFFFFB900))],
+          ),
+        ],
       ),
     );
   }

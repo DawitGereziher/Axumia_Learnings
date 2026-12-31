@@ -1,19 +1,14 @@
-import { Module, OnModuleInit } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { ResourcesController } from './resources.controller';
 import { ResourcesService } from './resources.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { StorageModule } from '../storage/storage.module';
 
+// No demo rows are inserted at boot (X-03): admins add resources through POST /resources.
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, StorageModule],
   controllers: [ResourcesController],
   providers: [ResourcesService],
   exports: [ResourcesService],
 })
-export class ResourcesModule implements OnModuleInit {
-  constructor(private readonly svc: ResourcesService) {}
-
-  async onModuleInit() {
-    // Seed demo resources for first-time setup
-    await this.svc.seed().catch(() => {});
-  }
-}
+export class ResourcesModule {}

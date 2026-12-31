@@ -3,8 +3,15 @@ dotenv.config();
 
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { ValidationPipe } from '@nestjs/common';
-import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import type { NextFunction, Request, Response } from 'express';
+import { Logger, ValidationPipe } from '@nestjs/common';
+import { SwaggerModule, OpenAPIObject } from '@nestjs/swagger';
+import {
+  applyGlobalPrefix,
+  buildOpenApiDocument,
+  CONTRACT_VERSION,
+  openApiJson,
+} from './openapi/openapi';
 import helmet from 'helmet';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
@@ -14,6 +21,7 @@ import { ConfigService } from '@nestjs/config';
 import IORedis from 'ioredis';
 import { buildRedisConnection } from './config/redis.config';
 import { parseTrustProxy } from './config/env.validation';
+import { ExternalSessionBridge } from './identity/external-session.bridge';
 
 // D-auth module
 import {
@@ -21,10 +29,54 @@ import {
   PgAdapter,
   GooglePlugin,
   FacebookPlugin,
+  MicrosoftPlugin,
+  ApplePlugin,
   RedisOAuthCodeStore,
 } from '../../D-auth';
 import { createRateLimitBypass } from '../../D-auth/utils/rateLimitBypass';
 import { Pool } from 'pg';
+import { frontendOrigins } from './config/frontend-url';
+import { getQueueToken } from '@nestjs/bullmq';
+import type { Queue } from 'bullmq';
+import { QUEUE_NOTIFICATIONS, JOB_WELCOME } from './queue/queue.constants';
+import {
+  AppLogger,
+  loggerOptionsFromEnv,
+  routeConsoleTo,
+} from './observability/app-logger';
+import { httpObservability } from './observability/http-observability';
+import { appMetrics, metricsHandler } from './observability/metrics';
+import {
+  flushErrorReports,
+  initErrorReporting,
+  reportError,
+} from './observability/error-reporter';
+import { QueueMetricsService } from './observability/observability.module';
+
+// ── Logging and error tracking (docs/operations/OBSERVABILITY.md) ─────────────
+// Set up before Nest starts so that boot errors are logged and reported too.
+const loggerOptions = loggerOptionsFromEnv();
+const appLogger = new AppLogger(loggerOptions);
+if (loggerOptions.format === 'json') routeConsoleTo(appLogger);
+initErrorReporting();
+
+process.on('unhandledRejection', (reason) => {
+  appLogger.error(
+    `Unhandled promise rejection: ${reason instanceof Error ? reason.message : String(reason)}`,
+    reason instanceof Error ? reason.stack : undefined,
+    'Process',
+  );
+  reportError(reason, { source: 'process' });
+});
+process.on('uncaughtException', (error) => {
+  appLogger.fatal(
+    `Uncaught exception: ${error.message}`,
+    error.stack,
+    'Process',
+  );
+  reportError(error, { source: 'process' });
+  void flushErrorReports().finally(() => process.exit(1));
+});
 
 async function bootstrap() {
   // Environment is validated by ConfigModule (see config/env.validation.ts) during
@@ -33,6 +85,7 @@ async function bootstrap() {
 
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     rawBody: true,
+    logger: appLogger,
   });
   app.enableShutdownHooks();
   const config = app.get(ConfigService);
@@ -41,13 +94,35 @@ async function bootstrap() {
   // proxies to trust, so rate limits and audit records use the real client address.
   app.set('trust proxy', parseTrustProxy(config.get<string>('TRUST_PROXY')));
 
+  // ── Observability ───────────────────────────────────────────────────────────
+  // Request ID, access log and request metrics come first so they cover every route,
+  // D-auth's included. /metrics is for Prometheus (METRICS_TOKEN; off in production without it).
+  appMetrics.enableProcessMetrics();
+  app.use(httpObservability(appLogger, appMetrics));
+  const queueMetrics = app.get(QueueMetricsService);
+  app.use(
+    '/metrics',
+    metricsHandler(appMetrics, () => queueMetrics.refresh()),
+  );
+  process.on('SIGTERM', () => void flushErrorReports());
+
   // ── Security ────────────────────────────────────────────────────────────────
   app.use(helmet());
+  // The content host serves uploaded course packages, which run their own scripts. It answers
+  // only /content requests, so a package can never reach the API through its own host.
+  const contentOrigin = config.get<string>('CONTENT_ORIGIN');
+  if (contentOrigin) {
+    const contentHost = new URL(contentOrigin).hostname;
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      if (req.hostname === contentHost && !req.path.startsWith('/content/')) {
+        res.status(404).end();
+        return;
+      }
+      next();
+    });
+  }
   app.use(compression());
-  const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:3002')
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
+  const allowedOrigins = frontendOrigins(process.env.FRONTEND_URL);
   app.enableCors({
     origin: allowedOrigins,
     credentials: true,
@@ -58,6 +133,9 @@ async function bootstrap() {
       'X-Auth-Delivery',
       'X-Request-Id',
     ],
+    // Lets the web app name downloads (certificates, QTI exports) as the API does, and show
+    // the request ID next to an error so support can find the matching log lines.
+    exposedHeaders: ['Content-Disposition', 'X-Request-Id'],
   });
 
   // ── Rate limiting ────────────────────────────────────────────────────────────
@@ -132,9 +210,7 @@ async function bootstrap() {
   );
 
   // ── Validation & Global Prefix ──────────────────────────────────────────────
-  app.setGlobalPrefix('api', {
-    exclude: ['auth', 'auth/{*path}', 'health', 'health/live', 'health/ready'],
-  });
+  applyGlobalPrefix(app);
   app.useGlobalFilters(new AllExceptionsFilter());
   app.useGlobalPipes(
     new ValidationPipe({
@@ -161,6 +237,15 @@ async function bootstrap() {
   process.on('SIGINT', () => void closePool());
   process.on('SIGTERM', () => void closePool());
 
+  // Social sign-in: each provider is mounted only when its settings exist (docs/SIGN_IN_SETUP.md).
+  // The address the provider sends people back to is <PROVIDER>_CALLBACK_URL, otherwise
+  // API_PUBLIC_URL (or localhost in development) + /auth/<provider>/callback.
+  const callbackUrl = (provider: string) =>
+    process.env[`${provider.toUpperCase()}_CALLBACK_URL`] ||
+    `${(
+      process.env.API_PUBLIC_URL ||
+      `http://localhost:${process.env.PORT || 3000}`
+    ).replace(/\/+$/, '')}/auth/${provider}/callback`;
   const plugins: any[] = [];
   const googleClientId = process.env.GOOGLE_CLIENT_ID;
   if (googleClientId && !googleClientId.includes('mock')) {
@@ -168,9 +253,7 @@ async function bootstrap() {
       new GooglePlugin({
         clientID: googleClientId,
         clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
-        callbackURL:
-          process.env.GOOGLE_CALLBACK_URL ||
-          `http://localhost:${process.env.PORT || 3000}/auth/google/callback`,
+        callbackURL: callbackUrl('google'),
       }),
     );
   }
@@ -181,10 +264,43 @@ async function bootstrap() {
       new FacebookPlugin({
         clientID: fbClientId,
         clientSecret: process.env.FACEBOOK_CLIENT_SECRET || '',
-        callbackURL:
-          process.env.FACEBOOK_CALLBACK_URL ||
-          `http://localhost:${process.env.PORT || 3000}/auth/facebook/callback`,
+        callbackURL: callbackUrl('facebook'),
       }),
+    );
+  }
+
+  const msClientId = process.env.MICROSOFT_CLIENT_ID;
+  if (msClientId && process.env.MICROSOFT_CLIENT_SECRET) {
+    plugins.push(
+      new MicrosoftPlugin({
+        clientID: msClientId,
+        clientSecret: process.env.MICROSOFT_CLIENT_SECRET,
+        tenant: process.env.MICROSOFT_TENANT_ID || 'common',
+        callbackURL: callbackUrl('microsoft'),
+      }),
+    );
+  }
+
+  // Apple: the Services ID, team ID, key ID and the .p8 key (PEM, \n escapes allowed).
+  const appleSettings = [
+    'APPLE_CLIENT_ID',
+    'APPLE_TEAM_ID',
+    'APPLE_KEY_ID',
+    'APPLE_PRIVATE_KEY',
+  ];
+  if (appleSettings.every((key) => process.env[key])) {
+    plugins.push(
+      new ApplePlugin({
+        clientID: process.env.APPLE_CLIENT_ID,
+        teamID: process.env.APPLE_TEAM_ID,
+        keyID: process.env.APPLE_KEY_ID,
+        privateKey: process.env.APPLE_PRIVATE_KEY,
+        callbackURL: callbackUrl('apple'),
+      }),
+    );
+  } else if (appleSettings.some((key) => process.env[key])) {
+    new Logger('SocialSignIn').warn(
+      `Apple sign-in is off: set all of ${appleSettings.join(', ')}`,
     );
   }
 
@@ -195,8 +311,32 @@ async function bootstrap() {
   });
   process.on('SIGTERM', () => void oauthRedis.quit().catch(() => undefined));
 
+  // New accounts get the welcome email through the notifications queue (X-05).
+  const notificationsQueue = app.get<Queue>(
+    getQueueToken(QUEUE_NOTIFICATIONS),
+    { strict: false },
+  );
+  const welcomeLogger = new Logger('WelcomeEmail');
+
   const dAuth = new AuthManager({
     adapter: new PgAdapter(pgPool),
+    onRegistered: async (user: {
+      id: string;
+      email: string;
+      first_name: string | null;
+    }) => {
+      try {
+        await notificationsQueue.add(JOB_WELCOME, {
+          email: user.email,
+          name: user.first_name || '',
+          userId: user.id,
+        });
+      } catch (err) {
+        welcomeLogger.warn(
+          `Could not queue welcome email: ${(err as Error).message}`,
+        );
+      }
+    },
     plugins,
     appName: 'Axumia Learnings',
     jwt: { accessTokenExpiry: '15m' },
@@ -216,25 +356,46 @@ async function bootstrap() {
 
   // Mount D-auth router — handles all /auth/* endpoints
   app.use('/auth', dAuth.router);
+  app
+    .get(ExternalSessionBridge)
+    .bind((req, res, userId, opts) =>
+      dAuth.issueExternalSession(req, res, userId, opts),
+    );
 
-  // ── Swagger API Docs ────────────────────────────────────────────────────────
+  // ── API contract ────────────────────────────────────────────────────────────
+  // The OpenAPI 3.1 document is public in every environment (phase 5, I-05); the
+  // Swagger UI page only outside production.
+  const contract = buildOpenApiDocument(
+    app,
+    config.get<string>('API_CONTRACT_VERSION') || CONTRACT_VERSION,
+  );
+  const contractJson = openApiJson(contract);
+  app.use(
+    '/api/openapi.json',
+    (req: Request, res: Response, next: NextFunction) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+      if (req.path !== '/') return next();
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.type('application/json').send(contractJson);
+    },
+  );
   if (process.env.NODE_ENV !== 'production') {
-    const config = new DocumentBuilder()
-      .setTitle('Axumia Learnings API')
-      .setDescription('Online Learning Platform — Axumia')
-      .setVersion('1.0')
-      .addBearerAuth()
-      .addCookieAuth('axm_at')
-      .build();
-    const doc = SwaggerModule.createDocument(app, config);
-    SwaggerModule.setup('api/docs', app, doc);
+    SwaggerModule.setup('api/docs', app, contract as unknown as OpenAPIObject);
   }
 
   const port = process.env.PORT || 3000;
   await app.listen(port);
-  console.log(`\n🚀 Axumia Learnings API running on http://localhost:${port}`);
-  console.log(`📖 Swagger docs: http://localhost:${port}/api/docs`);
-  console.log(`🔐 Auth endpoints: http://localhost:${port}/auth`);
+  new Logger('Bootstrap').log(
+    `API listening on port ${port} (contract /api/openapi.json, auth /auth, metrics /metrics)`,
+  );
 }
 
-bootstrap();
+bootstrap().catch((error: unknown) => {
+  appLogger.fatal(
+    `API failed to start: ${error instanceof Error ? error.message : String(error)}`,
+    error instanceof Error ? error.stack : undefined,
+    'Bootstrap',
+  );
+  reportError(error, { source: 'process' });
+  void flushErrorReports().finally(() => process.exit(1));
+});

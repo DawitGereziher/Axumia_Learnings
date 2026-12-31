@@ -1,10 +1,14 @@
 import {
+  BadRequestException,
+  HttpException,
   Injectable,
   Logger,
   NotFoundException,
   ForbiddenException,
+  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationsInboxService } from '../notifications/inbox/notifications-inbox.service';
 
 export interface RatingStats {
   averageRating: number;
@@ -22,7 +26,10 @@ export interface RatingStats {
 export class ReviewManagementService {
   private readonly logger = new Logger(ReviewManagementService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Optional() private readonly inbox?: NotificationsInboxService,
+  ) {}
 
   /**
    * Create a new course review
@@ -87,11 +94,32 @@ export class ReviewManagementService {
       // Update course rating stats
       await this.updateCourseRatingStats(courseId);
 
+      // The instructor hears about each new review, so they can reply (part 22)
+      const course = await this.prisma.course.findUnique({
+        where: { id: courseId },
+        select: {
+          id: true,
+          title: true,
+          instructor: { select: { user_id: true } },
+        },
+      });
+      if (course?.instructor?.user_id && course.instructor.user_id !== userId) {
+        await this.inbox
+          ?.notifyEventAndEmail(
+            course.instructor.user_id,
+            'review_received',
+            { course: course.title, rating: reviewData.overall_rating },
+            `/instructor/courses/${course.id}`,
+          )
+          .catch(() => undefined);
+      }
+
       this.logger.log(
         `Created course review for user ${userId} on course ${courseId}`,
       );
       return review;
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       this.logger.error('Error creating course review:', error);
       throw new Error('Failed to create review');
     }
@@ -112,6 +140,23 @@ export class ReviewManagementService {
 
       if (review.user_id !== userId) {
         throw new ForbiddenException('You can only update your own reviews');
+      }
+
+      for (const key of [
+        'overall_rating',
+        'content_quality',
+        'instructor_quality',
+        'course_structure',
+        'value_for_money',
+      ]) {
+        const v = reviewData?.[key];
+        if (v !== undefined && v !== null) {
+          if (!Number.isInteger(v) || v < 1 || v > 5) {
+            throw new BadRequestException(
+              `${key} must be a whole number from 1 to 5`,
+            );
+          }
+        }
       }
 
       const updatedReview = await this.prisma.courseReview.update({
@@ -136,6 +181,7 @@ export class ReviewManagementService {
 
       return updatedReview;
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       this.logger.error('Error updating review:', error);
       throw new Error('Failed to update review');
     }
@@ -167,6 +213,7 @@ export class ReviewManagementService {
 
       this.logger.log(`Deleted review ${reviewId} by user ${userId}`);
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       this.logger.error('Error deleting review:', error);
       throw new Error('Failed to delete review');
     }
@@ -331,38 +378,71 @@ export class ReviewManagementService {
    */
   async moderateReview(
     reviewId: string,
-    action: 'hide' | 'show' | 'feature',
+    action: 'hide' | 'show' | 'feature' | 'unfeature',
     moderatorId: string,
+    reason?: string,
   ): Promise<void> {
-    try {
-      const updateData: any = {};
-
-      if (action === 'hide') {
-        updateData.is_hidden = true;
-        updateData.is_flagged = true;
-        updateData.moderated_by = moderatorId;
-        updateData.moderated_at = new Date();
-        updateData.moderation_reason = 'Hidden by moderator';
-      } else if (action === 'show') {
-        updateData.is_hidden = false;
-        updateData.is_flagged = false;
-        updateData.moderated_by = moderatorId;
-        updateData.moderated_at = new Date();
-        updateData.moderation_reason = 'Restored by moderator';
-      } else if (action === 'feature') {
-        updateData.is_featured = true;
+    const review = await this.prisma.courseReview.findUnique({
+      where: { id: reviewId },
+      select: {
+        user_id: true,
+        is_hidden: true,
+        course: { select: { title: true } },
+      },
+    });
+    if (!review) throw new NotFoundException('Review not found');
+    const now = new Date();
+    const why = reason?.trim() || null;
+    if (action === 'hide') {
+      await this.prisma.$transaction([
+        this.prisma.courseReview.update({
+          where: { id: reviewId },
+          data: {
+            is_hidden: true,
+            is_flagged: false,
+            is_featured: false,
+            moderated_by: moderatorId,
+            moderated_at: now,
+            moderation_reason: why ?? 'Hidden by moderator',
+          },
+        }),
+        // Every open report on it is settled by this decision (part 22)
+        this.prisma.reviewReport.updateMany({
+          where: { review_id: reviewId, status: 'pending' },
+          data: {
+            status: 'resolved',
+            reviewed_by: moderatorId,
+            reviewed_at: now,
+            resolution: why ? `Review hidden: ${why}` : 'Review hidden',
+          },
+        }),
+      ]);
+      if (!review.is_hidden) {
+        await this.inbox
+          ?.notifyEventAndEmail(review.user_id, 'review_hidden', {
+            course: review.course?.title ?? '',
+            ...(why ? { reason: why } : {}),
+          })
+          .catch(() => undefined);
       }
-
+    } else if (action === 'show') {
       await this.prisma.courseReview.update({
         where: { id: reviewId },
-        data: updateData,
+        data: {
+          is_hidden: false,
+          is_flagged: false,
+          moderated_by: moderatorId,
+          moderated_at: now,
+          moderation_reason: why ?? 'Restored by moderator',
+        },
       });
-
-      this.logger.log(`Moderated review ${reviewId} with action: ${action}`);
-    } catch (error) {
-      this.logger.error('Error moderating review:', error);
-      throw new Error('Failed to moderate review');
+    } else {
+      await this.prisma.courseReview.update({
+        where: { id: reviewId },
+        data: { is_featured: action === 'feature' },
+      });
     }
+    this.logger.log(`Moderated review ${reviewId} with action: ${action}`);
   }
 
   /**

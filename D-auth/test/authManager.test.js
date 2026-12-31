@@ -31,6 +31,7 @@ function setup(overrides = {}) {
             sendPasswordResetEmail: async (to, data) => sent.push({ to, ...data }),
         },
         plugins: overrides.plugins,
+        onRegistered: overrides.onRegistered,
     });
     const app = express();
     app.set('trust proxy', 1);
@@ -72,6 +73,40 @@ test('register rejects weak passwords and duplicate emails', async () => {
     await register(app, 'Dup@Example.com');
     const dup = await request(app).post('/auth/register').send({ email: 'dup@example.com', password: PASSWORD });
     assert.equal(dup.status, 409);
+});
+
+test('register records age and consent, and refuses under-13s without creating an account', async () => {
+    const { app, adapter } = setup();
+    const year = new Date().getUTCFullYear();
+    const adult = await register(app, 'adult@example.com', {
+        birth_date: `${year - 30}-01-15`, accept_terms: true, marketing_opt_in: false,
+    });
+    assert.deepEqual(adult.privacy, { age_status: 'adult', needs_guardian: false });
+    const purposes = adapter.consents.filter((c) => c.source === 'signup').map((c) => `${c.purpose}:${c.granted}`);
+    assert.deepEqual(purposes, ['terms:true', 'privacy:true', 'marketing_email:false']);
+    assert.equal(adapter.consents[0].version, '2026-12-15');
+
+    const teen = await register(app, 'teen@example.com', { birth_date: `${year - 14}-06-01`, accept_terms: true });
+    assert.deepEqual(teen.privacy, { age_status: 'minor_pending', needs_guardian: true });
+
+    const child = await request(app).post('/auth/register')
+        .send({ email: 'child@example.com', password: PASSWORD, birth_date: `${year - 10}-06-01`, accept_terms: true });
+    assert.equal(child.status, 403);
+    assert.equal(child.body.code, 'TOO_YOUNG');
+    assert.equal(await adapter.getUserByEmail('child@example.com'), null);
+
+    const noTerms = await request(app).post('/auth/register')
+        .send({ email: 'noterms@example.com', password: PASSWORD, birth_date: `${year - 30}-01-15` });
+    assert.equal(noTerms.status, 400);
+    assert.equal(noTerms.body.code, 'TERMS_REQUIRED');
+
+    const badDate = await request(app).post('/auth/register')
+        .send({ email: 'bad@example.com', password: PASSWORD, birth_date: '2001-02-30', accept_terms: true });
+    assert.equal(badDate.status, 400);
+
+    // Older apps that send neither still work; the account is asked later
+    const legacy = await register(app, 'legacy@example.com');
+    assert.deepEqual(legacy.privacy, { age_status: 'unknown', needs_guardian: false });
 });
 
 test('register never creates an admin', async () => {
@@ -327,4 +362,18 @@ test('social sign-in does not link to an existing account when the provider has 
     const cb = await request(app).get('/auth/google/callback');
     assert.match(cb.headers.location, /error=oauth_email_unverified/);
     assert.equal(adapter.accounts.size, 0);
+});
+
+test('a new account is reported to onRegistered, and a failing hook does not fail registration', async () => {
+    const seen = [];
+    const { app } = setup({ onRegistered: async (user, info) => seen.push({ user, info }) });
+    await register(app, 'hook@example.com');
+    await new Promise((r) => setImmediate(r));
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0].user.email, 'hook@example.com');
+    assert.equal(seen[0].info.method, 'password');
+    assert.ok(!('password_hash' in seen[0].user));
+
+    const failing = setup({ onRegistered: async () => { throw new Error('queue down'); } });
+    await register(failing.app, 'hook2@example.com');
 });

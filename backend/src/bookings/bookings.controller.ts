@@ -1,4 +1,5 @@
 import {
+  ParseUUIDPipe,
   Controller,
   Get,
   Post,
@@ -9,6 +10,8 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  Query,
+  Header,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { DAuthGuard } from '../common/guards/d-auth.guard';
@@ -19,8 +22,18 @@ import {
   AuthUser,
 } from '../common/decorators/current-user.decorator';
 import { BookingsService } from './bookings.service';
+import {
+  AdminBookingsQueryDto,
+  ConfirmBookingDto,
+  CreateSlotDto,
+  NoShowDto,
+  RejectBookingDto,
+  RequestBookingDto,
+  RescheduleBookingDto,
+} from './dto/booking.dto';
 import { RequireVerifiedEmail } from '../identity/identity.decorators';
 import { Audited } from '../identity/audited.decorator';
+import { RequireParticipation } from '../privacy/age/participation.guard';
 
 @ApiTags('Bookings')
 @ApiBearerAuth()
@@ -35,7 +48,7 @@ export class BookingsController {
   @ApiOperation({
     summary: 'Get available slots for an instructor (auth required)',
   })
-  getInstructorSlots(@Param('profileId') profileId: string) {
+  getInstructorSlots(@Param('profileId', ParseUUIDPipe) profileId: string) {
     return this.bookings.getInstructorSlots(profileId);
   }
 
@@ -46,6 +59,7 @@ export class BookingsController {
    * Student MUST complete payment — instructor is NOT notified until webhook fires.
    */
   @Post('request/:slotId')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @UseGuards(DAuthGuard)
   @ApiOperation({
@@ -55,12 +69,12 @@ export class BookingsController {
   requestBooking(
     @Param('slotId') slotId: string,
     @CurrentUser() user: AuthUser,
-    @Body() body?: { notes?: string; session_type?: string },
+    @Body() body?: RequestBookingDto,
   ) {
     return this.bookings.requestBooking(
       user.id,
       slotId,
-      body?.session_type || '1-on-1',
+      '1-on-1',
       body?.notes,
       user.email,
       user.name,
@@ -84,18 +98,68 @@ export class BookingsController {
     return this.bookings.cancelBooking(id, user.id);
   }
 
+  @Post(':id/reschedule')
+  @UseGuards(DAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      '[Student] Move a session to another free time of the same instructor; the instructor confirms again',
+  })
+  rescheduleBooking(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: RescheduleBookingDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.bookings.rescheduleBooking(id, user.id, body.slot_id);
+  }
+
+  @Get(':id/calendar.ics')
+  @UseGuards(DAuthGuard)
+  @Header('Content-Type', 'text/calendar; charset=utf-8')
+  @Header('Content-Disposition', 'attachment; filename="axumia-session.ics"')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'The session as a calendar file (student or instructor)',
+  })
+  calendarFile(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.bookings.calendarFile(id, user.id);
+  }
+
   // ── Instructor ───────────────────────────────────────────────────────────────
 
   @Post('slots')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('instructor', 'admin')
   @ApiOperation({ summary: '[Instructor] Create an availability slot' })
-  createSlot(
-    @CurrentUser() user: AuthUser,
-    @Body() dto: { starts_at: string; ends_at: string },
-  ) {
+  createSlot(@CurrentUser() user: AuthUser, @Body() dto: CreateSlotDto) {
     return this.bookings.createSlot(user.id, dto);
+  }
+
+  @Get('slots/mine')
+  @UseGuards(DAuthGuard, RolesGuard)
+  @Roles('instructor', 'admin')
+  @ApiOperation({
+    summary: '[Instructor] My upcoming slots, booked or not, with prices',
+  })
+  mySlots(@CurrentUser() user: AuthUser) {
+    return this.bookings.getMySlots(user.id);
+  }
+
+  @Delete('slots/:slotId')
+  @UseGuards(DAuthGuard, RolesGuard)
+  @Roles('instructor', 'admin')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: '[Instructor] Delete a slot that has no bookings' })
+  deleteSlot(
+    @Param('slotId', ParseUUIDPipe) slotId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.bookings.deleteSlot(slotId, user.id);
   }
 
   @Patch(':id/confirm')
@@ -107,7 +171,7 @@ export class BookingsController {
   confirm(
     @Param('id') id: string,
     @CurrentUser() user: AuthUser,
-    @Body() body: { meetingLink: string },
+    @Body() body: ConfirmBookingDto,
   ) {
     return this.bookings.confirmBooking(id, user.id, body.meetingLink);
   }
@@ -122,7 +186,7 @@ export class BookingsController {
   reject(
     @Param('id') id: string,
     @CurrentUser() user: AuthUser,
-    @Body() body?: { reason?: string },
+    @Body() body?: RejectBookingDto,
   ) {
     return this.bookings.rejectBooking(id, user.id, body?.reason);
   }
@@ -136,6 +200,14 @@ export class BookingsController {
   }
 
   // ── Admin ────────────────────────────────────────────────────────────────────
+
+  @Get('admin')
+  @UseGuards(DAuthGuard, RolesGuard)
+  @Roles('admin')
+  @ApiOperation({ summary: '[Admin] List bookings, newest first' })
+  adminList(@Query() query: AdminBookingsQueryDto) {
+    return this.bookings.listForAdmin(query.status, query.page ?? 1);
+  }
 
   @Patch(':id/complete')
   @Audited('admin.booking.completed', {
@@ -161,8 +233,15 @@ export class BookingsController {
   @UseGuards(DAuthGuard, RolesGuard)
   @Roles('admin')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: '[Admin] Mark booking as no-show' })
-  noShow(@Param('id') id: string) {
-    return this.bookings.markNoShow(id);
+  @ApiOperation({
+    summary:
+      '[Admin] Mark a confirmed booking as a no-show (instructor: refund; student: pay out)',
+  })
+  noShow(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,
+    @Body() body?: NoShowDto,
+  ) {
+    return this.bookings.markNoShow(id, user.id, body?.who ?? 'instructor');
   }
 }

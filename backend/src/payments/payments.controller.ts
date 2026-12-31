@@ -8,6 +8,7 @@ import {
   Query,
   UseGuards,
   Headers,
+  Header,
   HttpCode,
   HttpStatus,
   ParseUUIDPipe,
@@ -26,6 +27,7 @@ import {
   AuthUser,
 } from '../common/decorators/current-user.decorator';
 import { PaymentsService } from './payments.service';
+import { EarningsReportService } from '../finance/earnings/earnings-report.service';
 import { Request } from 'express';
 import {
   Public,
@@ -38,15 +40,20 @@ import {
   PayoutRequestDto,
   RefundRequestDto,
 } from '../finance/dto/finance.dto';
+import { RequireParticipation } from '../privacy/age/participation.guard';
 
 @ApiTags('Payments')
 @Controller('payments')
 export class PaymentsController {
-  constructor(private payments: PaymentsService) {}
+  constructor(
+    private payments: PaymentsService,
+    private earnings: EarningsReportService,
+  ) {}
 
   // ── Initiate checkout ─────────────────────────────────────────────────────────
 
   @Post('courses/:courseId/checkout')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
@@ -70,6 +77,7 @@ export class PaymentsController {
   }
 
   @Post('bookings/:bookingId/checkout')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
@@ -92,6 +100,7 @@ export class PaymentsController {
   }
 
   @Post('help-sessions/:sessionId/checkout')
+  @RequireParticipation()
   @RequireVerifiedEmail()
   @ApiBearerAuth()
   @UseGuards(DAuthGuard)
@@ -170,6 +179,27 @@ export class PaymentsController {
     }
   }
 
+  /**
+   * Chapa also calls the callback URL with a GET (`?trx_ref=…&status=…`). Nothing in the query
+   * is trusted: the reference is only used to ask Chapa for the payment's real status.
+   */
+  @Public()
+  @Get('webhook/chapa')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: '[Webhook] Chapa callback (GET) — confirms with Chapa, always 200',
+  })
+  async chapaCallback(
+    @Query('trx_ref') trxRef?: string,
+    @Query('tx_ref') txRef?: string,
+  ) {
+    try {
+      return await this.payments.confirmByReference(trxRef || txRef || '');
+    } catch (_err) {
+      return { received: true, status: 'rejected' };
+    }
+  }
+
   // ── Transaction history ───────────────────────────────────────────────────────
 
   @Get('transactions')
@@ -201,7 +231,56 @@ export class PaymentsController {
     return this.payments.getInstructorEarnings(user.id);
   }
 
+  @Get('instructor/earnings/report')
+  @ApiBearerAuth()
+  @UseGuards(DAuthGuard)
+  @ApiOperation({
+    summary:
+      '[Instructor] Earnings by month and by course, and held money by the day it is released (default: the last 12 months)',
+  })
+  @ApiQuery({ name: 'from', required: false })
+  @ApiQuery({ name: 'to', required: false })
+  @ApiQuery({
+    name: 'tz',
+    required: false,
+    description:
+      'IANA time zone for months and days; default Africa/Addis_Ababa',
+  })
+  earningsReport(
+    @CurrentUser() user: AuthUser,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('tz') tz?: string,
+  ) {
+    return this.earnings.report(user.id, { from, to, tz });
+  }
+
+  @Get('instructor/earnings/statement.csv')
+  @ApiBearerAuth()
+  @UseGuards(DAuthGuard)
+  @Header('Content-Type', 'text/csv; charset=utf-8')
+  @Header(
+    'Content-Disposition',
+    'attachment; filename="axumia-earnings-statement.csv"',
+  )
+  @Header('Cache-Control', 'no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  @ApiOperation({
+    summary:
+      '[Instructor] One year of sales, refunds, fees and payouts with tax withheld, as CSV',
+  })
+  @ApiQuery({ name: 'year', required: true })
+  @ApiQuery({ name: 'tz', required: false })
+  earningsStatement(
+    @CurrentUser() user: AuthUser,
+    @Query('year') year: string,
+    @Query('tz') tz?: string,
+  ) {
+    return this.earnings.statementCsv(user.id, Number(year), tz);
+  }
+
   @Post('instructor/payout-request')
+  @RequireParticipation()
   @Audited('payout.requested', { bodyFields: ['amount'] })
   @RequireMfa()
   @ApiBearerAuth()

@@ -3,8 +3,10 @@
 import React from 'react';
 import { useTheme } from '@/context/ThemeContext';
 import { Sun, Moon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 export default function ThemeToggle() {
+  const t = useTranslations('ui.themeToggle');
   const { theme, toggleTheme } = useTheme();
 
   const isLight = theme === 'light';
@@ -13,8 +15,8 @@ export default function ThemeToggle() {
     <button
       id="theme-toggle-btn"
       onClick={toggleTheme}
-      title={isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
-      aria-label={isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
+      title={isLight ? t('switchToDarkMode') : t('switchToLightMode')}
+      aria-label={isLight ? t('switchToDarkMode') : t('switchToLightMode')}
       style={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -24,7 +26,7 @@ export default function ThemeToggle() {
         borderRadius: 10,
         background: isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.06)',
         border: isLight ? '1px solid rgba(0, 0, 0, 0.12)' : '1px solid rgba(255, 255, 255, 0.12)',
-        color: isLight ? '#0f172a' : '#f59e0b',
+        color: isLight ? '#0f172a' : 'var(--warning)',
         cursor: 'pointer',
         transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
         padding: 0,

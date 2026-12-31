@@ -5,6 +5,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { PUBLIC_INSTRUCTOR_SELECT } from '../common/privacy/public-selects';
 
 export interface CreateSessionReviewDto {
   overall_rating: number; // 1-5
@@ -42,6 +43,11 @@ export class ReviewsService {
         'Only the student who attended can review this session',
       );
     }
+    if (booking.status !== 'completed') {
+      throw new BadRequestException(
+        'You can review a session once it has taken place',
+      );
+    }
 
     const review = await this.prisma.sessionReview.upsert({
       where: { booking_id: bookingId },
@@ -72,7 +78,7 @@ export class ReviewsService {
         student: {
           select: { id: true, first_name: true, last_name: true, image: true },
         },
-        instructor: { include: { user: true } },
+        instructor: { select: PUBLIC_INSTRUCTOR_SELECT },
       },
     });
 
@@ -105,6 +111,11 @@ export class ReviewsService {
         'Only the student who requested help can review this session',
       );
     }
+    if (helpSession.status !== 'completed') {
+      throw new BadRequestException(
+        'You can review a session once it has been completed',
+      );
+    }
 
     const review = await this.prisma.sessionReview.upsert({
       where: { help_session_id: helpSessionId },
@@ -135,7 +146,7 @@ export class ReviewsService {
         student: {
           select: { id: true, first_name: true, last_name: true, image: true },
         },
-        instructor: { include: { user: true } },
+        instructor: { select: PUBLIC_INSTRUCTOR_SELECT },
       },
     });
 

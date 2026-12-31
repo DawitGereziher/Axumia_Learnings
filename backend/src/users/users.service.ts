@@ -1,20 +1,35 @@
+import { reviewableCourseId } from '../reviews/reviewable-course';
 import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  Optional,
 } from '@nestjs/common';
+import { NotificationsInboxService } from '../notifications/inbox/notifications-inbox.service';
+import { AdminAlertsService } from '../notifications/admin-alerts.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 import {
   SubmitInstructorProfileDto,
   UpdateRichInstructorProfileDto,
   SubmitKycApplicationDto,
   CreateInstructorReviewDto,
 } from './dto/instructor-profile.dto';
+import { PUBLIC_INSTRUCTOR_SELECT } from '../common/privacy/public-selects';
+import {
+  KycApplication,
+  KycVaultService,
+} from '../privacy/kyc/kyc-vault.service';
 
 @Injectable()
 export class UsersService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private readonly kycVault: KycVaultService,
+    @Optional() private readonly inbox?: NotificationsInboxService,
+    @Optional() private readonly adminAlerts?: AdminAlertsService,
+  ) {}
 
   // ── Profile ────────────────────────────────────────────────────────────────
 
@@ -50,54 +65,67 @@ export class UsersService {
   }
 
   /** Safe explicit-field profile update — cannot mass-assign role or email */
+  /**
+   * Only columns of `users` change. Fields the form may also send that have no column there
+   * (such as `phone`, which lives on the instructor profile) are accepted and ignored.
+   */
   async updateProfile(id: string, dto: UpdateProfileDto) {
     return this.prisma.user.update({
       where: { id },
-      data: {
-        first_name: dto.first_name,
-        last_name: dto.last_name,
-        image: dto.image,
-        // phone stored if schema has it
-        ...(dto.phone !== undefined ? { phone: dto.phone } : {}),
-      },
+      data: pickUserProfileColumns(dto),
+    });
+  }
+
+  /** Language, time zone and calendar (phase 6). Only the fields sent change. */
+  async updatePreferences(id: string, dto: UpdatePreferencesDto) {
+    const data: {
+      locale?: string | null;
+      time_zone?: string | null;
+      calendar?: string;
+    } = {};
+    if (dto.locale !== undefined) data.locale = dto.locale;
+    if (dto.time_zone !== undefined) data.time_zone = dto.time_zone;
+    if (dto.calendar !== undefined) data.calendar = dto.calendar;
+    return this.prisma.user.update({
+      where: { id },
+      data,
+      select: { locale: true, time_zone: true, calendar: true },
     });
   }
 
   // ── Instructor KYC ────────────────────────────────────────────────────────
 
-  /** Create or update instructor profile (KYC submission) */
-  /** Create or update instructor profile (KYC submission) */
+  /** Create or update instructor profile (older KYC submission with document keys only) */
   async submitInstructorProfile(
     userId: string,
     dto: SubmitInstructorProfileDto,
   ) {
-    return this.prisma.instructorProfile.upsert({
+    const { kyc_docs, kyc_status: _ignored, ...profile } = dto;
+    void _ignored;
+    const row = await this.prisma.instructorProfile.upsert({
       where: { user_id: userId },
       create: {
         user_id: userId,
-        ...dto,
+        ...profile,
         kyc_status: 'submitted',
         kyc_submitted_at: new Date(),
       },
-      update: { ...dto, kyc_status: 'submitted', kyc_submitted_at: new Date() },
+      update: {
+        ...profile,
+        kyc_status: 'submitted',
+        kyc_submitted_at: new Date(),
+      },
     });
+    if (kyc_docs?.length) await this.kycVault.addDocuments(row.id, kyc_docs);
+    return row;
   }
 
-  /** International-grade KYC submission with Fayda FAN, National ID photos, and verification selfie */
+  /**
+   * KYC submission with Fayda FAN, ID photos and a verification selfie. The application is
+   * stored only encrypted (instructor_kyc); the profile keeps the review status.
+   */
   async submitKycApplication(userId: string, dto: SubmitKycApplicationDto) {
-    const allDocs = Array.from(
-      new Set(
-        [
-          dto.id_front_doc,
-          dto.id_back_doc,
-          dto.selfie_doc,
-          dto.certificate_doc,
-          ...(dto.kyc_docs || []),
-        ].filter(Boolean) as string[],
-      ),
-    );
-
-    const kycData = {
+    const application: KycApplication = {
       legal_name: dto.legal_name,
       phone: dto.phone,
       date_of_birth: dto.date_of_birth,
@@ -114,33 +142,82 @@ export class UsersService {
       id_back_doc: dto.id_back_doc,
       selfie_doc: dto.selfie_doc,
       certificate_doc: dto.certificate_doc,
+      other_docs: dto.kyc_docs,
       education_level: dto.education_level,
       institution: dto.institution,
       notes: dto.notes,
     };
+    const submittedAt = new Date();
+    const sealed = this.kycVault.sealed(application);
+    const result = await this.prisma.$transaction(async (tx) => {
+      const workflow = {
+        kyc_status: 'submitted',
+        kyc_submitted_at: submittedAt,
+        kyc_rejection_reason: null,
+      };
+      const profile = await tx.instructorProfile.upsert({
+        where: { user_id: userId },
+        create: { user_id: userId, ...workflow },
+        update: workflow,
+      });
+      await tx.instructorKyc.upsert({
+        where: { profile_id: profile.id },
+        create: {
+          profile_id: profile.id,
+          ...sealed,
+          submitted_at: submittedAt,
+        },
+        update: { ...sealed, submitted_at: submittedAt, purge_after: null },
+      });
+      return {
+        ...profile,
+        kyc: {
+          fayda_masked: sealed.fayda_masked,
+          tin_masked: sealed.tin_masked,
+          doc_count: sealed.doc_count,
+        },
+      };
+    });
+    // The applicant hears it arrived; identity-check admins get it in their queue (part 13)
+    await this.inbox?.notifyEventAndEmail(
+      userId,
+      'kyc_submitted',
+      {},
+      '/settings/instructor?tab=kyc',
+    );
+    await this.adminAlerts
+      ?.alert({
+        type: 'admin_kyc_submitted',
+        title: 'New identity check to review',
+        body: 'An instructor sent an identity check. It is waiting in the KYC reviews.',
+        link: '/admin/kyc',
+        area: 'kyc',
+      })
+      .catch(() => undefined);
+    return result;
+  }
 
-    return this.prisma.instructorProfile.upsert({
+  /** The instructor's own application, decrypted, so the form can be filled in again. */
+  async getOwnKycApplication(userId: string) {
+    const profile = await this.prisma.instructorProfile.findUnique({
       where: { user_id: userId },
-      create: {
-        user_id: userId,
-        kyc_status: 'submitted',
-        kyc_docs: allDocs,
-        kyc_data: kycData,
-        fayda_fan_number: dto.fayda_fan_number || null,
-        tin_number: dto.tin_number || null,
-        kyc_submitted_at: new Date(),
-        kyc_rejection_reason: null,
-      },
-      update: {
-        kyc_status: 'submitted',
-        kyc_docs: allDocs,
-        kyc_data: kycData,
-        fayda_fan_number: dto.fayda_fan_number || null,
-        tin_number: dto.tin_number || null,
-        kyc_submitted_at: new Date(),
-        kyc_rejection_reason: null,
+      select: {
+        id: true,
+        kyc_status: true,
+        kyc_submitted_at: true,
+        kyc_reviewed_at: true,
+        kyc_rejection_reason: true,
       },
     });
+    if (!profile) return { status: 'pending', application: null };
+    const application = await this.kycVault.read(profile.id);
+    return {
+      status: profile.kyc_status,
+      submitted_at: profile.kyc_submitted_at,
+      reviewed_at: profile.kyc_reviewed_at,
+      rejection_reason: profile.kyc_rejection_reason,
+      application,
+    };
   }
 
   /**
@@ -155,7 +232,7 @@ export class UsersService {
       dto.kyc_status === 'submitted' ||
       (dto.kyc_docs && dto.kyc_docs.length > 0);
 
-    return this.prisma.instructorProfile.upsert({
+    const row = await this.prisma.instructorProfile.upsert({
       where: { user_id: userId },
       create: {
         user_id: userId,
@@ -172,7 +249,6 @@ export class UsersService {
         linkedin_url: dto.linkedin_url,
         twitter_url: dto.twitter_url,
         youtube_url: dto.youtube_url,
-        kyc_docs: dto.kyc_docs || [],
         kyc_status: isSubmittingKyc ? 'submitted' : 'pending',
         kyc_submitted_at: isSubmittingKyc ? new Date() : undefined,
       },
@@ -190,7 +266,6 @@ export class UsersService {
         linkedin_url: dto.linkedin_url,
         twitter_url: dto.twitter_url,
         youtube_url: dto.youtube_url,
-        ...(dto.kyc_docs !== undefined ? { kyc_docs: dto.kyc_docs } : {}),
         ...(isSubmittingKyc
           ? {
               kyc_status: 'submitted',
@@ -200,6 +275,10 @@ export class UsersService {
           : {}),
       },
     });
+    if (dto.kyc_docs?.length) {
+      await this.kycVault.addDocuments(row.id, dto.kyc_docs);
+    }
+    return row;
   }
 
   // ── Instructor Public Profile ──────────────────────────────────────────────
@@ -210,15 +289,8 @@ export class UsersService {
       where: {
         OR: [{ id: profileId }, { user_id: profileId }],
       },
-      include: {
-        user: {
-          select: {
-            first_name: true,
-            last_name: true,
-            image: true,
-            // email intentionally excluded from public profile
-          },
-        },
+      select: {
+        ...PUBLIC_INSTRUCTOR_SELECT,
         courses: {
           where: { status: 'published' },
           include: {
@@ -359,20 +431,12 @@ export class UsersService {
       );
     }
 
-    let courseId = dto.course_id;
-    if (!courseId) {
-      const course = await this.prisma.course.findFirst({
-        where: { instructor_id: profile.id, status: 'published' },
-        select: { id: true },
-        orderBy: { created_at: 'desc' },
-      });
-      if (!course) {
-        throw new BadRequestException(
-          'Instructor has no published courses to review',
-        );
-      }
-      courseId = course.id;
-    }
+    const courseId = await reviewableCourseId(
+      this.prisma,
+      userId,
+      profile.id,
+      dto.course_id,
+    );
 
     const ratingVal = Math.round(dto.rating);
     const review = await this.prisma.courseReview.upsert({
@@ -429,20 +493,6 @@ export class UsersService {
     };
   }
 
-  // ── Admin ────────────────────────────────────────────────────────────────
-
-  /** Admin: approve / reject instructor KYC — the ONLY place kyc_status is changed */
-  async updateKycStatus(userId: string, status: 'approved' | 'rejected') {
-    const profile = await this.prisma.instructorProfile.findUnique({
-      where: { user_id: userId },
-    });
-    if (!profile) throw new NotFoundException('Instructor profile not found');
-    return this.prisma.instructorProfile.update({
-      where: { user_id: userId },
-      data: { kyc_status: status, is_active: status === 'approved' },
-    });
-  }
-
   // ── Directory ────────────────────────────────────────────────────────────
 
   /** Browse public instructor directory — only approved, active instructors */
@@ -477,16 +527,7 @@ export class UsersService {
     const [data, total] = await this.prisma.$transaction([
       this.prisma.instructorProfile.findMany({
         where,
-        include: {
-          user: {
-            select: {
-              id: true,
-              first_name: true,
-              last_name: true,
-              image: true,
-            },
-          },
-        },
+        select: PUBLIC_INSTRUCTOR_SELECT,
         skip,
         take: limit,
         orderBy: { avg_rating: 'desc' },
@@ -506,7 +547,7 @@ export class UsersService {
       },
       include: {
         course: {
-          include: { instructor: { include: { user: true } } },
+          include: { instructor: { select: PUBLIC_INSTRUCTOR_SELECT } },
         },
       },
       orderBy: { created_at: 'desc' },
@@ -585,7 +626,7 @@ export class UsersService {
 
         // Earned certificates (no course relation — use course_id directly)
         this.prisma.certificate.findMany({
-          where: { user_id: userId },
+          where: { user_id: userId, revoked_at: null },
           orderBy: { issued_at: 'desc' },
           take: 5,
         }),
@@ -669,4 +710,23 @@ export class UsersService {
     });
     return { following: !!existing, followerCount: count };
   }
+}
+
+/** The self-editable fields of UpdateProfileDto that are columns of `users`. */
+export const USER_PROFILE_COLUMNS = [
+  'first_name',
+  'last_name',
+  'image',
+] as const;
+
+export function pickUserProfileColumns(
+  dto: UpdateProfileDto,
+): Partial<Pick<UpdateProfileDto, (typeof USER_PROFILE_COLUMNS)[number]>> {
+  const data: Partial<
+    Pick<UpdateProfileDto, (typeof USER_PROFILE_COLUMNS)[number]>
+  > = {};
+  for (const key of USER_PROFILE_COLUMNS) {
+    if (dto[key] !== undefined) data[key] = dto[key];
+  }
+  return data;
 }

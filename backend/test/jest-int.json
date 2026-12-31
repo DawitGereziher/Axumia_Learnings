@@ -1,18 +1,12 @@
 {
-  "moduleFileExtensions": [
-    "js",
-    "json",
-    "ts"
-  ],
+  "moduleFileExtensions": ["js", "json", "ts"],
   "rootDir": "../src",
   "testRegex": ".*\\.int-spec\\.ts$",
   "transform": {
     "^.+\\.ts$": "ts-jest"
   },
   "testEnvironment": "node",
-  "modulePaths": [
-    "<rootDir>/../node_modules"
-  ],
+  "modulePaths": ["<rootDir>/../node_modules"],
   "testTimeout": 30000,
   "forceExit": true
 }

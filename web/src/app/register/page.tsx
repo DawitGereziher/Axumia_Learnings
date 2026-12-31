@@ -5,9 +5,10 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { register } from '@/lib/auth';
 import { useAuth } from '@/context/AuthContext';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations } from 'next-intl';
 import SsoButtons from '@/components/SsoButtons';
 import Navbar from '@/components/Navbar';
+import Highlight from '@/components/Highlight';
 import { GraduationCap, UserCheck, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 import { Suspense } from 'react';
 
@@ -18,12 +19,15 @@ function RegisterContent() {
   const [form, setForm] = useState({
     email: '', password: '', first_name: '', last_name: '',
     role: initialRole,
+    birth_date: '',
   });
+  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [marketing, setMarketing] = useState(false);
   const [showPw, setShowPw]   = useState(false);
   const [error, setError]     = useState('');
   const [loading, setLoading] = useState(false);
   const { refresh } = useAuth();
-  const { t } = useLanguage();
+  const t = useTranslations('auth');
   const router = useRouter();
 
   // Keep role in sync if URL query parameter changes
@@ -41,10 +45,16 @@ function RegisterContent() {
     e.preventDefault();
     setError(''); setLoading(true);
     try {
-      await register(form);
+      const result = await register({ ...form, accept_terms: acceptTerms, marketing_opt_in: marketing });
       await refresh();
-      router.push('/dashboard');
-    } catch (err: any) { setError(err.message); }
+      // Learners under the consent age ask a parent or guardian next (phase 7)
+      // Then the 6-digit code that sign-up emailed (S-01); the code page continues to the next step.
+      const next = result?.privacy?.needs_guardian ? '/account/privacy' : '/dashboard';
+      router.push(`/verify-email?sent=1&redirect=${encodeURIComponent(next)}`);
+    } catch (err) {
+      const e = err as Error & { code?: string };
+      setError(e?.code === 'TOO_YOUNG' ? t('tooYoung', { minAge: 13 }) : e?.message || t('genericError'));
+    }
     finally { setLoading(false); }
   };
 
@@ -79,7 +89,7 @@ function RegisterContent() {
           <img
             src={isInstructor ? '/assets/hero-instructor.jpg' : '/assets/join-community.jpg'}
             onError={(e) => { e.currentTarget.src = isInstructor ? '/assets/login-instructor-banner.jpg' : '/assets/hero-student.jpg'; }}
-            alt={isInstructor ? 'Teach on AXumia Learnings' : 'Join AXumia Learnings community'}
+            alt=""
             style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', transition: 'all 0.5s ease' }}
           />
           <div style={{
@@ -94,57 +104,33 @@ function RegisterContent() {
                 background: isInstructor ? 'rgba(253, 224, 71, 0.2)' : 'rgba(253, 224, 71, 0.15)',
                 border: '1px solid rgba(253, 224, 71, 0.3)',
                 borderRadius: 999, padding: '5px 14px', fontSize: '0.72rem',
-                color: '#fde047', fontWeight: 800, letterSpacing: '0.18em', textTransform: 'uppercase',
+                color: 'var(--highlight-text)', fontWeight: 800, letterSpacing: '0.18em', textTransform: 'uppercase',
               }}>
-                {isInstructor ? 'E D U C A T O R  N E T W O R K' : 'A X U M I A  L E A R N I N G S'}
+                {isInstructor ? t('educatorEyebrow') : t('studentEyebrow')}
               </span>
             </div>
             <h2 style={{
               fontFamily: 'Outfit, sans-serif', fontWeight: 800,
               fontSize: 'clamp(1.8rem, 3.2vw, 2.6rem)',
-              color: '#ffffff', lineHeight: 1.2, marginBottom: '1rem',
+              color: 'var(--text-primary)', lineHeight: 1.2, marginBottom: '1rem',
             }}>
-              {isInstructor ? (
-                <>
-                  Teach, Mentor &amp;<br />
-                  <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
-                    Earn Online.
-                    <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
-                      <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
-                    </svg>
-                  </span>
-                </>
-              ) : (
-                <>
-                  Knowledge Meets<br />
-                  <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
-                    Innovation.
-                    <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
-                      <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
-                    </svg>
-                  </span>
-                </>
-              )}
+              {t.rich(isInstructor ? 'joinInstructorHeadline' : 'joinStudentHeadline', {
+                br: () => <br />,
+                hl: (chunks) => <Highlight color="var(--highlight-text)">{chunks}</Highlight>,
+              })}
             </h2>
             <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '0.92rem', lineHeight: 1.65, marginBottom: '1.75rem', maxWidth: 380 }}>
               {isInstructor
-                ? "Join Ethiopia's premier educator network. Monetize your courses and private tutoring with automated CBE & Telebirr payouts."
-                : "Join thousands of learners building career skills with Telebirr & CBE payment integration."}
+                ? t('joinInstructorPitch')
+                : t('joinStudentPitch')}
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {(isInstructor ? [
-                'Earn up to 85% revenue on published courses',
-                '1-on-1 video tutoring with automatic calendar sync',
-                'Bid on student help requests in the marketplace',
-                'Direct payouts to CBE bank & Telebirr accounts',
-              ] : [
-                'Free to join — no credit card needed',
-                '5,000+ courses taught in Amharic, Oromo & English',
-                '1-on-1 live video mentoring sessions',
-                'Escrow-protected academic help marketplace',
-              ]).map(item => (
+              {(isInstructor
+                ? [t('joinInstructorPoint1'), t('joinInstructorPoint2'), t('joinInstructorPoint3'), t('joinInstructorPoint4')]
+                : [t('joinStudentPoint1'), t('joinStudentPoint2', { value: 5000 }), t('joinStudentPoint3'), t('joinStudentPoint4')]
+              ).map(item => (
                 <div key={item} style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'rgba(255,255,255,0.92)', fontSize: '0.88rem', fontWeight: 600 }}>
-                  <CheckCircle2 size={16} color="#fde047" style={{ flexShrink: 0 }} />
+                  <CheckCircle2 size={16} color="var(--highlight-text)" aria-hidden="true" style={{ flexShrink: 0 }} />
                   {item}
                 </div>
               ))}
@@ -164,18 +150,18 @@ function RegisterContent() {
             {/* Logo + title */}
             <div style={{ marginBottom: '1.75rem' }}>
               <Link href="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 10, marginBottom: '1.5rem' }}>
-                <img src="/axumia_logo_icon.svg" onError={(e) => { e.currentTarget.src = '/axumia_logo_concept_v4.svg'; }} alt="AXumia" style={{ height: 36 }} />
+                <img src="/axumia_logo_icon.svg" onError={(e) => { e.currentTarget.src = '/axumia_logo_concept_v4.svg'; }} alt="" style={{ height: 36 }} />
                 <span style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: '1.2rem', color: 'var(--text-primary)' }}>
-                  AXumia<span style={{ color: 'var(--accent)', fontWeight: 600, marginLeft: 3 }}>Learnings</span>
+                  AXumia<span style={{ color: 'var(--accent-text)', fontWeight: 600, marginInlineStart: 3 }}>Learnings</span>
                 </span>
               </Link>
               <h1 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: '1.85rem', color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
-                {isInstructor ? 'Start your teaching journey.' : 'Start your learning journey.'}
+                {isInstructor ? t('joinInstructorTitle') : t('joinStudentTitle')}
               </h1>
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
                 {isInstructor
-                  ? 'Create your instructor account and reach thousands of eager students.'
-                  : 'Create your free account in less than a minute.'}
+                  ? t('joinInstructorBody')
+                  : t('joinStudentBody')}
               </p>
             </div>
 
@@ -190,6 +176,7 @@ function RegisterContent() {
                   key={r}
                   type="button"
                   id={`reg-role-${r}`}
+                  aria-pressed={form.role === r}
                   onClick={() => {
                     setForm(f => ({ ...f, role: r }));
                     if (typeof window !== 'undefined') {
@@ -207,8 +194,8 @@ function RegisterContent() {
                     boxShadow: form.role === r ? '0 4px 12px rgba(12, 59, 46, 0.2)' : 'none',
                   }}
                 >
-                  {r === 'student' ? <GraduationCap size={16} /> : <UserCheck size={16} />}
-                  {r === 'student' ? 'I am a Student' : 'I am an Instructor'}
+                  {r === 'student' ? <GraduationCap size={16} aria-hidden="true" /> : <UserCheck size={16} aria-hidden="true" />}
+                  {r === 'student' ? t('iAmStudent') : t('iAmInstructor')}
                 </button>
               ))}
             </div>
@@ -219,7 +206,7 @@ function RegisterContent() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', margin: '1.25rem 0' }}>
               <div style={{ flex: 1, height: 1, background: 'var(--card-border)' }} />
               <span style={{ color: 'var(--text-muted)', fontSize: '0.78rem', whiteSpace: 'nowrap' }}>
-                {isInstructor ? 'or register instructor with email' : 'or register with email'}
+                {t('orRegisterEmail')}
               </span>
               <div style={{ flex: 1, height: 1, background: 'var(--card-border)' }} />
             </div>
@@ -228,42 +215,69 @@ function RegisterContent() {
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.83rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>First name</label>
-                  <input id="reg-first" type="text" required className="input-field" placeholder="Abebe"
+                  <label htmlFor="reg-first" style={{ display: 'block', fontSize: '0.83rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>{t('firstName')}</label>
+                  <input id="reg-first" type="text" required autoComplete="given-name" className="input-field"
                     value={form.first_name} onChange={set('first_name')} />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.83rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>Last name</label>
-                  <input id="reg-last" type="text" required className="input-field" placeholder="Kebede"
+                  <label htmlFor="reg-last" style={{ display: 'block', fontSize: '0.83rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>{t('lastName')}</label>
+                  <input id="reg-last" type="text" required autoComplete="family-name" className="input-field"
                     value={form.last_name} onChange={set('last_name')} />
                 </div>
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.83rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>Email address</label>
-                <input id="reg-email" type="email" required className="input-field" placeholder="you@example.com"
+                <label htmlFor="reg-email" style={{ display: 'block', fontSize: '0.83rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>{t('email')}</label>
+                <input id="reg-email" type="email" required autoComplete="email" className="input-field" placeholder={t('emailPlaceholder')}
                   value={form.email} onChange={set('email')} />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.83rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>Password</label>
+                <label htmlFor="reg-password" style={{ display: 'block', fontSize: '0.83rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>{t('password')}</label>
                 <div style={{ position: 'relative' }}>
-                  <input id="reg-password" type={showPw ? 'text' : 'password'} required className="input-field"
-                    placeholder="Min. 8 characters"
-                    value={form.password} onChange={set('password')} style={{ paddingRight: '3rem' }} />
-                  <button type="button" onClick={() => setShowPw(v => !v)} style={{
-                    position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
-                    background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 2,
+                  <input id="reg-password" type={showPw ? 'text' : 'password'} required minLength={8} autoComplete="new-password" className="input-field"
+                    aria-describedby="reg-password-hint"
+                    value={form.password} onChange={set('password')} style={{ paddingInlineEnd: '3rem' }} />
+                  <button type="button" onClick={() => setShowPw(v => !v)} aria-label={showPw ? t('hidePassword') : t('showPassword')} aria-pressed={showPw} style={{
+                    position: 'absolute', insetInlineEnd: 6, top: '50%', transform: 'translateY(-50%)',
+                    background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 0,
+                    minWidth: 32, minHeight: 32, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                   }}>
-                    {showPw ? <EyeOff size={17} /> : <Eye size={17} />}
+                    {showPw ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
                   </button>
                 </div>
               </div>
 
+              <p id="reg-password-hint" style={{ color: 'var(--text-muted)', fontSize: '0.78rem', marginTop: -8 }}>{t('passwordHint')}</p>
+
+              <div>
+                <label htmlFor="reg-birth" style={{ display: 'block', fontSize: '0.83rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>{t('birthDate')}</label>
+                <input id="reg-birth" type="date" required autoComplete="bday" className="input-field"
+                  max={new Date().toISOString().slice(0, 10)} aria-describedby="reg-birth-hint"
+                  value={form.birth_date} onChange={set('birth_date')} />
+                <p id="reg-birth-hint" style={{ color: 'var(--text-muted)', fontSize: '0.78rem', marginTop: 6 }}>{t('birthDateHint', { consentAge: 16 })}</p>
+              </div>
+
+              <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: '0.85rem', color: 'var(--text-primary)', lineHeight: 1.5 }}>
+                <input id="reg-terms" type="checkbox" required checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)}
+                  style={{ marginTop: 3, minWidth: 20, minHeight: 20 }} />
+                <span>
+                  {t.rich('acceptTerms', {
+                    terms: (chunks) => <Link href="/terms" target="_blank" style={{ color: 'var(--accent-text)', textDecoration: 'underline' }}>{chunks}</Link>,
+                    privacy: (chunks) => <Link href="/privacy" target="_blank" style={{ color: 'var(--accent-text)', textDecoration: 'underline' }}>{chunks}</Link>,
+                  })}
+                </span>
+              </label>
+
+              <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                <input id="reg-marketing" type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)}
+                  style={{ marginTop: 3, minWidth: 20, minHeight: 20 }} />
+                <span>{t('marketingOptIn')}</span>
+              </label>
               {error && (
-                <div style={{
+                <div role="alert" style={{
                   background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)',
-                  borderRadius: 6, padding: '0.7rem 1rem', color: '#f87171', fontSize: '0.85rem',
+                  borderRadius: 6, padding: '0.7rem 1rem', color: 'var(--error)', fontSize: '0.85rem',
                 }}>
                   {error}
                 </div>
@@ -275,24 +289,18 @@ function RegisterContent() {
                   opacity: loading ? 0.7 : 1, fontSize: '0.95rem', borderRadius: 999,
                   background: 'var(--pine-deep)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                 }}>
-                {isInstructor ? <UserCheck size={18} /> : <GraduationCap size={18} />}
-                {loading ? 'Creating account…' : isInstructor ? 'Create Instructor Account' : 'Create Student Account'}
+                {isInstructor ? <UserCheck size={18} aria-hidden="true" /> : <GraduationCap size={18} aria-hidden="true" />}
+                {loading ? t('creatingAccount') : isInstructor ? t('createInstructorAccount') : t('createStudentAccount')}
               </button>
             </form>
 
             <p style={{ textAlign: 'center', marginTop: '1.5rem', color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
-              Already have an account?{' '}
-              <Link href={`/login?role=${form.role}`} style={{ color: 'var(--accent)', fontWeight: 700, textDecoration: 'none' }}>
-                Sign in →
+              {t('haveAccount')}{' '}
+              <Link href={`/login?role=${form.role}`} style={{ color: 'var(--accent-text)', fontWeight: 700, textDecoration: 'none' }}>
+                {t('signIn')}
               </Link>
             </p>
 
-            <p style={{ textAlign: 'center', marginTop: '1rem', color: 'var(--text-muted)', fontSize: '0.75rem', lineHeight: 1.5 }}>
-              By registering, you agree to our{' '}
-              <Link href="#" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>Terms of Service</Link>
-              {' '}and{' '}
-              <Link href="#" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>Privacy Policy</Link>.
-            </p>
           </div>
         </div>
       </div>
@@ -300,11 +308,15 @@ function RegisterContent() {
   );
 }
 
+function LoadingText() {
+  return <>{useTranslations('a11y')('loading')}</>;
+}
+
 export default function RegisterPage() {
   return (
     <Suspense fallback={
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)', color: 'var(--text-muted)' }}>
-        Loading…
+        <LoadingText />
       </div>
     }>
       <RegisterContent />

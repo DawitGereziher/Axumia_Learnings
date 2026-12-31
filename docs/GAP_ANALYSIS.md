@@ -119,6 +119,8 @@ interoperability, accessibility and privacy work that international buyers and r
 | L-07 | Progress completes on heartbeats sent by the client; there is no server-side plausibility check for watch time beyond counters. | `lessons.service.ts` | Integrity | Medium | 4 |
 | L-08 | Video transcoding worker is a stub; all paid video relies on unlisted YouTube, which cannot stop sharing of the video ID once decrypted in the browser. | `transcoding.processor.ts` | Content protection | Medium | 9 |
 
+> **Status:** L-01 … L-04, L-06 and L-07, and the question pool and review part of L-05, are addressed on branch `phase-4/learning-integrity`; see [phases/PHASE_4.md](phases/PHASE_4.md#8-what-was-implemented).
+
 ### 3.5 Interoperability (e-learning standards)
 
 | ID | Finding | Standard | Severity | Phase |
@@ -129,6 +131,8 @@ interoperability, accessibility and privacy work that international buyers and r
 | I-04 | No QTI import/export of question banks. | 1EdTech QTI 3.0 | Low | 5 |
 | I-05 | No public, versioned API contract for partners (OpenAPI exists only in dev). | OpenAPI 3.1 | Medium | 5 |
 
+> **Status:** I-01 … I-05 are addressed on branch `phase-5/interoperability`; see [phases/PHASE_5.md](phases/PHASE_5.md#8-what-was-implemented).
+
 ### 3.6 Accessibility
 
 | ID | Finding | Standard | Severity | Phase |
@@ -138,6 +142,8 @@ interoperability, accessibility and privacy work that international buyers and r
 | X-03 | Dark theme default with custom colours; contrast not verified; motion animations without `prefers-reduced-motion`. | WCAG 1.4.3, 1.4.11, 2.3.3 | Medium | 6 |
 | X-04 | Drag-and-drop curriculum builder and quiz types need non-drag alternatives. | WCAG 2.5.7 | Medium | 6 |
 | X-05 | Flutter app: semantics labels and text scaling not tested. | WCAG via EN 301 549 | Medium | 6 |
+
+> **Status:** X-01 … X-04 are addressed on branch `phase-6/accessibility-localisation`, and X-05 in part (spoken names for icon buttons; text scaling still needs a device check); see [phases/PHASE_6.md](phases/PHASE_6.md#7-what-was-implemented).
 
 ### 3.7 Internationalisation and localisation
 
@@ -150,6 +156,8 @@ interoperability, accessibility and privacy work that international buyers and r
 | N-05 | Mobile app has no localisation at all. | Flutter `intl`/ARB | Medium | 6 |
 | N-06 | Times: availability slots are UTC timestamps, but there is no stored user time zone for reminders and display. | IANA tz | Medium | 6 |
 
+> **Status:** N-01 … N-06 are addressed on branch `phase-6/accessibility-localisation`, with translations beyond English still to be completed by translators and mobile screens past navigation and sign-in still to move to the ARB files; see [phases/PHASE_6.md](phases/PHASE_6.md#7-what-was-implemented).
+
 ### 3.8 Privacy and data protection
 
 | ID | Finding | Standard | Severity | Phase |
@@ -160,6 +168,9 @@ interoperability, accessibility and privacy work that international buyers and r
 | D-04 | No retention schedule; access logs, session events, KYC documents kept forever. | GDPR Art. 5(1)(e) | Medium | 7 |
 | D-05 | No age gate or parental consent path, while national-exam content targets under-18s. | GDPR Art. 8, COPPA (for US users) | Medium | 7 |
 | D-06 | No privacy policy, terms, or records of processing in the product. | GDPR Art. 13, 30 | Medium | 7 |
+| D-07 | Public instructor and course endpoints return the whole instructor profile (KYC application, Fayda number, TIN, ID document keys) and the instructor's email. Found during phase 7. | GDPR Art. 5(1)(f), 25, 32 | Critical | 7 |
+
+> **Status:** D-01 … D-07 and the rest of P-09 are addressed on branch `phase-7/privacy-data-protection`, with the legal texts still drafts for a lawyer to finish; see [phases/PHASE_7.md](phases/PHASE_7.md#7-what-was-implemented).
 
 ### 3.9 Quality, testing and delivery
 

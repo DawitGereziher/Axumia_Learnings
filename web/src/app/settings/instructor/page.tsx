@@ -5,10 +5,14 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { useAuth } from '@/context/AuthContext';
 import { authFetch } from '@/lib/auth';
+import { responseError } from '@/lib/http';
 import { useRouter } from 'next/navigation';
-import { useLanguage } from '@/context/LanguageContext';
+import { useTranslations, useFormatter } from 'next-intl';
 import AvatarUploader from '@/components/settings/AvatarUploader';
+import RegionSettings from '@/components/settings/RegionSettings';
 import SecurityPanel from '@/components/settings/SecurityPanel';
+import OnboardingChecklist from '@/components/instructor/OnboardingChecklist';
+import PrivacyPanel from '@/components/settings/PrivacyPanel';
 import VideoIntegrationPanel from '@/components/settings/VideoIntegrationPanel';
 import DocumentUploader from '@/components/DocumentUploader';
 import Link from 'next/link';
@@ -46,11 +50,13 @@ import {
   ArrowRight,
   TrendingUp,
   Percent,
+  Languages,
+  Shield,
 } from 'lucide-react';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
-type Tab = 'profile' | 'skills' | 'rates' | 'social' | 'video' | 'kyc' | 'security';
+type Tab = 'profile' | 'skills' | 'rates' | 'social' | 'video' | 'kyc' | 'region' | 'security' | 'privacy';
 
 const LANGUAGE_OPTIONS = ['Amharic', 'English', 'Afaan Oromo', 'Tigrinya', 'Somali', 'Arabic', 'French'];
 const ETHIOPIAN_REGIONS = [
@@ -74,28 +80,33 @@ const SUBJECT_SUGGESTIONS = [
   'Economics', 'Statistics', 'Algebra', 'Calculus', 'Web Development', 'Mobile Development',
 ];
 
-const TIMEZONES = [
-  { value: 'Africa/Addis_Ababa', label: '🇪🇹 East Africa Time (EAT, UTC+3) — Addis Ababa' },
-  { value: 'UTC', label: '🌐 Coordinated Universal Time (UTC)' },
-  { value: 'Europe/London', label: '🇬🇧 London (GMT/BST, UTC+0/+1)' },
-  { value: 'America/New_York', label: '🇺🇸 US Eastern (EST/EDT, UTC-5/-4)' },
-  { value: 'Asia/Dubai', label: '🇦🇪 Gulf Standard Time (GST, UTC+4)' },
-];
-
 export default function InstructorSettingsPage() {
+  const tr = useTranslations('pages.settingsInstructor');
+  const format = useFormatter();
   const { user, loading } = useAuth();
-  const { t } = useLanguage();
+  const t = useTranslations();
+  const tOnboarding = useTranslations('instructorOnboarding');
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('profile');
 
+  // Links such as /settings/instructor?tab=kyc (from emails and the onboarding steps) open that tab
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get('tab');
+    const tabs: Tab[] = ['profile', 'skills', 'rates', 'social', 'video', 'kyc', 'region', 'security', 'privacy'];
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the tab from the address once
+    if (wanted && (tabs as string[]).includes(wanted)) setTab(wanted as Tab);
+  }, []);
+
   const TABS: { id: Tab; label: string; icon: React.ReactNode; badge?: string }[] = [
-    { id: 'profile',   label: t.settings?.tabProfile || 'Profile & Identity', icon: <User size={16} /> },
-    { id: 'skills',    label: t.settings?.tabSkills  || 'Skills & Expertise',  icon: <Brain size={16} /> },
-    { id: 'rates',     label: t.settings?.tabRates   || 'Rates & Earnings',    icon: <DollarSign size={16} /> },
-    { id: 'social',    label: t.settings?.tabSocial  || 'Social & Web',        icon: <Globe size={16} /> },
-    { id: 'video',     label: t.settings?.tabVideo   || 'Virtual Classroom',   icon: <Link2 size={16} /> },
-    { id: 'kyc',       label: 'KYC & Fayda ID',                                icon: <ShieldCheck size={16} />, badge: 'REQUIRED' },
-    { id: 'security',  label: t.settings?.tabSecurity|| 'Security & 2FA',      icon: <Lock size={16} /> },
+    { id: 'profile',   label: t('settings.tabProfile'), icon: <User size={16} /> },
+    { id: 'skills',    label: t('settings.tabSkills'),  icon: <Brain size={16} /> },
+    { id: 'rates',     label: t('settings.tabRates'),    icon: <DollarSign size={16} /> },
+    { id: 'social',    label: t('settings.tabSocial'),        icon: <Globe size={16} /> },
+    { id: 'video',     label: t('settings.tabVideo'),   icon: <Link2 size={16} /> },
+    { id: 'kyc',       label: t('settings.tabKyc'),                                icon: <ShieldCheck size={16} />, badge: t('settings.required') },
+    { id: 'region',    label: t('settings.tabRegion'),   icon: <Languages size={16} /> },
+    { id: 'security',  label: t('settings.tabSecurity'),      icon: <Lock size={16} /> },
+    { id: 'privacy',   label: t('settings.tabPrivacy'),  icon: <Shield size={16} /> },
   ];
 
   const [profile, setProfile] = useState<any>(null);
@@ -108,7 +119,6 @@ export default function InstructorSettingsPage() {
     bio: '',
     headline: '',
     location: '',
-    timezone: 'Africa/Addis_Ababa',
     experience_years: '',
   });
   const [skillInput, setSkillInput] = useState('');
@@ -120,8 +130,6 @@ export default function InstructorSettingsPage() {
     linkedin_url: '',
     twitter_url: '',
     youtube_url: '',
-    github_url: '',
-    telegram_handle: '',
   });
   const [coverImage, setCoverImage] = useState<string | null>(null);
   const [profileImage, setProfileImage] = useState<string | null>(null);
@@ -177,7 +185,6 @@ export default function InstructorSettingsPage() {
           bio:        inst?.bio || '',
           headline:   inst?.headline || '',
           location:   inst?.location || '',
-          timezone:   kd?.timezone || 'Africa/Addis_Ababa',
           experience_years: inst?.experience_years?.toString() || '',
         });
         setSkills(inst?.skills || []);
@@ -188,8 +195,6 @@ export default function InstructorSettingsPage() {
           linkedin_url: inst?.linkedin_url || '',
           twitter_url:  inst?.twitter_url  || '',
           youtube_url:  inst?.youtube_url  || '',
-          github_url:   kd?.github_url     || '',
-          telegram_handle: kd?.telegram_handle || '',
         });
         setCoverImage(inst?.cover_image || null);
         setProfileImage(inst?.profile_image || d.image || null);
@@ -223,6 +228,42 @@ export default function InstructorSettingsPage() {
         setSelfieDoc(inst?.selfie_url || kd.selfie_doc || null);
         setCertificateDoc(kd.certificate_doc || null);
         setKycDocs(inst?.kyc_docs || []);
+
+        // The KYC application is stored encrypted and is only returned by its own endpoint.
+        return authFetch(`${API}/api/users/me/kyc`)
+          .then(r => (r.ok ? r.json() : null))
+          .then((own: { status?: string; submitted_at?: string | null; reviewed_at?: string | null; rejection_reason?: string | null; application?: (Record<string, string | null | undefined> & { other_docs?: string[] }) | null } | null) => {
+            if (!own) return;
+            if (own.status) setKycStatus(own.status);
+            setKycRejectionReason(own.rejection_reason ?? null);
+            setKycSubmittedAt(own.submitted_at ?? null);
+            setKycReviewedAt(own.reviewed_at ?? null);
+            const app = own.application;
+            if (!app) return;
+            setKycForm(f => ({
+              ...f,
+              legal_name:          app.legal_name          || f.legal_name,
+              phone:               app.phone               || f.phone,
+              date_of_birth:       app.date_of_birth       || f.date_of_birth,
+              gender:              app.gender              || f.gender,
+              region:              app.region              || f.region,
+              residential_address: app.residential_address || f.residential_address,
+              country:             app.country             || f.country,
+              id_type:             app.id_type             || f.id_type,
+              fayda_fan_number:    app.fayda_fan_number    || f.fayda_fan_number,
+              tin_number:          app.tin_number          || f.tin_number,
+              id_number:           app.id_number           || f.id_number,
+              id_expiry:           app.id_expiry           || f.id_expiry,
+              education_level:     app.education_level     || f.education_level,
+              institution:         app.institution         || f.institution,
+              notes:               app.notes               || f.notes,
+            }));
+            if (app.id_front_doc) setIdFrontDoc(app.id_front_doc);
+            if (app.id_back_doc) setIdBackDoc(app.id_back_doc);
+            if (app.selfie_doc) setSelfieDoc(app.selfie_doc);
+            if (app.certificate_doc) setCertificateDoc(app.certificate_doc);
+            if (Array.isArray(app.other_docs)) setKycDocs(app.other_docs);
+          });
       })
       .catch(() => {});
   }, [user]);
@@ -235,7 +276,7 @@ export default function InstructorSettingsPage() {
   const saveProfile = async () => {
     setSaving(true);
     try {
-      await authFetch(`${API}/api/users/me`, {
+      const userRes = await authFetch(`${API}/api/users/me`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -244,7 +285,11 @@ export default function InstructorSettingsPage() {
           image: profileImage || undefined,
         }),
       });
-      await authFetch(`${API}/api/users/me/instructor-profile/rich`, {
+      if (!userRes.ok) {
+        showMessage('error', await responseError(userRes, tr('failedToSaveProfile')));
+        return;
+      }
+      const res = await authFetch(`${API}/api/users/me/instructor-profile/rich`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -256,9 +301,13 @@ export default function InstructorSettingsPage() {
           profile_image: profileImage ?? undefined,
         }),
       });
-      showMessage('success', 'Profile and identity updated successfully.');
+      if (!res.ok) {
+        showMessage('error', await responseError(res, tr('failedToSaveProfile')));
+        return;
+      }
+      showMessage('success', tr('profileAndIdentityUpdated'));
     } catch {
-      showMessage('error', 'Failed to save profile changes.');
+      showMessage('error', tr('failedToSaveProfile'));
     } finally {
       setSaving(false);
     }
@@ -267,14 +316,18 @@ export default function InstructorSettingsPage() {
   const saveSkills = async () => {
     setSaving(true);
     try {
-      await authFetch(`${API}/api/users/me/instructor-profile/rich`, {
+      const res = await authFetch(`${API}/api/users/me/instructor-profile/rich`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ skills, languages }),
       });
-      showMessage('success', 'Skills and teaching languages updated.');
+      if (!res.ok) {
+        showMessage('error', await responseError(res, tr('failedToSaveSkills')));
+        return;
+      }
+      showMessage('success', tr('skillsAndTeachingLanguages'));
     } catch {
-      showMessage('error', 'Failed to save skills.');
+      showMessage('error', tr('failedToSaveSkills'));
     } finally {
       setSaving(false);
     }
@@ -285,18 +338,22 @@ export default function InstructorSettingsPage() {
     try {
       const rateVal = parseFloat(ratesForm.hourly_rate);
       if (isNaN(rateVal) || rateVal < 50) {
-        showMessage('error', 'Hourly rate must be at least 50 ETB.');
+        showMessage('error', tr('hourlyRateMustBe'));
         setSaving(false);
         return;
       }
-      await authFetch(`${API}/api/users/me/instructor-profile/rich`, {
+      const res = await authFetch(`${API}/api/users/me/instructor-profile/rich`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ hourly_rate: rateVal }),
       });
-      showMessage('success', 'Session rates updated.');
+      if (!res.ok) {
+        showMessage('error', await responseError(res, tr('failedToSaveSession')));
+        return;
+      }
+      showMessage('success', tr('sessionRatesUpdated'));
     } catch {
-      showMessage('error', 'Failed to save session rates.');
+      showMessage('error', tr('failedToSaveSession'));
     } finally {
       setSaving(false);
     }
@@ -305,7 +362,7 @@ export default function InstructorSettingsPage() {
   const saveSocial = async () => {
     setSaving(true);
     try {
-      await authFetch(`${API}/api/users/me/instructor-profile/rich`, {
+      const res = await authFetch(`${API}/api/users/me/instructor-profile/rich`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -315,9 +372,13 @@ export default function InstructorSettingsPage() {
           youtube_url:  socialForm.youtube_url.trim()  || undefined,
         }),
       });
-      showMessage('success', 'Social profiles updated.');
+      if (!res.ok) {
+        showMessage('error', await responseError(res, tr('failedToSaveSocial')));
+        return;
+      }
+      showMessage('success', tr('socialProfilesUpdated'));
     } catch {
-      showMessage('error', 'Failed to save social links.');
+      showMessage('error', tr('failedToSaveSocial'));
     } finally {
       setSaving(false);
     }
@@ -326,15 +387,15 @@ export default function InstructorSettingsPage() {
   const handleKycSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!idFrontDoc) {
-      showMessage('error', 'Please upload the front photo of your ID document.');
+      showMessage('error', tr('pleaseUploadTheFront'));
       return;
     }
     if (!selfieDoc) {
-      showMessage('error', 'Please upload a clear selfie photo for liveness and identity matching.');
+      showMessage('error', tr('pleaseUploadAClear'));
       return;
     }
     if (kycForm.id_type === 'fayda_national_id' && !kycForm.fayda_fan_number.trim()) {
-      showMessage('error', 'Please provide your 16-digit Fayda Identification Number (FAN).');
+      showMessage('error', tr('pleaseProvideYour16'));
       return;
     }
 
@@ -371,13 +432,13 @@ export default function InstructorSettingsPage() {
         body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.message || 'Failed to submit KYC application');
+      if (!res.ok) throw new Error(data.message || tr('failedToSubmitKyc'));
 
       setKycStatus('submitted');
       setKycSubmittedAt(new Date().toISOString());
-      showMessage('success', 'Fayda ID and verification documents submitted! Our compliance team will review your credentials.');
+      showMessage('success', tr('faydaIdAndVerification'));
     } catch (err: any) {
-      showMessage('error', err.message || 'Failed to submit verification.');
+      showMessage('error', err.message || tr('failedToSubmitVerification'));
     } finally {
       setSaving(false);
     }
@@ -453,11 +514,11 @@ export default function InstructorSettingsPage() {
             flexWrap: 'wrap',
             gap: '1.25rem',
           }}>
-            <div style={{ position: 'absolute', top: -50, right: -40, width: 220, height: 220, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', top: -50, insetInlineEnd: -40, width: 220, height: 220, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
             <div style={{ position: 'relative', zIndex: 2 }}>
               <div style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
-                background: 'rgba(255, 255, 255, 0.12)', border: '1px solid rgba(255, 255, 255, 0.2)',
+                background: 'var(--overlay-2)', border: '1px solid rgba(255, 255, 255, 0.2)',
                 borderRadius: 999, padding: '0.25rem 0.8rem', fontSize: '0.72rem',
                 fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase',
                 color: '#fde047', marginBottom: '0.5rem',
@@ -469,17 +530,17 @@ export default function InstructorSettingsPage() {
                 fontSize: 'clamp(1.6rem, 3vw, 2.2rem)', lineHeight: 1.15,
                 color: '#ffffff', margin: '0 0 0.35rem', letterSpacing: '-0.02em',
               }}>
-                Instructor Studio &amp;{' '}
+                {tr('instructorStudio')}{' '}
                 <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
-                  Profile Hub.
-                  <svg style={{ position: 'absolute', bottom: -6, left: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
+                  {tr('profileHub')}
+                  <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                     <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
                   </svg>
                 </span>
               </h1>
               <p style={{ color: 'rgba(255, 255, 255, 0.85)', fontSize: '0.88rem', margin: 0 }}>
                 {user.email} · <span style={{ color: '#fde047', fontWeight: 700 }}>
-                  {kycStatus === 'approved' ? '✓ Verified Instructor' : 'Instructor Profile'}
+                  {kycStatus === 'approved' ? tr('verifiedInstructor') : tr('instructorProfile')}
                 </span>
               </p>
             </div>
@@ -487,35 +548,35 @@ export default function InstructorSettingsPage() {
             {/* Quick Metrics Badge Strip */}
             <div style={{
               display: 'flex', alignItems: 'center', gap: '0.75rem',
-              background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.1)',
+              background: 'rgba(0,0,0,0.25)', border: '1px solid var(--card-border)',
               borderRadius: 16, padding: '0.75rem 1.25rem', backdropFilter: 'blur(10px)',
               flexWrap: 'wrap',
             }}>
               <div>
-                <div style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.7)', textTransform: 'uppercase' }}>Hourly Rate</div>
+                <div style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.7)', textTransform: 'uppercase' }}>{tr('hourlyRate')}</div>
                 <div style={{ fontWeight: 800, color: '#fde047', fontSize: '1.1rem' }}>{ratesForm.hourly_rate} ETB</div>
               </div>
-              <div style={{ width: 1, height: 28, background: 'rgba(255,255,255,0.15)' }} />
+              <div style={{ width: 1, height: 28, background: 'var(--overlay-2)' }} />
               <div>
-                <div style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.7)', textTransform: 'uppercase' }}>Verification</div>
+                <div style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.7)', textTransform: 'uppercase' }}>{tr('verification')}</div>
                 <div style={{
                   fontWeight: 800, fontSize: '0.82rem', textTransform: 'uppercase',
                   color: kycStatus === 'approved' ? '#34d399' : kycStatus === 'submitted' ? '#fbbf24' : '#fca5a5',
                 }}>
-                  ● {kycStatus}
+                  ● {tOnboarding(`status.${['pending', 'submitted', 'approved', 'rejected'].includes(kycStatus) ? kycStatus : 'pending'}`)}
                 </div>
               </div>
-              <div style={{ width: 1, height: 28, background: 'rgba(255,255,255,0.15)' }} />
+              <div style={{ width: 1, height: 28, background: 'var(--overlay-2)' }} />
               <div>
                 <Link
                   href="/instructor/courses"
                   style={{
-                    background: 'rgba(255,255,255,0.15)', color: '#fff',
+                    background: 'var(--overlay-2)', color: '#ffffff',
                     borderRadius: 999, padding: '0.35rem 0.9rem', fontSize: '0.75rem',
                     fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4,
                   }}
                 >
-                  Manage Courses <ArrowRight size={12} />
+                  {tr('manageCourses')}{' '}<ArrowRight className="flip-rtl" size={12} />
                 </Link>
               </div>
             </div>
@@ -551,7 +612,7 @@ export default function InstructorSettingsPage() {
                       color: isActive ? '#ffffff' : 'var(--text-secondary)',
                       fontWeight: isActive ? 700 : 500,
                       fontSize: '0.88rem', cursor: 'pointer',
-                      textAlign: 'left', transition: 'all 0.15s',
+                      textAlign: 'start', transition: 'all 0.15s',
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -562,7 +623,7 @@ export default function InstructorSettingsPage() {
                       <span style={{
                         fontSize: '0.65rem', padding: '1px 6px', borderRadius: 999,
                         background: isActive ? 'rgba(255,255,255,0.2)' : 'rgba(239,68,68,0.15)',
-                        color: isActive ? '#fff' : '#ef4444', fontWeight: 800,
+                        color: isActive ? '#fff' : 'var(--error)', fontWeight: 800,
                       }}>
                         {t.badge}
                       </span>
@@ -578,8 +639,20 @@ export default function InstructorSettingsPage() {
               borderRadius: 24, padding: 'clamp(1.5rem, 2.5vw, 2.5rem)', minHeight: 600,
               boxShadow: '0 4px 20px rgba(0,0,0,0.03)',
             }}>
+              {!user.isEmailVerified && (
+                <div role="note" style={{
+                  background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.3)',
+                  borderRadius: 12, padding: '0.75rem 1.25rem', fontSize: '0.88rem', marginBottom: '1.25rem',
+                  display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', color: 'var(--text-primary)',
+                }}>
+                  <span>{tr('emailNotVerified')}</span>
+                  <Link href="/verify-email?redirect=/settings/instructor" style={{ fontWeight: 700, color: 'var(--accent-text, #b45309)' }}>
+                    {tr('verifyWithCode')}
+                  </Link>
+                </div>
+              )}
               {message && (
-                <div style={{
+                <div role={message.type === 'error' ? 'alert' : 'status'} style={{
                   background: message.type === 'success' ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)',
                   border: `1px solid ${message.type === 'success' ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'}`,
                   color: message.type === 'success' ? '#34d399' : '#fca5a5',
@@ -600,17 +673,17 @@ export default function InstructorSettingsPage() {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
                     <div>
                       <h2 style={{ fontWeight: 800, fontSize: '1.2rem', margin: '0 0 0.35rem', color: 'var(--text-primary)' }}>
-                        Educator Profile &amp; Bio
+                        {tr('educatorProfileBio')}
                       </h2>
                       <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', margin: 0 }}>
-                        This information is publicly presented across the Axumia student marketplace and tutor directories.
+                        {tr('thisInformationIsPublicly')}
                       </p>
                     </div>
 
                     {/* Banner & Avatar Row */}
                     <div>
                       <AvatarUploader
-                        label="Wide Profile Banner Image (16:9 or 3:1 ratio)"
+                        label={tr('wideProfileBannerImage')}
                         currentUrl={coverImage}
                         aspectRatio="3:1"
                         shape="rect"
@@ -620,7 +693,7 @@ export default function InstructorSettingsPage() {
 
                     <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
                       <AvatarUploader
-                        label="Profile Avatar (Headshot)"
+                        label={tr('profileAvatarHeadshot')}
                         currentUrl={profileImage}
                         aspectRatio="1:1"
                         shape="circle"
@@ -629,38 +702,38 @@ export default function InstructorSettingsPage() {
                       <div style={{ flex: 1, minWidth: 220, display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                           <div>
-                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>First Name</label>
-                            <input
+                            <label htmlFor="settings-instructor-profileform-first-name" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('firstName')}</label>
+                            <input id="settings-instructor-profileform-first-name"
                               type="text"
                               style={inputStyle}
                               value={profileForm.first_name}
                               onChange={e => setProfileForm(p => ({ ...p, first_name: e.target.value }))}
-                              placeholder="First name"
+                              placeholder={tr('firstName2')}
                             />
                           </div>
                           <div>
-                            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>Last Name</label>
-                            <input
+                            <label htmlFor="settings-instructor-profileform-last-name" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('lastName')}</label>
+                            <input id="settings-instructor-profileform-last-name"
                               type="text"
                               style={inputStyle}
                               value={profileForm.last_name}
                               onChange={e => setProfileForm(p => ({ ...p, last_name: e.target.value }))}
-                              placeholder="Last name"
+                              placeholder={tr('lastName2')}
                             />
                           </div>
                         </div>
 
                         <div>
                           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
-                            <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8' }}>Professional Headline</label>
-                            <span style={{ fontSize: '0.72rem', color: '#64748b' }}>{profileForm.headline.length}/100</span>
+                            <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{tr('professionalHeadline')}</label>
+                            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{profileForm.headline.length}/100</span>
                           </div>
-                          <input
+                          <input aria-label={tr('eGSeniorSoftware')}
                             type="text"
                             style={inputStyle}
                             value={profileForm.headline}
                             onChange={e => setProfileForm(p => ({ ...p, headline: e.target.value }))}
-                            placeholder="e.g. Senior Software Engineer &amp; CS University Lecturer"
+                            placeholder={tr('eGSeniorSoftware')}
                             maxLength={100}
                           />
                         </div>
@@ -670,46 +743,34 @@ export default function InstructorSettingsPage() {
                     {/* Bio */}
                     <div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
-                        <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8' }}>About &amp; Teaching Philosophy</label>
-                        <span style={{ fontSize: '0.72rem', color: '#64748b' }}>{profileForm.bio.length}/1200</span>
+                        <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{tr('aboutTeachingPhilosophy')}</label>
+                        <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{profileForm.bio.length}/1200</span>
                       </div>
-                      <textarea
+                      <textarea aria-label={tr('introduceYourTeachingStyle')}
                         style={{ ...inputStyle, resize: 'vertical', minHeight: 140, lineHeight: 1.6 }}
                         value={profileForm.bio}
                         onChange={e => setProfileForm(p => ({ ...p, bio: e.target.value }))}
-                        placeholder="Introduce your teaching style, past student successes, and what makes your approach effective..."
+                        placeholder={tr('introduceYourTeachingStyle')}
                         maxLength={1200}
                         rows={5}
                       />
                     </div>
 
-                    {/* Location, Timezone, Experience */}
+                    {/* Location, Experience */}
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
                       <div>
-                        <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>Location / City</label>
-                        <input
+                        <label htmlFor="settings-instructor-profileform-location" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('locationCity')}</label>
+                        <input id="settings-instructor-profileform-location"
                           type="text"
                           style={inputStyle}
                           value={profileForm.location}
                           onChange={e => setProfileForm(p => ({ ...p, location: e.target.value }))}
-                          placeholder="Addis Ababa, Ethiopia"
+                          placeholder={tr('addisAbabaEthiopia')}
                         />
                       </div>
                       <div>
-                        <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>Primary Time Zone</label>
-                        <select
-                          style={inputStyle}
-                          value={profileForm.timezone}
-                          onChange={e => setProfileForm(p => ({ ...p, timezone: e.target.value }))}
-                        >
-                          {TIMEZONES.map(tz => (
-                            <option key={tz.value} value={tz.value}>{tz.label}</option>
-                          ))}
-                        </select>
-                      </div>
-                      <div>
-                        <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>Years of Experience</label>
-                        <input
+                        <label htmlFor="settings-instructor-profileform-experience-years" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('yearsOfExperience')}</label>
+                        <input id="settings-instructor-profileform-experience-years"
                           type="number"
                           style={inputStyle}
                           value={profileForm.experience_years}
@@ -736,7 +797,7 @@ export default function InstructorSettingsPage() {
                         }}
                       >
                         {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                        {saving ? 'Saving...' : 'Save Profile Changes'}
+                        {saving ? tr('saving') : tr('saveProfileChanges')}
                       </button>
                     </div>
                   </div>
@@ -746,9 +807,9 @@ export default function InstructorSettingsPage() {
                     <div style={{
                       display: 'flex', alignItems: 'center', gap: 6,
                       fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase',
-                      color: 'var(--accent)', letterSpacing: '0.08em', marginBottom: '0.75rem',
+                      color: 'var(--accent-text)', letterSpacing: '0.08em', marginBottom: '0.75rem',
                     }}>
-                      <Eye size={14} /> Live Directory Card Preview
+                      <Eye size={14} />{' '}{tr('liveDirectoryCardPreview')}
                     </div>
 
                     <div style={{
@@ -765,12 +826,12 @@ export default function InstructorSettingsPage() {
                         position: 'relative',
                       }}>
                         <div style={{
-                          position: 'absolute', top: 10, right: 10,
+                          position: 'absolute', top: 10, insetInlineEnd: 10,
                           background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)',
                           borderRadius: 999, padding: '2px 8px', fontSize: '0.7rem',
-                          color: '#fff', fontWeight: 700,
+                          color: 'var(--text-primary)', fontWeight: 700,
                         }}>
-                          {profileForm.experience_years ? `${profileForm.experience_years}+ yrs exp` : 'Instructor'}
+                          {profileForm.experience_years ? tr('yrsExp', { experienceYears: profileForm.experience_years ?? '' }) : tr('instructor')}
                         </div>
                       </div>
 
@@ -785,34 +846,34 @@ export default function InstructorSettingsPage() {
                             fontWeight: 800, fontSize: '1.2rem',
                           }}>
                             {profileImage ? (
-                              <img src={profileImage} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                              <img src={profileImage} alt={tr('avatar')} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                             ) : (
                               (profileForm.first_name?.[0] || 'I') + (profileForm.last_name?.[0] || '')
                             )}
                           </div>
-                          <div style={{ textAlign: 'right' }}>
-                            <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Rate</div>
-                            <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--accent)' }}>
-                              {ratesForm.hourly_rate} ETB<span style={{ fontSize: '0.7rem', color: '#64748b' }}>/hr</span>
+                          <div style={{ textAlign: 'end' }}>
+                            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{tr('rate')}</div>
+                            <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--accent-text)' }}>
+                              {ratesForm.hourly_rate} ETB<span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{tr('hr')}</span>
                             </div>
                           </div>
                         </div>
 
                         <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <span>{profileForm.first_name || 'Your'} {profileForm.last_name || 'Name'}</span>
-                          {kycStatus === 'approved' && <CheckCircle2 size={15} color="#34d399" />}
+                          <span>{profileForm.first_name || tr('your')} {profileForm.last_name || tr('name')}</span>
+                          {kycStatus === 'approved' && <CheckCircle2 size={15} color="var(--success)" />}
                         </div>
 
                         <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: 2, marginBottom: '0.75rem', lineHeight: 1.3 }}>
-                          {profileForm.headline || 'Your professional teaching headline will appear here.'}
+                          {profileForm.headline || tr('yourProfessionalTeachingHeadline')}
                         </div>
 
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.75rem', color: '#64748b', marginBottom: '0.75rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.75rem' }}>
                           <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-                            <MapPin size={12} /> {profileForm.location || 'Addis Ababa'}
+                            <MapPin size={12} /> {profileForm.location || tr('addisAbaba')}
                           </span>
                           <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-                            <Star size={12} fill="#f59e0b" color="#f59e0b" /> 4.9 (124)
+                            <Star size={12} fill="#f59e0b" color="var(--warning)" /> 4.9 (124)
                           </span>
                         </div>
 
@@ -821,7 +882,7 @@ export default function InstructorSettingsPage() {
                           {(skills.length > 0 ? skills.slice(0, 4) : ['Software Engineering', 'Web Development', 'Python']).map(s => (
                             <span key={s} style={{
                               fontSize: '0.7rem', padding: '2px 7px', borderRadius: 999,
-                              background: 'rgba(253,224,71,0.1)', color: '#fde047',
+                              background: 'rgba(253,224,71,0.1)', color: 'var(--highlight-text)',
                               border: '1px solid rgba(253,224,71,0.25)', fontWeight: 600,
                             }}>
                               {s}
@@ -838,7 +899,7 @@ export default function InstructorSettingsPage() {
                             boxShadow: '0 4px 12px rgba(12, 59, 46, 0.2)',
                           }}
                         >
-                          Book 1-on-1 Session
+                          {tr('book1On1')}
                         </button>
                       </div>
                     </div>
@@ -853,10 +914,10 @@ export default function InstructorSettingsPage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
                   <div>
                     <h2 style={{ fontWeight: 800, fontSize: '1.2rem', margin: '0 0 0.35rem', color: 'var(--text-primary)' }}>
-                      Expertise, Subjects &amp; Languages
+                      {tr('expertiseSubjectsLanguages')}
                     </h2>
                     <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', margin: 0 }}>
-                      Define your teaching subjects and languages so students can discover you via category filters.
+                      {tr('defineYourTeachingSubjects')}
                     </p>
                   </div>
 
@@ -867,16 +928,16 @@ export default function InstructorSettingsPage() {
                   }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <label style={{ fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                        Subject Tags &amp; Specializations ({skills.length}/25)
+                        {tr('subjectTagsSpecializations25', { skillsCount: skills.length })}
                       </label>
-                      <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Press Enter or Click + Add</span>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{tr('pressEnterOrClick')}</span>
                     </div>
 
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
-                      <input
+                      <input aria-label={tr('typeASubjectOr')}
                         type="text"
                         style={{ ...inputStyle, flex: 1 }}
-                        placeholder="Type a subject or skill (e.g. Calculus, Machine Learning, Organic Chemistry)..."
+                        placeholder={tr('typeASubjectOr')}
                         value={skillInput}
                         onChange={e => setSkillInput(e.target.value)}
                         onKeyDown={e => {
@@ -890,20 +951,20 @@ export default function InstructorSettingsPage() {
                         type="button"
                         onClick={() => addSkill(skillInput)}
                         style={{
-                          background: 'rgba(16,185,129,0.15)', color: '#34d399',
+                          background: 'rgba(16,185,129,0.15)', color: 'var(--success)',
                           border: '1px solid rgba(16,185,129,0.3)', borderRadius: 12,
                           padding: '0 1.25rem', fontWeight: 700, cursor: 'pointer',
                           display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: '0.88rem',
                         }}
                       >
-                        <Plus size={16} /> Add
+                        <Plus size={16} />{' '}{tr('add')}
                       </button>
                     </div>
 
                     {/* Quick suggestion pills */}
                     <div>
-                      <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', marginBottom: '0.4rem', textTransform: 'uppercase' }}>
-                        Suggested Topics:
+                      <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.4rem', textTransform: 'uppercase' }}>
+                        {tr('suggestedTopics')}
                       </div>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
                         {SUBJECT_SUGGESTIONS.map(s => {
@@ -916,7 +977,7 @@ export default function InstructorSettingsPage() {
                               style={{
                                 padding: '3px 9px', borderRadius: 999, fontSize: '0.75rem',
                                 background: isAdded ? 'rgba(34,197,94,0.2)' : 'var(--card-bg)',
-                                color: isAdded ? '#22c55e' : 'var(--text-secondary)',
+                                color: isAdded ? 'var(--success)' : 'var(--text-secondary)',
                                 border: `1px solid ${isAdded ? 'rgba(34,197,94,0.4)' : 'var(--card-border)'}`,
                                 cursor: 'pointer', fontWeight: isAdded ? 700 : 500,
                               }}
@@ -936,22 +997,22 @@ export default function InstructorSettingsPage() {
                       {skills.map(s => (
                         <span key={s} style={{
                           display: 'inline-flex', alignItems: 'center', gap: 6,
-                          background: 'rgba(34,197,94,0.15)', color: '#22c55e',
+                          background: 'rgba(34,197,94,0.15)', color: 'var(--success)',
                           border: '1px solid rgba(34,197,94,0.3)', borderRadius: 999,
                           padding: '0.35rem 0.85rem', fontSize: '0.82rem', fontWeight: 700,
                         }}>
                           {s}
-                          <button
+                          <button aria-label={tr('removeSkill')}
                             type="button"
                             onClick={() => removeSkill(s)}
-                            style={{ background: 'none', border: 'none', color: '#22c55e', cursor: 'pointer', padding: 0 }}
+                            style={{ background: 'none', border: 'none', color: 'var(--success)', cursor: 'pointer', padding: 0 }}
                           >
                             <X size={13} />
                           </button>
                         </span>
                       ))}
                       {skills.length === 0 && (
-                        <div style={{ color: '#64748b', fontSize: '0.85rem' }}>No skills added yet. Add your main teaching areas above.</div>
+                        <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{tr('noSkillsAddedYet')}</div>
                       )}
                     </div>
                   </div>
@@ -962,7 +1023,7 @@ export default function InstructorSettingsPage() {
                     borderRadius: 18, padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1rem',
                   }}>
                     <label style={{ fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                      Languages You Can Teach In
+                      {tr('languagesYouCanTeach')}
                     </label>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
                       {LANGUAGE_OPTIONS.map(lang => {
@@ -975,7 +1036,7 @@ export default function InstructorSettingsPage() {
                             style={{
                               padding: '0.55rem 1.1rem', borderRadius: 999, fontSize: '0.85rem', fontWeight: 700,
                               background: isSelected ? 'rgba(16,185,129,0.18)' : 'var(--card-bg)',
-                              color: isSelected ? '#34d399' : 'var(--text-secondary)',
+                              color: isSelected ? 'var(--success)' : 'var(--text-secondary)',
                               border: `1px solid ${isSelected ? 'rgba(16,185,129,0.45)' : 'var(--card-border)'}`,
                               cursor: 'pointer', transition: 'all 0.15s',
                               display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -1003,7 +1064,7 @@ export default function InstructorSettingsPage() {
                       }}
                     >
                       {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                      {saving ? 'Saving...' : 'Save Skills & Languages'}
+                      {saving ? tr('saving') : tr('saveSkillsLanguages')}
                     </button>
                   </div>
                 </div>
@@ -1016,10 +1077,10 @@ export default function InstructorSettingsPage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
                   <div>
                     <h2 style={{ fontWeight: 800, fontSize: '1.2rem', margin: '0 0 0.35rem', color: 'var(--text-primary)' }}>
-                      1-on-1 Tutoring Rates &amp; Revenue Breakdown
+                      {tr('n1On1Tutoring')}
                     </h2>
                     <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', margin: 0 }}>
-                      Set your hourly session pricing. Payments are secured in escrow and settled instantly via Telebirr or CBE Birr.
+                      {tr('setYourHourlySession')}
                     </p>
                   </div>
 
@@ -1030,24 +1091,25 @@ export default function InstructorSettingsPage() {
                       borderRadius: 18, padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1.25rem',
                     }}>
                       <div>
-                        <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
-                          Base Hourly Session Rate (ETB)
+                        <label htmlFor="hourly-rate" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
+                          {tr('baseHourlySessionRate')}
                         </label>
                         <div style={{ position: 'relative' }}>
-                          <span style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#fde047', fontWeight: 800, fontSize: '0.95rem' }}>
+                          <span style={{ position: 'absolute', insetInlineStart: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--highlight-text)', fontWeight: 800, fontSize: '0.95rem' }}>
                             ETB
                           </span>
                           <input
+                            id="hourly-rate"
                             type="number"
-                            style={{ ...inputStyle, paddingLeft: '3.4rem', fontSize: '1.1rem', fontWeight: 700 }}
+                            style={{ ...inputStyle, paddingInlineStart: '3.4rem', fontSize: '1.1rem', fontWeight: 700 }}
                             value={ratesForm.hourly_rate}
                             onChange={e => setRatesForm({ hourly_rate: e.target.value })}
                             min="50"
                             step="50"
                           />
                         </div>
-                        <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '0.4rem' }}>
-                          Diaspora student equivalent: <strong>≈ ${usdEst} USD</strong> per 60-min session.
+                        <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.4rem' }}>
+                          {tr('diasporaStudentEquivalent')}{' '}<strong>{tr('usd', { usdEst: usdEst ?? '' })}</strong>{' '}{tr('per60MinSession')}
                         </div>
                       </div>
 
@@ -1056,23 +1118,23 @@ export default function InstructorSettingsPage() {
                         background: 'var(--card-bg)', border: '1px solid var(--card-border)',
                         borderRadius: 14, padding: '1.25rem',
                       }}>
-                        <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase', marginBottom: '0.75rem' }}>
-                          Transparent Earnings Calculator
+                        <div style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: '0.75rem' }}>
+                          {tr('transparentEarningsCalculator')}
                         </div>
 
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.86rem' }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                            <span style={{ color: 'var(--text-secondary)' }}>Student Booking Price:</span>
+                            <span style={{ color: 'var(--text-secondary)' }}>{tr('studentBookingPrice')}</span>
                             <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{numericRate} ETB</span>
                           </div>
                           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                            <span style={{ color: '#94a3b8' }}>Platform Escrow &amp; Payment Fee (10%):</span>
-                            <span style={{ color: '#ef4444', fontWeight: 600 }}>- {platformFee} ETB</span>
+                            <span style={{ color: 'var(--text-secondary)' }}>{tr('platformEscrowPaymentFee')}</span>
+                            <span style={{ color: 'var(--error)', fontWeight: 600 }}>- {platformFee} ETB</span>
                           </div>
                           <div style={{ height: 1, background: 'var(--card-border)', margin: '4px 0' }} />
                           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.95rem' }}>
-                            <span style={{ fontWeight: 800, color: '#34d399' }}>Your Net Take-Home:</span>
-                            <span style={{ fontWeight: 800, color: '#34d399', fontSize: '1.15rem' }}>{netEarnings} ETB</span>
+                            <span style={{ fontWeight: 800, color: 'var(--success)' }}>{tr('yourNetTakeHome')}</span>
+                            <span style={{ fontWeight: 800, color: 'var(--success)', fontSize: '1.15rem' }}>{netEarnings} ETB</span>
                           </div>
                         </div>
                       </div>
@@ -1091,7 +1153,7 @@ export default function InstructorSettingsPage() {
                         }}
                       >
                         {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                        {saving ? 'Saving...' : 'Update Session Pricing'}
+                        {saving ? tr('saving') : tr('updateSessionPricing')}
                       </button>
                     </div>
 
@@ -1105,30 +1167,30 @@ export default function InstructorSettingsPage() {
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
                           <h3 style={{
                             fontWeight: 800, fontSize: '1.05rem', margin: 0,
-                            display: 'flex', alignItems: 'center', gap: 6, color: '#fde047',
+                            display: 'flex', alignItems: 'center', gap: 6, color: 'var(--highlight-text)',
                           }}>
-                            <Coins size={18} /> Payout &amp; Balance Summary
+                            <Coins size={18} />{' '}{tr('payoutBalanceSummary')}
                           </h3>
                           <Link
                             href="/instructor/payouts"
                             style={{
-                              fontSize: '0.78rem', color: '#fde047', fontWeight: 700, textDecoration: 'none',
+                              fontSize: '0.78rem', color: 'var(--highlight-text)', fontWeight: 700, textDecoration: 'none',
                               display: 'inline-flex', alignItems: 'center', gap: 4,
                             }}
                           >
-                            Open Payouts <ExternalLink size={12} />
+                            {tr('openPayouts')}{' '}<ExternalLink size={12} />
                           </Link>
                         </div>
 
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.25rem' }}>
                           <div style={{ background: 'var(--card-bg)', padding: '1rem', borderRadius: 12, border: '1px solid var(--card-border)' }}>
-                            <div style={{ fontSize: '0.72rem', color: '#64748b', textTransform: 'uppercase' }}>Available Balance</div>
-                            <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#34d399', marginTop: 2 }}>
-                              {profile?.instructorProfile?.earnings_balance ? `${profile.instructorProfile.earnings_balance.toLocaleString()} ETB` : '0 ETB'}
+                            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{tr('availableBalance')}</div>
+                            <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--success)', marginTop: 2 }}>
+                              {profile?.instructorProfile?.earnings_balance ? `${format.number(Number(profile.instructorProfile.earnings_balance))} ETB` : tr('n0Etb')}
                             </div>
                           </div>
                           <div style={{ background: 'var(--card-bg)', padding: '1rem', borderRadius: 12, border: '1px solid var(--card-border)' }}>
-                            <div style={{ fontSize: '0.72rem', color: '#64748b', textTransform: 'uppercase' }}>Completed Sessions</div>
+                            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{tr('completedSessions')}</div>
                             <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-primary)', marginTop: 2 }}>
                               {profile?.instructorProfile?.total_sessions ?? 0}
                             </div>
@@ -1136,7 +1198,7 @@ export default function InstructorSettingsPage() {
                         </div>
 
                         <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', margin: 0, lineHeight: 1.5 }}>
-                          Payouts are disbursed automatically every week or on-demand to your verified Telebirr or Commercial Bank of Ethiopia (CBE) account.
+                          {tr('payoutsAreDisbursedAutomatically')}
                         </p>
                       </div>
                     </div>
@@ -1151,19 +1213,19 @@ export default function InstructorSettingsPage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
                   <div>
                     <h2 style={{ fontWeight: 800, fontSize: '1.2rem', margin: '0 0 0.35rem', color: 'var(--text-primary)' }}>
-                      Social Profiles &amp; Digital Portfolio
+                      {tr('socialProfilesDigitalPortfolio')}
                     </h2>
                     <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', margin: 0 }}>
-                      Connect your external profiles so students can verify your public work, repositories, and teaching portfolio.
+                      {tr('connectYourExternalProfiles')}
                     </p>
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }}>
                     {[
                       { key: 'linkedin_url', label: 'LinkedIn Profile', placeholder: 'https://linkedin.com/in/username', icon: '💼', color: '#0077b5' },
-                      { key: 'website_url',  label: 'Personal Website / Portfolio', placeholder: 'https://yourportfolio.com', icon: '🌐', color: '#10b981' },
-                      { key: 'youtube_url',  label: 'YouTube Teaching Channel', placeholder: 'https://youtube.com/@channel', icon: '▶️', color: '#ef4444' },
-                      { key: 'twitter_url',  label: 'Twitter / X Profile', placeholder: 'https://x.com/username', icon: '🐦', color: '#38bdf8' },
+                      { key: 'website_url',  label: 'Personal Website / Portfolio', placeholder: 'https://yourportfolio.com', icon: '🌐', color: 'var(--success)' },
+                      { key: 'youtube_url',  label: 'YouTube Teaching Channel', placeholder: 'https://youtube.com/@channel', icon: '▶️', color: 'var(--error)' },
+                      { key: 'twitter_url',  label: 'Twitter / X Profile', placeholder: 'https://x.com/username', icon: '🐦', color: 'var(--info)' },
                     ].map(({ key, label, placeholder, icon, color }) => {
                       const val = (socialForm as any)[key] || '';
                       return (
@@ -1180,13 +1242,13 @@ export default function InstructorSettingsPage() {
                               <span>{label}</span>
                             </div>
                             {val ? (
-                              <span style={{ fontSize: '0.7rem', color: '#34d399', fontWeight: 700 }}>ACTIVE</span>
+                              <span style={{ fontSize: '0.7rem', color: 'var(--success)', fontWeight: 700 }}>{tr('active')}</span>
                             ) : (
-                              <span style={{ fontSize: '0.7rem', color: '#64748b' }}>NOT SET</span>
+                              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{tr('notSet')}</span>
                             )}
                           </div>
 
-                          <input
+                          <input aria-label={placeholder}
                             type="url"
                             style={inputStyle}
                             placeholder={placeholder}
@@ -1200,11 +1262,11 @@ export default function InstructorSettingsPage() {
                               target="_blank"
                               rel="noreferrer"
                               style={{
-                                alignSelf: 'flex-start', fontSize: '0.78rem', color: '#818cf8',
+                                alignSelf: 'flex-start', fontSize: '0.78rem', color: 'var(--info)',
                                 textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 600,
                               }}
                             >
-                              Test Link <ExternalLink size={12} />
+                              {tr('testLink')}{' '}<ExternalLink size={12} />
                             </a>
                           )}
                         </div>
@@ -1227,7 +1289,7 @@ export default function InstructorSettingsPage() {
                       }}
                     >
                       {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                      {saving ? 'Saving...' : 'Save Social Profiles'}
+                      {saving ? tr('saving') : tr('saveSocialProfiles')}
                     </button>
                   </div>
                 </div>
@@ -1243,6 +1305,7 @@ export default function InstructorSettingsPage() {
                  ════════════════════════════════════════════════════════════ */}
               {tab === 'kyc' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+                  <OnboardingChecklist always />
                   {/* Status Banner */}
                   {kycStatus === 'approved' && (
                     <div style={{
@@ -1251,13 +1314,13 @@ export default function InstructorSettingsPage() {
                       borderRadius: 16, padding: '1.25rem 1.5rem',
                       display: 'flex', alignItems: 'flex-start', gap: '1rem',
                     }}>
-                      <CheckCircle2 size={24} color="#34d399" style={{ flexShrink: 0, marginTop: 2 }} />
+                      <CheckCircle2 size={24} color="var(--success)" style={{ flexShrink: 0, marginTop: 2 }} />
                       <div>
-                        <div style={{ fontWeight: 800, color: '#34d399', fontSize: '1rem', marginBottom: '0.25rem' }}>
-                          Verified Instructor Identity
+                        <div style={{ fontWeight: 800, color: 'var(--success)', fontSize: '1rem', marginBottom: '0.25rem' }}>
+                          {tr('verifiedInstructorIdentity')}
                         </div>
-                        <p style={{ color: '#e2e8f0', fontSize: '0.85rem', margin: 0, lineHeight: 1.5 }}>
-                          Your Ethiopian Fayda / National ID verification is complete and your instructor profile is active. You are authorized to publish paid courses, host live 1-on-1 tutoring sessions, and receive payouts via Telebirr or CBE.
+                        <p style={{ color: 'var(--text-primary)', fontSize: '0.85rem', margin: 0, lineHeight: 1.5 }}>
+                          {tr('yourEthiopianFaydaNational')}
                         </p>
                       </div>
                     </div>
@@ -1270,17 +1333,17 @@ export default function InstructorSettingsPage() {
                       borderRadius: 16, padding: '1.25rem 1.5rem',
                       display: 'flex', alignItems: 'flex-start', gap: '1rem',
                     }}>
-                      <Info size={24} color="#fbbf24" style={{ flexShrink: 0, marginTop: 2 }} />
+                      <Info size={24} color="var(--warning)" style={{ flexShrink: 0, marginTop: 2 }} />
                       <div>
-                        <div style={{ fontWeight: 800, color: '#fbbf24', fontSize: '1rem', marginBottom: '0.25rem' }}>
-                          Application Under Review
+                        <div style={{ fontWeight: 800, color: 'var(--warning)', fontSize: '1rem', marginBottom: '0.25rem' }}>
+                          {tr('applicationUnderReview')}
                         </div>
-                        <p style={{ color: '#e2e8f0', fontSize: '0.85rem', margin: 0, lineHeight: 1.5 }}>
-                          Your Fayda ID and credentials have been submitted and are currently in the compliance verification queue. Applications are typically processed within 12 to 24 hours. You can update your submission below at any time.
+                        <p style={{ color: 'var(--text-primary)', fontSize: '0.85rem', margin: 0, lineHeight: 1.5 }}>
+                          {tr('yourFaydaIdAnd')}
                         </p>
                         {kycSubmittedAt && (
-                          <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '0.5rem' }}>
-                            Submitted on: {new Date(kycSubmittedAt).toLocaleString()}
+                          <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.5rem' }}>
+                            {tr('submittedOn', { timeStyleShort: format.dateTime(new Date(kycSubmittedAt), { dateStyle: 'medium', timeStyle: 'short' }) })}
                           </div>
                         )}
                       </div>
@@ -1294,16 +1357,16 @@ export default function InstructorSettingsPage() {
                       borderRadius: 16, padding: '1.25rem 1.5rem',
                       display: 'flex', alignItems: 'flex-start', gap: '1rem',
                     }}>
-                      <AlertTriangle size={24} color="#f87171" style={{ flexShrink: 0, marginTop: 2 }} />
+                      <AlertTriangle size={24} color="var(--error)" style={{ flexShrink: 0, marginTop: 2 }} />
                       <div>
-                        <div style={{ fontWeight: 800, color: '#f87171', fontSize: '1rem', marginBottom: '0.25rem' }}>
-                          KYC Review Attention Required
+                        <div style={{ fontWeight: 800, color: 'var(--error)', fontSize: '1rem', marginBottom: '0.25rem' }}>
+                          {tr('kycReviewAttentionRequired')}
                         </div>
-                        <p style={{ color: '#fca5a5', fontSize: '0.88rem', margin: '0 0 0.5rem', fontWeight: 600 }}>
-                          Review Feedback: {kycRejectionReason || 'One or more submitted documents could not be verified.'}
+                        <p style={{ color: 'var(--error)', fontSize: '0.88rem', margin: '0 0 0.5rem', fontWeight: 600 }}>
+                          {tr('reviewFeedback', { beVerified: kycRejectionReason || 'One or more submitted documents could not be verified.' })}
                         </p>
-                        <p style={{ color: '#cbd5e1', fontSize: '0.82rem', margin: 0 }}>
-                          Please review your Fayda FAN number, ensure your photos and selfie are clear and uncropped, and resubmit below.
+                        <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', margin: 0 }}>
+                          {tr('pleaseReviewYourFayda')}
                         </p>
                       </div>
                     </div>
@@ -1316,13 +1379,13 @@ export default function InstructorSettingsPage() {
                       borderRadius: 16, padding: '1.25rem 1.5rem',
                       display: 'flex', alignItems: 'flex-start', gap: '1rem',
                     }}>
-                      <ShieldCheck size={24} color="#fde047" style={{ flexShrink: 0, marginTop: 2 }} />
+                      <ShieldCheck size={24} color="var(--highlight-text)" style={{ flexShrink: 0, marginTop: 2 }} />
                       <div>
-                        <div style={{ fontWeight: 800, color: '#fde047', fontSize: '1rem', marginBottom: '0.25rem' }}>
-                          Identity Verification Required
+                        <div style={{ fontWeight: 800, color: 'var(--highlight-text)', fontSize: '1rem', marginBottom: '0.25rem' }}>
+                          {tr('identityVerificationRequired')}
                         </div>
-                        <p style={{ color: '#e2e8f0', fontSize: '0.85rem', margin: 0, lineHeight: 1.5 }}>
-                          To ensure student trust and prevent academic fraud, all instructors are required to complete one-time identity verification. Please provide your Fayda National ID number and upload verification documents.
+                        <p style={{ color: 'var(--text-primary)', fontSize: '0.85rem', margin: 0, lineHeight: 1.5 }}>
+                          {tr('toEnsureStudentTrust')}
                         </p>
                       </div>
                     </div>
@@ -1333,37 +1396,37 @@ export default function InstructorSettingsPage() {
                     {/* Part 1: Personal Details */}
                     <div style={{ background: 'var(--bg-secondary)', border: '1px solid var(--card-border)', borderRadius: 18, padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                       <h3 style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--text-primary)', margin: 0 }}>
-                        1. Legal Personal Information
+                        {tr('n1LegalPersonalInformation')}
                       </h3>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
                         <div>
-                          <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>Full Legal Name (as on National ID) *</label>
-                          <input type="text" required style={inputStyle} value={kycForm.legal_name} onChange={e => setKycForm(p => ({ ...p, legal_name: e.target.value }))} placeholder="Abebe Bikila Kebede" />
+                          <label htmlFor="settings-instructor-kycform-legal-name" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('fullLegalNameAs')}</label>
+                          <input id="settings-instructor-kycform-legal-name" type="text" required style={inputStyle} value={kycForm.legal_name} onChange={e => setKycForm(p => ({ ...p, legal_name: e.target.value }))} placeholder={tr('abebeBikilaKebede')} />
                         </div>
                         <div>
-                          <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>Phone Number *</label>
-                          <input type="tel" required style={inputStyle} value={kycForm.phone} onChange={e => setKycForm(p => ({ ...p, phone: e.target.value }))} placeholder="+251 91 122 3344" />
+                          <label htmlFor="settings-instructor-kycform-phone" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('phoneNumber')}</label>
+                          <input id="settings-instructor-kycform-phone" type="tel" required style={inputStyle} value={kycForm.phone} onChange={e => setKycForm(p => ({ ...p, phone: e.target.value }))} placeholder="+251 91 122 3344" />
                         </div>
                         <div>
-                          <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>Date of Birth</label>
-                          <input type="date" style={inputStyle} value={kycForm.date_of_birth} onChange={e => setKycForm(p => ({ ...p, date_of_birth: e.target.value }))} />
+                          <label htmlFor="settings-instructor-kycform-date-of-birth" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('dateOfBirth')}</label>
+                          <input id="settings-instructor-kycform-date-of-birth" type="date" style={inputStyle} value={kycForm.date_of_birth} onChange={e => setKycForm(p => ({ ...p, date_of_birth: e.target.value }))} />
                         </div>
                         <div>
-                          <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>Gender</label>
-                          <select style={inputStyle} value={kycForm.gender} onChange={e => setKycForm(p => ({ ...p, gender: e.target.value }))}>
-                            <option value="Male">Male</option>
-                            <option value="Female">Female</option>
+                          <label htmlFor="settings-instructor-kycform-gender" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('gender')}</label>
+                          <select id="settings-instructor-kycform-gender" style={inputStyle} value={kycForm.gender} onChange={e => setKycForm(p => ({ ...p, gender: e.target.value }))}>
+                            <option value="Male">{tr('male')}</option>
+                            <option value="Female">{tr('female')}</option>
                           </select>
                         </div>
                         <div>
-                          <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>Region / City Administration</label>
-                          <select style={inputStyle} value={kycForm.region} onChange={e => setKycForm(p => ({ ...p, region: e.target.value }))}>
+                          <label htmlFor="settings-instructor-kycform-region" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('regionCityAdministration')}</label>
+                          <select id="settings-instructor-kycform-region" style={inputStyle} value={kycForm.region} onChange={e => setKycForm(p => ({ ...p, region: e.target.value }))}>
                             {ETHIOPIAN_REGIONS.map(r => <option key={r} value={r}>{r}</option>)}
                           </select>
                         </div>
                         <div>
-                          <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>Residential Address / Woreda</label>
-                          <input type="text" style={inputStyle} value={kycForm.residential_address} onChange={e => setKycForm(p => ({ ...p, residential_address: e.target.value }))} placeholder="Bole Sub-city, Woreda 03" />
+                          <label htmlFor="settings-instructor-kycform-residential-address" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('residentialAddressWoreda')}</label>
+                          <input id="settings-instructor-kycform-residential-address" type="text" style={inputStyle} value={kycForm.residential_address} onChange={e => setKycForm(p => ({ ...p, residential_address: e.target.value }))} placeholder={tr('boleSubCityWoreda')} />
                         </div>
                       </div>
                     </div>
@@ -1371,20 +1434,20 @@ export default function InstructorSettingsPage() {
                     {/* Part 2: ID & Fayda */}
                     <div style={{ background: 'var(--bg-secondary)', border: '1px solid var(--card-border)', borderRadius: 18, padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                       <h3 style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--text-primary)', margin: 0 }}>
-                        2. Ethiopian Fayda &amp; National Identification
+                        {tr('n2EthiopianFaydaNational')}
                       </h3>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
                         <div>
-                          <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>Identification Document Type</label>
-                          <select style={inputStyle} value={kycForm.id_type} onChange={e => setKycForm(p => ({ ...p, id_type: e.target.value }))}>
+                          <label htmlFor="settings-instructor-kycform-id-type" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('identificationDocumentType')}</label>
+                          <select id="settings-instructor-kycform-id-type" style={inputStyle} value={kycForm.id_type} onChange={e => setKycForm(p => ({ ...p, id_type: e.target.value }))}>
                             {ID_TYPES.map(it => <option key={it.value} value={it.value}>{it.label}</option>)}
                           </select>
                         </div>
                         <div>
-                          <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#fde047', marginBottom: '0.35rem' }}>
-                            🇪🇹 Fayda FAN Number (16 digits) *
+                          <label htmlFor="settings-instructor-kycform-fayda-fan-number" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--highlight-text)', marginBottom: '0.35rem' }}>
+                            {tr('faydaFanNumber16')}
                           </label>
-                          <input
+                          <input id="settings-instructor-kycform-fayda-fan-number"
                             type="text"
                             required
                             style={{ ...inputStyle, borderColor: 'rgba(253,224,71,0.4)', fontWeight: 700, letterSpacing: '0.08em' }}
@@ -1394,12 +1457,12 @@ export default function InstructorSettingsPage() {
                           />
                         </div>
                         <div>
-                          <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>Tax Identification Number (TIN - optional)</label>
-                          <input type="text" style={inputStyle} value={kycForm.tin_number} onChange={e => setKycForm(p => ({ ...p, tin_number: e.target.value }))} placeholder="10-digit TIN number" />
+                          <label htmlFor="settings-instructor-kycform-tin-number" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('taxIdentificationNumberTin')}</label>
+                          <input id="settings-instructor-kycform-tin-number" type="text" style={inputStyle} value={kycForm.tin_number} onChange={e => setKycForm(p => ({ ...p, tin_number: e.target.value }))} placeholder={tr('n10DigitTinNumber')} />
                         </div>
                         <div>
-                          <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>Highest Educational Attainment</label>
-                          <select style={inputStyle} value={kycForm.education_level} onChange={e => setKycForm(p => ({ ...p, education_level: e.target.value }))}>
+                          <label htmlFor="settings-instructor-kycform-education-level" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('highestEducationalAttainment')}</label>
+                          <select id="settings-instructor-kycform-education-level" style={inputStyle} value={kycForm.education_level} onChange={e => setKycForm(p => ({ ...p, education_level: e.target.value }))}>
                             {EDUCATION_LEVELS.map(el => <option key={el} value={el}>{el}</option>)}
                           </select>
                         </div>
@@ -1409,32 +1472,32 @@ export default function InstructorSettingsPage() {
                     {/* Part 3: Document Uploads */}
                     <div style={{ background: 'var(--bg-secondary)', border: '1px solid var(--card-border)', borderRadius: 18, padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                       <h3 style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--text-primary)', margin: 0 }}>
-                        3. Verification Documents &amp; Liveness Selfie
+                        {tr('n3VerificationDocumentsLiveness')}
                       </h3>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem' }}>
                         <DocumentUploader
-                          label="Front Photo of National ID / Fayda Card *"
+                          label={tr('frontPhotoOfNational')}
                           currentUrl={idFrontDoc}
                           folder="kyc"
                           allowedTypes={['image/jpeg', 'image/png', 'application/pdf']}
                           onUpload={(key, url) => setIdFrontDoc(url || key)}
                         />
                         <DocumentUploader
-                          label="Back Photo of National ID (if applicable)"
+                          label={tr('backPhotoOfNational')}
                           currentUrl={idBackDoc}
                           folder="kyc"
                           allowedTypes={['image/jpeg', 'image/png', 'application/pdf']}
                           onUpload={(key, url) => setIdBackDoc(url || key)}
                         />
                         <DocumentUploader
-                          label="Liveness Selfie (Holding ID or clear headshot) *"
+                          label={tr('livenessSelfieHoldingId')}
                           currentUrl={selfieDoc}
                           folder="kyc"
                           allowedTypes={['image/jpeg', 'image/png']}
                           onUpload={(key, url) => setSelfieDoc(url || key)}
                         />
                         <DocumentUploader
-                          label="Degree Certificate / Teaching License (Optional)"
+                          label={tr('degreeCertificateTeachingLicense')}
                           currentUrl={certificateDoc}
                           folder="kyc"
                           allowedTypes={['image/jpeg', 'image/png', 'application/pdf']}
@@ -1457,7 +1520,7 @@ export default function InstructorSettingsPage() {
                         }}
                       >
                         {saving ? <Loader2 size={16} className="animate-spin" /> : <ShieldCheck size={18} />}
-                        {saving ? 'Submitting Verification...' : 'Submit Verification for Approval'}
+                        {saving ? tr('submittingVerification') : tr('submitVerificationForApproval')}
                       </button>
                     </div>
                   </form>
@@ -1467,7 +1530,9 @@ export default function InstructorSettingsPage() {
               {/* ════════════════════════════════════════════════════════════
                   TAB 7: Security & 2FA
                  ════════════════════════════════════════════════════════════ */}
+              {tab === 'region' && <RegionSettings />}
               {tab === 'security' && <SecurityPanel />}
+              {tab === 'privacy' && <PrivacyPanel />}
             </div>
           </div>
         </div>

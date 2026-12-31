@@ -1,12 +1,7 @@
 import { Module, Global } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import {
-  QUEUE_NOTIFICATIONS,
-  QUEUE_TRANSCODING,
-  QUEUE_PAYOUTS,
-  QUEUE_HELP_SESSIONS,
-} from './queue.constants';
+import { ALL_QUEUES } from './queue.constants';
 import { buildRedisConnection } from '../config/redis.config';
 
 /**
@@ -18,6 +13,9 @@ import { buildRedisConnection } from '../config/redis.config';
  *   - transcoding    → video HLS transcoding jobs (ffmpeg / MediaConvert)
  *   - payouts        → recurring finance jobs (FinanceProcessor, in FinanceModule)
  *   - help-sessions  → help-session auto-confirm (HelpSessionsProcessor, in HelpRequestsModule)
+ *   - integrations   → xAPI forwarding and LTI scores (IntegrationsProcessor, in IntegrationsModule)
+ *   - privacy        → privacy requests and retention jobs (PrivacyModule)
+ *   - bookings       → booking auto-complete (BookingsModule)
  */
 @Global()
 @Module({
@@ -35,12 +33,8 @@ import { buildRedisConnection } from '../config/redis.config';
       }),
       inject: [ConfigService],
     }),
-    BullModule.registerQueue(
-      { name: QUEUE_NOTIFICATIONS },
-      { name: QUEUE_TRANSCODING },
-      { name: QUEUE_PAYOUTS },
-      { name: QUEUE_HELP_SESSIONS },
-    ),
+    // Add a new queue to ALL_QUEUES; admin queue monitoring picks it up from there.
+    BullModule.registerQueue(...ALL_QUEUES.map((name) => ({ name }))),
   ],
   // Workers live in their feature modules; only one consumer per queue.
   providers: [],

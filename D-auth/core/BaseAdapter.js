@@ -71,6 +71,10 @@ class BaseAdapter {
     async consumeRecoveryCode(userId, codeHash) { notImplemented('consumeRecoveryCode'); }
     async countRecoveryCodes(userId) { notImplemented('countRecoveryCodes'); }
 
+    // ── Privacy (phase 7) ───────────────────────────────────────────────────
+    /** entries: [{ purpose, granted, version }]; ctx: { source, ip, userAgent }. Optional. */
+    async recordConsents(userId, entries, ctx) { /* adapters without a consent table skip it */ }
+
     // ── Audit ───────────────────────────────────────────────────────────────
     /** event: { actorId, actorRole, action, targetType, targetId, outcome, metadata, ip, userAgent, requestId } */
     async recordAuditEvent(event) { notImplemented('recordAuditEvent'); }

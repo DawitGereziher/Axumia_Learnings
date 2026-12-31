@@ -49,9 +49,16 @@ class MemoryAdapter extends BaseAdapter {
             token_version: 0,
             failed_login_count: 0,
             locked_until: null,
+            birth_date: p.birth_date || null,
+            age_status: p.age_status || 'unknown',
         };
         this.users.set(user.id, user);
         return { ...user };
+    }
+
+    async recordConsents(userId, entries, ctx = {}) {
+        this.consents = this.consents || [];
+        for (const e of entries) this.consents.push({ user_id: userId, ...e, source: ctx.source, ip: ctx.ip });
     }
 
     async verifyPassword(user, password) {

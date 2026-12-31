@@ -22,6 +22,15 @@ const request = {
 function service(found: unknown = request) {
   const prisma = {
     helpRequest: { findUnique: jest.fn().mockResolvedValue(found) },
+    sessionReview: {
+      groupBy: jest.fn().mockResolvedValue([
+        {
+          instructor_id: 'p-helperB',
+          _avg: { overall_rating: 4.67 },
+          _count: { _all: 3 },
+        },
+      ]),
+    },
   };
   return new HelpRequestsService(
     prisma as never,
@@ -39,7 +48,7 @@ describe('HelpRequestsService.getRequest visibility', () => {
       role: 'student',
     });
     expect(res.bids).toHaveLength(2);
-    expect(res.session).toEqual(request.session);
+    expect(res.session).toMatchObject(request.session);
     expect(res.bids.every((b) => !('user_id' in b.helper))).toBe(true);
   });
 
@@ -67,7 +76,7 @@ describe('HelpRequestsService.getRequest visibility', () => {
       role: 'instructor',
     });
     expect(res.bids.map((b) => b.id)).toEqual(['b2']);
-    expect(res.session).toEqual(request.session);
+    expect(res.session).toMatchObject(request.session);
   });
 
   it('hides all bids from an unrelated user', async () => {
@@ -83,5 +92,16 @@ describe('HelpRequestsService.getRequest visibility', () => {
     await expect(
       service(null).getRequest('x', { id: 'a', role: 'student' }),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it("shows each helper's rating beside their bid (part 25)", async () => {
+    const res = await service().getRequest('r1', {
+      id: 'student',
+      role: 'student',
+    });
+    const ratings = res.bids.map(
+      (b) => (b.helper as { rating: unknown }).rating,
+    );
+    expect(ratings).toEqual([null, { average: 4.7, count: 3 }]);
   });
 });

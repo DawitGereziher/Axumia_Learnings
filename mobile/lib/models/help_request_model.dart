@@ -70,6 +70,10 @@ class HelpSessionModel {
   final DateTime? completedAt;
   final String? platform;
 
+  /// The helper's instructor profile id (compare with the signed-in user's profile id).
+  final String? helperId;
+  final String? bidId;
+
   HelpSessionModel({
     required this.id,
     required this.status,
@@ -78,7 +82,12 @@ class HelpSessionModel {
     this.startedAt,
     this.completedAt,
     this.platform,
+    this.helperId,
+    this.bidId,
   });
+
+  /// The helper may report the work done while the session is booked or running.
+  bool get helperCanComplete => isScheduled || isLive;
 
   bool get isAwaitingPayment => status == 'awaiting_payment';
   bool get isScheduled => status == 'scheduled';
@@ -93,9 +102,11 @@ class HelpSessionModel {
       status: json['status']?.toString() ?? 'scheduled',
       meetingLink: json['meeting_link']?.toString(),
       actualHours: double.tryParse(json['actual_hours']?.toString() ?? ''),
-      startedAt: json['started_at'] != null ? DateTime.tryParse(json['started_at']) : null,
-      completedAt: json['completed_at'] != null ? DateTime.tryParse(json['completed_at']) : null,
+      startedAt: DateTime.tryParse(json['started_at']?.toString() ?? ''),
+      completedAt: DateTime.tryParse(json['completed_at']?.toString() ?? ''),
       platform: json['platform']?.toString(),
+      helperId: json['helper_id']?.toString(),
+      bidId: json['bid_id']?.toString(),
     );
   }
 }

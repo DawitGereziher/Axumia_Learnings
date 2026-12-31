@@ -3,36 +3,51 @@
 import React, { FormEvent, useState, useEffect, useCallback } from 'react';
 import Navbar from '@/components/Navbar';
 import { authFetch } from '@/lib/auth';
+import { responseError } from '@/lib/http';
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
 import {
   Plus, Calendar, Clock, Trash2, CheckCircle2, AlertCircle,
   RefreshCw, Loader2, CalendarDays, ChevronRight, X,
 } from 'lucide-react';
+import { useFormatter, useTranslations } from 'next-intl';
+import { useModal } from '@/lib/useModal';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-GB', {
+/** Session types an instructor sets on a slot; the server prices each and caps its seats. */
+const SESSION_TYPES = ['1-on-1', '1-on-many', 'group-class'] as const;
+type SessionType = (typeof SESSION_TYPES)[number];
+const MAX_SEATS: Record<SessionType, number> = { '1-on-1': 1, '1-on-many': 5, 'group-class': 20 };
+const isSessionType = (v: unknown): v is SessionType => SESSION_TYPES.includes(v as SessionType);
+
+function formatDate(format: ReturnType<typeof useFormatter>, iso: string) {
+  return format.dateTime(new Date(iso), {
     weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
   });
 }
-function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+function formatTime(format: ReturnType<typeof useFormatter>, iso: string) {
+  return format.dateTime(new Date(iso), { hour: '2-digit', minute: '2-digit' });
 }
 
 export default function AvailabilityPage() {
+  const ta = useTranslations('a11y');
+  const format = useFormatter();
+  const t = useTranslations('pages.instructorAvailability');
   const { user } = useAuth();
 
   // Existing slots
   const [slots, setSlots] = useState<any[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(true);
-  const [profileId, setProfileId] = useState<string | null>(null);
+  const [listErr, setListErr] = useState('');
 
   // Create form
   const [showForm, setShowForm] = useState(false);
+  const modalRef = useModal(!!(showForm), () => { setShowForm(false); });
   const [starts, setStarts] = useState('');
   const [ends, setEnds] = useState('');
+  const [sessionType, setSessionType] = useState<SessionType>('1-on-1');
+  const [seats, setSeats] = useState('');
   const [creating, setCreating] = useState(false);
   const [createMsg, setCreateMsg] = useState('');
   const [createErr, setCreateErr] = useState('');
@@ -40,22 +55,22 @@ export default function AvailabilityPage() {
   // Delete
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  // 1. Fetch profile id first, then slots
+  // The instructor's own slots, booked or not, with session type, seats and price (B-04)
   const fetchSlots = useCallback(async () => {
     setLoadingSlots(true);
+    setListErr('');
     try {
-      // Get my instructor profile id
-      const meRes = await authFetch(`${API}/api/users/me`);
-      const me = await meRes.json();
-      const pid = me?.instructorProfile?.id;
-      if (!pid) { setLoadingSlots(false); return; }
-      setProfileId(pid);
-
-      const res = await fetch(`${API}/api/bookings/slots/instructor/${pid}`);
+      const res = await authFetch(`${API}/api/bookings/slots/mine`);
+      if (!res.ok) {
+        setListErr(await responseError(res, t('couldNotLoadSlots')));
+        return;
+      }
       const data = await res.json();
       setSlots(Array.isArray(data) ? data : []);
-    } catch { /* silent */ } finally { setLoadingSlots(false); }
-  }, []);
+    } catch {
+      setListErr(t('couldNotLoadSlots'));
+    } finally { setLoadingSlots(false); }
+  }, [t]);
 
   useEffect(() => { fetchSlots(); }, [fetchSlots]);
 
@@ -64,7 +79,7 @@ export default function AvailabilityPage() {
     setCreateMsg(''); setCreateErr('');
 
     if (new Date(ends) <= new Date(starts)) {
-      setCreateErr('End time must be after start time.');
+      setCreateErr(t('endAfterStart'));
       return;
     }
     setCreating(true);
@@ -74,12 +89,14 @@ export default function AvailabilityPage() {
         body: JSON.stringify({
           starts_at: new Date(starts).toISOString(),
           ends_at: new Date(ends).toISOString(),
+          session_type: sessionType,
+          ...(sessionType !== '1-on-1' && seats ? { max_participants: Number(seats) } : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.message || 'Could not create slot');
-      setCreateMsg('Slot published successfully!');
-      setStarts(''); setEnds('');
+      if (!res.ok) throw new Error(data.message || t('couldNotCreateSlot'));
+      setCreateMsg(t('slotPublishedSuccessfully'));
+      setStarts(''); setEnds(''); setSessionType('1-on-1'); setSeats('');
       setShowForm(false);
       fetchSlots();
     } catch (err: any) { setCreateErr(err.message); }
@@ -87,14 +104,19 @@ export default function AvailabilityPage() {
   };
 
   const handleDelete = async (slotId: string) => {
-    if (!confirm('Delete this slot? Any pending bookings for it may be affected.')) return;
+    if (!confirm(t('deleteThisSlotAny'))) return;
     setDeletingId(slotId);
+    setListErr('');
     try {
       const res = await authFetch(`/api/bookings/slots/${slotId}`, { method: 'DELETE' });
-      if (res.ok || res.status === 404) {
-        setSlots(prev => prev.filter(s => s.id !== slotId));
+      if (!res.ok) {
+        setListErr(await responseError(res, t('couldNotDeleteSlot')));
+        return;
       }
-    } catch { /* silent */ } finally { setDeletingId(null); }
+      setSlots(prev => prev.filter(s => s.id !== slotId));
+    } catch {
+      setListErr(t('couldNotDeleteSlot'));
+    } finally { setDeletingId(null); }
   };
 
   // Group slots by date
@@ -107,23 +129,23 @@ export default function AvailabilityPage() {
   const now = new Date();
 
   return (
-    <main style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', background: '#080a0f', color: '#f8fafc' }}>
+    <main style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
       <Navbar />
       <div style={{ paddingTop: 90, flex: 1 }}>
 
         {/* ── Header ────────────────────────────────────────────── */}
         <div style={{
           background: 'linear-gradient(180deg,rgba(16,185,129,0.08) 0%,transparent 100%)',
-          borderBottom: '1px solid rgba(255,255,255,0.07)',
+          borderBottom: '1px solid var(--card-border)',
           padding: '2rem 0',
         }}>
           <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
             <div>
               <h1 style={{ fontFamily: 'Outfit,sans-serif', fontWeight: 800, fontSize: 'clamp(1.6rem,3vw,2.2rem)', margin: 0 }}>
-                Manage <span style={{ color: '#34d399' }}>Availability</span>
+                {t('manage')}{' '}<span style={{ color: 'var(--success)' }}>{t('availability')}</span>
               </h1>
-              <p style={{ color: '#64748b', fontSize: '0.9rem', marginTop: '0.35rem' }}>
-                Set when students can book 1-on-1 sessions. Slots appear on your booking page.
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.35rem' }}>
+                {t('setWhenStudentsCan')}
               </p>
             </div>
             <div style={{ display: 'flex', gap: '0.75rem' }}>
@@ -131,27 +153,27 @@ export default function AvailabilityPage() {
                 onClick={() => fetchSlots()}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-                  background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)',
-                  borderRadius: 12, padding: '0.65rem 1rem', color: '#94a3b8',
+                  background: 'var(--overlay-1)', border: '1px solid var(--card-border)',
+                  borderRadius: 12, padding: '0.65rem 1rem', color: 'var(--text-secondary)',
                   fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer',
                 }}
               >
-                <RefreshCw size={14} /> Refresh
+                <RefreshCw size={14} />{' '}{t('refresh')}
               </button>
               <Link href="/instructor/bookings" style={{
                 display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-                background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)',
-                borderRadius: 12, padding: '0.65rem 1rem', color: '#94a3b8',
+                background: 'var(--overlay-1)', border: '1px solid var(--card-border)',
+                borderRadius: 12, padding: '0.65rem 1rem', color: 'var(--text-secondary)',
                 fontSize: '0.85rem', fontWeight: 600, textDecoration: 'none',
               }}>
-                View Bookings <ChevronRight size={14} />
+                {t('viewBookings')}{' '}<ChevronRight className="flip-rtl" size={14} />
               </Link>
               <button
                 onClick={() => { setShowForm(true); setCreateErr(''); setCreateMsg(''); }}
                 className="btn-primary"
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.65rem 1.2rem', borderRadius: 12, fontWeight: 700 }}
               >
-                <Plus size={16} /> Add Slot
+                <Plus size={16} />{' '}{t('addSlot')}
               </button>
             </div>
           </div>
@@ -161,9 +183,15 @@ export default function AvailabilityPage() {
 
           {/* Global success */}
           {createMsg && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', color: '#34d399', borderRadius: 12, padding: '0.85rem 1.1rem', marginBottom: '1.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', color: 'var(--success)', borderRadius: 12, padding: '0.85rem 1.1rem', marginBottom: '1.5rem' }}>
               <CheckCircle2 size={18} /> {createMsg}
-              <button onClick={() => setCreateMsg('')} style={{ marginLeft: 'auto', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer' }}><X size={16} /></button>
+              <button aria-label={t('dismissMessage')} onClick={() => setCreateMsg('')} style={{ marginInlineStart: 'auto', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer' }}><X size={16} /></button>
+            </div>
+          )}
+
+          {listErr && (
+            <div role="alert" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', color: 'var(--error)', borderRadius: 12, padding: '0.85rem 1.1rem', marginBottom: '1.5rem' }}>
+              <AlertCircle size={18} aria-hidden="true" /> {listErr}
             </div>
           )}
 
@@ -171,22 +199,22 @@ export default function AvailabilityPage() {
           {loadingSlots ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} style={{ height: 90, borderRadius: 16, background: 'rgba(255,255,255,0.04)', animation: 'pulse 1.5s infinite' }} />
+                <div key={i} style={{ height: 90, borderRadius: 16, background: 'var(--overlay-1)', animation: 'pulse 1.5s infinite' }} />
               ))}
             </div>
           ) : slots.length === 0 ? (
             <div style={{
               textAlign: 'center', padding: '5rem 2rem',
-              background: 'rgba(15,23,42,0.6)', border: '1px dashed rgba(255,255,255,0.1)',
+              background: 'var(--card-bg)', border: '1px dashed var(--card-border)',
               borderRadius: 20,
             }}>
-              <CalendarDays size={48} color="#334155" style={{ margin: '0 auto 1rem' }} />
-              <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#475569', marginBottom: '0.5rem' }}>No slots published yet</h3>
-              <p style={{ color: '#334155', fontSize: '0.88rem', marginBottom: '1.5rem' }}>
-                Add your first availability window so students can book sessions with you.
+              <CalendarDays size={48} color="var(--text-secondary)" style={{ margin: '0 auto 1rem' }} />
+              <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>{t('noSlotsPublishedYet')}</h3>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', marginBottom: '1.5rem' }}>
+                {t('addYourFirstAvailability')}
               </p>
               <button onClick={() => setShowForm(true)} className="btn-primary" style={{ padding: '0.65rem 1.4rem', borderRadius: 12, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-                <Plus size={16} /> Add Your First Slot
+                <Plus size={16} />{' '}{t('addYourFirstSlot')}
               </button>
             </div>
           ) : (
@@ -194,14 +222,14 @@ export default function AvailabilityPage() {
               {/* Stats bar */}
               <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
                 {[
-                  { label: 'Total Slots', value: slots.length, color: '#818cf8' },
-                  { label: 'Upcoming', value: slots.filter(s => new Date(s.starts_at) > now).length, color: '#10b981' },
-                  { label: 'Booked', value: slots.filter(s => s.booking).length, color: '#f59e0b' },
-                  { label: 'Available', value: slots.filter(s => !s.booking && new Date(s.starts_at) > now).length, color: '#34d399' },
+                  { label: 'Total Slots', value: slots.length, color: 'var(--info)' },
+                  { label: 'Upcoming', value: slots.filter(s => new Date(s.starts_at) > now).length, color: 'var(--success)' },
+                  { label: 'Booked', value: slots.filter(s => s.booking).length, color: 'var(--warning)' },
+                  { label: 'Available', value: slots.filter(s => !s.booking && new Date(s.starts_at) > now).length, color: 'var(--success)' },
                 ].map(stat => (
-                  <div key={stat.label} style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 14, padding: '0.85rem 1.25rem', minWidth: 110 }}>
+                  <div key={stat.label} style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 14, padding: '0.85rem 1.25rem', minWidth: 110 }}>
                     <div style={{ fontSize: '1.5rem', fontWeight: 800, color: stat.color }}>{stat.value}</div>
-                    <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '0.15rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{stat.label}</div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.15rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{stat.label}</div>
                   </div>
                 ))}
               </div>
@@ -210,14 +238,14 @@ export default function AvailabilityPage() {
               {Object.entries(grouped).sort(([a], [b]) => new Date(a).getTime() - new Date(b).getTime()).map(([dateStr, daySlots]) => (
                 <div key={dateStr}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.75rem' }}>
-                    <Calendar size={15} color="#818cf8" />
-                    <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#818cf8' }}>{dateStr}</span>
-                    <span style={{ fontSize: '0.75rem', color: '#475569' }}>· {daySlots.length} slot{daySlots.length !== 1 ? 's' : ''}</span>
+                    <Calendar size={15} color="var(--info)" />
+                    <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--info)' }}>{dateStr}</span>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>· {daySlots.length}{' '}{t('slot')}{daySlots.length !== 1 ? 's' : ''}</span>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '0.85rem' }}>
                     {daySlots.map((s: any) => {
                       const isPast = new Date(s.starts_at) < now;
-                      const isBooked = !!s.booking;
+                      const isBooked = !!s.booking || (s.current_participants ?? 0) > 0;
                       return (
                         <div key={s.id} style={{
                           background: isPast ? 'rgba(15,23,42,0.4)' : isBooked ? 'rgba(245,158,11,0.08)' : 'rgba(15,23,42,0.7)',
@@ -231,16 +259,21 @@ export default function AvailabilityPage() {
                               width: 40, height: 40, borderRadius: 10, flexShrink: 0,
                               background: isBooked ? 'rgba(245,158,11,0.15)' : 'rgba(16,185,129,0.12)',
                               display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              color: isBooked ? '#f59e0b' : '#34d399',
+                              color: isBooked ? 'var(--warning)' : 'var(--success)',
                             }}>
                               <Clock size={18} />
                             </div>
                             <div>
-                              <div style={{ fontWeight: 700, fontSize: '0.92rem', color: '#f8fafc' }}>
-                                {formatTime(s.starts_at)} → {formatTime(s.ends_at)}
+                              <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text-primary)' }}>
+                                {formatTime(format, s.starts_at)} <span aria-hidden="true">→</span><span className="sr-only">–</span> {formatTime(format, s.ends_at)}
                               </div>
-                              <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.15rem' }}>
-                                {formatDate(s.starts_at)}
+                              <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
+                                {formatDate(format, s.starts_at)}
+                              </div>
+                              <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
+                                {t(`type.${isSessionType(s.session_type) ? s.session_type : '1-on-1'}`)}
+                                {' · '}{t('seats', { taken: s.current_participants ?? 0, max: s.max_participants ?? 1 })}
+                                {s.price != null && <>{' · '}{format.number(Number(s.price), { style: 'currency', currency: 'ETB' })}</>}
                               </div>
                             </div>
                           </div>
@@ -250,20 +283,21 @@ export default function AvailabilityPage() {
                               fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase',
                               padding: '0.2rem 0.6rem', borderRadius: 999,
                               background: isPast ? 'rgba(100,116,139,0.15)' : isBooked ? 'rgba(245,158,11,0.15)' : 'rgba(16,185,129,0.12)',
-                              color: isPast ? '#64748b' : isBooked ? '#f59e0b' : '#34d399',
+                              color: isPast ? 'var(--text-muted)' : isBooked ? 'var(--warning)' : 'var(--success)',
                               border: `1px solid ${isPast ? 'rgba(100,116,139,0.2)' : isBooked ? 'rgba(245,158,11,0.25)' : 'rgba(16,185,129,0.25)'}`,
                             }}>
-                              {isPast ? 'Past' : isBooked ? 'Booked' : 'Open'}
+                              {isPast ? t('past') : isBooked ? t('booked') : t('open')}
                             </span>
 
                             {!isBooked && !isPast && (
                               <button
                                 onClick={() => handleDelete(s.id)}
                                 disabled={deletingId === s.id}
-                                title="Delete slot"
+                                title={t('deleteSlot')}
+                                aria-label={t('deleteSlot')}
                                 style={{
                                   background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)',
-                                  borderRadius: 8, padding: '0.35rem', color: '#f87171',
+                                  borderRadius: 8, padding: '0.35rem', color: 'var(--error)',
                                   cursor: 'pointer', display: 'flex', alignItems: 'center',
                                   opacity: deletingId === s.id ? 0.5 : 1,
                                 }}
@@ -289,64 +323,92 @@ export default function AvailabilityPage() {
           style={{ position: 'fixed', inset: 0, zIndex: 120, background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(12px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}
           onClick={e => { if (e.target === e.currentTarget) setShowForm(false); }}
         >
-          <div style={{
-            background: 'linear-gradient(160deg,#0f172a,#0c1222)', border: '1px solid rgba(255,255,255,0.12)',
+          <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="app-instructor-availability-modal-1-title" style={{
+            background: 'linear-gradient(160deg,#0f172a,#0c1222)', border: '1px solid var(--card-border)',
             borderRadius: 24, padding: '2rem', maxWidth: 460, width: '100%',
             boxShadow: '0 25px 60px rgba(0,0,0,0.6)',
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
               <div>
-                <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#fff', margin: 0 }}>Add Availability Slot</h3>
-                <p style={{ color: '#64748b', fontSize: '0.82rem', marginTop: '0.25rem' }}>Students will be able to book this time window.</p>
+                <h3 id="app-instructor-availability-modal-1-title" style={{ fontSize: '1.2rem', fontWeight: 800, color: '#fff', margin: 0 }}>{t('addAvailabilitySlot')}</h3>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem', marginTop: '0.25rem' }}>{t('studentsWillBeAble')}</p>
               </div>
-              <button onClick={() => setShowForm(false)} style={{ background: 'none', border: 'none', color: '#475569', cursor: 'pointer', fontSize: '1.4rem', lineHeight: 1 }}>×</button>
+              <button aria-label={ta('close')} onClick={() => setShowForm(false)} style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '1.4rem', lineHeight: 1 }}>×</button>
             </div>
 
             {createErr && (
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', color: '#f87171', borderRadius: 10, padding: '0.75rem 1rem', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
+              <div role="alert" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', color: 'var(--error)', borderRadius: 10, padding: '0.75rem 1rem', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
                 <AlertCircle size={16} /> {createErr}
               </div>
             )}
 
             <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  Session Start
+                <label htmlFor="instructor-availability-sessionstart" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  {t('sessionStart')}
                 </label>
-                <input
+                <input id="instructor-availability-sessionstart"
                   type="datetime-local"
                   required
                   value={starts}
                   min={new Date().toISOString().slice(0, 16)}
                   onChange={e => setStarts(e.target.value)}
-                  style={{ width: '100%', padding: '0.85rem 1rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 12, color: '#fff', fontSize: '0.95rem', outline: 'none', colorScheme: 'dark' }}
+                  style={{ width: '100%', padding: '0.85rem 1rem', background: 'var(--overlay-1)', border: '1px solid var(--card-border)', borderRadius: 12, color: 'var(--text-primary)', fontSize: '0.95rem', outline: 'none', colorScheme: 'dark' }}
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  Session End
+                <label htmlFor="instructor-availability-sessionend" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  {t('sessionEnd')}
                 </label>
-                <input
+                <input id="instructor-availability-sessionend"
                   type="datetime-local"
                   required
                   value={ends}
                   min={starts || new Date().toISOString().slice(0, 16)}
                   onChange={e => setEnds(e.target.value)}
-                  style={{ width: '100%', padding: '0.85rem 1rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 12, color: '#fff', fontSize: '0.95rem', outline: 'none', colorScheme: 'dark' }}
+                  style={{ width: '100%', padding: '0.85rem 1rem', background: 'var(--overlay-1)', border: '1px solid var(--card-border)', borderRadius: 12, color: 'var(--text-primary)', fontSize: '0.95rem', outline: 'none', colorScheme: 'dark' }}
                 />
               </div>
+              <div>
+                <label htmlFor="instructor-availability-sessiontype" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  {t('sessionTypeLabel')}
+                </label>
+                <select id="instructor-availability-sessiontype"
+                  value={sessionType}
+                  onChange={e => { setSessionType(e.target.value as SessionType); setSeats(''); }}
+                  style={{ width: '100%', padding: '0.85rem 1rem', background: 'var(--overlay-1)', border: '1px solid var(--card-border)', borderRadius: 12, color: 'var(--text-primary)', fontSize: '0.95rem', outline: 'none', colorScheme: 'dark' }}
+                >
+                  {SESSION_TYPES.map(st => <option key={st} value={st}>{t(`type.${st}`)}</option>)}
+                </select>
+              </div>
+              {sessionType !== '1-on-1' && (
+                <div>
+                  <label htmlFor="instructor-availability-seats" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                    {t('seatsLabel', { max: MAX_SEATS[sessionType] })}
+                  </label>
+                  <input id="instructor-availability-seats"
+                    type="number"
+                    min={2}
+                    max={MAX_SEATS[sessionType]}
+                    value={seats}
+                    placeholder={String(MAX_SEATS[sessionType])}
+                    onChange={e => setSeats(e.target.value)}
+                    style={{ width: '100%', padding: '0.85rem 1rem', background: 'var(--overlay-1)', border: '1px solid var(--card-border)', borderRadius: 12, color: 'var(--text-primary)', fontSize: '0.95rem', outline: 'none', colorScheme: 'dark' }}
+                  />
+                </div>
+              )}
               {starts && ends && new Date(ends) > new Date(starts) && (
-                <div style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 10, padding: '0.65rem 0.9rem', fontSize: '0.82rem', color: '#34d399', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <div style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 10, padding: '0.65rem 0.9rem', fontSize: '0.82rem', color: 'var(--success)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <Clock size={14} />
-                  Duration: {Math.round((new Date(ends).getTime() - new Date(starts).getTime()) / 60000)} minutes
+                  {t('durationMinutes', { startsGetTime: Math.round((new Date(ends).getTime() - new Date(starts).getTime()) / 60000) })}
                 </div>
               )}
               <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.25rem' }}>
-                <button type="button" onClick={() => setShowForm(false)} style={{ flex: 1, padding: '0.85rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, color: '#94a3b8', fontWeight: 600, cursor: 'pointer' }}>
-                  Cancel
+                <button type="button" onClick={() => setShowForm(false)} style={{ flex: 1, padding: '0.85rem', background: 'var(--overlay-1)', border: '1px solid var(--card-border)', borderRadius: 12, color: 'var(--text-secondary)', fontWeight: 600, cursor: 'pointer' }}>
+                  {t('cancel')}
                 </button>
                 <button type="submit" disabled={creating} className="btn-primary" style={{ flex: 1, padding: '0.85rem', borderRadius: 12, fontWeight: 700, opacity: creating ? 0.7 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}>
-                  {creating ? <><Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> Publishing…</> : <><Plus size={15} /> Publish Slot</>}
+                  {creating ? <><Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} />{' '}{t('publishing')}</> : <><Plus size={15} />{' '}{t('publishSlot')}</>}
                 </button>
               </div>
             </form>

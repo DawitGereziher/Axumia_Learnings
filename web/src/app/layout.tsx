@@ -1,65 +1,84 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { Inter, Outfit } from 'next/font/google';
+import { NextIntlClientProvider } from 'next-intl';
+import { getLocale, getTranslations } from 'next-intl/server';
 import './globals.css';
+import './tokens.css';
 import { AuthProvider } from '@/context/AuthContext';
 import { ToastProvider } from '@/components/Toast';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import ClientErrorListener from '@/components/ClientErrorListener';
 import ApiInitializer from '@/components/ApiInitializer';
+import PrivacyPrompt from '@/components/PrivacyPrompt';
+import EmailVerificationPrompt from '@/components/EmailVerificationPrompt';
+import PreferenceSync from '@/components/PreferenceSync';
+import SkipLink from '@/components/SkipLink';
+import { LanguageProvider } from '@/context/LanguageContext';
+import { ThemeProvider } from '@/context/ThemeContext';
+import { PATH_HEADER, direction, type Locale } from '@/i18n/locales';
+import { alternatesFor, isPrivatePath, openGraphFor } from '@/lib/seo/metadata';
+import { siteUrl } from '@/lib/seo/public-api';
+import { resolveCalendar } from '@/i18n/request';
 
 const inter  = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 const outfit = Outfit({ subsets: ['latin'], variable: '--font-outfit', display: 'swap' });
 
-export const metadata: Metadata = {
-  title: {
-    default: 'AXumia Learnings — Premier Online Learning Platform',
-    template: '%s | AXumia Learnings',
-  },
-  description: 'Book live 1-on-1 tutoring sessions or enroll in expert-led courses with AXumia Learnings. Pay via Telebirr, CBE Birr, or card. Learn in Amharic, English, or global languages.',
-  keywords: ['AXumia Learnings', 'online learning ethiopia', 'amharic courses', 'tutoring ethiopia', 'telebirr education', 'ethiopian e-learning'],
-  authors: [{ name: 'AXumia Learnings' }],
-  icons: {
-    icon: '/logo.svg',
-    shortcut: '/logo.svg',
-    apple: '/logo.png',
-  },
-  openGraph: {
-    title: 'AXumia Learnings — Premier Online Learning Platform',
-    description: 'Learn from premier instructors. Live tutoring & expert-led courses on AXumia Learnings.',
-    type: 'website',
-    locale: 'am_ET',
-    siteName: 'AXumia Learnings',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'AXumia Learnings',
-    description: 'Learn from premier instructors with AXumia Learnings.',
-  },
-  robots: { index: true, follow: true },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations({ locale, namespace: 'meta' });
+  const path = (await headers()).get(PATH_HEADER) ?? '/';
+  const site = siteUrl();
+  const isPrivate = isPrivatePath(path);
+  const alternates = isPrivate ? undefined : alternatesFor(locale, path);
 
-import { LanguageProvider } from '@/context/LanguageContext';
-import { ThemeProvider } from '@/context/ThemeContext';
+  return {
+    ...(site ? { metadataBase: new URL(site) } : {}),
+    title: { default: t('title'), template: `%s | ${t('siteName')}` },
+    description: t('description'),
+    keywords: ['AXumia Learnings', 'online learning ethiopia', 'amharic courses', 'tutoring ethiopia', 'telebirr education', 'ethiopian e-learning'],
+    authors: [{ name: t('siteName') }],
+    icons: { icon: '/logo.svg', shortcut: '/logo.svg', apple: '/logo.png' },
+    alternates,
+    openGraph: openGraphFor(locale, t('siteName'), {
+      title: t('title'),
+      description: t('ogDescription'),
+      image: site ? `${site}/logo.png` : undefined,
+      path,
+    }),
+    twitter: { card: 'summary_large_image', title: t('siteName'), description: t('ogDescription') },
+    robots: { index: !isPrivate, follow: true },
+  };
+}
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Reading the request makes every page render per request, which the CSP nonce needs (see src/proxy.ts).
   await headers();
+  const locale = (await getLocale()) as Locale;
+  const calendar = await resolveCalendar();
   return (
-    <html lang="am" className={`${inter.variable} ${outfit.variable}`} data-theme="dark">
+    <html lang={locale} dir={direction(locale)} className={`${inter.variable} ${outfit.variable}`} data-theme="dark">
       <body style={{ fontFamily: 'var(--font-inter), sans-serif' }}>
-        <ThemeProvider>
-          <LanguageProvider>
-            <AuthProvider>
-              <ToastProvider>
-                {/* Wires toast + session-expiry into the global API client */}
-                <ApiInitializer />
-                <ErrorBoundary>
-                  {children}
-                </ErrorBoundary>
-              </ToastProvider>
-            </AuthProvider>
-          </LanguageProvider>
-        </ThemeProvider>
+        <NextIntlClientProvider>
+          <SkipLink />
+          <ThemeProvider>
+            <LanguageProvider calendar={calendar}>
+              <AuthProvider>
+                <PreferenceSync />
+                <ToastProvider>
+                  {/* Wires toast + session-expiry into the global API client */}
+                  <ApiInitializer />
+                  <PrivacyPrompt />
+                  <EmailVerificationPrompt />
+                  <ClientErrorListener />
+                  <ErrorBoundary>
+                    {children}
+                  </ErrorBoundary>
+                </ToastProvider>
+              </AuthProvider>
+            </LanguageProvider>
+          </ThemeProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

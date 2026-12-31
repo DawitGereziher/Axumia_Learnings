@@ -12,33 +12,38 @@
 
 import { fileURLToPath } from 'url';
 import path from 'path';
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from './lib/admin.mjs';
 
 const args = process.argv.slice(2);
 const getArg = (flag, def) => {
   const i = args.indexOf(flag);
   return i !== -1 && args[i + 1] ? args[i + 1] : def;
 };
-const BASE_URL = (getArg('--url', 'http://localhost:3000')).replace(/\/$/, '');
+const BASE_URL = getArg('--url', 'http://localhost:3000').replace(/\/$/, '');
 
 const c = {
-  reset:   '\x1b[0m',
-  green:   '\x1b[32m',
-  red:     '\x1b[31m',
-  yellow:  '\x1b[33m',
-  cyan:    '\x1b[36m',
-  grey:    '\x1b[90m',
-  bold:    '\x1b[1m',
+  reset: '\x1b[0m',
+  green: '\x1b[32m',
+  red: '\x1b[31m',
+  yellow: '\x1b[33m',
+  cyan: '\x1b[36m',
+  grey: '\x1b[90m',
+  bold: '\x1b[1m',
 };
 
 const TEST_BYPASS_KEY = process.env.INTERNAL_TEST_KEY || '';
 
-async function req(method, path, { headers = {}, body, redirect = 'manual' } = {}) {
+async function req(
+  method,
+  path,
+  { headers = {}, body, redirect = 'manual' } = {},
+) {
   const url = `${BASE_URL}${path}`;
   const init = {
     method,
     headers: {
       'Content-Type': 'application/json',
-      'Accept': 'application/json',
+      Accept: 'application/json',
       'x-internal-test-key': TEST_BYPASS_KEY,
       ...headers,
     },
@@ -76,9 +81,15 @@ export async function runResourcesRegression() {
   passedCount = 0;
   failedCount = 0;
 
-  console.log(`\n${c.bold}${c.cyan}====================================================================${c.reset}`);
-  console.log(`${c.bold}${c.cyan}  GATEWAY PHASE 9: Shared Resources, RBAC Authoring & Downloads Gate ${c.reset}`);
-  console.log(`${c.bold}${c.cyan}====================================================================${c.reset}`);
+  console.log(
+    `\n${c.bold}${c.cyan}====================================================================${c.reset}`,
+  );
+  console.log(
+    `${c.bold}${c.cyan}  GATEWAY PHASE 9: Shared Resources, RBAC Authoring & Downloads Gate ${c.reset}`,
+  );
+  console.log(
+    `${c.bold}${c.cyan}====================================================================${c.reset}`,
+  );
   console.log(`  Target: ${c.bold}${BASE_URL}${c.reset}\n`);
 
   const ts = Date.now();
@@ -98,8 +109,8 @@ export async function runResourcesRegression() {
   await test('Authenticate administrator via /auth/login', async () => {
     const res = await req('POST', '/auth/login', {
       body: {
-        email: 'dawitgebreegziabiher@outlook.com',
-        password: '12345678',
+        email: ADMIN_EMAIL,
+        password: ADMIN_PASSWORD,
       },
     });
     assert(res.status === 200, `Admin login failed: ${res.status}`);
@@ -118,7 +129,7 @@ export async function runResourcesRegression() {
     const res = await req('POST', '/api/resources', {
       body: {
         title: 'Unauthorized Document',
-        category: 'general',
+        category: 'other',
         file_url: 'https://r2.cdn.axumia.com/pdf/unauth.pdf',
       },
     });
@@ -130,7 +141,7 @@ export async function runResourcesRegression() {
       headers: { Authorization: `Bearer ${studentToken}` },
       body: {
         title: 'Student Upload Attempt',
-        category: 'general',
+        category: 'other',
         file_url: 'https://r2.cdn.axumia.com/pdf/student.pdf',
       },
     });
@@ -142,8 +153,9 @@ export async function runResourcesRegression() {
       headers: { Authorization: `Bearer ${adminToken}` },
       body: {
         title: `Ethiopian Heritage & Modern Computing Workbook ${ts}`,
-        description: 'Bilingual engineering guide with practical exercises in Amharic and English.',
-        category: 'engineering',
+        description:
+          'Bilingual engineering guide with practical exercises in Amharic and English.',
+        category: 'it',
         language: 'am',
         file_url: 'https://r2.cdn.axumia.com/resources/heritage_computing.pdf',
         file_size: 4500000,
@@ -158,12 +170,15 @@ export async function runResourcesRegression() {
 
   // ── 3. Public Search & Category Discovery ───────────────────────────
   await test('Public unauthenticated search locates resource by title keyword (200)', async () => {
-    const res = await req('GET', `/api/resources?search=${encodeURIComponent('Ethiopian Heritage')}`);
+    const res = await req(
+      'GET',
+      `/api/resources?search=${encodeURIComponent('Ethiopian Heritage')}`,
+    );
     assert(res.status === 200, `Expected 200 OK, got ${res.status}`);
     assert(Array.isArray(res.body?.data), 'Expected resources array');
     const found = res.body.data.find((r) => r.id === resourceId);
     assert(found, 'Created resource must appear in public search results');
-    assert(found.category === 'engineering', 'Category mismatch');
+    assert(found.category === 'it', 'Category mismatch');
   });
 
   await test('Filter resources by language (language=am) returns target resource', async () => {
@@ -185,9 +200,15 @@ export async function runResourcesRegression() {
       redirect: 'manual',
     });
     // Controller redirects to file_url (302) or returns 200 with recorded message
-    assert([200, 302].includes(res.status), `Expected 200 or 302, got ${res.status}`);
+    assert(
+      [200, 302].includes(res.status),
+      `Expected 200 or 302, got ${res.status}`,
+    );
     if (res.status === 302) {
-      assert(res.headers.get('location')?.includes('heritage_computing.pdf'), 'Redirect URL mismatch');
+      assert(
+        res.headers.get('location')?.includes('heritage_computing.pdf'),
+        'Redirect URL mismatch',
+      );
     }
   });
 
@@ -199,11 +220,20 @@ export async function runResourcesRegression() {
     });
 
     // Inspect resource count via public search
-    const searchRes = await req('GET', `/api/resources?search=${encodeURIComponent('Heritage')}`);
-    assert(searchRes.status === 200, `Expected 200 OK, got ${searchRes.status}`);
+    const searchRes = await req(
+      'GET',
+      `/api/resources?search=${encodeURIComponent('Heritage')}`,
+    );
+    assert(
+      searchRes.status === 200,
+      `Expected 200 OK, got ${searchRes.status}`,
+    );
     const found = searchRes.body.data.find((r) => r.id === resourceId);
     assert(found, 'Resource not found in search');
-    assert(found.downloads >= 2, `Expected downloads >= 2, got ${found.downloads}`);
+    assert(
+      found.downloads >= 2,
+      `Expected downloads >= 2, got ${found.downloads}`,
+    );
   });
 
   // ── 5. Admin Soft Delete & Deactivation ─────────────────────────────
@@ -222,20 +252,30 @@ export async function runResourcesRegression() {
   });
 
   await test('Soft-deleted resource is excluded from public search results', async () => {
-    const res = await req('GET', `/api/resources?search=${encodeURIComponent('Heritage')}`);
+    const res = await req(
+      'GET',
+      `/api/resources?search=${encodeURIComponent('Heritage')}`,
+    );
     assert(res.status === 200, `Expected 200 OK, got ${res.status}`);
     const found = res.body?.data?.find((r) => r.id === resourceId);
-    assert(!found, 'Soft-deleted resource must not appear in public active listings');
+    assert(
+      !found,
+      'Soft-deleted resource must not appear in public active listings',
+    );
   });
 
   // ── Summary ─────────────────────────────────────────────────────────
-  console.log(`\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`);
+  console.log(
+    `\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`,
+  );
   return failedCount === 0;
 }
 
 // Cross-platform direct runner check (Windows + Linux + macOS compatible)
-const isDirectRun = process.argv[1] &&
-  path.resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase();
+const isDirectRun =
+  process.argv[1] &&
+  path.resolve(process.argv[1]).toLowerCase() ===
+    fileURLToPath(import.meta.url).toLowerCase();
 
 if (isDirectRun) {
   runResourcesRegression()
@@ -245,4 +285,3 @@ if (isDirectRun) {
       process.exit(1);
     });
 }
-
