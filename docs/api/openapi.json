@@ -2284,6 +2284,892 @@
         "summary": "Certificate PDF opened with a download link"
       }
     },
+    "/api/cohorts": {
+      "post": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_create",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CohortDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/cohorts/assignments/{id}/mine": {
+      "get": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_myWork",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/cohorts/assignments/{id}/review-next": {
+      "post": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_reviewNext",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a classmate's work to review (their name is not shown)"
+      }
+    },
+    "/api/cohorts/assignments/{id}/submission": {
+      "put": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_submit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmissionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/cohorts/assignments/{id}/submissions": {
+      "get": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_submissions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/cohorts/classes/{id}": {
+      "patch": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_updateClass",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassUpdateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/cohorts/classes/{id}/attendance": {
+      "get": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_attendance",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/cohorts/classes/{id}/join": {
+      "post": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_joinClass",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get the meeting link (from 15 minutes before) and be marked present"
+      }
+    },
+    "/api/cohorts/course/{courseId}": {
+      "get": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_forCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A course's cohorts (open ones for learners, all for its instructor)"
+      }
+    },
+    "/api/cohorts/groups/{id}": {
+      "get": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_group",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/cohorts/groups/{id}/posts": {
+      "post": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/cohorts/join": {
+      "post": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_join",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/cohorts/mine": {
+      "get": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/cohorts/posts/{id}": {
+      "delete": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_deletePost",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/cohorts/posts/{id}/hide": {
+      "patch": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_hidePost",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/cohorts/posts/{id}/report": {
+      "post": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_reportPost",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/cohorts/reviews/{id}": {
+      "put": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_saveReview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/cohorts/{id}": {
+      "get": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_overview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A cohort's week, classes, my group, assignments and challenges"
+      },
+      "patch": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CohortUpdateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/cohorts/{id}/assignments": {
+      "post": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_createAssignment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignmentDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/cohorts/{id}/challenges": {
+      "post": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_createChallenge",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChallengeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/cohorts/{id}/classes": {
+      "post": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_schedule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/cohorts/{id}/groups/auto": {
+      "post": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_autoGroups",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Replace the study groups with new ones (under-18s are grouped together)"
+      }
+    },
+    "/api/cohorts/{id}/leave": {
+      "post": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_leave",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/cohorts/{id}/members": {
+      "get": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_members",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_addMember",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/cohorts/{id}/members/{userId}": {
+      "delete": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_removeMember",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/cohorts/{id}/reported-posts": {
+      "get": {
+        "tags": [
+          "cohorts"
+        ],
+        "operationId": "Cohorts_reported",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/copilot/grade-suggestion": {
       "post": {
         "tags": [
@@ -11737,6 +12623,10 @@
         "properties": {},
         "type": "object"
       },
+      "AssignmentDto": {
+        "properties": {},
+        "type": "object"
+      },
       "AwardXPDto": {
         "properties": {
           "metadata": {
@@ -11782,7 +12672,19 @@
         "properties": {},
         "type": "object"
       },
+      "ChallengeDto": {
+        "properties": {},
+        "type": "object"
+      },
       "CheckoutDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "ClassDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "ClassUpdateDto": {
         "properties": {},
         "type": "object"
       },
@@ -11829,6 +12731,14 @@
         "type": "object"
       },
       "CodeDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CohortDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CohortUpdateDto": {
         "properties": {},
         "type": "object"
       },
@@ -12280,6 +13190,10 @@
         "properties": {},
         "type": "object"
       },
+      "GroupsDto": {
+        "properties": {},
+        "type": "object"
+      },
       "GuardianDecisionDto": {
         "properties": {
           "decision": {
@@ -12325,6 +13239,10 @@
         "properties": {},
         "type": "object"
       },
+      "JoinDto": {
+        "properties": {},
+        "type": "object"
+      },
       "KycDecisionDto": {
         "properties": {},
         "type": "object"
@@ -12365,6 +13283,10 @@
         "type": "object"
       },
       "LicenceCourseDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "MemberDto": {
         "properties": {},
         "type": "object"
       },
@@ -12435,6 +13357,10 @@
         "type": "object"
       },
       "PlacementAnswerDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "PostDto": {
         "properties": {},
         "type": "object"
       },
@@ -12568,6 +13494,10 @@
         ],
         "type": "object"
       },
+      "ReviewDto": {
+        "properties": {},
+        "type": "object"
+      },
       "ReviewReportDecisionDto": {
         "properties": {
           "resolution": {
@@ -12674,6 +13604,10 @@
         "type": "object"
       },
       "StatusDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "SubmissionDto": {
         "properties": {},
         "type": "object"
       },

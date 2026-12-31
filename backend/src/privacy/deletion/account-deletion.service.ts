@@ -314,6 +314,13 @@ export class AccountDeletionService {
       await tx.reachSetting.deleteMany({ where });
       await tx.channelPrompt.deleteMany({ where });
       await tx.examAttempt.deleteMany({ where });
+      // Phase E: work and reviews written go; reviews others wrote of this work go with it
+      await tx.peerReview.deleteMany({ where: { reviewer_id: userId } });
+      await tx.assignmentSubmission.deleteMany({ where });
+      await tx.studyGroupPost.deleteMany({ where });
+      await tx.studyGroupMember.deleteMany({ where });
+      await tx.liveClassAttendance.deleteMany({ where });
+      await tx.cohortMember.deleteMany({ where });
       // Phase B: messages go with their conversations
       await tx.tutorConversation.deleteMany({ where });
       await tx.aiUsage.deleteMany({ where });

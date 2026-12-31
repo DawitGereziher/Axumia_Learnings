@@ -264,6 +264,25 @@ export const am: Catalog = {
     ],
     cta: { label: 'መማር ይጀምሩ', href: '/my-courses' },
   }),
+  cohort_class_scheduled: ({ cohort, title, when }) => ({
+    title: `አዲስ የቀጥታ ክፍል፦ ${title}`,
+    body: `${cohort} በ${when} የቀጥታ ክፍል አለው።`,
+    subject: `ለ${cohort} አዲስ የቀጥታ ክፍል`,
+    paragraphs: [
+      `የእርስዎ ቡድን ${cohort} በ${when} "${title}" የሚል አዲስ የቀጥታ ክፍል አለው።`,
+      'የመግቢያው አገናኝ ክፍሉ ከመጀመሩ 15 ደቂቃ በፊት በቡድኑ ገጽ ላይ ይከፈታል።',
+    ],
+    cta: { label: 'ቡድኑን ክፈት', href: '/cohorts' },
+  }),
+  cohort_review_received: ({ assignment }) => ({
+    title: 'አንድ የክፍል ጓደኛ ሥራዎን ገምግሟል',
+    body: `በ"${assignment}" ላይ አዲስ ግምገማ አለዎት።`,
+    subject: 'አንድ የክፍል ጓደኛ ሥራዎን ገምግሟል',
+    paragraphs: [
+      `አንድ የክፍል ጓደኛ ለ"${assignment}" ያቀረቡትን ሥራ ገምግሟል። ነጥቦቹ እና አስተያየቶቹ በቡድኑ ገጽ ላይ ይገኛሉ።`,
+    ],
+    cta: { label: 'ግምገማውን ይመልከቱ', href: '/cohorts' },
+  }),
 };
 
 export const amLayout: LayoutStrings = {
