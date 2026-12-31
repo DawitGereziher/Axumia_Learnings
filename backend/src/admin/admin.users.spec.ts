@@ -43,6 +43,7 @@ describe('AdminService user management', () => {
     expect(tx.user.update.mock.calls[0][0].data).toEqual({
       role: 'instructor',
       token_version: { increment: 1 },
+      admin_areas: [],
     });
     expect(
       tx.refreshToken.updateMany.mock.calls[0][0].data.revoked_reason,
@@ -94,5 +95,58 @@ describe('AdminService user management', () => {
         undefined,
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+});
+
+describe('AdminService admin areas (part 9)', () => {
+  const actor = { id: 'boss', role: 'admin' } as never;
+
+  function buildAreas(target: { role: string; admin_areas: string[] } | null) {
+    const tx = {
+      user: {
+        findUnique: jest.fn().mockResolvedValue(target),
+        update: jest
+          .fn()
+          .mockImplementation(({ data }) => ({ id: 'u2', ...data })),
+      },
+    };
+    const prisma = { $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) };
+    const audit = { recordIn: jest.fn().mockResolvedValue(undefined) };
+    const svc = new AdminService(
+      prisma as never,
+      {} as never,
+      audit as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    return { svc, tx, audit };
+  }
+
+  it('limits another admin and records it', async () => {
+    const { svc, tx, audit } = buildAreas({ role: 'admin', admin_areas: [] });
+    await svc.setAdminAreas(actor, 'u2', ['finance', 'finance', 'kyc']);
+    expect(tx.user.update.mock.calls[0][0].data).toEqual({
+      admin_areas: ['finance', 'kyc'],
+    });
+    expect(audit.recordIn).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({
+        action: 'admin.user.areas_changed',
+        metadata: { from: [], to: ['finance', 'kyc'] },
+      }),
+    );
+  });
+
+  it('refuses your own account and non-admins', async () => {
+    const { svc } = buildAreas({ role: 'student', admin_areas: [] });
+    await expect(svc.setAdminAreas(actor, 'boss', ['kyc'])).rejects.toThrow(
+      /own admin areas/,
+    );
+    await expect(svc.setAdminAreas(actor, 'u2', ['kyc'])).rejects.toThrow(
+      /Only admins/,
+    );
   });
 });

@@ -129,7 +129,7 @@ export default function VideoIntegrationPanel() {
             background: 'rgba(253, 224, 71, 0.15)',
             border: '1px solid rgba(253, 224, 71, 0.3)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: '#fde047', flexShrink: 0,
+            color: 'var(--highlight-text)', flexShrink: 0,
           }}>
             <Tv size={24} />
           </div>
@@ -148,7 +148,7 @@ export default function VideoIntegrationPanel() {
         <div style={{
           background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)',
           borderRadius: 12, padding: '0.75rem 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem',
-          color: '#fca5a5', fontSize: '0.88rem',
+          color: 'var(--error)', fontSize: '0.88rem',
         }}>
           <AlertCircle size={16} />
           <span>{error}</span>
@@ -159,7 +159,7 @@ export default function VideoIntegrationPanel() {
         <div style={{
           background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)',
           borderRadius: 12, padding: '0.75rem 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem',
-          color: '#34d399', fontSize: '0.88rem',
+          color: 'var(--success)', fontSize: '0.88rem',
         }}>
           <CheckCircle2 size={16} />
           <span>{success}</span>
@@ -189,7 +189,7 @@ export default function VideoIntegrationPanel() {
             </div>
             {accounts.some(a => a.platform === 'google') ? (
               <span style={{
-                background: 'rgba(16,185,129,0.15)', color: '#34d399',
+                background: 'rgba(16,185,129,0.15)', color: 'var(--success)',
                 border: '1px solid rgba(16,185,129,0.3)', padding: '2px 8px',
                 borderRadius: 999, fontSize: '0.7rem', fontWeight: 800,
               }}>
@@ -197,7 +197,7 @@ export default function VideoIntegrationPanel() {
               </span>
             ) : (
               <span style={{
-                background: 'rgba(148,163,184,0.12)', color: '#94a3b8',
+                background: 'rgba(148,163,184,0.12)', color: 'var(--text-secondary)',
                 padding: '2px 8px', borderRadius: 999, fontSize: '0.7rem', fontWeight: 700,
               }}>
                 {t('unlinked')}
@@ -245,7 +245,7 @@ export default function VideoIntegrationPanel() {
             </div>
             {accounts.some(a => a.platform === 'zoom') ? (
               <span style={{
-                background: 'rgba(16,185,129,0.15)', color: '#34d399',
+                background: 'rgba(16,185,129,0.15)', color: 'var(--success)',
                 border: '1px solid rgba(16,185,129,0.3)', padding: '2px 8px',
                 borderRadius: 999, fontSize: '0.7rem', fontWeight: 800,
               }}>
@@ -253,7 +253,7 @@ export default function VideoIntegrationPanel() {
               </span>
             ) : (
               <span style={{
-                background: 'rgba(148,163,184,0.12)', color: '#94a3b8',
+                background: 'rgba(148,163,184,0.12)', color: 'var(--text-secondary)',
                 padding: '2px 8px', borderRadius: 999, fontSize: '0.7rem', fontWeight: 700,
               }}>
                 {t('unlinked')}

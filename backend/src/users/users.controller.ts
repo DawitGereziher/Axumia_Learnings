@@ -1,5 +1,7 @@
+import type { Request } from 'express';
 import {
   Controller,
+  Delete,
   Get,
   Patch,
   Post,
@@ -31,6 +33,8 @@ import {
   CurrentUser,
   AuthUser,
 } from '../common/decorators/current-user.decorator';
+import { InstructorOnboardingService } from './onboarding/instructor-onboarding.service';
+import { AccountSessionsService } from './sessions/account-sessions.service';
 import { UsersService } from './users.service';
 import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
@@ -56,6 +60,8 @@ export class UsersController {
     private usersService: UsersService,
     private storageService: StorageService,
     private adminService: AdminService,
+    private sessions: AccountSessionsService,
+    private onboarding: InstructorOnboardingService,
   ) {}
 
   // ── Student: My Profile ──────────────────────────────────────────────────
@@ -88,6 +94,44 @@ export class UsersController {
     @Body() dto: UpdatePreferencesDto,
   ) {
     return this.usersService.updatePreferences(user.id, dto);
+  }
+
+  // ── Becoming an instructor (part 13) ─────────────────────────────────────
+
+  @Get('me/instructor-onboarding')
+  @ApiOperation({
+    summary:
+      'My steps from sign-up to teaching: profile, photo, identity check, first course',
+  })
+  instructorOnboarding(@CurrentUser('id') userId: string) {
+    return this.onboarding.forUser(userId);
+  }
+
+  // ── Where I'm signed in (part 12) ────────────────────────────────────────
+
+  @Get('me/sessions')
+  @ApiOperation({
+    summary: 'The devices and browsers my account is signed in on',
+  })
+  listMySessions(@CurrentUser() user: AuthUser) {
+    return this.sessions.list(user);
+  }
+
+  @Post('me/sessions/sign-out-others')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Sign out everywhere except here' })
+  signOutOtherSessions(@CurrentUser() user: AuthUser, @Req() req: Request) {
+    return this.sessions.revokeOthers(user, req);
+  }
+
+  @Delete('me/sessions/:id')
+  @ApiOperation({ summary: 'Sign out one device or browser' })
+  signOutSession(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Req() req: Request,
+  ) {
+    return this.sessions.revoke(user, id, req);
   }
 
   // ── Student: Avatar Upload ───────────────────────────────────────────────

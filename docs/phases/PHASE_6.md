@@ -154,7 +154,7 @@ the axe checks above.
   reviewed too.
 * Arrange a manual check with screen reader users (NVDA or JAWS on Windows, VoiceOver on iPhone,
   TalkBack on Android) of sign-in, the catalogue, buying a course and the learning page.
-* Set `NEXT_PUBLIC_SITE_URL` in production so search engines get the language alternates.
+* Set `SITE_URL` in production so search engines get the language alternates (docs/SEO.md; `NEXT_PUBLIC_SITE_URL` still works).
 * Add terms of service, privacy and accessibility statement pages; EN 301 549 and the EU
   Accessibility Act expect an accessibility statement with a contact for problems.
 * D-auth emails are still English only; phase 7 moves them to templates per language.

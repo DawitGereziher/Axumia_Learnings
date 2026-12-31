@@ -94,14 +94,14 @@ function PaymentSuccessContent() {
 
   if (status === 'loading') {
     return (
-      <div className="card" style={{ maxWidth: 540, margin: '0 auto', padding: '3.5rem 2.5rem', textAlign: 'center', background: 'rgba(15,23,42,0.85)', borderRadius: 24, border: '1px solid rgba(255,255,255,0.08)' }}>
+      <div className="card" style={{ maxWidth: 540, margin: '0 auto', padding: '3.5rem 2.5rem', textAlign: 'center', background: 'var(--card-bg)', borderRadius: 24, border: '1px solid var(--card-border)' }}>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.5rem' }}>
-          <Loader2 size={48} className="animate-spin" style={{ color: '#10b981' }} />
+          <Loader2 size={48} className="animate-spin" style={{ color: 'var(--success)' }} />
         </div>
-        <h1 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.6rem', marginBottom: '0.5rem', color: '#f8fafc' }}>
+        <h1 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.6rem', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>
           {t('verifyingPayment')}
         </h1>
-        <p style={{ color: '#94a3b8', fontSize: '0.95rem', lineHeight: 1.6 }}>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: 1.6 }}>
           {t('connectingWithThePayment')}
         </p>
       </div>
@@ -110,21 +110,21 @@ function PaymentSuccessContent() {
 
   if (status === 'failed' || status === 'not_found') {
     return (
-      <div className="card" style={{ maxWidth: 540, margin: '0 auto', padding: '3.5rem 2.5rem', textAlign: 'center', background: 'rgba(15,23,42,0.85)', borderRadius: 24, border: '1px solid rgba(239,68,68,0.25)' }}>
+      <div className="card" style={{ maxWidth: 540, margin: '0 auto', padding: '3.5rem 2.5rem', textAlign: 'center', background: 'var(--card-bg)', borderRadius: 24, border: '1px solid rgba(239,68,68,0.25)' }}>
         <div style={{
           width: 72, height: 72, borderRadius: '50%',
           background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          color: '#ef4444', margin: '0 auto 1.5rem',
+          color: 'var(--error)', margin: '0 auto 1.5rem',
         }}>
           <XCircle size={36} />
         </div>
 
-        <h1 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.75rem', marginBottom: '0.5rem', color: '#f8fafc' }}>
+        <h1 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.75rem', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>
           {t('paymentUnsuccessful')}
         </h1>
 
-        <p style={{ color: '#94a3b8', fontSize: '0.95rem', marginBottom: '1.5rem', lineHeight: 1.6 }}>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', marginBottom: '1.5rem', lineHeight: 1.6 }}>
           {status === 'not_found'
             ? t('weCouldNotLocate')
             : rawStatus === 'refunded'
@@ -133,8 +133,8 @@ function PaymentSuccessContent() {
         </p>
 
         {ref && (
-          <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: 10, padding: '0.6rem 1rem', fontSize: '0.8rem', color: '#64748b', marginBottom: '2rem' }}>
-            {t('reference')}{' '}<span style={{ color: '#94a3b8', fontFamily: 'monospace' }}>{ref}</span>
+          <div style={{ background: 'var(--overlay-1)', borderRadius: 10, padding: '0.6rem 1rem', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '2rem' }}>
+            {t('reference')}{' '}<span style={{ color: 'var(--text-secondary)', fontFamily: 'monospace' }}>{ref}</span>
           </div>
         )}
 
@@ -152,27 +152,27 @@ function PaymentSuccessContent() {
 
   if (status === 'pending') {
     return (
-      <div className="card" style={{ maxWidth: 540, margin: '0 auto', padding: '3.5rem 2.5rem', textAlign: 'center', background: 'rgba(15,23,42,0.85)', borderRadius: 24, border: '1px solid rgba(245,158,11,0.25)' }}>
+      <div className="card" style={{ maxWidth: 540, margin: '0 auto', padding: '3.5rem 2.5rem', textAlign: 'center', background: 'var(--card-bg)', borderRadius: 24, border: '1px solid rgba(245,158,11,0.25)' }}>
         <div style={{
           width: 72, height: 72, borderRadius: '50%',
           background: 'rgba(245,158,11,0.15)', border: '1px solid rgba(245,158,11,0.3)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          color: '#f59e0b', margin: '0 auto 1.5rem',
+          color: 'var(--warning)', margin: '0 auto 1.5rem',
         }}>
           <AlertTriangle size={34} />
         </div>
 
-        <h1 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.6rem', marginBottom: '0.5rem', color: '#f8fafc' }}>
+        <h1 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: '1.6rem', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>
           {t('paymentInProgress')}
         </h1>
 
-        <p style={{ color: '#94a3b8', fontSize: '0.95rem', marginBottom: '1.5rem', lineHeight: 1.6 }}>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', marginBottom: '1.5rem', lineHeight: 1.6 }}>
           {t('weAreWaitingFor')}
         </p>
 
         {ref && (
-          <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: 10, padding: '0.6rem 1rem', fontSize: '0.8rem', color: '#64748b', marginBottom: '2rem' }}>
-            {t('reference')}{' '}<span style={{ color: '#94a3b8', fontFamily: 'monospace' }}>{ref}</span>
+          <div style={{ background: 'var(--overlay-1)', borderRadius: 10, padding: '0.6rem 1rem', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '2rem' }}>
+            {t('reference')}{' '}<span style={{ color: 'var(--text-secondary)', fontFamily: 'monospace' }}>{ref}</span>
           </div>
         )}
 
@@ -194,12 +194,12 @@ function PaymentSuccessContent() {
 
   // ── Successful Payment ────────────────────────────────────────────────────────
   return (
-    <div className="card" style={{ maxWidth: 560, margin: '0 auto', padding: '3.5rem 2.5rem', textAlign: 'center', background: 'rgba(15,23,42,0.9)', borderRadius: 24, border: '1px solid rgba(16,185,129,0.3)' }}>
+    <div className="card" style={{ maxWidth: 560, margin: '0 auto', padding: '3.5rem 2.5rem', textAlign: 'center', background: 'var(--card-bg)', borderRadius: 24, border: '1px solid rgba(16,185,129,0.3)' }}>
       <div style={{
         width: 76, height: 76, borderRadius: '50%',
         background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.35)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        color: '#10b981', margin: '0 auto 1.5rem',
+        color: 'var(--success)', margin: '0 auto 1.5rem',
       }}>
         <CheckCircle2 size={38} />
       </div>
@@ -207,17 +207,17 @@ function PaymentSuccessContent() {
       <div style={{
         display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
         background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.25)',
-        color: '#34d399', fontSize: '0.75rem', fontWeight: 700, padding: '0.25rem 0.75rem',
+        color: 'var(--success)', fontSize: '0.75rem', fontWeight: 700, padding: '0.25rem 0.75rem',
         borderRadius: 999, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '1rem',
       }}>
         <ShieldCheck size={13} />{' '}{t('paymentConfirmed')}
       </div>
 
-      <h1 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: '2rem', marginBottom: '0.5rem', color: '#f8fafc' }}>
+      <h1 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: '2rem', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>
         {t('paymentSuccessful')}
       </h1>
 
-      <p style={{ color: '#94a3b8', fontSize: '0.95rem', marginBottom: '1.75rem', lineHeight: 1.6 }}>
+      <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', marginBottom: '1.75rem', lineHeight: 1.6 }}>
         {isHelpSession
           ? t('yourEscrowPaymentHas')
           : isBooking
@@ -227,8 +227,8 @@ function PaymentSuccessContent() {
 
       {/* Payment Summary Box */}
       <div style={{
-        background: 'rgba(255,255,255,0.03)',
-        border: '1px solid rgba(255,255,255,0.07)',
+        background: 'var(--overlay-1)',
+        border: '1px solid var(--card-border)',
         borderRadius: 16,
         padding: '1.25rem',
         marginBottom: '2rem',
@@ -236,26 +236,26 @@ function PaymentSuccessContent() {
       }}>
         {itemTitle && (
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.6rem', fontSize: '0.88rem' }}>
-            <span style={{ color: '#64748b' }}>{t('item')}</span>
-            <span style={{ color: '#f1f5f9', fontWeight: 600, maxWidth: '65%', textAlign: 'end' }}>{itemTitle}</span>
+            <span style={{ color: 'var(--text-muted)' }}>{t('item')}</span>
+            <span style={{ color: 'var(--text-primary)', fontWeight: 600, maxWidth: '65%', textAlign: 'end' }}>{itemTitle}</span>
           </div>
         )}
         {amount !== null && amount > 0 && (
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.6rem', fontSize: '0.88rem' }}>
-            <span style={{ color: '#64748b' }}>{t('amountPaid')}</span>
-            <span style={{ color: '#10b981', fontWeight: 700 }}>{t('etb', { amount: Number(amount) })}</span>
+            <span style={{ color: 'var(--text-muted)' }}>{t('amountPaid')}</span>
+            <span style={{ color: 'var(--success)', fontWeight: 700 }}>{t('etb', { amount: Number(amount) })}</span>
           </div>
         )}
         {ref && (
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem' }}>
-            <span style={{ color: '#64748b' }}>{t('referenceId')}</span>
-            <span style={{ color: '#94a3b8', fontFamily: 'monospace' }}>{ref}</span>
+            <span style={{ color: 'var(--text-muted)' }}>{t('referenceId')}</span>
+            <span style={{ color: 'var(--text-secondary)', fontFamily: 'monospace' }}>{ref}</span>
           </div>
         )}
         {receipt && (
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginTop: '0.6rem' }}>
-            <span style={{ color: '#64748b' }}>{t('receipt')}</span>
-            <Link href={`/receipts/${receipt.id}`} style={{ color: '#10b981', fontFamily: 'monospace' }}>
+            <span style={{ color: 'var(--text-muted)' }}>{t('receipt')}</span>
+            <Link href={`/receipts/${receipt.id}`} style={{ color: 'var(--success)', fontFamily: 'monospace' }}>
               {receipt.number}
             </Link>
           </div>
@@ -270,14 +270,14 @@ function PaymentSuccessContent() {
           borderRadius: 12,
           padding: '0.85rem 1rem',
           fontSize: '0.82rem',
-          color: '#fde047',
+          color: 'var(--highlight-text)',
           textAlign: 'start',
           marginBottom: '2rem',
           display: 'flex',
           gap: '0.75rem',
           alignItems: 'flex-start',
         }}>
-          <ShieldCheck size={18} style={{ flexShrink: 0, marginTop: 2, color: '#22c55e' }} />
+          <ShieldCheck size={18} style={{ flexShrink: 0, marginTop: 2, color: 'var(--success)' }} />
           <span>
             <strong>{t('heldUntilTheSession')}</strong>{' '}{t('axumiaHoldsYourPayment')}
           </span>
@@ -351,7 +351,7 @@ function PaymentSuccessContent() {
         <Link
           href="/"
           className="btn-ghost"
-          style={{ display: 'block', textDecoration: 'none', fontSize: '0.88rem', color: '#64748b' }}
+          style={{ display: 'block', textDecoration: 'none', fontSize: '0.88rem', color: 'var(--text-muted)' }}
         >
           {t('returnToHome')}
         </Link>
@@ -368,8 +368,8 @@ export default function PaymentSuccessPage() {
       <div style={{ paddingTop: '120px', flex: 1, paddingBottom: '4rem', background: 'radial-gradient(ellipse 60% 40% at 50% 20%, rgba(16,185,129,0.1) 0%, transparent 60%)' }}>
         <div className="container section">
           <Suspense fallback={
-            <div style={{ textAlign: 'center', padding: '4rem', color: '#64748b' }}>
-              <Loader2 size={36} className="animate-spin" style={{ margin: '0 auto 1rem', color: '#10b981' }} />
+            <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--text-muted)' }}>
+              <Loader2 size={36} className="animate-spin" style={{ margin: '0 auto 1rem', color: 'var(--success)' }} />
               <p>{t('loadingPaymentStatus')}</p>
             </div>
           }>
