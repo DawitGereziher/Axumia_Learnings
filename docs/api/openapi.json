@@ -5156,6 +5156,186 @@
         "summary": "The achievement a course certificate stands for"
       }
     },
+    "/api/credentials/achievements/{kind}/{id}": {
+      "get": {
+        "tags": [
+          "credentials"
+        ],
+        "operationId": "Badges_achievement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "The achievement a skill or exam badge stands for (public)"
+      }
+    },
+    "/api/credentials/admin/badges/{number}/revoke": {
+      "post": {
+        "tags": [
+          "credentials"
+        ],
+        "operationId": "Badges_revoke",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/credentials/badges": {
+      "get": {
+        "tags": [
+          "credentials"
+        ],
+        "operationId": "Badges_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "credentials"
+        ],
+        "operationId": "Badges_claim",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Claim a signed Open Badges 3.0 badge for a skill or a passed mock exam"
+      }
+    },
+    "/api/credentials/badges/available": {
+      "get": {
+        "tags": [
+          "credentials"
+        ],
+        "operationId": "Badges_available",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mastered skills and passed mock exams I can claim a badge for"
+      }
+    },
+    "/api/credentials/badges/{number}/credential": {
+      "get": {
+        "tags": [
+          "credentials"
+        ],
+        "operationId": "Badges_credential",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "The signed credential: the VC-JWT and its decoded JSON (public)"
+      }
+    },
+    "/api/credentials/badges/{number}/verify": {
+      "get": {
+        "tags": [
+          "credentials"
+        ],
+        "operationId": "Badges_verify",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Check a badge (public)"
+      }
+    },
     "/api/credentials/issuer": {
       "get": {
         "tags": [
@@ -5184,6 +5364,76 @@
           }
         },
         "summary": "Public keys that sign our credentials (RFC 7517)"
+      }
+    },
+    "/api/credentials/profile": {
+      "get": {
+        "tags": [
+          "credentials"
+        ],
+        "operationId": "Badges_profile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "credentials"
+        ],
+        "operationId": "Badges_saveProfile",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/credentials/profiles/{handle}": {
+      "get": {
+        "tags": [
+          "credentials"
+        ],
+        "operationId": "Badges_publicProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "handle",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "A learner's public skills profile, when they turned it on (public)"
       }
     },
     "/api/exams": {
@@ -6291,6 +6541,326 @@
           }
         ],
         "summary": "[Instructor] One course: enrolments by month, completion, progress lesson by lesson, quiz results and ratings"
+      }
+    },
+    "/api/jobs": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "Jobs_board",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Open jobs, best match to my mastered skills first"
+      }
+    },
+    "/api/jobs/applications/{id}": {
+      "patch": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "Jobs_setStatus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationStatusDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/jobs/org/{orgId}": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "Jobs_orgJobs",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orgId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "Jobs_create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orgId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/jobs/org/{orgId}/supervisions": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "Jobs_supervisions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orgId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "Jobs_createSupervision",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orgId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupervisionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Open a supervised mock exam window with a code for members"
+      }
+    },
+    "/api/jobs/{id}": {
+      "patch": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "Jobs_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobUpdateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/jobs/{id}/applications": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "Jobs_applications",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/jobs/{id}/apply": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "Jobs_apply",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Apply, sharing my name, email, badges and certificates with this employer"
+      }
+    },
+    "/api/jobs/{id}/withdraw": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "operationId": "Jobs_withdraw",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
       }
     },
     "/api/leaderboards/admin/exclusions/{userId}": {
@@ -12615,6 +13185,14 @@
         "properties": {},
         "type": "object"
       },
+      "ApplicationStatusDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "ApplyDto": {
+        "properties": {},
+        "type": "object"
+      },
       "AskDto": {
         "properties": {},
         "type": "object"
@@ -12677,6 +13255,10 @@
         "type": "object"
       },
       "CheckoutDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "ClaimDto": {
         "properties": {},
         "type": "object"
       },
@@ -13239,6 +13821,14 @@
         "properties": {},
         "type": "object"
       },
+      "JobDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "JobUpdateDto": {
+        "properties": {},
+        "type": "object"
+      },
       "JoinDto": {
         "properties": {},
         "type": "object"
@@ -13361,6 +13951,10 @@
         "type": "object"
       },
       "PostDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "ProfileDto": {
         "properties": {},
         "type": "object"
       },
@@ -13531,6 +14125,10 @@
         "required": [
           "reason"
         ],
+        "type": "object"
+      },
+      "RevokeDto": {
+        "properties": {},
         "type": "object"
       },
       "RoleDto": {
@@ -13824,6 +14422,10 @@
         "required": [
           "email"
         ],
+        "type": "object"
+      },
+      "SupervisionDto": {
+        "properties": {},
         "type": "object"
       },
       "TagDto": {

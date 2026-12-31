@@ -2479,24 +2479,26 @@ model ExamBlueprint {
 
 /// One sitting of a mock exam, timed by the server.
 model ExamAttempt {
-  id           String        @id @default(uuid()) @db.Uuid
-  user_id      String        @db.Uuid
-  blueprint_id String        @db.Uuid
-  blueprint    ExamBlueprint @relation(fields: [blueprint_id], references: [id], onDelete: Cascade)
+  id             String        @id @default(uuid()) @db.Uuid
+  user_id        String        @db.Uuid
+  blueprint_id   String        @db.Uuid
+  blueprint      ExamBlueprint @relation(fields: [blueprint_id], references: [id], onDelete: Cascade)
   /// in_progress | submitted | expired
-  status       String        @default("in_progress") @db.VarChar(12)
-  started_at   DateTime      @default(now()) @db.Timestamptz
-  deadline_at  DateTime      @db.Timestamptz
-  submitted_at DateTime?     @db.Timestamptz
+  status         String        @default("in_progress") @db.VarChar(12)
+  started_at     DateTime      @default(now()) @db.Timestamptz
+  deadline_at    DateTime      @db.Timestamptz
+  submitted_at   DateTime?     @db.Timestamptz
   /// Bank question ids, in the order shown
-  question_ids String[]      @db.Uuid
+  question_ids   String[]      @db.Uuid
   /// { questionId: answer } as the learner gave it
-  answers      Json          @default("{}")
-  correct      Int?
-  total        Int?
-  percent      Float?
+  answers        Json          @default("{}")
+  correct        Int?
+  total          Int?
+  percent        Float?
   /// [{ skill_id, correct, total }]
-  by_skill     Json?
+  by_skill       Json?
+  /// Set when the sitting was supervised by an organisation (phase F)
+  supervision_id String?       @db.Uuid
 
   @@index([user_id, started_at])
   @@index([blueprint_id, status])
@@ -2748,4 +2750,107 @@ model CohortChallenge {
 
   @@index([cohort_id])
   @@map("cohort_challenges")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Verifiable skill and exam badges, skills profiles, supervised exams and jobs (phase F, docs/CREDENTIALS.md)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// An Open Badges 3.0 credential for a mastered skill or a passed mock exam.
+model Badge {
+  id                String    @id @default(uuid()) @db.Uuid
+  /// AXM-… like certificates, for the verify page
+  number            String    @unique @db.VarChar(40)
+  user_id           String    @db.Uuid
+  /// skill | exam
+  kind              String    @db.VarChar(8)
+  skill_id          String?   @db.Uuid
+  blueprint_id      String?   @db.Uuid
+  exam_attempt_id   String?   @db.Uuid
+  title             String    @db.VarChar(200)
+  description       String    @db.VarChar(1000)
+  /// Exam badges: the score, frozen at issue
+  score_percent     Float?
+  /// Exam badges: the organisation that supervised the sitting
+  supervised_by     String?   @db.VarChar(120)
+  recipient_name    String    @db.VarChar(200)
+  credential_id     String    @unique @db.Uuid
+  credential_jwt    String
+  issued_at         DateTime  @default(now()) @db.Timestamptz
+  revoked_at        DateTime? @db.Timestamptz
+  revocation_reason String?   @db.VarChar(300)
+
+  @@unique([user_id, kind, skill_id])
+  @@unique([user_id, kind, blueprint_id])
+  @@index([user_id])
+  @@map("badges")
+}
+
+/// A learner's public skills page, off until they turn it on.
+model SkillsProfile {
+  user_id          String   @id @db.Uuid
+  handle           String   @unique @db.VarChar(40)
+  is_public        Boolean  @default(false)
+  headline         String?  @db.VarChar(160)
+  show_exam_scores Boolean  @default(true)
+  updated_at       DateTime @updatedAt @db.Timestamptz
+
+  @@map("skills_profiles")
+}
+
+/// A supervised sitting window an organisation runs for its members (verified mock exams).
+model ExamSupervision {
+  id           String   @id @default(uuid()) @db.Uuid
+  org_id       String   @db.Uuid
+  blueprint_id String   @db.Uuid
+  code         String   @unique @db.VarChar(12)
+  opens_at     DateTime @db.Timestamptz
+  closes_at    DateTime @db.Timestamptz
+  created_by   String   @db.Uuid
+  created_at   DateTime @default(now()) @db.Timestamptz
+
+  @@index([org_id])
+  @@map("exam_supervisions")
+}
+
+/// A job an organisation posts, with the skills it asks for.
+model JobPosting {
+  id              String    @id @default(uuid()) @db.Uuid
+  org_id          String    @db.Uuid
+  title           String    @db.VarChar(160)
+  description     String    @db.VarChar(6000)
+  location        String?   @db.VarChar(120)
+  /// full_time | part_time | internship | apprenticeship | contract
+  employment_type String    @db.VarChar(16)
+  skill_ids       String[]  @db.Uuid
+  /// open | closed
+  status          String    @default("open") @db.VarChar(8)
+  closes_on       DateTime? @db.Date
+  created_by      String    @db.Uuid
+  created_at      DateTime  @default(now()) @db.Timestamptz
+  updated_at      DateTime  @updatedAt @db.Timestamptz
+
+  applications JobApplication[]
+
+  @@index([status, created_at])
+  @@index([org_id])
+  @@map("job_postings")
+}
+
+model JobApplication {
+  id         String     @id @default(uuid()) @db.Uuid
+  job_id     String     @db.Uuid
+  job        JobPosting @relation(fields: [job_id], references: [id], onDelete: Cascade)
+  user_id    String     @db.Uuid
+  message    String?    @db.VarChar(2000)
+  /// What the learner agreed to share when applying: name, email, badges, certificates
+  shared     Json
+  /// submitted | seen | shortlisted | declined | withdrawn
+  status     String     @default("submitted") @db.VarChar(12)
+  created_at DateTime   @default(now()) @db.Timestamptz
+  updated_at DateTime   @updatedAt @db.Timestamptz
+
+  @@unique([job_id, user_id])
+  @@index([user_id])
+  @@map("job_applications")
 }

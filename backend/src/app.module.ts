@@ -31,6 +31,7 @@ import { MasteryModule } from './mastery/mastery.module';
 import { ReachModule } from './reach/reach.module';
 import { ExamsModule } from './exams/exams.module';
 import { CohortsModule } from './cohorts/cohorts.module';
+import { CredentialsModule } from './credentials/credentials.module';
 import { TutorModule } from './tutor/tutor.module';
 import { LeaderboardModule } from './leaderboard/leaderboard.module';
 import { LtiModule } from './lti/lti.module';
@@ -98,6 +99,7 @@ import { CustomThrottlerGuard } from './common/guards/custom-throttler.guard';
     ReachModule,
     ExamsModule,
     CohortsModule,
+    CredentialsModule,
     TutorModule,
     // Interoperability (phase 5)
     LtiModule,

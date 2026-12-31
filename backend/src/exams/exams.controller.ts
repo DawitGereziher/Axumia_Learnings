@@ -37,6 +37,7 @@ import { ExamsService } from './exams.service';
 
 class StartDto {
   @IsUUID() blueprint_id!: string;
+  @IsOptional() @IsString() @Length(4, 16) supervision_code?: string;
 }
 
 class AnswersDto {
@@ -149,7 +150,12 @@ export class ExamsController {
   @Post('attempts')
   @ApiOperation({ summary: 'Start a timed mock exam, or resume the open one' })
   start(@Body() dto: StartDto, @CurrentUser() user: AuthUser) {
-    return this.exams.start(user.id, dto.blueprint_id);
+    return this.exams.start(
+      user.id,
+      dto.blueprint_id,
+      new Date(),
+      dto.supervision_code,
+    );
   }
 
   @Get('attempts/:id')

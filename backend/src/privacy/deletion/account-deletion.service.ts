@@ -321,6 +321,10 @@ export class AccountDeletionService {
       await tx.studyGroupMember.deleteMany({ where });
       await tx.liveClassAttendance.deleteMany({ where });
       await tx.cohortMember.deleteMany({ where });
+      // Phase F: badges are revoked by deletion (their numbers stop verifying), profile and applications go
+      await tx.badge.deleteMany({ where });
+      await tx.skillsProfile.deleteMany({ where });
+      await tx.jobApplication.deleteMany({ where });
       // Phase B: messages go with their conversations
       await tx.tutorConversation.deleteMany({ where });
       await tx.aiUsage.deleteMany({ where });

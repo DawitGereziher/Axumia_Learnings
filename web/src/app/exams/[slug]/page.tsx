@@ -38,6 +38,7 @@ export default function ExamDetailPage() {
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [supCode, setSupCode] = useState('');
 
   useEffect(() => {
     if (!authLoading && !user) router.push(`/login?redirect=${encodeURIComponent(`/exams/${slug}`)}`);
@@ -56,10 +57,10 @@ export default function ExamDetailPage() {
     setBusy(true);
     setNotice('');
     try {
-      const res = await authFetch('/api/exams/attempts', { method: 'POST', body: JSON.stringify({ blueprint_id: exam.id }) });
+      const res = await authFetch('/api/exams/attempts', { method: 'POST', body: JSON.stringify({ blueprint_id: exam.id, ...(supCode.trim() ? { supervision_code: supCode.trim() } : {}) }) });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setNotice(body?.code === 'EXAM_NOT_ENOUGH_QUESTIONS' ? t('comingSoon') : t('startFailed'));
+        setNotice(body?.code === 'EXAM_NOT_ENOUGH_QUESTIONS' ? t('comingSoon') : supCode.trim() && typeof body?.message === 'string' ? body.message : t('startFailed'));
         return;
       }
       router.push(`/exams/attempts/${body.id}`);
@@ -86,6 +87,15 @@ export default function ExamDetailPage() {
         {exam.format_note && <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: '0 0 1rem' }}>{exam.format_note}</p>}
         <p style={{ margin: '0 0 1rem' }}>{t('rules')}</p>
         {notice && <p role="status" style={{ color: 'var(--warning)' }}>{notice}</p>}
+        <details style={{ margin: '0 0 0.75rem' }}>
+          <summary style={{ cursor: 'pointer' }}>{t('supervisedSummary')}</summary>
+          <label style={{ display: 'grid', gap: 4, marginTop: 8, maxWidth: 280 }}>
+            {t('supervisionCode')}
+            <input value={supCode} onChange={(e) => setSupCode(e.target.value)} maxLength={16} autoComplete="off"
+              style={{ padding: '0.5rem 0.65rem', borderRadius: 8, border: '1px solid var(--card-border)', background: 'var(--bg-surface)', color: 'var(--text-primary)', textTransform: 'uppercase' }} />
+          </label>
+          <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: '0.4rem 0 0' }}>{t('supervisedHint')}</p>
+        </details>
         <button type="button" className="btn-primary" disabled={busy || exam.available_questions < Math.min(10, exam.question_count)} onClick={start} style={{ marginBottom: '1.5rem' }}>
           {busy ? t('starting') : t('start')}
         </button>

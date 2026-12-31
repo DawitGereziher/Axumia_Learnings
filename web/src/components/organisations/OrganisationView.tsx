@@ -126,6 +126,8 @@ export default function OrganisationView({ orgId }: { orgId: string }) {
           {(org.your_role === 'owner' || org.your_role === 'admin') && (
             <p style={{ margin: '0.5rem 0 0' }}>
               <Link href={`/organisations/${orgId}/exams`} style={{ fontWeight: 700 }}>{t('examResultsLink')}</Link>
+              {' · '}
+              <Link href={`/organisations/${orgId}/jobs`} style={{ fontWeight: 700 }}>{t('jobsLink')}</Link>
             </p>
           )}
         </div>
