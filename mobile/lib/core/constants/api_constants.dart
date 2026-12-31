@@ -90,6 +90,13 @@ class ApiConstants {
   static String lessonVideoUrl(String lessonId) => '/api/courses/lessons/$lessonId/video-url';
   /// The learner's own note on a lesson, the same one the website shows (GET and PUT).
   static String lessonNote(String lessonId) => '/api/courses/lessons/$lessonId/note';
+  // Lesson Q&A (part 23)
+  static String lessonQuestions(String lessonId) => '/api/courses/lessons/$lessonId/questions';
+  static String questionAnswers(String questionId) => '/api/courses/questions/$questionId/answers';
+  static String questionUpvote(String questionId) => '/api/courses/questions/$questionId/upvote';
+  static String acceptAnswer(String answerId) => '/api/courses/answers/$answerId/accept';
+  static String qaQuestion(String questionId) => '/api/courses/questions/$questionId';
+  static String qaAnswer(String answerId) => '/api/courses/answers/$answerId';
 
   // ── Review Endpoints ────────────────────────────────────────────────────────
   /// GET lists a course's reviews (public); POST writes one (buyers only).
@@ -127,6 +134,9 @@ class ApiConstants {
   /// Starts a server-timed attempt, or resumes the open one (phase 4).
   static String startQuizAttempt(String quizId) => '/api/quizzes/$quizId/attempts';
   static String submitQuizAttempt(String quizId) => '/api/quizzes/$quizId/attempt';
+  /// Answers given so far on an open attempt (PUT); graded if time runs out first.
+  static String saveQuizAnswers(String quizId, String attemptId) =>
+      '/api/quizzes/$quizId/attempts/$attemptId/answers';
   static String myQuizAttempts(String quizId) => '/api/quizzes/$quizId/attempts/mine';
 
   // ── 1-on-1 Tutoring & Booking Endpoints ─────────────────────────────────────
@@ -158,4 +168,14 @@ class ApiConstants {
   static const String transactions = '/api/payments/transactions';
   static const String earnings = '/api/payments/instructor/earnings';
   static const String requestPayout = '/api/payments/instructor/payout-request';
+
+  // ── Private messages (platform checklist part 26) ──────────────────────────
+  static const String conversations = '/api/messages/conversations';
+  static const String messagesUnread = '/api/messages/unread-count';
+  static String conversation(String id) => '/api/messages/conversations/$id';
+  static String conversationMessages(String id) => '/api/messages/conversations/$id/messages';
+  static String conversationRead(String id) => '/api/messages/conversations/$id/read';
+  static String message(String id) => '/api/messages/$id';
+  static String reportMessage(String id) => '/api/messages/$id/report';
+  static String blockUser(String userId) => '/api/messages/blocks/$userId';
 }

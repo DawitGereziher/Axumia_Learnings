@@ -28,6 +28,9 @@ class _QuizSheetState extends State<QuizSheet> {
   int _currentQuestionIndex = 0;
   bool _isSubmitting = false;
 
+  // Answers are saved on the server a moment after each change (part 19)
+  Timer? _saveTimer;
+
   // Timer
   Timer? _countdownTimer;
   int _secondsRemaining = 0;
@@ -57,6 +60,7 @@ class _QuizSheetState extends State<QuizSheet> {
   @override
   void dispose() {
     _countdownTimer?.cancel();
+    _saveTimer?.cancel();
     super.dispose();
   }
 
@@ -124,7 +128,9 @@ class _QuizSheetState extends State<QuizSheet> {
       setState(() {
         _attempt = attempt;
         _hasStarted = true;
-        _selectedAnswers.clear();
+        _selectedAnswers
+          ..clear()
+          ..addAll(attempt.savedAnswers);
         _currentQuestionIndex = 0;
         _result = null;
         final deadline = attempt.deadlineAt;
@@ -146,9 +152,42 @@ class _QuizSheetState extends State<QuizSheet> {
     }
   }
 
+  void _setAnswer(String questionId, String value) {
+    _selectedAnswers[questionId] = value;
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 1200), _saveAnswers);
+  }
+
+  /// Ticks an option on or off in a "choose all that apply" answer ("0,2").
+  void _toggleOption(String questionId, int index) {
+    final current = (_selectedAnswers[questionId] ?? '')
+        .split(',')
+        .map((s) => int.tryParse(s.trim()))
+        .whereType<int>()
+        .toSet();
+    if (!current.remove(index)) current.add(index);
+    final sorted = current.toList()..sort();
+    setState(() => _setAnswer(questionId, sorted.join(',')));
+  }
+
+  Future<void> _saveAnswers() async {
+    final quiz = _quiz;
+    final attempt = _attempt;
+    if (quiz == null || attempt == null || !_hasStarted) return;
+    await ApiClient.put(
+      ApiConstants.saveQuizAnswers(quiz.id, attempt.attemptId),
+      body: {
+        'answers': [
+          for (final e in _selectedAnswers.entries) {'question_id': e.key, 'answer': e.value},
+        ],
+      },
+    );
+  }
+
   Future<void> _handleSubmitAttempt() async {
     if (_quiz == null || _attempt == null || _isSubmitting) return;
 
+    _saveTimer?.cancel();
     _countdownTimer?.cancel();
     setState(() => _isSubmitting = true);
 
@@ -450,16 +489,34 @@ class _QuizSheetState extends State<QuizSheet> {
                 const SizedBox(height: 20),
 
                 // Options list
-                if (currentQ.type == 'multiple_choice' || currentQ.type == 'true_false') ...[
+                if (currentQ.type == 'multiple_select')
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text(
+                      AppLocalizations.of(context).chooseAllThatApply,
+                      style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                    ),
+                  ),
+                if (currentQ.type == 'multiple_choice' ||
+                    currentQ.type == 'true_false' ||
+                    currentQ.type == 'multiple_select') ...[
                   ...currentQ.options.asMap().entries.map((entry) {
                     final opt = entry.value;
                     final index = entry.key.toString();
-                    final isSelected = selectedAnswer == index;
-                    return InkWell(
+                    final many = currentQ.type == 'multiple_select';
+                    final isSelected = many
+                        ? (selectedAnswer ?? '').split(',').contains(index)
+                        : selectedAnswer == index;
+                    return Semantics(
+                      checked: isSelected,
+                      inMutuallyExclusiveGroup: !many,
+                      child: InkWell(
                       onTap: () {
-                        setState(() {
-                          _selectedAnswers[currentQ.id] = index;
-                        });
+                        if (many) {
+                          _toggleOption(currentQ.id, entry.key);
+                        } else {
+                          setState(() => _setAnswer(currentQ.id, index));
+                        }
                       },
                       borderRadius: BorderRadius.circular(12),
                       child: Container(
@@ -479,7 +536,8 @@ class _QuizSheetState extends State<QuizSheet> {
                               width: 20,
                               height: 20,
                               decoration: BoxDecoration(
-                                shape: BoxShape.circle,
+                                shape: many ? BoxShape.rectangle : BoxShape.circle,
+                                borderRadius: many ? BorderRadius.circular(4) : null,
                                 border: Border.all(
                                   color: isSelected ? AppColors.primaryLight : AppColors.textMuted,
                                   width: 2,
@@ -502,13 +560,17 @@ class _QuizSheetState extends State<QuizSheet> {
                           ],
                         ),
                       ),
+                    ),
                     );
                   }),
                 ] else ...[
-                  TextField(
-                    onChanged: (val) => _selectedAnswers[currentQ.id] = val,
-                    decoration: const InputDecoration(
-                      hintText: 'Type your answer here...',
+                  TextFormField(
+                    // Keyed by question so moving back shows what was typed
+                    key: ValueKey('answer-${currentQ.id}'),
+                    initialValue: _selectedAnswers[currentQ.id] ?? '',
+                    onChanged: (val) => _setAnswer(currentQ.id, val),
+                    decoration: InputDecoration(
+                      hintText: AppLocalizations.of(context).typeYourAnswer,
                     ),
                   ),
                 ],
@@ -562,6 +624,16 @@ class _QuizSheetState extends State<QuizSheet> {
       if (item.id == questionId) q = item;
     }
     if (q == null || q.type == 'text') return answer.isEmpty ? '(empty)' : answer;
+    if (q.type == 'multiple_select') {
+      final labels = answer
+          .split(',')
+          .map((s) => int.tryParse(s.trim()))
+          .whereType<int>()
+          .where((i) => i >= 0 && i < q!.options.length)
+          .map((i) => q!.options[i])
+          .toList();
+      return labels.isEmpty ? '(none)' : labels.join(', ');
+    }
     final index = int.tryParse(answer);
     if (index == null || index < 0 || index >= q.options.length) return '(none)';
     return q.options[index];
@@ -619,6 +691,15 @@ class _QuizSheetState extends State<QuizSheet> {
                 result.message ?? 'Time ran out before this attempt was submitted, so it was not graded.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+              ),
+            ),
+          if (result.gradedSavedAnswers)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Text(
+                AppLocalizations.of(context).quizGradedSaved,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13, color: AppColors.warning),
               ),
             ),
           if (!result.expired && !result.reviewAvailable)

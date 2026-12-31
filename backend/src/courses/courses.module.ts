@@ -5,6 +5,7 @@ import { CoursesService } from './courses.service';
 import { LessonsService } from './lessons.service';
 import { EnrollmentService } from './enrollment.service';
 import { QaService } from './qa.service';
+import { QaController } from './qa.controller';
 import { LessonNotesController } from './notes/lesson-notes.controller';
 import { LessonNotesService } from './notes/lesson-notes.service';
 import { StorageModule } from '../storage/storage.module';
@@ -22,7 +23,7 @@ import { IntegrationsModule } from '../integrations/integrations.module';
     LearningModule,
     IntegrationsModule,
   ],
-  controllers: [CoursesController, LessonNotesController],
+  controllers: [CoursesController, LessonNotesController, QaController],
   providers: [
     CoursesService,
     LessonsService,

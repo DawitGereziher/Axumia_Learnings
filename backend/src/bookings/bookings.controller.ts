@@ -11,6 +11,7 @@ import {
   HttpCode,
   HttpStatus,
   Query,
+  Header,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { DAuthGuard } from '../common/guards/d-auth.guard';
@@ -28,6 +29,7 @@ import {
   NoShowDto,
   RejectBookingDto,
   RequestBookingDto,
+  RescheduleBookingDto,
 } from './dto/booking.dto';
 import { RequireVerifiedEmail } from '../identity/identity.decorators';
 import { Audited } from '../identity/audited.decorator';
@@ -94,6 +96,36 @@ export class BookingsController {
   })
   cancelBooking(@Param('id') id: string, @CurrentUser() user: AuthUser) {
     return this.bookings.cancelBooking(id, user.id);
+  }
+
+  @Post(':id/reschedule')
+  @UseGuards(DAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      '[Student] Move a session to another free time of the same instructor; the instructor confirms again',
+  })
+  rescheduleBooking(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: RescheduleBookingDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.bookings.rescheduleBooking(id, user.id, body.slot_id);
+  }
+
+  @Get(':id/calendar.ics')
+  @UseGuards(DAuthGuard)
+  @Header('Content-Type', 'text/calendar; charset=utf-8')
+  @Header('Content-Disposition', 'attachment; filename="axumia-session.ics"')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'The session as a calendar file (student or instructor)',
+  })
+  calendarFile(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.bookings.calendarFile(id, user.id);
   }
 
   // ── Instructor ───────────────────────────────────────────────────────────────
