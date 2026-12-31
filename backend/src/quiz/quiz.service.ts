@@ -13,7 +13,11 @@ import { UpdateQuizDto } from './dto/update-quiz.dto';
 import { CreateQuestionDto } from './dto/create-question.dto';
 import { UpdateQuestionDto } from './dto/update-question.dto';
 import { QuizPoolSettingsDto } from './dto/quiz-settings.dto';
-import { TRUE_FALSE_OPTIONS, questionKeyError } from './grading';
+import {
+  TRUE_FALSE_OPTIONS,
+  questionKeyError,
+  parseSelection,
+} from './grading';
 import { requiresStartedAttempt } from './quiz-attempts.service';
 
 /** Pool and review settings from a create or update body, ready for Prisma. */
@@ -56,7 +60,12 @@ export function checkedQuestion(q: {
     accepted_answers: accepted,
   });
   if (error) throw new BadRequestException(error);
-  return { options, correct: q.correct.trim(), accepted_answers: accepted };
+  // A set of right answers is stored sorted, so "2,0" and "0,2" are the same key
+  const correct =
+    q.type === 'multiple_select'
+      ? (parseSelection(q.correct) ?? []).join(',')
+      : q.correct.trim();
+  return { options, correct, accepted_answers: accepted };
 }
 
 @Injectable()
@@ -300,6 +309,116 @@ export class QuizService {
     ]);
 
     return { message: 'Order updated' };
+  }
+
+  // ─── Instructor: Results (part 19) ───────────────────────────────────────────
+
+  /**
+   * How a quiz is going: pass rate per learner, average score, and how often each question is
+   * answered right, so an instructor can spot a question that is unclear or too hard.
+   */
+  async getResults(userId: string, quizId: string) {
+    await this.assertOwnsQuiz(quizId, userId);
+    const [quiz, attempts, answerStats] = await Promise.all([
+      this.prisma.quiz.findUnique({
+        where: { id: quizId },
+        select: {
+          pass_score: true,
+          questions: {
+            orderBy: { position: 'asc' },
+            select: { id: true, question: true, type: true, points: true },
+          },
+        },
+      }),
+      this.prisma.quizAttempt.findMany({
+        where: { quiz_id: quizId, status: { in: ['submitted', 'expired'] } },
+        orderBy: { submitted_at: 'desc' },
+        select: {
+          id: true,
+          user_id: true,
+          attempt_number: true,
+          status: true,
+          score: true,
+          passed: true,
+          submitted_at: true,
+          time_taken: true,
+        },
+      }),
+      this.prisma.quizAnswer.groupBy({
+        by: ['question_id', 'is_correct'],
+        where: { attempt: { quiz_id: quizId } },
+        _count: { _all: true },
+      }),
+    ]);
+    if (!quiz) throw new NotFoundException('Quiz not found');
+
+    const learners = new Map<string, { best: number; passed: boolean }>();
+    for (const a of attempts) {
+      const cur = learners.get(a.user_id);
+      learners.set(a.user_id, {
+        best: Math.max(cur?.best ?? 0, a.score ?? 0),
+        passed: (cur?.passed ?? false) || !!a.passed,
+      });
+    }
+    const scored = attempts.filter((a) => a.status === 'submitted');
+    const avg = (xs: number[]) =>
+      xs.length ? Math.round(xs.reduce((t, x) => t + x, 0) / xs.length) : null;
+
+    const perQuestion = new Map<string, { right: number; total: number }>();
+    for (const g of answerStats) {
+      const cur = perQuestion.get(g.question_id) ?? { right: 0, total: 0 };
+      cur.total += g._count._all;
+      if (g.is_correct) cur.right += g._count._all;
+      perQuestion.set(g.question_id, cur);
+    }
+
+    const names = await this.prisma.user.findMany({
+      where: {
+        id: { in: [...new Set(attempts.slice(0, 100).map((a) => a.user_id))] },
+      },
+      select: { id: true, first_name: true, last_name: true },
+    });
+    const nameOf = new Map(
+      names.map((u) => [
+        u.id,
+        [u.first_name, u.last_name].filter(Boolean).join(' ') || null,
+      ]),
+    );
+
+    return {
+      pass_score: quiz.pass_score,
+      attempts: attempts.length,
+      learners: learners.size,
+      learners_passed: [...learners.values()].filter((l) => l.passed).length,
+      average_score: avg(scored.map((a) => a.score ?? 0)),
+      average_best_score: avg([...learners.values()].map((l) => l.best)),
+      average_time_s: avg(
+        scored.map((a) => a.time_taken ?? 0).filter((t) => t > 0),
+      ),
+      questions: quiz.questions.map((q) => {
+        const st = perQuestion.get(q.id) ?? { right: 0, total: 0 };
+        return {
+          id: q.id,
+          question: q.question,
+          type: q.type,
+          points: q.points,
+          answered: st.total,
+          percent_correct: st.total
+            ? Math.round((st.right * 100) / st.total)
+            : null,
+        };
+      }),
+      recent: attempts.slice(0, 100).map((a) => ({
+        id: a.id,
+        learner: nameOf.get(a.user_id) ?? null,
+        attempt_number: a.attempt_number,
+        status: a.status,
+        score: a.score,
+        passed: a.passed,
+        submitted_at: a.submitted_at,
+        time_taken: a.time_taken,
+      })),
+    };
   }
 
   // ─── Instructor: View all attempts ───────────────────────────────────────────

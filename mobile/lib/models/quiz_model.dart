@@ -94,16 +94,30 @@ class StartedQuizAttemptModel {
   final DateTime serverTime;
   final List<QuizQuestionModel> questions;
 
+  /// Answers saved earlier on this attempt, put back when it resumes (part 19).
+  final Map<String, String> savedAnswers;
+
   StartedQuizAttemptModel({
     required this.attemptId,
     required this.deadlineAt,
     required this.serverTime,
     required this.questions,
+    this.savedAnswers = const {},
   });
 
   factory StartedQuizAttemptModel.fromJson(Map<String, dynamic> json) {
     final rawQuestions = json['questions'];
+    final rawSaved = json['saved_answers'];
+    final saved = <String, String>{};
+    if (rawSaved is List) {
+      for (final a in rawSaved) {
+        if (a is Map && a['question_id'] != null && a['answer'] != null) {
+          saved[a['question_id'].toString()] = a['answer'].toString();
+        }
+      }
+    }
     return StartedQuizAttemptModel(
+      savedAnswers: saved,
       attemptId: json['attempt_id']?.toString() ?? '',
       deadlineAt: DateTime.tryParse(json['deadline_at']?.toString() ?? ''),
       serverTime: DateTime.tryParse(json['server_time']?.toString() ?? '') ?? DateTime.now(),
@@ -155,6 +169,9 @@ class QuizAttemptResultModel {
   final bool reviewAvailable;
   final String? message;
 
+  /// Time ran out before the learner submitted, so the answers saved before then were graded.
+  final bool gradedSavedAnswers;
+
   /// Attempts still allowed after this one; null when the quiz allows unlimited attempts.
   final int? attemptsLeft;
 
@@ -170,6 +187,7 @@ class QuizAttemptResultModel {
     this.expired = false,
     this.reviewAvailable = true,
     this.message,
+    this.gradedSavedAnswers = false,
     this.attemptsLeft,
   });
 
@@ -183,6 +201,7 @@ class QuizAttemptResultModel {
       attemptId: json['attempt_id']?.toString() ?? '',
       score: double.tryParse(json['score']?.toString() ?? '0') ?? 0.0,
       passed: json['passed'] == true,
+      gradedSavedAnswers: json['graded_saved_answers'] == true,
       passScore: int.tryParse(json['pass_score']?.toString() ?? '70') ?? 70,
       earned: int.tryParse(json['earned']?.toString() ?? '0') ?? 0,
       total: int.tryParse(json['total']?.toString() ?? '0') ?? 0,

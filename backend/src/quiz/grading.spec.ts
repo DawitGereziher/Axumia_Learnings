@@ -10,7 +10,10 @@ import {
   shuffled,
   textMatches,
   displayedOptions,
+  originalOptionIndex,
+  parseSelection,
 } from './grading';
+import { shownCorrectAnswer } from './quiz-attempts.service';
 
 /** Deterministic stand-in for crypto.randomInt: walks a fixed list. */
 const seq = (values: number[]) => {
@@ -214,5 +217,67 @@ describe('grading', () => {
         }),
       ).toBeNull();
     });
+  });
+});
+
+describe('choose all that apply (part 19)', () => {
+  const key = {
+    type: 'multiple_select',
+    correct: '0,2',
+    accepted: [],
+    points: 1,
+    explanation: null,
+  };
+
+  it('needs exactly the right set, in any order', () => {
+    expect(isAnswerCorrect(key, '0,2')).toBe(true);
+    expect(isAnswerCorrect(key, '2, 0')).toBe(true);
+    expect(isAnswerCorrect(key, '0')).toBe(false);
+    expect(isAnswerCorrect(key, '0,1,2')).toBe(false);
+    expect(isAnswerCorrect(key, '')).toBe(false);
+    expect(isAnswerCorrect(key, 'a,b')).toBe(false);
+  });
+
+  it('maps shuffled options back before comparing', () => {
+    // The learner saw options in the order 2, 0, 1
+    expect(isAnswerCorrect(key, '0,1', [2, 0, 1])).toBe(true);
+    expect(isAnswerCorrect(key, '0,2', [2, 0, 1])).toBe(false);
+    expect(isAnswerCorrect(key, '0,5', [2, 0, 1])).toBe(false);
+    expect(originalOptionIndex('1,0', [2, 0, 1])).toBe('0,2');
+  });
+
+  it('checks the answer key', () => {
+    const q = { type: 'multiple_select', options: ['a', 'b', 'c'] };
+    expect(questionKeyError({ ...q, correct: '0,2' })).toBeNull();
+    expect(questionKeyError({ ...q, correct: '' })).toBe(
+      'Choose at least one right answer',
+    );
+    expect(questionKeyError({ ...q, correct: '0,3' })).toBe(
+      'Every right answer must be one of the options',
+    );
+    expect(parseSelection('3, 1,3')).toEqual([1, 3]);
+  });
+});
+
+describe('right answers as the learner saw them (part 19)', () => {
+  const entry = (type: string, correct: string) => ({
+    type,
+    correct,
+    accepted: [],
+    points: 1,
+    explanation: null,
+  });
+
+  it('maps a shuffled set back to the shown positions', () => {
+    expect(shownCorrectAnswer(entry('multiple_select', '0,2'), [2, 0, 1])).toBe(
+      '0,1',
+    );
+    expect(shownCorrectAnswer(entry('multiple_choice', '2'), [2, 0, 1])).toBe(
+      '0',
+    );
+    expect(shownCorrectAnswer(entry('multiple_select', '0,2'))).toBe('0,2');
+    expect(shownCorrectAnswer(entry('text', 'Addis Ababa'), [1, 0])).toBe(
+      'Addis Ababa',
+    );
   });
 });

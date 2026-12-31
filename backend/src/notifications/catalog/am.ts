@@ -140,6 +140,130 @@ export const am: Catalog = {
     ],
     cta: { label: 'ክፍያዎቼን ክፈት', href: '/instructor/payouts' },
   }),
+  kyc_submitted: () => ({
+    title: 'የማንነት ማረጋገጫዎ ደርሶናል',
+    body: 'የማንነት ማረጋገጫዎ ደርሶናል። አስተዳዳሪ ብዙውን ጊዜ በሁለት የሥራ ቀናት ውስጥ ይገመግመዋል፤ ውጤቱንም እናሳውቅዎታለን።',
+    subject: 'የማንነት ማረጋገጫዎ ደርሶናል',
+    paragraphs: [
+      'እናመሰግናለን። የማንነት ማረጋገጫዎ ደርሶናል፤ አስተዳዳሪ ብዙውን ጊዜ በሁለት የሥራ ቀናት ውስጥ ይገመግመዋል።',
+      'ሲጸድቅ፣ ወይም ምን ማስተካከል እንዳለብዎ በትክክል በኢሜይል እናሳውቅዎታለን።',
+    ],
+    cta: { label: 'ሂደትዎን ይመልከቱ', href: '/settings/instructor?tab=kyc' },
+  }),
+  kyc_approved: () => ({
+    title: 'ተረጋግጠዋል፤ ማስተማር ይችላሉ',
+    body: 'የማንነት ማረጋገጫዎ ጸድቋል። አሁን ኮርሶችን ማተም እና የማስጠኛ ክፍለ ጊዜዎችን መውሰድ ይችላሉ።',
+    subject: 'በAxumia ላይ ተረጋግጠዋል',
+    paragraphs: [
+      'የማንነት ማረጋገጫዎ ጸድቋል፤ የአስተማሪ መገለጫዎም አሁን የተረጋገጠ ሆኖ ይታያል።',
+      'ኮርሶችን ማተም እና ለማስጠኛ ክፍለ ጊዜዎች ጊዜ መክፈት ይችላሉ።',
+    ],
+    cta: { label: 'ማስተማር ይጀምሩ', href: '/instructor/courses' },
+  }),
+  kyc_rejected: ({ reason }) => ({
+    title: 'የማንነት ማረጋገጫዎ ለውጥ ያስፈልገዋል',
+    body: `የማንነት ማረጋገጫዎ አልጸደቀም${reason ? `፦ ${reason}` : '።'} አስተካክለው እንደገና መላክ ይችላሉ።`,
+    subject: 'የማንነት ማረጋገጫዎ ለውጥ ያስፈልገዋል',
+    paragraphs: [
+      'የማንነት ማረጋገጫዎ ገና አልጸደቀም።',
+      ...(reason ? [`ማስተካከል ያለብዎ፦ ${reason}`] : []),
+      'ከአስተማሪ ቅንብሮችዎ አስተካክለው እንደገና መላክ ይችላሉ።',
+    ],
+    cta: { label: 'አስተካክለው እንደገና ይላኩ', href: '/settings/instructor?tab=kyc' },
+  }),
+  review_received: ({ course, rating }) => ({
+    title: 'በኮርስዎ ላይ አዲስ ግምገማ',
+    body: `አንድ ተማሪ "${course}"ን ከ5 ${rating} ሰጥተዋል።`,
+    subject: `አዲስ የ${rating} ኮከብ ግምገማ፦ ${course}`,
+    paragraphs: [
+      `አንድ ተማሪ በ"${course}" ላይ ከ5 ${rating} የሆነ ግምገማ ትተዋል።`,
+      'ከኮርስ ገጽዎ ማንበብና መመለስ ይችላሉ። አጭርና ደግ መልስ ሌሎች ተማሪዎች እንዲወስኑ ይረዳል።',
+    ],
+    cta: { label: 'ግምገማውን ያንብቡ', href: '/instructor/courses' },
+  }),
+  review_hidden: ({ course, reason }) => ({
+    title: 'ግምገማዎ ተደብቋል',
+    body: `ስለ "${course}" የጻፉት ግምገማ በአወያዮቻችን ተደብቋል${reason ? `፦ ${reason}` : '።'}`,
+    subject: 'ግምገማዎ ተደብቋል',
+    paragraphs: [
+      `ስለ "${course}" የጻፉት ግምገማ በኮርሱ ገጽ ላይ ከእንግዲህ አይታይም።`,
+      ...(reason ? [`አወያዮቻችን የሰጡት ምክንያት፦ ${reason}`] : []),
+      'ስህተት ነው ብለው ካሰቡ ለዚህ ኢሜይል ይመልሱ፣ እንደገና እናየዋለን።',
+    ],
+  }),
+  qa_question_asked: ({ course, question }) => ({
+    title: 'በኮርስዎ ላይ አዲስ ጥያቄ',
+    body: `አንድ ተማሪ በ"${course}" ጠይቀዋል፦ ${question}`,
+    subject: `በ${course} አዲስ ጥያቄ`,
+    paragraphs: [
+      `አንድ ተማሪ በ"${course}" ጥያቄ ጠይቀዋል፦`,
+      `"${question}"`,
+      'ተማሪዎች ከሁሉም በላይ የሚያምኑት የእርስዎን መልስ ነው።',
+    ],
+    cta: { label: 'ጥያቄውን ይመልሱ', href: '/instructor/courses' },
+  }),
+  qa_question_answered: ({ question, by_instructor }) => ({
+    title: by_instructor ? 'አስተማሪው ጥያቄዎን መልሰዋል' : 'ጥያቄዎ መልስ አግኝቷል',
+    body: `"${question}" አዲስ መልስ አለው።`,
+    subject: by_instructor ? 'አስተማሪው ጥያቄዎን መልሰዋል' : 'ጥያቄዎ መልስ አግኝቷል',
+    paragraphs: [
+      `${by_instructor ? 'አስተማሪው' : 'በኮርሱ ያለ አንድ ሰው'} "${question}" የሚለውን ጥያቄዎን መልሰዋል።`,
+      'ችግርዎን ከፈታ፣ ሌሎች መጀመሪያ እንዲያገኙት እንደ ምርጥ መልስ ምልክት ያድርጉበት።',
+    ],
+    cta: { label: 'መልሱን ያንብቡ', href: '/my-courses' },
+  }),
+  booking_rescheduled: ({ slot, from_slot, student }) => ({
+    title: 'አንድ ክፍለ ጊዜ ወደ አዲስ ሰዓት ተዛውሯል',
+    body: `${student ?? 'አንድ ተማሪ'} ክፍለ ጊዜያቸውን${from_slot ? ` ከ${from_slot}` : ''}${slot ? ` ወደ ${slot}` : ''} አዛውረዋል። እባክዎ አዲሱን ሰዓት ያረጋግጡ።`,
+    subject: 'አንድ ክፍለ ጊዜ ወደ አዲስ ሰዓት ተዛውሯል',
+    paragraphs: [
+      `${student ?? 'አንድ ተማሪ'} ክፍለ ጊዜያቸውን${from_slot ? ` ከ${from_slot}` : ''}${slot ? ` ወደ ${slot}` : ''} አዛውረዋል።`,
+      'የድሮው ሰዓት እንደገና ለመመዝገብ ክፍት ነው። እንደበፊቱ አዲሱን ሰዓት ያረጋግጡና የስብሰባ ሊንኩን ያክሉ።',
+    ],
+    cta: { label: 'ቦታ ማስያዣዎቼን ክፈት', href: '/instructor/bookings' },
+  }),
+  help_session_disputed: ({ request }) => ({
+    title: 'አንድ ተማሪ የእገዛ ክፍለ ጊዜ ተቃውመዋል',
+    body: `ተማሪው "${request}"ን ተቃውመዋል። ድጋፍ እስኪወስን ድረስ ክፍያው ተይዟል።`,
+    subject: 'የእገዛ ክፍለ ጊዜ ተቃውሞ ቀርቦበታል',
+    paragraphs: [
+      `ተማሪው ለ"${request}" የነበረው ክፍለ ጊዜ እንደተስማማችሁት አልተጠናቀቀም ብለዋል። የድጋፍ ቡድናችን እስኪወስን ድረስ ክፍያው ተይዞ ይቆያል።`,
+      'ከእገዛ ጥያቄው ገጽ የእርስዎን ወገን መግለጽና ማስረጃ (ለምሳሌ ስክሪንሾት ወይም ያጋሯቸው ፋይሎች) ማከል ይችላሉ።',
+    ],
+    cta: { label: 'የእርስዎን ወገን ይግለጹ', href: '/help-requests/bids' },
+  }),
+  help_dispute_resolved: ({ request, outcome, note }) => ({
+    title:
+      outcome === 'refund'
+        ? 'ተቃውሞው ተወስኗል፦ ለተማሪው ተመላሽ ሆኗል'
+        : 'ተቃውሞው ተወስኗል፦ ለረዳቱ ተከፍሏል',
+    body: `ድጋፍ ስለ "${request}" የቀረበውን ተቃውሞ ወስኗል።${note ? ` ${note}` : ''}`,
+    subject: 'ተቃውሞው ተወስኗል',
+    paragraphs: [
+      outcome === 'refund'
+        ? `የድጋፍ ቡድናችን ስለ "${request}" የቀረበውን ተቃውሞ ለተማሪው ወስኗል፣ ክፍያውም ለእነሱ ተመላሽ እየሆነ ነው።`
+        : `የድጋፍ ቡድናችን ስለ "${request}" የቀረበውን ተቃውሞ ለረዳቱ ወስኗል፣ ክፍያውም ወደ ገቢያቸው ይገባል።`,
+      ...(note ? [`የሰጡት ምክንያት፦ ${note}`] : []),
+    ],
+  }),
+  message_received: ({ sender }) => ({
+    title: sender ? `ከ${sender} አዲስ መልእክት` : 'አዲስ መልእክት አለዎት',
+    body: 'ለማንበብና ለመመለስ መልእክቶችዎን ይክፈቱ።',
+    subject: sender ? `ከ${sender} አዲስ መልእክት` : 'አዲስ መልእክት አለዎት',
+    paragraphs: [
+      'በAxumia Learnings ላይ አዲስ የግል መልእክት አለዎት። ለማንበብና ለመመለስ መልእክቶችዎን ይክፈቱ።',
+    ],
+    cta: { label: 'መልእክቶችን ክፈት', href: '/messages' },
+  }),
+  org_course_assigned: ({ org, course }) => ({
+    title: `${org} ኮርስ ሰጥቶዎታል`,
+    body: `"${course}"ን አሁን መጀመር ይችላሉ።`,
+    subject: `${org} በAxumia Learnings ላይ ኮርስ ሰጥቶዎታል`,
+    paragraphs: [
+      `${org} "${course}" የሚለውን ኮርስ ሰጥቶዎታል። በትምህርቶቼ ውስጥ ዝግጁ ሆኖ ይጠብቅዎታል።`,
+    ],
+    cta: { label: 'መማር ይጀምሩ', href: '/my-courses' },
+  }),
 };
 
 export const amLayout: LayoutStrings = {
@@ -152,6 +276,7 @@ export const amLayout: LayoutStrings = {
     payouts: 'የአስተማሪ ክፍያዎች',
     courses: 'ኮርሶችዎ',
     help: 'የእገዛ ጥያቄዎች',
+    messages: 'መልእክቶች',
     account: 'መለያዎ',
   },
   digestSubject: (count) =>

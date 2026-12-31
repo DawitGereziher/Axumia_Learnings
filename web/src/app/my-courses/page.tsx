@@ -18,7 +18,10 @@ import {
   ExternalLink,
   ChevronRight,
   Star,
+  CalendarPlus,
 } from 'lucide-react';
+import RescheduleDialog, { downloadCalendarFile } from '@/components/bookings/RescheduleDialog';
+import MessageButton from '@/components/messages/MessageButton';
 import SessionReviewModal from '@/components/reviews/SessionReviewModal';
 import { useTranslations, useFormatter } from 'next-intl';
 
@@ -40,6 +43,9 @@ export default function StudentMyLearningPage() {
   const [bookings, setBookings] = useState<any[]>([]);
   const [reviewingBooking, setReviewingBooking] = useState<any>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
+  // The session being moved to another time (part 24)
+  const [moving, setMoving] = useState<any | null>(null);
+  const [bookingNotice, setBookingNotice] = useState('');
   const [bookingErr, setBookingErr] = useState('');
 
   // A student may cancel before the instructor confirms (B-13): DELETE /api/bookings/:id/cancel
@@ -180,6 +186,21 @@ export default function StudentMyLearningPage() {
       {/* ── Main Content Area ────────────────────────────────────────────── */}
       <div className="container" style={{ paddingTop: '2rem', paddingBottom: '5rem', flex: 1 }}>
 
+        {moving && (
+          <RescheduleDialog
+            booking={moving}
+            onClose={() => setMoving(null)}
+            onDone={(message, slot) => {
+              setBookings((prev) => prev.map((x) => (x.id === moving.id
+                ? { ...x, status: 'pending', meeting_link: null, reschedule_count: (x.reschedule_count ?? 0) + 1, slot: { ...x.slot, id: slot.id, starts_at: slot.starts_at, ends_at: slot.ends_at } }
+                : x)));
+              setBookingErr('');
+              setBookingNotice(message);
+              setMoving(null);
+            }}
+          />
+        )}
+
         {/* Upcoming Tutoring Sessions Widget */}
         {bookings.length > 0 && (
           <div style={{
@@ -191,6 +212,7 @@ export default function StudentMyLearningPage() {
               <Calendar size={18} color="var(--accent)" />{' '}{t('upcomingLiveSessions', { bookingsCount: bookings.length })}
             </h3>
             {bookingErr && <p role="alert" style={{ color: 'var(--error)', fontSize: '0.85rem', margin: '0 0 0.75rem' }}>{bookingErr}</p>}
+            <p role="status" aria-live="polite" style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', margin: bookingNotice ? '0 0 0.75rem' : 0 }}>{bookingNotice}</p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1rem' }}>
               {bookings.map((b) => (
                 <div key={b.id} style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 14, padding: '1rem' }}>
@@ -213,6 +235,30 @@ export default function StudentMyLearningPage() {
                         {t('meetingLinkWillBe')}
                       </span>
                     ) : null}
+
+                    {(b.status === 'pending' || b.status === 'confirmed') && (
+                      <>
+                        <MessageButton contextType="booking" contextId={b.id} label={t('messageInstructor')} compact />
+                        <button
+                          type="button"
+                          className="btn-ghost"
+                          onClick={async () => { if (!(await downloadCalendarFile(b.id))) setBookingErr(t('calendarFailed')); }}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.45rem 0.85rem', fontSize: '0.8rem', borderRadius: 8 }}
+                        >
+                          <CalendarPlus size={13} aria-hidden="true" /> {t('addToCalendar')}
+                        </button>
+                        {(b.reschedule_count ?? 0) < 2 && (b.status === 'pending' || new Date(b.slot?.starts_at ?? 0).getTime() - Date.now() > 24 * 3_600_000) && (
+                          <button
+                            type="button"
+                            className="btn-ghost"
+                            onClick={() => setMoving(b)}
+                            style={{ padding: '0.45rem 0.85rem', fontSize: '0.8rem', borderRadius: 8 }}
+                          >
+                            {t('changeTime')}
+                          </button>
+                        )}
+                      </>
+                    )}
 
                     {(b.status === 'pending' || b.status === 'awaiting_payment') && (
                       <button

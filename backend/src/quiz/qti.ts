@@ -18,7 +18,7 @@ export const LIMITS = {
 
 export interface QtiQuestion {
   question: string;
-  type: 'multiple_choice' | 'true_false' | 'text';
+  type: 'multiple_choice' | 'multiple_select' | 'true_false' | 'text';
   options: string[];
   correct: string;
   accepted_answers: string[];
@@ -103,11 +103,16 @@ export function itemXml(q: ExportQuestion): string {
     body = `${para(q.question)}<p><qti-text-entry-interaction response-identifier="RESPONSE" expected-length="${Math.min(Math.max(...answers.map((a) => a.length), 10), 200)}"/></p>`;
     processing = `<qti-response-processing><qti-set-outcome-value identifier="SCORE"><qti-map-response identifier="RESPONSE"/></qti-set-outcome-value>${setFeedback}</qti-response-processing>`;
   } else {
+    // Several right answers: the learner must pick exactly that set (max-choices 0 = any number)
+    const many = q.type === 'multiple_select';
+    const right = many
+      ? q.correct.split(',').map((c) => Number(c.trim()))
+      : [Number(q.correct)];
     declaration =
-      `<qti-response-declaration identifier="RESPONSE" cardinality="single" base-type="identifier">` +
-      `<qti-correct-response><qti-value>C${Number(q.correct)}</qti-value></qti-correct-response></qti-response-declaration>`;
+      `<qti-response-declaration identifier="RESPONSE" cardinality="${many ? 'multiple' : 'single'}" base-type="identifier">` +
+      `<qti-correct-response>${right.map((i) => `<qti-value>C${i}</qti-value>`).join('')}</qti-correct-response></qti-response-declaration>`;
     body =
-      `<qti-choice-interaction response-identifier="RESPONSE" max-choices="1" min-choices="1" shuffle="false">` +
+      `<qti-choice-interaction response-identifier="RESPONSE" max-choices="${many ? 0 : 1}" min-choices="1" shuffle="false">` +
       `<qti-prompt>${x(q.question)}</qti-prompt>` +
       q.options
         .map(
@@ -342,18 +347,12 @@ export function parseItem(xml: string, file: string): QtiQuestion | QtiSkipped {
     if (!interaction)
       return skip('The choice interaction must be directly in the item body.');
     const max = attr(interaction, 'max-choices');
-    if (max !== null && max !== '1')
-      return skip(
-        'Choice questions with more than one answer are not supported.',
-      );
-    if (
-      attr(response, 'cardinality') &&
-      attr(response, 'cardinality') !== 'single'
-    ) {
-      return skip(
-        'Choice questions with more than one answer are not supported.',
-      );
+    const cardinality = attr(response, 'cardinality');
+    if (cardinality === 'ordered') {
+      return skip('Ordering questions are not supported.');
     }
+    // Several answers allowed: imported as "choose all that apply"
+    const many = (max !== null && max !== '1') || cardinality === 'multiple';
     const choices = list(child(interaction, 'simple-choice')).map((c) => ({
       id: attr(obj(c), 'identifier'),
       label: plainText(raw(c)).replace(/\n/g, ' '),
@@ -361,9 +360,16 @@ export function parseItem(xml: string, file: string): QtiQuestion | QtiSkipped {
     if (choices.length < 2 || choices.length > LIMITS.options) {
       return skip(`A choice question needs 2 to ${LIMITS.options} choices.`);
     }
-    const index = choices.findIndex((c) => c.id === correctValues[0]);
-    if (correctValues.length !== 1 || index < 0)
+    const indexes = correctValues.map((v) =>
+      choices.findIndex((c) => c.id === v),
+    );
+    if (many) {
+      if (!indexes.length || indexes.some((i) => i < 0))
+        return skip('The item has no correct choices.');
+    } else if (correctValues.length !== 1 || indexes[0] < 0) {
       return skip('The item has no single correct choice.');
+    }
+    const index = indexes[0];
     const prompt = plainText(raw(child(interaction, 'prompt')));
     const lead = plainText(
       bodyRaw.replace(
@@ -379,9 +385,15 @@ export function parseItem(xml: string, file: string): QtiQuestion | QtiSkipped {
         TRUE_FALSE_OPTIONS.map((l) => l.toLowerCase()).join('|');
     question = {
       question: text,
-      type: isTrueFalse ? 'true_false' : 'multiple_choice',
-      options: isTrueFalse ? [...TRUE_FALSE_OPTIONS] : labels,
-      correct: String(index),
+      type: many
+        ? 'multiple_select'
+        : isTrueFalse
+          ? 'true_false'
+          : 'multiple_choice',
+      options: isTrueFalse && !many ? [...TRUE_FALSE_OPTIONS] : labels,
+      correct: many
+        ? [...new Set(indexes)].sort((a, b) => a - b).join(',')
+        : String(index),
       accepted_answers: [],
       explanation: feedback || null,
       points: 1,

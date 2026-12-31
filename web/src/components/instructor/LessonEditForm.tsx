@@ -31,6 +31,8 @@ export interface EditableLesson {
   content_type?: string | null;
   external_url?: string | null;
   video_key?: string | null;
+  /** Preparing the uploaded video for streaming (part 17): queued, processing, ready or failed */
+  transcode_status?: string | null;
   embed_code?: string | null;
   is_free_preview?: boolean;
   duration_s?: number | null;
@@ -139,7 +141,14 @@ export default function LessonEditForm({ lesson, sections, onSaved, onCancel }: 
         </div>
       )}
       {kind === 'video' && (
-        <VideoUploader currentKey={videoKey} onUploaded={setVideoKey} />
+        <>
+          <VideoUploader currentKey={videoKey} onUploaded={setVideoKey} />
+          {videoKey && videoKey === lesson.video_key && lesson.transcode_status && (
+            <p role="status" style={{ fontSize: 13, margin: 0, color: lesson.transcode_status === 'failed' ? 'var(--error)' : 'var(--text-secondary)' }}>
+              {t(`transcode.${lesson.transcode_status === 'queued' || lesson.transcode_status === 'processing' || lesson.transcode_status === 'failed' ? lesson.transcode_status : 'ready'}`)}
+            </p>
+          )}
+        </>
       )}
       {kind === 'embedded' && (
         <div>
