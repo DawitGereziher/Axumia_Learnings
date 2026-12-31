@@ -116,6 +116,13 @@ export const EXPORT_SOURCES: Source[] = [
   u('reminders_and_questions_sent', 'channelPrompt'),
   // Phase C: mock exam sittings with answers and scores
   u('mock_exams', 'examAttempt'),
+  // Phase E: cohorts, class attendance, study groups and their posts, work and peer reviews
+  u('cohorts_joined', 'cohortMember'),
+  u('live_classes_attended', 'liveClassAttendance'),
+  u('study_groups', 'studyGroupMember'),
+  u('study_group_posts', 'studyGroupPost'),
+  u('assignment_work', 'assignmentSubmission'),
+  u('peer_reviews_written', 'peerReview', 'reviewer_id'),
   // Phase B: tutor conversations (their messages follow below) and AI use per day
   u('tutor_conversations', 'tutorConversation'),
   u('ai_usage', 'aiUsage'),

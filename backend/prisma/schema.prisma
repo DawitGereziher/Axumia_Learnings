@@ -2566,3 +2566,186 @@ model AiUsage {
   @@index([day])
   @@map("ai_usage")
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Cohorts, live classes, study groups, peer review and group challenges (phase E, docs/COHORTS.md)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// A group of learners taking one course together on a schedule.
+model Cohort {
+  id         String   @id @default(uuid()) @db.Uuid
+  course_id  String   @db.Uuid
+  name       String   @db.VarChar(120)
+  starts_on  DateTime @db.Date
+  ends_on    DateTime @db.Date
+  capacity   Int      @default(40)
+  /// draft | open | running | finished
+  status     String   @default("draft") @db.VarChar(12)
+  /// Short code a school can hand out to join (enrolled learners only)
+  join_code  String   @unique @db.VarChar(12)
+  /// [{ week, title, lesson_ids }]: what to finish each week
+  schedule   Json     @default("[]")
+  created_by String   @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz
+  updated_at DateTime @updatedAt @db.Timestamptz
+
+  members     CohortMember[]
+  liveClasses LiveClass[]
+  groups      StudyGroup[]
+  assignments CohortAssignment[]
+  challenges  CohortChallenge[]
+
+  @@index([course_id, status])
+  @@map("cohorts")
+}
+
+model CohortMember {
+  cohort_id String   @db.Uuid
+  cohort    Cohort   @relation(fields: [cohort_id], references: [id], onDelete: Cascade)
+  user_id   String   @db.Uuid
+  /// learner | mentor
+  role      String   @default("learner") @db.VarChar(10)
+  joined_at DateTime @default(now()) @db.Timestamptz
+
+  @@id([cohort_id, user_id])
+  @@index([user_id])
+  @@map("cohort_members")
+}
+
+model LiveClass {
+  id            String   @id @default(uuid()) @db.Uuid
+  cohort_id     String   @db.Uuid
+  cohort        Cohort   @relation(fields: [cohort_id], references: [id], onDelete: Cascade)
+  title         String   @db.VarChar(160)
+  starts_at     DateTime @db.Timestamptz
+  duration_min  Int      @default(60)
+  /// Google Meet or Zoom link, shown to members only from 15 minutes before
+  meeting_link  String?  @db.VarChar(500)
+  recording_url String?  @db.VarChar(500)
+  /// scheduled | cancelled
+  status        String   @default("scheduled") @db.VarChar(12)
+  created_at    DateTime @default(now()) @db.Timestamptz
+
+  attendance LiveClassAttendance[]
+
+  @@index([cohort_id, starts_at])
+  @@map("live_classes")
+}
+
+model LiveClassAttendance {
+  live_class_id String    @db.Uuid
+  liveClass     LiveClass @relation(fields: [live_class_id], references: [id], onDelete: Cascade)
+  user_id       String    @db.Uuid
+  joined_at     DateTime  @default(now()) @db.Timestamptz
+
+  @@id([live_class_id, user_id])
+  @@map("live_class_attendance")
+}
+
+model StudyGroup {
+  id         String   @id @default(uuid()) @db.Uuid
+  cohort_id  String   @db.Uuid
+  cohort     Cohort   @relation(fields: [cohort_id], references: [id], onDelete: Cascade)
+  name       String   @db.VarChar(80)
+  created_at DateTime @default(now()) @db.Timestamptz
+
+  members StudyGroupMember[]
+  posts   StudyGroupPost[]
+
+  @@index([cohort_id])
+  @@map("study_groups")
+}
+
+model StudyGroupMember {
+  group_id String     @db.Uuid
+  group    StudyGroup @relation(fields: [group_id], references: [id], onDelete: Cascade)
+  user_id  String     @db.Uuid
+
+  @@id([group_id, user_id])
+  @@index([user_id])
+  @@map("study_group_members")
+}
+
+model StudyGroupPost {
+  id          String     @id @default(uuid()) @db.Uuid
+  group_id    String     @db.Uuid
+  group       StudyGroup @relation(fields: [group_id], references: [id], onDelete: Cascade)
+  user_id     String     @db.Uuid
+  body        String     @db.VarChar(2000)
+  reported_at DateTime?  @db.Timestamptz
+  hidden_at   DateTime?  @db.Timestamptz
+  created_at  DateTime   @default(now()) @db.Timestamptz
+
+  @@index([group_id, created_at])
+  @@map("study_group_posts")
+}
+
+/// Written work that classmates review against a rubric.
+model CohortAssignment {
+  id                     String   @id @default(uuid()) @db.Uuid
+  cohort_id              String   @db.Uuid
+  cohort                 Cohort   @relation(fields: [cohort_id], references: [id], onDelete: Cascade)
+  title                  String   @db.VarChar(160)
+  instructions           String   @db.VarChar(4000)
+  due_at                 DateTime @db.Timestamptz
+  /// How many classmates review each piece of work
+  reviews_per_submission Int      @default(2)
+  /// [{ criterion, max }]
+  rubric                 Json     @default("[]")
+  created_at             DateTime @default(now()) @db.Timestamptz
+
+  submissions AssignmentSubmission[]
+
+  @@index([cohort_id])
+  @@map("cohort_assignments")
+}
+
+model AssignmentSubmission {
+  id            String           @id @default(uuid()) @db.Uuid
+  assignment_id String           @db.Uuid
+  assignment    CohortAssignment @relation(fields: [assignment_id], references: [id], onDelete: Cascade)
+  user_id       String           @db.Uuid
+  body          String           @db.VarChar(10000)
+  submitted_at  DateTime         @default(now()) @db.Timestamptz
+  updated_at    DateTime         @updatedAt @db.Timestamptz
+
+  reviews PeerReview[]
+
+  @@unique([assignment_id, user_id])
+  @@map("assignment_submissions")
+}
+
+model PeerReview {
+  id            String               @id @default(uuid()) @db.Uuid
+  submission_id String               @db.Uuid
+  submission    AssignmentSubmission @relation(fields: [submission_id], references: [id], onDelete: Cascade)
+  reviewer_id   String               @db.Uuid
+  /// { criterion: score }
+  scores        Json?
+  comment       String?              @db.VarChar(2000)
+  /// assigned | done
+  status        String               @default("assigned") @db.VarChar(10)
+  assigned_at   DateTime             @default(now()) @db.Timestamptz
+  done_at       DateTime?            @db.Timestamptz
+
+  @@unique([submission_id, reviewer_id])
+  @@index([reviewer_id, status])
+  @@map("peer_reviews")
+}
+
+/// A goal each study group works toward together, like 300 practice answers in a week.
+model CohortChallenge {
+  id         String   @id @default(uuid()) @db.Uuid
+  cohort_id  String   @db.Uuid
+  cohort     Cohort   @relation(fields: [cohort_id], references: [id], onDelete: Cascade)
+  title      String   @db.VarChar(160)
+  /// practice_answers | lessons_completed
+  goal       String   @db.VarChar(24)
+  target     Int
+  starts_at  DateTime @db.Timestamptz
+  ends_at    DateTime @db.Timestamptz
+  created_at DateTime @default(now()) @db.Timestamptz
+
+  @@index([cohort_id])
+  @@map("cohort_challenges")
+}

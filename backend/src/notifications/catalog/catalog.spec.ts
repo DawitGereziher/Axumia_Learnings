@@ -56,6 +56,12 @@ const SAMPLE: { [E in NotificationEvent]: Parameters<(typeof en)[E]>[0] } = {
     org: 'Ethio Telecom',
     course: 'Amharic for Beginners',
   },
+  cohort_class_scheduled: {
+    cohort: 'Grade 12 maths, March',
+    title: 'Limits revision',
+    when: '2030-03-04 18:00',
+  },
+  cohort_review_received: { assignment: 'Essay 1' },
 };
 
 describe('notification catalog (part 8)', () => {

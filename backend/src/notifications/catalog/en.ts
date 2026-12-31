@@ -278,6 +278,25 @@ export const en: Catalog = {
     ],
     cta: { label: 'Start learning', href: '/my-courses' },
   }),
+  cohort_class_scheduled: ({ cohort, title, when: at }) => ({
+    title: `New live class: ${title}`,
+    body: `${cohort} has a live class on ${at}.`,
+    subject: `New live class for ${cohort}`,
+    paragraphs: [
+      `Your cohort ${cohort} has a new live class, "${title}", on ${at}.`,
+      'The link to join opens on the cohort page 15 minutes before it starts.',
+    ],
+    cta: { label: 'Open the cohort', href: '/cohorts' },
+  }),
+  cohort_review_received: ({ assignment }) => ({
+    title: 'A classmate reviewed your work',
+    body: `You have a new review on "${assignment}".`,
+    subject: 'A classmate reviewed your work',
+    paragraphs: [
+      `A classmate reviewed your work for "${assignment}". Their scores and comments are on the cohort page.`,
+    ],
+    cta: { label: 'See the review', href: '/cohorts' },
+  }),
 };
 
 export const enLayout: LayoutStrings = {
