@@ -72,14 +72,14 @@ export default function AdminAuditPage() {
   useEffect(() => { void load(filters); }, [filters, load]);
 
   const field = (key: keyof Filters, label: string, type = 'text', placeholder?: string) => (
-    <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.78rem', color: '#94a3b8', fontWeight: 600, minWidth: 150, flex: '1 1 150px' }}>
+    <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.78rem', color: 'var(--text-secondary)', fontWeight: 600, minWidth: 150, flex: '1 1 150px' }}>
       {label}
       <input
         type={type}
         value={draft[key]}
         placeholder={placeholder}
         onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
-        style={{ padding: '0.55rem 0.75rem', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8, color: '#f8fafc', fontWeight: 400 }}
+        style={{ padding: '0.55rem 0.75rem', background: 'var(--overlay-1)', border: '1px solid var(--card-border)', borderRadius: 8, color: 'var(--text-primary)', fontWeight: 400 }}
       />
     </label>
   );
@@ -87,7 +87,7 @@ export default function AdminAuditPage() {
   return (
     <div>
       <h2 style={{ fontWeight: 800, fontSize: '1.25rem', marginBottom: '0.4rem' }}>{tr('auditTitle')}</h2>
-      <p style={{ color: '#94a3b8', fontSize: '0.88rem', marginBottom: '1.25rem' }}>{tr('auditIntro')}</p>
+      <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', marginBottom: '1.25rem' }}>{tr('auditIntro')}</p>
 
       <form
         onSubmit={(e) => { e.preventDefault(); setFilters(draft); }}
@@ -103,7 +103,7 @@ export default function AdminAuditPage() {
           <button type="submit" style={{ padding: '0.6rem 1rem', borderRadius: 8, background: '#d4af37', border: 'none', color: '#111', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
             <Search size={14} aria-hidden="true" /> {tr('auditApply')}
           </button>
-          <button type="button" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); }} style={{ padding: '0.6rem 1rem', borderRadius: 8, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: '#cbd5e1', fontWeight: 600 }}>
+          <button type="button" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); }} style={{ padding: '0.6rem 1rem', borderRadius: 8, background: 'var(--overlay-1)', border: '1px solid var(--card-border)', color: 'var(--text-secondary)', fontWeight: 600 }}>
             {tr('auditClear')}
           </button>
         </div>
@@ -113,7 +113,7 @@ export default function AdminAuditPage() {
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.83rem' }}>
           <caption className="sr-only">{tr('auditTitle')}</caption>
           <thead>
-            <tr style={{ textAlign: 'left', color: '#94a3b8', textTransform: 'uppercase', fontSize: '0.72rem' }}>
+            <tr style={{ textAlign: 'left', color: 'var(--text-secondary)', textTransform: 'uppercase', fontSize: '0.72rem' }}>
               <th scope="col" style={{ padding: '0.8rem 1rem' }}>{tr('auditWhen')}</th>
               <th scope="col" style={{ padding: '0.8rem 1rem' }}>{tr('auditWho')}</th>
               <th scope="col" style={{ padding: '0.8rem 1rem' }}>{tr('auditAction')}</th>
@@ -125,16 +125,16 @@ export default function AdminAuditPage() {
           <tbody>
             {rows.map((row) => (
               <React.Fragment key={row.id}>
-                <tr style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                  <td style={{ padding: '0.7rem 1rem', whiteSpace: 'nowrap', color: '#cbd5e1' }}>
+                <tr style={{ borderTop: '1px solid var(--card-border)' }}>
+                  <td style={{ padding: '0.7rem 1rem', whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
                     <time dateTime={row.occurred_at}>{format.dateTime(new Date(row.occurred_at), { dateStyle: 'medium', timeStyle: 'medium' })}</time>
                   </td>
-                  <td style={{ padding: '0.7rem 1rem', color: '#f8fafc' }}>
+                  <td style={{ padding: '0.7rem 1rem', color: 'var(--text-primary)' }}>
                     {row.actor_email ?? (row.actor_id ? row.actor_id.slice(0, 8) : tr('auditSystem'))}
-                    {row.actor_role && <span style={{ display: 'block', color: '#94a3b8', fontSize: '0.72rem' }}>{row.actor_role}</span>}
+                    {row.actor_role && <span style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.72rem' }}>{row.actor_role}</span>}
                   </td>
-                  <td style={{ padding: '0.7rem 1rem', fontFamily: 'monospace', color: '#e2e8f0' }}>{row.action}</td>
-                  <td style={{ padding: '0.7rem 1rem', color: '#94a3b8' }}>
+                  <td style={{ padding: '0.7rem 1rem', fontFamily: 'monospace', color: 'var(--text-primary)' }}>{row.action}</td>
+                  <td style={{ padding: '0.7rem 1rem', color: 'var(--text-secondary)' }}>
                     {row.target_type ? `${row.target_type} ${row.target_id ? row.target_id.slice(0, 12) : ''}` : '—'}
                   </td>
                   <td style={{ padding: '0.7rem 1rem', fontWeight: 700, color: row.outcome === 'success' ? '#34d399' : row.outcome === 'denied' ? '#f59e0b' : '#f87171' }}>
@@ -145,7 +145,7 @@ export default function AdminAuditPage() {
                       type="button"
                       aria-expanded={open === row.id}
                       onClick={() => setOpen(open === row.id ? null : row.id)}
-                      style={{ background: 'none', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 6, color: '#cbd5e1', padding: '0.25rem 0.55rem', fontSize: '0.75rem' }}
+                      style={{ background: 'none', border: '1px solid var(--card-border)', borderRadius: 6, color: 'var(--text-secondary)', padding: '0.25rem 0.55rem', fontSize: '0.75rem' }}
                     >
                       {open === row.id ? tr('auditHide') : tr('auditDetails')}
                     </button>
@@ -154,7 +154,7 @@ export default function AdminAuditPage() {
                 {open === row.id && (
                   <tr>
                     <td colSpan={6} style={{ padding: '0 1rem 1rem' }}>
-                      <pre style={{ margin: 0, padding: '0.85rem', background: '#020617', borderRadius: 8, color: '#cbd5e1', fontSize: '0.75rem', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                      <pre style={{ margin: 0, padding: '0.85rem', background: 'var(--bg-primary)', borderRadius: 8, color: 'var(--text-secondary)', fontSize: '0.75rem', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                         {JSON.stringify({ metadata: row.metadata, target_id: row.target_id, actor_id: row.actor_id, ip: row.ip, request_id: row.request_id }, null, 2)}
                       </pre>
                     </td>
@@ -165,7 +165,7 @@ export default function AdminAuditPage() {
           </tbody>
         </table>
         {!loading && rows.length === 0 && (
-          <p style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8', margin: 0 }}>{tr('auditEmpty')}</p>
+          <p style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', margin: 0 }}>{tr('auditEmpty')}</p>
         )}
         {loading && (
           <div style={{ display: 'flex', justifyContent: 'center', padding: '1.5rem' }}>
@@ -176,7 +176,7 @@ export default function AdminAuditPage() {
 
       {cursor && !loading && (
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: '1rem' }}>
-          <button type="button" onClick={() => void load(filters, cursor)} style={{ padding: '0.6rem 1.2rem', borderRadius: 8, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: '#f8fafc', fontWeight: 600 }}>
+          <button type="button" onClick={() => void load(filters, cursor)} style={{ padding: '0.6rem 1.2rem', borderRadius: 8, background: 'var(--overlay-1)', border: '1px solid var(--card-border)', color: 'var(--text-primary)', fontWeight: 600 }}>
             {tr('auditMore')}
           </button>
         </div>

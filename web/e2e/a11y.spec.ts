@@ -19,6 +19,8 @@ const PUBLIC_PAGES = [
   '/privacy',
   '/terms',
   '/cookies',
+  '/accessibility',
+  '/am/accessibility',
   '/guardian-consent?token=fixture-token',
   // Part 8: the page an email's "stop these emails" link opens
   '/notifications/unsubscribe?token=fixture.token',
@@ -49,6 +51,43 @@ for (const path of PUBLIC_PAGES) {
   });
 }
 
+// Signed-in pages (checklist part 31): the fixture API answers as a learner or an instructor
+const SIGNED_IN_PAGES: [role: 'student' | 'instructor', path: string][] = [
+  ['student', '/messages'],
+  ['student', '/messages/c-1'],
+  ['student', '/certificates'],
+  ['instructor', '/instructor/analytics'],
+  ['instructor', '/instructor/analytics/11111111-1111-4111-8111-111111111111'],
+  ['instructor', '/instructor/earnings'],
+];
+
+async function signIn(page: Page, role: 'student' | 'instructor') {
+  await page.context().addCookies([{ name: 'e2e_user', value: role, domain: 'localhost', path: '/' }]);
+  await page.addInitScript(() => window.localStorage.setItem('axm_signed_in', '1'));
+}
+
+for (const [role, path] of SIGNED_IN_PAGES) {
+  test(`${path} (signed in as ${role}) has no WCAG A or AA violations`, async ({ page }) => {
+    await signIn(page, role);
+    await page.goto(path);
+    await page.locator('main').first().waitFor();
+    await page.waitForLoadState('networkidle');
+    await expect(page).toHaveURL(new RegExp(path.replace(/[/]/g, '\\/') + '$'));
+    expect(await audit(page), `axe violations on ${path}`).toEqual([]);
+  });
+}
+
+test('a conversation can be read and answered with the keyboard alone', async ({ page }) => {
+  await signIn(page, 'student');
+  await page.goto('/messages/c-1');
+  await page.waitForLoadState('networkidle');
+  const box = page.getByRole('textbox', { name: /write to/i });
+  await box.focus();
+  await page.keyboard.type('Thank you');
+  await expect(page.getByRole('button', { name: 'Send' })).toBeEnabled();
+  await expect(page.getByRole('log', { name: 'Messages' })).toContainText('chapter 3');
+});
+
 test('the language prefix sets lang and dir', async ({ page }) => {
   await page.goto('/ar/login');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
@@ -60,6 +99,9 @@ test('the language prefix sets lang and dir', async ({ page }) => {
 
 test('the first Tab reaches the skip link, and it moves focus to the main content', async ({ page }) => {
   await page.goto('/courses');
+  // A loading view can briefly sit beside the page; wait until the page alone is there
+  await page.waitForLoadState('networkidle');
+  await expect(page.locator('#main-content')).toHaveCount(1);
   await page.keyboard.press('Tab');
   const skip = page.locator('a[href="#main-content"]');
   await expect(skip).toBeFocused();

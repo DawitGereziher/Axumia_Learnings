@@ -86,7 +86,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 fontSize: '0.75rem', fontWeight: 700, flexShrink: 0,
               }}>{icons[t.type]}</span>
-              <span style={{ color: '#f1f5f9', fontSize: '0.875rem', lineHeight: 1.5, flex: 1 }}>
+              <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', lineHeight: 1.5, flex: 1 }}>
                 {t.message}
               </span>
               <DismissButton onClick={() => remove(t.id)} />
@@ -107,7 +107,7 @@ function DismissButton({ onClick }: { onClick: () => void }) {
       type="button"
       onClick={onClick}
       aria-label={t('close')}
-      style={{ background: 'none', border: 'none', color: '#cbd5e1', cursor: 'pointer', fontSize: '1rem', lineHeight: 1, padding: '0 0.25rem' }}
+      style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '1rem', lineHeight: 1, padding: '0 0.25rem' }}
     >
       ×
     </button>

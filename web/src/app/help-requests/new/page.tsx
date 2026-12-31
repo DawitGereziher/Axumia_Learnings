@@ -184,7 +184,7 @@ export default function NewHelpRequestPage() {
             <div style={{ position: 'relative', zIndex: 2 }}>
               <div style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
-                background: 'rgba(255, 255, 255, 0.12)', border: '1px solid rgba(255, 255, 255, 0.2)',
+                background: 'var(--overlay-2)', border: '1px solid rgba(255, 255, 255, 0.2)',
                 borderRadius: 999, padding: '0.3rem 0.9rem', fontSize: '0.72rem',
                 fontWeight: 800, letterSpacing: '0.15em', textTransform: 'uppercase',
                 color: '#fde047', marginBottom: '0.85rem',
@@ -218,13 +218,13 @@ export default function NewHelpRequestPage() {
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
 
               {error && (
-                <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 14, padding: '1rem 1.25rem', color: '#fca5a5', fontSize: '0.88rem' }}>
+                <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: 14, padding: '1rem 1.25rem', color: 'var(--error)', fontSize: '0.88rem' }}>
                   <AlertCircle size={18} /> {error}
                 </div>
               )}
 
               {successMsg && (
-                <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 14, padding: '1rem 1.25rem', color: '#34d399', fontSize: '0.88rem' }}>
+                <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 14, padding: '1rem 1.25rem', color: 'var(--success)', fontSize: '0.88rem' }}>
                   <CheckCircle2 size={18} /> {successMsg}
                 </div>
               )}

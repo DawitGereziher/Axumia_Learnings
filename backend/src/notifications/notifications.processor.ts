@@ -19,7 +19,9 @@ import {
   JOB_BOOKING_REJECTED,
   JOB_BOOKING_CANCELLED,
   JOB_NOTIFICATION_DIGEST,
+  JOB_NOTIFY_EVENT,
 } from '../queue/queue.constants';
+import { isNotificationEvent } from './catalog';
 import { NotificationDigestService } from './digest/notification-digest.service';
 
 /**
@@ -46,6 +48,9 @@ interface NotificationJobData {
   refunded?: boolean;
   audience?: 'student' | 'instructor';
   frequency?: 'daily' | 'weekly';
+  /** JOB_NOTIFY_EVENT: a catalog event and its parameters */
+  event?: string;
+  params?: Record<string, unknown>;
   to?: string;
   subject?: string;
   html?: string;
@@ -152,6 +157,14 @@ export class NotificationsProcessor extends WorkerHost {
             slot: d.slotTime,
             refunded: d.refunded,
           });
+        }
+        break;
+
+      case JOB_NOTIFY_EVENT:
+        if (d.event && isNotificationEvent(d.event)) {
+          await n.sendEvent(d.email ?? '', d.event, (d.params ?? {}) as never);
+        } else {
+          this.logger.warn(`notify_event job ${job.id} names no known event`);
         }
         break;
 

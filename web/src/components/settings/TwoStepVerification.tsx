@@ -177,7 +177,7 @@ export default function TwoStepVerification() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
         <div>
           <h3 style={{ fontWeight: 800, fontSize: '1.05rem', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)' }}>
-            <Smartphone size={18} color="#10b981" />{' '}{t('twoStepVerification')}
+            <Smartphone size={18} color="var(--success)" />{' '}{t('twoStepVerification')}
           </h3>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', margin: '0.35rem 0 0' }}>
             {t('signInWithYour')}
@@ -185,7 +185,7 @@ export default function TwoStepVerification() {
         </div>
         <span style={{
           background: enabled ? 'rgba(16,185,129,0.15)' : 'rgba(148,163,184,0.15)',
-          color: enabled ? '#34d399' : '#94a3b8',
+          color: enabled ? 'var(--success)' : 'var(--text-secondary)',
           border: `1px solid ${enabled ? 'rgba(16,185,129,0.3)' : 'rgba(148,163,184,0.2)'}`,
           padding: '0.2rem 0.65rem', borderRadius: 999, fontSize: '0.72rem', fontWeight: 700, whiteSpace: 'nowrap',
         }}>
@@ -209,7 +209,7 @@ export default function TwoStepVerification() {
           ) : (
             <>
               <button type="button" style={quiet} onClick={() => { reset(); setMode('regenerate'); }}>{t('newRecoveryCodes')}</button>
-              <button type="button" style={{ ...quiet, color: '#ef4444', borderColor: 'rgba(239,68,68,0.3)' }} onClick={() => { reset(); setMode('disable'); }}>
+              <button type="button" style={{ ...quiet, color: 'var(--error)', borderColor: 'rgba(239,68,68,0.3)' }} onClick={() => { reset(); setMode('disable'); }}>
                 {t('turnOff')}
               </button>
             </>
@@ -299,7 +299,7 @@ export default function TwoStepVerification() {
         </div>
       )}
 
-      {error && <p role="alert" style={{ color: '#f87171', fontSize: '0.83rem', margin: '0.85rem 0 0' }}>{error}</p>}
+      {error && <p role="alert" style={{ color: 'var(--error)', fontSize: '0.83rem', margin: '0.85rem 0 0' }}>{error}</p>}
     </div>
   );
 }

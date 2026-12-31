@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
   AlertTriangle, BarChart3, BookOpen, Calendar, CheckCircle2, DollarSign, Flag, History,
-  Settings, ShieldCheck, Users, Wallet,
+  Settings, ShieldCheck, Users, Wallet, MessageSquare, Building2,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import Navbar from '@/components/Navbar';
@@ -31,6 +31,8 @@ const NAV: NavItem[] = [
   { href: '/admin/categories', labelKey: 'navCategories', icon: <Settings size={15} />, area: 'content' },
   { href: '/admin/refunds', labelKey: 'tabRefunds', icon: <DollarSign size={15} />, area: 'finance' },
   { href: '/admin/reports', labelKey: 'tabReviewReports', icon: <AlertTriangle size={15} />, area: 'support' },
+  { href: '/admin/message-reports', labelKey: 'navMessageReports', icon: <MessageSquare size={15} />, area: 'support' },
+  { href: '/admin/organisations', labelKey: 'navOrganisations', icon: <Building2 size={15} />, area: 'support' },
   { href: '/admin/bookings', labelKey: 'tabBookings', icon: <Calendar size={15} />, area: 'support' },
   { href: '/admin/disputes', labelKey: 'tabHelpDisputes', icon: <ShieldCheck size={15} />, area: 'support' },
   { href: '/admin/sessions', labelKey: 'navSessions', icon: <Flag size={15} />, area: 'support' },
@@ -86,7 +88,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <AdminContext.Provider value={{ showToast, refreshCounts, scopes: areas }}>
-      <main style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', background: '#080a0f', color: '#f8fafc' }}>
+      <main style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
         <Navbar />
 
         <div role="status" aria-live="polite">
@@ -95,7 +97,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               position: 'fixed', bottom: '1.5rem', insetInlineEnd: '1.5rem', zIndex: 600,
               background: toast.ok ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)',
               border: `1px solid ${toast.ok ? 'rgba(16,185,129,0.4)' : 'rgba(239,68,68,0.4)'}`,
-              borderRadius: 12, padding: '0.85rem 1.25rem', color: toast.ok ? '#34d399' : '#fca5a5',
+              borderRadius: 12, padding: '0.85rem 1.25rem', color: toast.ok ? 'var(--success)' : 'var(--error)',
               fontWeight: 600, fontSize: '0.9rem', backdropFilter: 'blur(12px)',
               display: 'flex', alignItems: 'center', gap: '0.5rem',
             }}>
@@ -109,20 +111,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <div style={{ background: 'linear-gradient(180deg, rgba(212,175,55,0.06) 0%, transparent 100%)' }}>
             <div className="container" style={{ padding: '2rem 1.5rem 0' }}>
               <div style={{ marginBottom: '1.5rem' }}>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(212,175,55,0.1)', border: '1px solid rgba(212,175,55,0.25)', borderRadius: 999, padding: '0.3rem 0.85rem', fontSize: '0.78rem', color: '#d4af37', fontWeight: 600, marginBottom: '0.75rem' }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(212,175,55,0.1)', border: '1px solid rgba(212,175,55,0.25)', borderRadius: 999, padding: '0.3rem 0.85rem', fontSize: '0.78rem', color: 'var(--gold)', fontWeight: 600, marginBottom: '0.75rem' }}>
                   <ShieldCheck size={14} aria-hidden="true" />{' '}{tr('platformOperations')}
                 </div>
                 <h1 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: '2.2rem', marginBottom: '0.3rem' }}>
-                  {tr('consoleTitle')}{' '}<span style={{ color: '#d4af37' }}>{tr('console')}</span>
+                  {tr('consoleTitle')}{' '}<span style={{ color: 'var(--gold)' }}>{tr('console')}</span>
                 </h1>
                 {areas.length > 0 && (
-                  <p style={{ color: '#94a3b8', fontSize: '0.85rem', margin: 0 }}>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', margin: 0 }}>
                     {tr('limitedAreas', { areas: areas.map((a) => tr(`area.${a}`)).join(', ') })}
                   </p>
                 )}
               </div>
 
-              <nav aria-label={tr('consoleNav')} style={{ display: 'flex', gap: '0.35rem', borderBottom: '1px solid rgba(255,255,255,0.07)', overflowX: 'auto' }}>
+              <nav aria-label={tr('consoleNav')} style={{ display: 'flex', gap: '0.35rem', borderBottom: '1px solid var(--card-border)', overflowX: 'auto' }}>
                 {items.map((n) => {
                   const active = current?.href === n.href;
                   const badge = n.badge?.(stats);
@@ -134,9 +136,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                       style={{
                         display: 'flex', alignItems: 'center', gap: '0.45rem',
                         padding: '0.75rem 1.1rem', textDecoration: 'none',
-                        color: active ? '#d4af37' : '#94a3b8',
+                        color: active ? 'var(--gold)' : 'var(--text-secondary)',
                         fontWeight: active ? 700 : 500, fontSize: '0.88rem',
-                        borderBottom: `2px solid ${active ? '#d4af37' : 'transparent'}`,
+                        borderBottom: `2px solid ${active ? 'var(--gold)' : 'transparent'}`,
                         whiteSpace: 'nowrap',
                       }}
                     >
@@ -156,7 +158,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
           <div className="container" style={{ padding: '2rem 1.5rem 5rem' }}>
             {allowed ? children : (
-              <p role="alert" style={{ color: '#fca5a5' }}>{tr('areaNotAllowed')}</p>
+              <p role="alert" style={{ color: 'var(--error)' }}>{tr('areaNotAllowed')}</p>
             )}
           </div>
         </div>

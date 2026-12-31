@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
@@ -9,6 +10,8 @@ import '../../core/constants/app_colors.dart';
 import '../../core/network/api_client.dart';
 import '../../core/utils/media_utils.dart';
 import '../../models/course_model.dart';
+import 'lesson_notes.dart';
+import 'lesson_qa.dart';
 import 'package_player_screen.dart';
 import 'quiz_sheet.dart';
 import '../../l10n/app_localizations.dart';
@@ -37,7 +40,10 @@ class _LessonMedia {
   final String contentType;
   final String? error;
 
-  const _LessonMedia({this.url, required this.contentType, this.error});
+  /// Still picture shown before a transcoded video starts (signed link), if any.
+  final String? poster;
+
+  const _LessonMedia({this.url, required this.contentType, this.error, this.poster});
 }
 
 class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProviderStateMixin {
@@ -83,7 +89,13 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
   bool _certificatePrompted = false;
 
   late TabController _tabController;
-  int _tabCount = 2;
+  // Curriculum (or the lesson's text), resources, notes, Q&A, and the quiz when the lesson has one
+  int _tabCount = 4;
+
+  /// Playback speed of uploaded video and audio, remembered on the phone (part 18).
+  double _speed = 1;
+  static const _speeds = [0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
+  static const _speedKey = 'lesson_playback_speed';
 
   bool get _isOwner => _purchaseId != null || _staffPreview;
 
@@ -101,6 +113,23 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
       if (l.isCompleted) _completedLessonIds.add(l.id);
     }
     _loadProgress(initial: true);
+    _loadSpeed();
+  }
+
+  Future<void> _loadSpeed() async {
+    try {
+      final saved = (await SharedPreferences.getInstance()).getDouble(_speedKey);
+      if (saved != null && _speeds.contains(saved) && mounted) setState(() => _speed = saved);
+    } catch (_) {
+      // Preferences unavailable; keep normal speed
+    }
+  }
+
+  Future<void> _setSpeed(double value) async {
+    setState(() => _speed = value);
+    try {
+      await (await SharedPreferences.getInstance()).setDouble(_speedKey, value);
+    } catch (_) {}
   }
 
   @override
@@ -237,7 +266,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
 
   /// The quiz tab shows only when the active lesson has a quiz.
   void _syncTabs() {
-    final wanted = (_activeLesson?.hasQuiz ?? false) ? 3 : 2;
+    final wanted = (_activeLesson?.hasQuiz ?? false) ? 5 : 4;
     if (wanted == _tabCount) return;
     final old = _tabController;
     final index = math.min(old.index, wanted - 1);
@@ -256,9 +285,16 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
     _LessonMedia media;
     if (res.isSuccess && res.data is Map) {
       final data = res.data as Map;
+      // A transcoded video comes as an HLS playlist path on the API; the phone's
+      // web view plays HLS itself (checklist part 17).
+      var url = data['url']?.toString();
+      if (url != null && data['format'] == 'hls' && url.startsWith('/')) {
+        url = '${ApiConstants.baseUrl}$url';
+      }
       media = _LessonMedia(
-        url: data['url']?.toString(),
+        url: url,
         contentType: data['content_type']?.toString() ?? lesson.contentType,
+        poster: data['poster'] is String ? data['poster'] as String : null,
       );
     } else {
       media = _LessonMedia(contentType: lesson.contentType, error: res.errorMessage);
@@ -356,6 +392,12 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
         setState(() => _autoAdvanceSeconds--);
       }
     });
+  }
+
+  LessonModel? _getPreviousLesson() {
+    final all = _allLessons;
+    final i = all.indexWhere((l) => l.id == _activeLesson?.id);
+    return i > 0 ? all[i - 1] : null;
   }
 
   LessonModel? _getNextLesson() {
@@ -654,6 +696,8 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
         return _WebMediaPlayer(
           key: ValueKey(url),
           url: url,
+          poster: media.poster,
+          speed: _speed,
           audio: media.contentType == 'audio',
           startAt: _resumeSecondsFor(lesson),
           onProgress: (current, total) => _reportProgress(current, total),
@@ -816,6 +860,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
                     ],
                   ),
                 ),
+                ..._lessonBarControls(l10n, lesson),
                 if (_tracksProgress && lesson.completesByHand)
                   OutlinedButton.icon(
                     onPressed: _isMarkingComplete ? null : _toggleCompletion,
@@ -827,7 +872,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
                             color: isCompleted ? AppColors.accentGreen : AppColors.textMuted,
                           ),
                     label: Text(
-                      isCompleted ? 'Done' : 'Mark Done',
+                      isCompleted ? l10n.lessonDone : l10n.markDone,
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -841,7 +886,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
                   )
                 else if (_tracksProgress)
                   Tooltip(
-                    message: isCompleted ? 'Done' : l10n.completesByWatching,
+                    message: isCompleted ? l10n.lessonDone : l10n.completesByWatching,
                     child: Icon(
                       isCompleted ? Icons.check_circle_rounded : Icons.timelapse_rounded,
                       color: isCompleted ? AppColors.accentGreen : AppColors.textMuted,
@@ -855,14 +900,23 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
           // ── Tabs ──────────────────────────────────────────────────────────────
           TabBar(
             controller: _tabController,
+            // Four tabs with counts don't fit a narrow phone side by side
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
             indicatorColor: AppColors.primaryLight,
             labelColor: AppColors.primaryLight,
             unselectedLabelColor: AppColors.textMuted,
             labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
             tabs: [
-              Tab(text: lesson.isReading ? l10n.lessonText : 'Curriculum (${_allLessons.length})'),
-              Tab(text: 'Resources (${lesson.materials.length})'),
-              if (_tabCount == 3) Tab(text: l10n.quiz),
+              Tab(
+                text: lesson.isReading
+                    ? l10n.lessonText
+                    : l10n.curriculumCount.replaceAll('{count}', '${_allLessons.length}'),
+              ),
+              Tab(text: l10n.resourcesCount.replaceAll('{count}', '${lesson.materials.length}')),
+              Tab(text: l10n.lessonNotes),
+              Tab(text: l10n.qaTab),
+              if (_tabCount == 5) Tab(text: l10n.quiz),
             ],
           ),
           Expanded(
@@ -871,7 +925,17 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
               children: [
                 lesson.isReading ? _buildReading(lesson) : _buildCurriculum(),
                 _buildResources(lesson),
-                if (_tabCount == 3)
+                LessonNotes(
+                  key: ValueKey('notes-${lesson.id}'),
+                  lessonId: lesson.id,
+                  enabled: _isOwner || lesson.isPreview,
+                ),
+                LessonQa(
+                  key: ValueKey('qa-${lesson.id}'),
+                  lessonId: lesson.id,
+                  enabled: _isOwner,
+                ),
+                if (_tabCount == 5)
                   _isOwner
                       ? QuizSheet(
                           key: ValueKey(lesson.id),
@@ -886,6 +950,47 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
       ),
     );
   }
+
+  /// Speed for uploaded video and audio, and previous and next lesson (part 18).
+  List<Widget> _lessonBarControls(AppLocalizations l10n, LessonModel lesson) {
+    final previous = _getPreviousLesson();
+    final next = _getNextLesson();
+    final playable = _media?.contentType == 'video' || _media?.contentType == 'audio';
+    return [
+      if (playable)
+        PopupMenuButton<double>(
+          tooltip: l10n.playbackSpeed,
+          initialValue: _speed,
+          onSelected: _setSpeed,
+          itemBuilder: (_) => [
+            for (final s in _speeds) PopupMenuItem(value: s, child: Text('${_speedLabel(s)}×')),
+          ],
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            child: Text(
+              '${_speedLabel(_speed)}×',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
+            ),
+          ),
+        ),
+      IconButton(
+        tooltip: l10n.previousLesson,
+        visualDensity: VisualDensity.compact,
+        icon: const Icon(Icons.skip_previous_rounded),
+        color: AppColors.textSecondary,
+        onPressed: previous != null && _canOpen(previous) ? () => _openLesson(previous) : null,
+      ),
+      IconButton(
+        tooltip: l10n.nextLesson,
+        visualDensity: VisualDensity.compact,
+        icon: const Icon(Icons.skip_next_rounded),
+        color: AppColors.textSecondary,
+        onPressed: next != null && _canOpen(next) ? () => _openLesson(next) : null,
+      ),
+    ];
+  }
+
+  static String _speedLabel(double s) => s == s.roundToDouble() ? s.toStringAsFixed(0) : '$s';
 
   Widget _buildReading(LessonModel lesson) {
     final text = plainTextFromHtml(lesson.description);
@@ -1044,6 +1149,8 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> with TickerProv
 /// an instructor's embed code. The signed address comes from the server for each lesson.
 class _WebMediaPlayer extends StatefulWidget {
   final String url;
+  final String? poster;
+  final double speed;
   final bool audio;
 
   /// Seconds to start from, to resume where the learner stopped; 0 starts at the beginning.
@@ -1057,6 +1164,8 @@ class _WebMediaPlayer extends StatefulWidget {
   const _WebMediaPlayer({
     super.key,
     required this.url,
+    this.poster,
+    this.speed = 1,
     this.audio = false,
     this.startAt = 0,
     this.embedHtml,
@@ -1104,10 +1213,12 @@ class _WebMediaPlayerState extends State<_WebMediaPlayer> {
     if (embed != null) return '$head$embed</body></html>';
     final tag = widget.audio ? 'audio' : 'video';
     final src = htmlAttribute(widget.url);
-    return '$head<$tag id="m" src="$src" controls playsinline preload="metadata"></$tag>'
+    final poster = widget.poster == null ? '' : ' poster="${htmlAttribute(widget.poster!)}"';
+    return '$head<$tag id="m" src="$src"$poster controls playsinline preload="metadata"></$tag>'
         '<script>'
         'var m=document.getElementById("m");'
         'var s=${widget.startAt < 0 ? 0 : widget.startAt};'
+        'm.playbackRate=${widget.speed};m.defaultPlaybackRate=${widget.speed};'
         'function go(){if(s>0&&(!(m.duration>0)||s<m.duration)){m.currentTime=s;}s=0;}'
         'if(m.readyState>=1){go();}else{m.addEventListener("loadedmetadata",go,{once:true});}'
         'function pos(k){if(m.duration>0){Progress.postMessage(k+","+Math.floor(m.currentTime)+","+Math.floor(m.duration));}}'
@@ -1115,6 +1226,15 @@ class _WebMediaPlayerState extends State<_WebMediaPlayer> {
         'm.addEventListener("pause",function(){pos("tick");});'
         'm.addEventListener("ended",function(){pos("ended");});'
         '</script></body></html>';
+  }
+
+  @override
+  void didUpdateWidget(covariant _WebMediaPlayer old) {
+    super.didUpdateWidget(old);
+    if (old.speed != widget.speed) {
+      final v = widget.speed;
+      _controller.runJavaScript('var m=document.getElementById("m");if(m){m.playbackRate=$v;m.defaultPlaybackRate=$v;}');
+    }
   }
 
   @override

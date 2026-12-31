@@ -1,4 +1,5 @@
 import {
+  IsUUID,
   IsDateString,
   IsIn,
   IsInt,
@@ -91,4 +92,11 @@ export class AdminBookingsQueryDto {
   @IsInt()
   @Min(1)
   page?: number;
+}
+
+/** Another free time of the same instructor (platform checklist part 24). */
+export class RescheduleBookingDto {
+  @ApiProperty({ description: 'The new slot' })
+  @IsUUID()
+  slot_id!: string;
 }

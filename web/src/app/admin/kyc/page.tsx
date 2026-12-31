@@ -93,7 +93,7 @@ export default function AdminKycPage() {
         >
           <div ref={modalRef2} role="dialog" aria-modal="true"
             style={{
-              background: '#0f172a', border: '1px solid rgba(255,255,255,0.15)',
+              background: 'var(--card-bg)', border: '1px solid var(--card-border)',
               borderRadius: 20, maxWidth: 880, width: '100%', maxHeight: '92vh',
               display: 'flex', flexDirection: 'column', overflow: 'hidden',
               boxShadow: '0 30px 90px rgba(0,0,0,0.8)',
@@ -101,11 +101,11 @@ export default function AdminKycPage() {
             onClick={(e) => e.stopPropagation()}
           >
             <div style={{
-              padding: '1.1rem 1.5rem', borderBottom: '1px solid rgba(255,255,255,0.1)',
+              padding: '1.1rem 1.5rem', borderBottom: '1px solid var(--card-border)',
               display: 'flex', justifyContent: 'space-between', alignItems: 'center',
             }}>
-              <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <ShieldCheck size={18} color="#d4af37" /> {docModal.title}
+              <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <ShieldCheck size={18} color="var(--gold)" /> {docModal.title}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                 <a
@@ -113,8 +113,8 @@ export default function AdminKycPage() {
                   target="_blank"
                   rel="noreferrer"
                   style={{
-                    padding: '0.4rem 0.8rem', borderRadius: 8, background: 'rgba(255,255,255,0.08)',
-                    color: '#818cf8', fontSize: '0.8rem', textDecoration: 'none', fontWeight: 600,
+                    padding: '0.4rem 0.8rem', borderRadius: 8, background: 'var(--overlay-2)',
+                    color: 'var(--info)', fontSize: '0.8rem', textDecoration: 'none', fontWeight: 600,
                     display: 'flex', alignItems: 'center', gap: '0.35rem',
                   }}
                 >
@@ -123,7 +123,7 @@ export default function AdminKycPage() {
                 <button aria-label={ta('close')}
                   onClick={() => setDocModal(null)}
                   style={{
-                    background: 'none', border: 'none', color: '#94a3b8',
+                    background: 'none', border: 'none', color: 'var(--text-secondary)',
                     fontSize: '1.25rem', cursor: 'pointer', padding: '0.2rem 0.5rem',
                   }}
                 >
@@ -133,7 +133,7 @@ export default function AdminKycPage() {
             </div>
             <div style={{
               flex: 1, overflow: 'auto', padding: '1.5rem',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#020617',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)',
             }}>
               {docModal.url.match(/\.(pdf)($|\?)/i) ? (
                 <iframe src={docModal.url} style={{ width: '100%', height: '65vh', border: 'none', borderRadius: 12 }} />
@@ -154,14 +154,14 @@ export default function AdminKycPage() {
         <div style={{
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
           flexWrap: 'wrap', gap: '1rem',
-          background: 'rgba(15,23,42,0.6)', border: '1px solid rgba(255,255,255,0.07)',
+          background: 'var(--card-bg)', border: '1px solid var(--card-border)',
           borderRadius: 16, padding: '1rem 1.25rem',
         }}>
           <div>
-            <h2 style={{ fontWeight: 800, fontSize: '1.25rem', color: '#f8fafc', margin: 0 }}>
+            <h2 style={{ fontWeight: 800, fontSize: '1.25rem', color: 'var(--text-primary)', margin: 0 }}>
               {tr('instructorIdentityVerificationKyc')}
             </h2>
-            <p style={{ fontSize: '0.8rem', color: '#94a3b8', margin: '2px 0 0' }}>
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: '2px 0 0' }}>
               {tr('verifyEthiopianFaydaFan')}
             </p>
           </div>
@@ -173,8 +173,8 @@ export default function AdminKycPage() {
                 onClick={() => setKycFilter(f)}
                 style={{
                   padding: '0.45rem 0.9rem', borderRadius: 999, border: 'none',
-                  background: kycFilter === f ? '#d4af37' : 'rgba(255,255,255,0.06)',
-                  color: kycFilter === f ? '#0f172a' : '#cbd5e1',
+                  background: kycFilter === f ? 'var(--gold)' : 'var(--overlay-2)',
+                  color: kycFilter === f ? '#111111' : 'var(--text-secondary)',
                   fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer',
                   textTransform: 'capitalize', transition: 'all 0.15s',
                 }}
@@ -185,8 +185,8 @@ export default function AdminKycPage() {
             <button
               onClick={() => loadKyc(kycFilter)}
               style={{
-                background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)',
-                color: '#94a3b8', borderRadius: 8, padding: '0.45rem 0.75rem',
+                background: 'var(--overlay-1)', border: '1px solid var(--card-border)',
+                color: 'var(--text-secondary)', borderRadius: 8, padding: '0.45rem 0.75rem',
                 cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.35rem',
                 fontSize: '0.8rem', fontWeight: 600,
               }}
@@ -200,14 +200,14 @@ export default function AdminKycPage() {
         {kyc.length === 0 ? (
           <div style={{
             padding: '4rem 2rem', textAlign: 'center',
-            background: 'rgba(15,23,42,0.4)', borderRadius: 18,
-            border: '1px solid rgba(255,255,255,0.06)', color: '#64748b',
+            background: 'var(--card-bg)', borderRadius: 18,
+            border: '1px solid var(--card-border)', color: 'var(--text-muted)',
           }}>
-            <ShieldCheck size={42} color="#334155" style={{ margin: '0 auto 1rem' }} />
-            <div style={{ fontWeight: 700, fontSize: '1rem', color: '#94a3b8', marginBottom: '0.25rem' }}>
+            <ShieldCheck size={42} color="var(--text-secondary)" style={{ margin: '0 auto 1rem' }} />
+            <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>
               {tr('no')}{' '}{kycFilter === 'all' ? '' : kycFilter}{' '}{tr('kycApplicationsFound')}
             </div>
-            <p style={{ fontSize: '0.85rem', color: '#64748b', maxWidth: 400, margin: '0 auto' }}>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', maxWidth: 400, margin: '0 auto' }}>
               {tr('whenInstructorsSubmitTheir')}
             </p>
           </div>
@@ -231,7 +231,7 @@ export default function AdminKycPage() {
                 <div
                   key={p.id}
                   style={{
-                    background: 'rgba(15,23,42,0.7)',
+                    background: 'var(--card-bg)',
                     border: `1px solid ${
                       p.kyc_status === 'submitted'
                         ? 'rgba(212,175,55,0.35)'
@@ -251,7 +251,7 @@ export default function AdminKycPage() {
                         width: 48, height: 48, borderRadius: '50%',
                         background: 'linear-gradient(135deg, #1e293b, #0f172a)',
                         border: '2px solid rgba(212,175,55,0.3)',
-                        color: '#d4af37', fontWeight: 800, fontSize: '1.1rem',
+                        color: 'var(--gold)', fontWeight: 800, fontSize: '1.1rem',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                       }}>
                         {(legalName[0] || 'I').toUpperCase()}
@@ -259,7 +259,7 @@ export default function AdminKycPage() {
 
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                          <span style={{ fontWeight: 800, fontSize: '1.15rem', color: '#f8fafc' }}>
+                          <span style={{ fontWeight: 800, fontSize: '1.15rem', color: 'var(--text-primary)' }}>
                             {legalName}
                           </span>
                           <span style={{
@@ -273,10 +273,10 @@ export default function AdminKycPage() {
                                 : 'rgba(245,158,11,0.18)',
                             color:
                               p.kyc_status === 'approved'
-                                ? '#34d399'
+                                ? 'var(--success)'
                                 : p.kyc_status === 'rejected'
-                                ? '#f87171'
-                                : '#fbbf24',
+                                ? 'var(--error)'
+                                : 'var(--warning)',
                             border: `1px solid ${
                               p.kyc_status === 'approved'
                                 ? 'rgba(16,185,129,0.4)'
@@ -289,16 +289,16 @@ export default function AdminKycPage() {
                           </span>
                         </div>
 
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: 4, flexWrap: 'wrap', fontSize: '0.82rem', color: '#94a3b8' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: 4, flexWrap: 'wrap', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
                           <span>✉ {p.user.email}</span>
                           {kd.phone && (
-                            <a href={`tel:${kd.phone}`} style={{ color: '#818cf8', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                            <a href={`tel:${kd.phone}`} style={{ color: 'var(--info)', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                               <Phone size={13} /> {kd.phone}
                             </a>
                           )}
                           {(kd.region || kd.residential_address) && (
-                            <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: '#cbd5e1' }}>
-                              <MapPin size={13} color="#d4af37" /> {[kd.region, kd.residential_address].filter(Boolean).join(', ')}
+                            <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: 'var(--text-secondary)' }}>
+                              <MapPin size={13} color="var(--gold)" /> {[kd.region, kd.residential_address].filter(Boolean).join(', ')}
                             </span>
                           )}
                         </div>
@@ -313,8 +313,8 @@ export default function AdminKycPage() {
                           disabled={kycOpening === p.id}
                           style={{
                             padding: '0.55rem 1.1rem', borderRadius: 10,
-                            background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.15)',
-                            color: '#e2e8f0', fontWeight: 700, cursor: 'pointer',
+                            background: 'var(--overlay-1)', border: '1px solid var(--card-border)',
+                            color: 'var(--text-primary)', fontWeight: 700, cursor: 'pointer',
                             fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem',
                           }}
                         >
@@ -338,7 +338,7 @@ export default function AdminKycPage() {
                         style={{
                           padding: '0.55rem 1.1rem', borderRadius: 10,
                           background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)',
-                          color: '#f87171', fontWeight: 700, cursor: 'pointer',
+                          color: 'var(--error)', fontWeight: 700, cursor: 'pointer',
                           fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem',
                         }}
                       >
@@ -349,8 +349,8 @@ export default function AdminKycPage() {
 
                   {/* Highlighted Fayda FAN & National Identification Banner */}
                   <div style={{
-                    background: 'rgba(255,255,255,0.02)',
-                    border: '1px solid rgba(255,255,255,0.06)',
+                    background: 'var(--overlay-1)',
+                    border: '1px solid var(--card-border)',
                     borderRadius: 14, padding: '1rem 1.25rem',
                     display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center',
                   }}>
@@ -362,19 +362,19 @@ export default function AdminKycPage() {
                       borderRadius: 10, padding: '0.4rem 0.85rem',
                     }}>
                       <span>🇪🇹</span>
-                      <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#d4af37', textTransform: 'uppercase' }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--gold)', textTransform: 'uppercase' }}>
                         {tr('faydaFan')}
                       </span>
-                      <span style={{ fontSize: '0.9rem', fontWeight: 800, color: '#ffffff', letterSpacing: '0.04em' }}>
+                      <span style={{ fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '0.04em' }}>
                         {fan || tr('notProvided')}
                       </span>
                       {app && fan && (
                         <button
                           onClick={() => copyToClipboard(fan, `fan-${p.id}`)}
                           title={tr('copyFaydaAccessNumber')}
-                          style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 2, display: 'flex', alignItems: 'center' }}
+                          style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: 2, display: 'flex', alignItems: 'center' }}
                         >
-                          {copiedKey === `fan-${p.id}` ? <Check size={14} color="#34d399" /> : <Copy size={14} />}
+                          {copiedKey === `fan-${p.id}` ? <Check size={14} color="var(--success)" /> : <Copy size={14} />}
                         </button>
                       )}
                     </div>
@@ -386,18 +386,18 @@ export default function AdminKycPage() {
                         background: 'rgba(99, 102, 241, 0.12)', border: '1px solid rgba(99, 102, 241, 0.35)',
                         borderRadius: 10, padding: '0.4rem 0.85rem',
                       }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#818cf8', textTransform: 'uppercase' }}>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--info)', textTransform: 'uppercase' }}>
                           {tr('taxpayerIdTin')}
                         </span>
-                        <span style={{ fontSize: '0.88rem', fontWeight: 800, color: '#ffffff' }}>
+                        <span style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                           {tin}
                         </span>
                         {app && <button
                           onClick={() => copyToClipboard(tin, `tin-${p.id}`)}
                           title={tr('copyTin')}
-                          style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 2, display: 'flex', alignItems: 'center' }}
+                          style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: 2, display: 'flex', alignItems: 'center' }}
                         >
-                          {copiedKey === `tin-${p.id}` ? <Check size={14} color="#34d399" /> : <Copy size={14} />}
+                          {copiedKey === `tin-${p.id}` ? <Check size={14} color="var(--success)" /> : <Copy size={14} />}
                         </button>}
                       </div>
                     )}
@@ -405,31 +405,31 @@ export default function AdminKycPage() {
                     {/* ID Document Type & Number */}
                     <div style={{
                       display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-                      background: 'rgba(255,255,255,0.04)', borderRadius: 10, padding: '0.4rem 0.8rem',
-                      fontSize: '0.8rem', color: '#cbd5e1',
+                      background: 'var(--overlay-1)', borderRadius: 10, padding: '0.4rem 0.8rem',
+                      fontSize: '0.8rem', color: 'var(--text-secondary)',
                     }}>
-                      <FileText size={14} color="#38bdf8" />
-                      <strong style={{ color: '#f8fafc' }}>{kd.id_type || tr('nationalId')}</strong>
+                      <FileText size={14} color="var(--info)" />
+                      <strong style={{ color: 'var(--text-primary)' }}>{kd.id_type || tr('nationalId')}</strong>
                       {kd.id_number && <span>· #{kd.id_number}</span>}
                       {kd.id_expiry && <span>{tr('exp', { idExpiry: kd.id_expiry ?? '' })}</span>}
                     </div>
 
                     {(p.kyc?.shared_with_profiles?.length ?? 0) > 0 && (
-                      <div role="note" style={{ fontSize: '0.8rem', color: '#fbbf24', fontWeight: 700 }}>
+                      <div role="note" style={{ fontSize: '0.8rem', color: 'var(--warning)', fontWeight: 700 }}>
                         {tr('kycSharedNumbers', { count: p.kyc!.shared_with_profiles.length })}
                       </div>
                     )}
                     {!app && (
-                      <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>{tr('kycMaskedHint')}</div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{tr('kycMaskedHint')}</div>
                     )}
                     {/* DOB & Gender */}
                     {(kd.date_of_birth || kd.gender) && (
                       <div style={{
                         display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-                        background: 'rgba(255,255,255,0.04)', borderRadius: 10, padding: '0.4rem 0.8rem',
-                        fontSize: '0.8rem', color: '#cbd5e1',
+                        background: 'var(--overlay-1)', borderRadius: 10, padding: '0.4rem 0.8rem',
+                        fontSize: '0.8rem', color: 'var(--text-secondary)',
                       }}>
-                        <Calendar size={14} color="#f59e0b" />
+                        <Calendar size={14} color="var(--warning)" />
                         <span>{tr('dob', { nA: kd.date_of_birth || 'N/A', notSpecified: kd.gender || 'Not specified' })}</span>
                       </div>
                     )}
@@ -438,8 +438,8 @@ export default function AdminKycPage() {
                     {(kd.education_level || kd.institution) && (
                       <div style={{
                         display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-                        background: 'rgba(255,255,255,0.04)', borderRadius: 10, padding: '0.4rem 0.8rem',
-                        fontSize: '0.8rem', color: '#cbd5e1',
+                        background: 'var(--overlay-1)', borderRadius: 10, padding: '0.4rem 0.8rem',
+                        fontSize: '0.8rem', color: 'var(--text-secondary)',
                       }}>
                         <Award size={14} color="#a855f7" />
                         <span>{kd.education_level || tr('degree')} {kd.institution ? `— ${kd.institution}` : ''}</span>
@@ -449,24 +449,24 @@ export default function AdminKycPage() {
 
                   {/* Document Inspection Gallery */}
                   <div>
-                    <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.6rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                      <ShieldCheck size={14} color="#d4af37" />{' '}{tr('officialVerificationDocumentsBiometric')}
+                    <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.6rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <ShieldCheck size={14} color="var(--gold)" />{' '}{tr('officialVerificationDocumentsBiometric')}
                     </div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
                       {/* Front ID Card */}
                       <div style={{
-                        background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)',
+                        background: 'var(--overlay-1)', border: '1px solid var(--card-border)',
                         borderRadius: 12, padding: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.5rem',
                       }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#34d399' }}>
+                          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--success)' }}>
                             {tr('idFaydaFront')}
                           </span>
                           {docs.id_front?.url && (
                             <button
                               onClick={() => setDocModal({ url: docs.id_front!.url!, title: `${legalName} — National ID Front` })}
-                              style={{ background: 'none', border: 'none', color: '#818cf8', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 3 }}
+                              style={{ background: 'none', border: 'none', color: 'var(--info)', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 3 }}
                             >
                               <Eye size={12} />{' '}{tr('inspect')}
                             </button>
@@ -475,12 +475,12 @@ export default function AdminKycPage() {
                         {docs.id_front?.url ? (
                           <div role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
                             onClick={() => setDocModal({ url: docs.id_front!.url!, title: `${legalName} — National ID Front` })}
-                            style={{ height: 110, borderRadius: 8, overflow: 'hidden', background: '#020617', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                            style={{ height: 110, borderRadius: 8, overflow: 'hidden', background: 'var(--bg-primary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                           >
                             <img src={docs.id_front.url} alt={tr('idFront')} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                           </div>
                         ) : (
-                          <div style={{ height: 110, borderRadius: 8, background: 'rgba(255,255,255,0.02)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '0.75rem' }}>
+                          <div style={{ height: 110, borderRadius: 8, background: 'var(--overlay-1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '0.75rem' }}>
                             {tr('notUploaded')}
                           </div>
                         )}
@@ -488,17 +488,17 @@ export default function AdminKycPage() {
 
                       {/* Back ID Card */}
                       <div style={{
-                        background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)',
+                        background: 'var(--overlay-1)', border: '1px solid var(--card-border)',
                         borderRadius: 12, padding: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.5rem',
                       }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#818cf8' }}>
+                          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--info)' }}>
                             {tr('idFaydaBack')}
                           </span>
                           {docs.id_back?.url && (
                             <button
                               onClick={() => setDocModal({ url: docs.id_back!.url!, title: `${legalName} — National ID Back` })}
-                              style={{ background: 'none', border: 'none', color: '#818cf8', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 3 }}
+                              style={{ background: 'none', border: 'none', color: 'var(--info)', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 3 }}
                             >
                               <Eye size={12} />{' '}{tr('inspect')}
                             </button>
@@ -507,12 +507,12 @@ export default function AdminKycPage() {
                         {docs.id_back?.url ? (
                           <div role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
                             onClick={() => setDocModal({ url: docs.id_back!.url!, title: `${legalName} — National ID Back` })}
-                            style={{ height: 110, borderRadius: 8, overflow: 'hidden', background: '#020617', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                            style={{ height: 110, borderRadius: 8, overflow: 'hidden', background: 'var(--bg-primary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                           >
                             <img src={docs.id_back.url} alt={tr('idBack')} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                           </div>
                         ) : (
-                          <div style={{ height: 110, borderRadius: 8, background: 'rgba(255,255,255,0.02)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '0.75rem' }}>
+                          <div style={{ height: 110, borderRadius: 8, background: 'var(--overlay-1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '0.75rem' }}>
                             {tr('notUploaded')}
                           </div>
                         )}
@@ -520,17 +520,17 @@ export default function AdminKycPage() {
 
                       {/* Verification Selfie */}
                       <div style={{
-                        background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)',
+                        background: 'var(--overlay-1)', border: '1px solid var(--card-border)',
                         borderRadius: 12, padding: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.5rem',
                       }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#fbbf24' }}>
+                          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--warning)' }}>
                             {tr('verificationSelfie')}
                           </span>
                           {docs.selfie?.url && (
                             <button
                               onClick={() => setDocModal({ url: docs.selfie!.url!, title: `${legalName} — Verification Selfie` })}
-                              style={{ background: 'none', border: 'none', color: '#818cf8', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 3 }}
+                              style={{ background: 'none', border: 'none', color: 'var(--info)', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 3 }}
                             >
                               <Eye size={12} />{' '}{tr('inspect')}
                             </button>
@@ -539,12 +539,12 @@ export default function AdminKycPage() {
                         {docs.selfie?.url ? (
                           <div role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
                             onClick={() => setDocModal({ url: docs.selfie!.url!, title: `${legalName} — Verification Selfie` })}
-                            style={{ height: 110, borderRadius: 8, overflow: 'hidden', background: '#020617', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                            style={{ height: 110, borderRadius: 8, overflow: 'hidden', background: 'var(--bg-primary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                           >
                             <img src={docs.selfie.url} alt={tr('verificationSelfie2')} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                           </div>
                         ) : (
-                          <div style={{ height: 110, borderRadius: 8, background: 'rgba(255,255,255,0.02)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '0.75rem' }}>
+                          <div style={{ height: 110, borderRadius: 8, background: 'var(--overlay-1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '0.75rem' }}>
                             {tr('notUploaded')}
                           </div>
                         )}
@@ -552,17 +552,17 @@ export default function AdminKycPage() {
 
                       {/* Certificate / Degree */}
                       <div style={{
-                        background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)',
+                        background: 'var(--overlay-1)', border: '1px solid var(--card-border)',
                         borderRadius: 12, padding: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.5rem',
                       }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#d4af37' }}>
+                          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--gold)' }}>
                             {tr('degreeCertificate')}
                           </span>
                           {docs.certificate?.url && (
                             <button
                               onClick={() => setDocModal({ url: docs.certificate!.url!, title: `${legalName} — Degree / Certificate` })}
-                              style={{ background: 'none', border: 'none', color: '#818cf8', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 3 }}
+                              style={{ background: 'none', border: 'none', color: 'var(--info)', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 3 }}
                             >
                               <Eye size={12} />{' '}{tr('inspect')}
                             </button>
@@ -571,10 +571,10 @@ export default function AdminKycPage() {
                         {docs.certificate?.url ? (
                           <div role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
                             onClick={() => setDocModal({ url: docs.certificate!.url!, title: `${legalName} — Degree / Certificate` })}
-                            style={{ height: 110, borderRadius: 8, overflow: 'hidden', background: '#020617', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                            style={{ height: 110, borderRadius: 8, overflow: 'hidden', background: 'var(--bg-primary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                           >
                             {docs.certificate.url.match(/\.pdf($|\?)/i) ? (
-                              <div style={{ color: '#d4af37', textAlign: 'center', padding: '0.5rem' }}>
+                              <div style={{ color: 'var(--gold)', textAlign: 'center', padding: '0.5rem' }}>
                                 <FileText size={32} style={{ margin: '0 auto 4px' }} />
                                 <span style={{ fontSize: '0.75rem' }}>{tr('viewPdfDocument')}</span>
                               </div>
@@ -583,7 +583,7 @@ export default function AdminKycPage() {
                             )}
                           </div>
                         ) : (
-                          <div style={{ height: 110, borderRadius: 8, background: 'rgba(255,255,255,0.02)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '0.75rem' }}>
+                          <div style={{ height: 110, borderRadius: 8, background: 'var(--overlay-1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '0.75rem' }}>
                             {tr('notUploaded')}
                           </div>
                         )}
@@ -594,15 +594,15 @@ export default function AdminKycPage() {
                   {/* Extra Documents Link Bar if any */}
                   {p.signedKycDocs && p.signedKycDocs.length > 0 && (
                     <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', paddingTop: '0.25rem' }}>
-                      <span style={{ fontSize: '0.75rem', color: '#64748b' }}>{tr('allAttachedFiles')}</span>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{tr('allAttachedFiles')}</span>
                       {p.signedKycDocs.map((doc, idx) => (
                         <button
                           key={idx}
                           onClick={() => doc.url && setDocModal({ url: doc.url, title: `Document #${idx + 1}` })}
                           style={{
                             padding: '0.35rem 0.75rem', borderRadius: 8,
-                            background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)',
-                            color: '#818cf8', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 600,
+                            background: 'var(--overlay-1)', border: '1px solid var(--card-border)',
+                            color: 'var(--info)', fontSize: '0.75rem', cursor: 'pointer', fontWeight: 600,
                             display: 'flex', alignItems: 'center', gap: '0.3rem',
                           }}
                         >
@@ -614,8 +614,8 @@ export default function AdminKycPage() {
 
                   {/* Applicant Notes / Qualifications */}
                   {(kd.notes || p.bio) && (
-                    <div style={{ background: 'rgba(255,255,255,0.02)', borderRadius: 10, padding: '0.85rem 1rem', fontSize: '0.82rem', color: '#cbd5e1' }}>
-                      <strong style={{ color: '#94a3b8' }}>{tr('applicantStatement')}{' '}</strong>
+                    <div style={{ background: 'var(--overlay-1)', borderRadius: 10, padding: '0.85rem 1rem', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                      <strong style={{ color: 'var(--text-secondary)' }}>{tr('applicantStatement')}{' '}</strong>
                       {kd.notes || p.bio}
                     </div>
                   )}
@@ -624,10 +624,10 @@ export default function AdminKycPage() {
                   {p.kyc_rejection_reason && (
                     <div style={{
                       background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.25)',
-                      borderRadius: 10, padding: '0.75rem 1rem', fontSize: '0.82rem', color: '#fca5a5',
+                      borderRadius: 10, padding: '0.75rem 1rem', fontSize: '0.82rem', color: 'var(--error)',
                     }}>
                       <strong>{tr('previousReviewFeedback')}{' '}</strong> {p.kyc_rejection_reason}
-                      {p.kyc_reviewed_by && <span style={{ color: '#94a3b8', marginInlineStart: '0.5rem' }}>{tr('by', { reviewedBy: p.kyc_reviewed_by ?? '' })}</span>}
+                      {p.kyc_reviewed_by && <span style={{ color: 'var(--text-secondary)', marginInlineStart: '0.5rem' }}>{tr('by', { reviewedBy: p.kyc_reviewed_by ?? '' })}</span>}
                     </div>
                   )}
                 </div>

@@ -50,7 +50,7 @@ export default function AdminLedgerPage() {
             placeholder={tr('searchTxrefOrEmail')}
             value={txSearch}
             onChange={(e) => { setTxSearch(e.target.value); setPage(1); }}
-            style={{ minWidth: 260, padding: '0.75rem 1rem', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#f8fafc', outline: 'none' }}
+            style={{ minWidth: 260, padding: '0.75rem 1rem', background: 'var(--overlay-1)', border: '1px solid var(--card-border)', borderRadius: 10, color: 'var(--text-primary)', outline: 'none' }}
           />
           <button
             onClick={handleExportCsv}
@@ -60,8 +60,8 @@ export default function AdminLedgerPage() {
           </button>
         </div>
 
-        <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, overflow: 'hidden' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 120px 120px 100px', padding: '0.85rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
+        <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 16, overflow: 'hidden' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 120px 120px 100px', padding: '0.85rem 1.25rem', borderBottom: '1px solid var(--card-border)', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
             <span>{tr('txReference')}</span>
             <span>{tr('payer')}</span>
             <span>{tr('amount')}</span>
@@ -70,10 +70,10 @@ export default function AdminLedgerPage() {
           </div>
           {transactions.map((t) => (
             <div key={t.id} style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.2fr 120px 120px 100px', padding: '0.9rem 1.25rem', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-              <div style={{ fontWeight: 700, fontSize: '0.85rem', color: '#f8fafc', fontFamily: 'monospace' }}>{t.provider_tx_ref || t.id.slice(0, 13)}</div>
-              <div style={{ fontSize: '0.82rem', color: '#94a3b8' }}>{t.user?.email || tr('guest')}</div>
-              <div style={{ fontWeight: 700, color: '#34d399' }}>{tr('etb4', { tAmount: Number(t.amount) })}</div>
-              <div style={{ fontSize: '0.82rem', color: '#d4af37' }}>{tr('etb5', { platformFee: Number(t.platform_fee) })}</div>
+              <div style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--text-primary)', fontFamily: 'monospace' }}>{t.provider_tx_ref || t.id.slice(0, 13)}</div>
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{t.user?.email || tr('guest')}</div>
+              <div style={{ fontWeight: 700, color: 'var(--success)' }}>{tr('etb4', { tAmount: Number(t.amount) })}</div>
+              <div style={{ fontSize: '0.82rem', color: 'var(--gold)' }}>{tr('etb5', { platformFee: Number(t.platform_fee) })}</div>
               <div style={{ fontSize: '0.75rem', fontWeight: 700, color: t.status === 'paid' ? '#34d399' : '#f59e0b', textTransform: 'uppercase' }}>{t.status}</div>
             </div>
           ))}

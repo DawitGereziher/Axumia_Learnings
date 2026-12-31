@@ -56,13 +56,13 @@ export default function AdminCoursesPage() {
             placeholder={tr('searchCourseTitle')}
             value={courseSearch}
             onChange={(e) => { setCourseSearch(e.target.value); setPage(1); }}
-            style={{ flex: 1, minWidth: 240, padding: '0.75rem 1rem', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#f8fafc', outline: 'none' }}
+            style={{ flex: 1, minWidth: 240, padding: '0.75rem 1rem', background: 'var(--overlay-1)', border: '1px solid var(--card-border)', borderRadius: 10, color: 'var(--text-primary)', outline: 'none' }}
           />
           <select
             aria-label={tr('filterByStatus')}
             value={courseStatusFilter}
             onChange={(e) => { setCourseStatusFilter(e.target.value); setPage(1); }}
-            style={{ padding: '0.75rem 1rem', background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#f8fafc', outline: 'none' }}
+            style={{ padding: '0.75rem 1rem', background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 10, color: 'var(--text-primary)', outline: 'none' }}
           >
             <option value="">{tr('allStatuses')}</option>
             <option value="published">{tr('published')}</option>
@@ -71,8 +71,8 @@ export default function AdminCoursesPage() {
           </select>
         </div>
 
-        <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, overflow: 'hidden' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 100px 100px 200px', padding: '0.85rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
+        <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 16, overflow: 'hidden' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 100px 100px 200px', padding: '0.85rem 1.25rem', borderBottom: '1px solid var(--card-border)', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
             <span>{tr('courseTitle')}</span>
             <span>{tr('instructor')}</span>
             <span>{tr('price')}</span>
@@ -81,9 +81,9 @@ export default function AdminCoursesPage() {
           </div>
           {courses.map((c) => (
             <div key={c.id} style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 100px 100px 200px', padding: '0.9rem 1.25rem', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-              <div style={{ fontWeight: 700, color: '#f8fafc' }}>{c.title}</div>
-              <div style={{ fontSize: '0.82rem', color: '#94a3b8' }}>{c.instructor?.user?.email}</div>
-              <div style={{ fontWeight: 700, color: '#d4af37', fontSize: '0.85rem' }}>{Number(c.price) === 0 ? tr('free') : tr('etb3', { cPrice: Number(c.price) })}</div>
+              <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{c.title}</div>
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{c.instructor?.user?.email}</div>
+              <div style={{ fontWeight: 700, color: 'var(--gold)', fontSize: '0.85rem' }}>{Number(c.price) === 0 ? tr('free') : tr('etb3', { cPrice: Number(c.price) })}</div>
               <div style={{ fontSize: '0.75rem', fontWeight: 700, color: c.status === 'published' ? '#34d399' : '#f59e0b', textTransform: 'capitalize' }}>{c.status}</div>
               <div style={{ display: 'flex', gap: '0.4rem' }}>
                 {c.status !== 'published' && (
@@ -92,11 +92,11 @@ export default function AdminCoursesPage() {
                   </button>
                 )}
                 {c.status !== 'archived' && (
-                  <button onClick={() => handleCourseStatus(c.id, 'archived')} style={{ padding: '0.3rem 0.6rem', borderRadius: 6, background: 'rgba(245,158,11,0.2)', border: '1px solid rgba(245,158,11,0.4)', color: '#f59e0b', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}>
+                  <button onClick={() => handleCourseStatus(c.id, 'archived')} style={{ padding: '0.3rem 0.6rem', borderRadius: 6, background: 'rgba(245,158,11,0.2)', border: '1px solid rgba(245,158,11,0.4)', color: 'var(--warning)', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}>
                     {tr('archive')}
                   </button>
                 )}
-                <button onClick={() => handleDeleteCourse(c.id)} style={{ padding: '0.3rem 0.6rem', borderRadius: 6, background: 'rgba(239,68,68,0.2)', border: '1px solid rgba(239,68,68,0.4)', color: '#ef4444', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}>
+                <button onClick={() => handleDeleteCourse(c.id)} style={{ padding: '0.3rem 0.6rem', borderRadius: 6, background: 'rgba(239,68,68,0.2)', border: '1px solid rgba(239,68,68,0.4)', color: 'var(--error)', fontWeight: 700, fontSize: '0.75rem', cursor: 'pointer' }}>
                   {tr('delete')}
                 </button>
               </div>

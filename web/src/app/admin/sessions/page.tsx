@@ -76,12 +76,12 @@ export default function AdminSessionFlagsPage() {
   return (
     <div>
       <h2 style={{ fontWeight: 800, fontSize: '1.25rem', marginBottom: '0.4rem' }}>{tr('sessionFlagsTitle')}</h2>
-      <p style={{ color: '#94a3b8', fontSize: '0.88rem', marginBottom: '1.25rem' }}>{tr('sessionFlagsIntro')}</p>
+      <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', marginBottom: '1.25rem' }}>{tr('sessionFlagsIntro')}</p>
       <div style={{ ...panel, overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
           <caption className="sr-only">{tr('sessionFlagsTitle')}</caption>
           <thead>
-            <tr style={{ textAlign: 'left', color: '#94a3b8', textTransform: 'uppercase', fontSize: '0.72rem' }}>
+            <tr style={{ textAlign: 'left', color: 'var(--text-secondary)', textTransform: 'uppercase', fontSize: '0.72rem' }}>
               <th scope="col" style={{ padding: '0.8rem 1rem' }}>{tr('sessionBooked')}</th>
               <th scope="col" style={{ padding: '0.8rem 1rem' }}>{tr('instructor')}</th>
               <th scope="col" style={{ padding: '0.8rem 1rem' }}>{tr('student')}</th>
@@ -91,13 +91,13 @@ export default function AdminSessionFlagsPage() {
           </thead>
           <tbody>
             {rows.map((s) => (
-              <tr key={s.id} style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                <td style={{ padding: '0.75rem 1rem', color: '#cbd5e1' }}>{when(s.slot?.starts_at)}</td>
-                <td style={{ padding: '0.75rem 1rem', color: '#f8fafc' }}>{name(s.instructor?.user)}</td>
-                <td style={{ padding: '0.75rem 1rem', color: '#cbd5e1' }}>{name(s.student)}</td>
-                <td style={{ padding: '0.75rem 1rem', color: '#f59e0b' }}>
+              <tr key={s.id} style={{ borderTop: '1px solid var(--card-border)' }}>
+                <td style={{ padding: '0.75rem 1rem', color: 'var(--text-secondary)' }}>{when(s.slot?.starts_at)}</td>
+                <td style={{ padding: '0.75rem 1rem', color: 'var(--text-primary)' }}>{name(s.instructor?.user)}</td>
+                <td style={{ padding: '0.75rem 1rem', color: 'var(--text-secondary)' }}>{name(s.student)}</td>
+                <td style={{ padding: '0.75rem 1rem', color: 'var(--warning)' }}>
                   {tr(`sessionFlag.${s.session_flag ?? 'other'}`)}
-                  <span style={{ display: 'block', color: '#94a3b8', fontSize: '0.75rem' }}>
+                  <span style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.75rem' }}>
                     {s.session_started_at
                       ? tr('sessionRan', { start: when(s.session_started_at), minutes: s.session_duration_m ?? 0 })
                       : tr('sessionNeverStarted')}
@@ -120,7 +120,7 @@ export default function AdminSessionFlagsPage() {
           </tbody>
         </table>
         {!loading && rows.length === 0 && (
-          <p style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8', margin: 0 }}>{tr('noFlaggedSessions')}</p>
+          <p style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', margin: 0 }}>{tr('noFlaggedSessions')}</p>
         )}
         {loading && (
           <div style={{ display: 'flex', justifyContent: 'center', padding: '1.5rem' }}>

@@ -16,7 +16,16 @@ import {
   HttpStatus,
   BadRequestException,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { AdminAlertsService } from '../notifications/admin-alerts.service';
+import {
+  ModerateReviewDto,
+  ReportReviewDto,
+  REPORTS_TO_FLAG,
+  ReviewReportDecisionDto,
+} from './dto/moderation.dto';
 import { DAuthGuard } from '../common/guards/d-auth.guard';
 import { ReviewValidationService } from './review-validation.service';
 import { ReviewManagementService } from './review-management.service';
@@ -38,6 +47,7 @@ export class ReviewsController {
     private instructorResponse: InstructorResponseService,
     private reviewsService: ReviewsService,
     private prisma: PrismaService,
+    @Optional() private readonly adminAlerts?: AdminAlertsService,
   ) {}
 
   /** Responses belong to the instructor profile, not the user account. */
@@ -168,10 +178,16 @@ export class ReviewsController {
           : isFeatured === 'false'
             ? false
             : undefined,
-      min_rating: minRating ? parseInt(minRating) : undefined,
-      sort_by: sortBy || 'recent',
-      limit: limit ? parseInt(limit) : 10,
-      offset: offset ? parseInt(offset) : 0,
+      min_rating:
+        minRating && /^[1-5]$/.test(minRating) ? Number(minRating) : undefined,
+      sort_by: (
+        ['recent', 'helpful', 'rating_high', 'rating_low'] as const
+      ).includes(sortBy as 'recent')
+        ? sortBy
+        : 'recent',
+      // At most 50 a page, so one request can't pull every review
+      limit: Math.min(50, Math.max(1, Number.parseInt(limit ?? '', 10) || 10)),
+      offset: Math.max(0, Number.parseInt(offset ?? '', 10) || 0),
     };
 
     return this.reviewManagement.getCourseReviews(courseId, filters);
@@ -288,6 +304,12 @@ export class ReviewsController {
    * Create a course review
    */
   @Post('course/:courseId')
+  // Limits count per network address, which many people can share on a mobile network, so they
+  // only stop bursts; one review per course and one open report per person are kept by the data
+  @Throttle({
+    short: { limit: 5, ttl: 1000 },
+    long: { limit: 30, ttl: 60_000 },
+  })
   @RequireParticipation()
   @RequireVerifiedEmail()
   @UseGuards(DAuthGuard)
@@ -365,6 +387,10 @@ export class ReviewsController {
    * Vote on a review as helpful
    */
   @Post(':reviewId/helpful')
+  @Throttle({
+    short: { limit: 5, ttl: 1000 },
+    long: { limit: 30, ttl: 60_000 },
+  })
   async voteReviewHelpful(@Request() req, @Param('reviewId') reviewId: string) {
     const userId = req.user.id;
     await this.assertReviewExists(reviewId);
@@ -421,20 +447,24 @@ export class ReviewsController {
    */
   @Post(':reviewId/report')
   @HttpCode(HttpStatus.CREATED)
+  @Throttle({
+    short: { limit: 5, ttl: 1000 },
+    long: { limit: 30, ttl: 60_000 },
+  })
   async reportReview(
     @Request() req,
     @Param('reviewId') reviewId: string,
-    @Body()
-    reportData: {
-      reason: string;
-      description?: string;
-    },
+    @Body() reportData: ReportReviewDto,
   ) {
     const userId = req.user.id;
     await this.assertReviewExists(reviewId);
-    const reason = (reportData?.reason ?? '').trim();
-    if (!reason) {
-      throw new BadRequestException('A reason is required');
+    const reason = reportData.reason;
+    const own = await this.prisma.courseReview.findFirst({
+      where: { id: reviewId, user_id: userId },
+      select: { id: true },
+    });
+    if (own) {
+      throw new BadRequestException("You can't report your own review");
     }
     const open = await this.prisma.reviewReport.findFirst({
       where: { review_id: reviewId, reporter_id: userId, status: 'pending' },
@@ -448,13 +478,35 @@ export class ReviewsController {
       data: {
         review_id: reviewId,
         reporter_id: userId,
-        reason: reason.slice(0, 100),
-        description: reportData.description?.slice(0, 2000),
+        reason,
+        description: reportData.description?.trim() || null,
         status: 'pending',
       },
     });
 
-    return { success: true, report };
+    // Several people reporting it puts it at the top of the moderation queue (part 22)
+    const reporters = await this.prisma.reviewReport.findMany({
+      where: { review_id: reviewId, status: 'pending' },
+      distinct: ['reporter_id'],
+      select: { reporter_id: true },
+    });
+    if (reporters.length === REPORTS_TO_FLAG) {
+      await this.prisma.courseReview.update({
+        where: { id: reviewId },
+        data: { is_flagged: true },
+      });
+      await this.adminAlerts
+        ?.alert({
+          type: 'admin_review_reported',
+          title: 'A review was reported several times',
+          body: `${REPORTS_TO_FLAG} people reported the same course review. It is waiting in Reports.`,
+          link: '/admin/reports',
+          area: 'support',
+        })
+        .catch(() => undefined);
+    }
+
+    return { success: true, report: { id: report.id, status: report.status } };
   }
 
   // ─────────────────────────────────────────────────────────────────
@@ -480,6 +532,10 @@ export class ReviewsController {
    * Add comment to a review
    */
   @Post(':reviewId/comments')
+  @Throttle({
+    short: { limit: 5, ttl: 1000 },
+    long: { limit: 30, ttl: 60_000 },
+  })
   @RequireParticipation()
   @RequireVerifiedEmail()
   @HttpCode(HttpStatus.CREATED)
@@ -655,16 +711,14 @@ export class ReviewsController {
   async moderateReview(
     @Request() req,
     @Param('reviewId') reviewId: string,
-    @Body()
-    moderationData: {
-      action: 'hide' | 'show' | 'feature';
-    },
+    @Body() moderationData: ModerateReviewDto,
   ) {
     const moderatorId = req.user.id;
     await this.reviewManagement.moderateReview(
       reviewId,
       moderationData.action,
       moderatorId,
+      moderationData.reason,
     );
     return { success: true };
   }
@@ -706,6 +760,7 @@ export class ReviewsController {
       where: {
         status: 'pending',
       },
+      take: 200,
       include: {
         review: {
           include: {
@@ -753,11 +808,7 @@ export class ReviewsController {
   async reviewReport(
     @Request() req,
     @Param('reportId') reportId: string,
-    @Body()
-    reviewData: {
-      status: 'approved' | 'rejected' | 'resolved';
-      resolution?: string;
-    },
+    @Body() reviewData: ReviewReportDecisionDto,
   ) {
     const reviewedBy = req.user.id;
 
