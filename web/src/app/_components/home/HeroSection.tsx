@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Search, CheckCircle2, ShieldCheck, Award } from 'lucide-react';
@@ -134,19 +135,15 @@ export function HeroSection({ courseCount = 0 }: { courseCount?: number }) {
                 boxShadow: '0 20px 45px rgba(0,0,0,0.22)',
                 border: '4px solid rgba(255,255,255,0.2)',
               }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                {/* The largest thing on the first screen: loaded first, resized and sent as AVIF or WebP */}
+                <Image
                   src="/assets/hero.png"
                   alt=""
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                  }}
-                  onError={(e) => {
-                    e.currentTarget.onerror = null;
-                    e.currentTarget.src = '/assets/course-icon.png';
-                  }}
+                  width={420}
+                  height={420}
+                  priority
+                  sizes="(max-width: 875px) 280px, 420px"
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 />
               </div>
             </div>

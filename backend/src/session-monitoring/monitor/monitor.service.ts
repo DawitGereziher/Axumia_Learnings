@@ -309,15 +309,23 @@ export class MonitorService {
 
   async getAllMonitoredSessions(filters: {
     flag?: string;
+    /** Only sessions with a flag still set (payout held) */
+    flagged?: boolean;
     platform?: string;
     fromDate?: Date;
     toDate?: Date;
     page?: number;
     limit?: number;
   }) {
-    const { flag, platform, fromDate, toDate, page = 1, limit = 20 } = filters;
+    const { flag, flagged, platform, fromDate, toDate } = filters;
+    const page = Math.max(Math.floor(filters.page ?? 1) || 1, 1);
+    const limit = Math.min(
+      Math.max(Math.floor(filters.limit ?? 20) || 20, 1),
+      100,
+    );
     const where: any = {};
     if (flag) where.session_flag = flag;
+    else if (flagged) where.session_flag = { not: null };
     if (platform) where.platform = platform;
     if (fromDate || toDate) {
       where.created_at = {};
@@ -464,7 +472,8 @@ export class MonitorService {
         type: 'admin_session_flag',
         title: 'Tutoring session needs review',
         body: `Booking ${bookingId} needs review: ${reason}. The instructor's payout is held until an admin clears the flag.`,
-        link: '/admin',
+        link: '/admin/sessions',
+        area: 'support',
       });
     } catch (err) {
       this.logger.error(

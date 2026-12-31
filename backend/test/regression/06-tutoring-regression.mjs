@@ -12,6 +12,7 @@
 
 import { fileURLToPath } from 'url';
 import path from 'path';
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from './lib/admin.mjs';
 
 const args = process.argv.slice(2);
 const getArg = (flag, def) => {
@@ -131,8 +132,8 @@ export async function runTutoringRegression() {
   await test('Authenticate administrator via /auth/login', async () => {
     const res = await req('POST', '/auth/login', {
       body: {
-        email: 'dawitgebreegziabiher@outlook.com',
-        password: '12345678',
+        email: ADMIN_EMAIL,
+        password: ADMIN_PASSWORD,
       },
     });
     assert(res.status === 200, `Admin login failed: ${res.status}`);
@@ -412,8 +413,8 @@ export async function runTutoringRegression() {
         'Meeting link mismatch',
       );
       assert(
-        res.body?.platform === 'google_meet',
-        'Platform must be detected as google_meet',
+        res.body?.platform === 'google',
+        'Platform must be detected as google',
       );
     }
   });

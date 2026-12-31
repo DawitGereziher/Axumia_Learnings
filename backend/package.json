@@ -19,8 +19,8 @@
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "test:int": "jest --config ./test/jest-int.json --runInBand",
-    "test:regression": "jest --config ./test/jest-regression.json",
     "test:api": "node test/regression/run-all.mjs",
+    "test:api:seed": "node test/regression/seed-admin.mjs",
     "lint:fix": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
     "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\"",
     "typecheck": "tsc --noEmit",
@@ -64,7 +64,7 @@
     "helmet": "^8.3.0",
     "ioredis": "^5.11.1",
     "jsonwebtoken": "^9.0.3",
-    "nodemailer": "^9.0.3",
+    "nodemailer": "^11.4.1",
     "passport": "^0.7.0",
     "passport-apple": "^2.0.2",
     "passport-facebook": "^3.0.0",
@@ -105,7 +105,7 @@
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^5.7.3",
-    "typescript-eslint": "^8.20.0"
+    "typescript-eslint": "~8.72.0"
   },
   "jest": {
     "moduleFileExtensions": [
@@ -119,12 +119,34 @@
       "^.+\\.ts$": "ts-jest"
     },
     "collectCoverageFrom": [
-      "**/*.ts"
+      "**/*.ts",
+      "!**/*.int-spec.ts",
+      "!**/*.module.ts",
+      "!**/dto/**",
+      "!main.ts"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "lines": 39,
+        "statements": 39,
+        "functions": 29,
+        "branches": 27
+      }
+    },
+    "coverageReporters": [
+      "text-summary",
+      "json-summary",
+      "lcov"
     ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node",
     "modulePaths": [
       "<rootDir>/../node_modules"
     ]
+  },
+  "overrides": {
+    "effect": "^3.22.6",
+    "mysql2": "^3.27.0",
+    "semver": "^7.8.6"
   }
 }

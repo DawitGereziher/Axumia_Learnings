@@ -104,7 +104,7 @@ function RegisterContent() {
                 background: isInstructor ? 'rgba(253, 224, 71, 0.2)' : 'rgba(253, 224, 71, 0.15)',
                 border: '1px solid rgba(253, 224, 71, 0.3)',
                 borderRadius: 999, padding: '5px 14px', fontSize: '0.72rem',
-                color: '#fde047', fontWeight: 800, letterSpacing: '0.18em', textTransform: 'uppercase',
+                color: 'var(--highlight-text)', fontWeight: 800, letterSpacing: '0.18em', textTransform: 'uppercase',
               }}>
                 {isInstructor ? t('educatorEyebrow') : t('studentEyebrow')}
               </span>
@@ -112,11 +112,11 @@ function RegisterContent() {
             <h2 style={{
               fontFamily: 'Outfit, sans-serif', fontWeight: 800,
               fontSize: 'clamp(1.8rem, 3.2vw, 2.6rem)',
-              color: '#ffffff', lineHeight: 1.2, marginBottom: '1rem',
+              color: 'var(--text-primary)', lineHeight: 1.2, marginBottom: '1rem',
             }}>
               {t.rich(isInstructor ? 'joinInstructorHeadline' : 'joinStudentHeadline', {
                 br: () => <br />,
-                hl: (chunks) => <Highlight color="#fde047">{chunks}</Highlight>,
+                hl: (chunks) => <Highlight color="var(--highlight-text)">{chunks}</Highlight>,
               })}
             </h2>
             <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '0.92rem', lineHeight: 1.65, marginBottom: '1.75rem', maxWidth: 380 }}>
@@ -130,7 +130,7 @@ function RegisterContent() {
                 : [t('joinStudentPoint1'), t('joinStudentPoint2', { value: 5000 }), t('joinStudentPoint3'), t('joinStudentPoint4')]
               ).map(item => (
                 <div key={item} style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'rgba(255,255,255,0.92)', fontSize: '0.88rem', fontWeight: 600 }}>
-                  <CheckCircle2 size={16} color="#fde047" aria-hidden="true" style={{ flexShrink: 0 }} />
+                  <CheckCircle2 size={16} color="var(--highlight-text)" aria-hidden="true" style={{ flexShrink: 0 }} />
                   {item}
                 </div>
               ))}
@@ -277,7 +277,7 @@ function RegisterContent() {
               {error && (
                 <div role="alert" style={{
                   background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)',
-                  borderRadius: 6, padding: '0.7rem 1rem', color: '#f87171', fontSize: '0.85rem',
+                  borderRadius: 6, padding: '0.7rem 1rem', color: 'var(--error)', fontSize: '0.85rem',
                 }}>
                   {error}
                 </div>

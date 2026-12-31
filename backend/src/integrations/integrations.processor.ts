@@ -1,4 +1,5 @@
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
+import { workerOptions } from '../config/app-role';
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Job, Queue } from 'bullmq';
 import {
@@ -11,7 +12,7 @@ import { LtiLaunchService } from '../lti/lti-launch.service';
 import { XapiService } from './xapi.service';
 
 /** The only consumer of the `integrations` queue: sends xAPI statements and LTI scores. */
-@Processor(QUEUE_INTEGRATIONS, { concurrency: 1 })
+@Processor(QUEUE_INTEGRATIONS, workerOptions({ concurrency: 1 }))
 export class IntegrationsProcessor extends WorkerHost {
   private readonly logger = new Logger(IntegrationsProcessor.name);
 

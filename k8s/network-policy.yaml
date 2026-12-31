@@ -1,0 +1,108 @@
+# Only the traffic the platform needs reaches each pod. Needs a network plugin that enforces
+# NetworkPolicy (Calico, Cilium, or the cloud provider's). Adjust the namespace labels below
+# if your ingress controller or Prometheus run elsewhere.
+#
+# Outbound traffic is left open: the API calls Chapa, the email provider, Cloudflare R2,
+# Google, Zoom and partner LMSs.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: ethiolearn
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress"]
+---
+# The ingress controller reaches the web app and the API.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-controller
+  namespace: ethiolearn
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: app, operator: In, values: ["web", "backend"] }
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - { protocol: TCP, port: 3000 }
+---
+# The web app's server-side code calls the API.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-web-to-backend
+  namespace: ethiolearn
+spec:
+  podSelector:
+    matchLabels:
+      app: backend
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: web
+      ports:
+        - { protocol: TCP, port: 3000 }
+---
+# Prometheus scrapes /metrics; the kubelet probes need no rule.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-prometheus
+  namespace: ethiolearn
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: app, operator: In, values: ["backend", "backend-worker"] }
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - { protocol: TCP, port: 3000 }
+---
+# Only the API, the workers, the migration job and the backup job reach the database.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-app-to-postgres
+  namespace: ethiolearn
+spec:
+  podSelector:
+    matchLabels:
+      app: postgres
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - { key: app, operator: In, values: ["backend", "backend-worker", "backend-migrate", "postgres-backup"] }
+      ports:
+        - { protocol: TCP, port: 5432 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-app-to-redis
+  namespace: ethiolearn
+spec:
+  podSelector:
+    matchLabels:
+      app: redis
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - { key: app, operator: In, values: ["backend", "backend-worker"] }
+      ports:
+        - { protocol: TCP, port: 6379 }

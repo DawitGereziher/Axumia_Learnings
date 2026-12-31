@@ -70,7 +70,7 @@ export default function NotificationBell({ id = 'nav-notifications-link' }: { id
       {unread > 0 && (
         <span aria-hidden="true" style={{
           position: 'absolute', top: -4, insetInlineEnd: -4, minWidth: 18, height: 18, padding: '0 5px',
-          borderRadius: 999, background: 'var(--error, #dc2626)', color: '#ffffff',
+          borderRadius: 999, background: 'var(--error, #dc2626)', color: 'var(--text-primary)',
           fontSize: '0.68rem', fontWeight: 700, lineHeight: '18px', textAlign: 'center',
         }}>
           {unread > 99 ? '99+' : unread}

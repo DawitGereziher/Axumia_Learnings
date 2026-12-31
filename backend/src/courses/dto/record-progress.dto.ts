@@ -31,18 +31,21 @@ export class RecordProgressDto {
 }
 
 export class AddQuestionDto {
-  @ApiProperty()
+  @ApiProperty({ maxLength: 200 })
   @IsString()
+  @MaxLength(200)
   title: string;
 
-  @ApiProperty()
+  @ApiProperty({ maxLength: 5000 })
   @IsString()
+  @MaxLength(5000)
   details: string;
 }
 
 export class AddAnswerDto {
-  @ApiProperty()
+  @ApiProperty({ maxLength: 5000 })
   @IsString()
+  @MaxLength(5000)
   answer: string;
 }
 

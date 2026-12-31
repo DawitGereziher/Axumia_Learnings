@@ -50,7 +50,7 @@ function OAuthSuccessInner() {
           border: '3px solid #0c3b2e', borderTopColor: 'transparent',
           animation: 'spin 0.8s linear infinite', margin: '0 auto 1rem',
         }} />
-        <p style={{ color: '#64748b', fontSize: '0.9rem' }}>{t('completingSignIn')}</p>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>{t('completingSignIn')}</p>
       </div>
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </main>

@@ -280,6 +280,9 @@ export class QuizAttemptsService {
       time_limit: quiz.time_limit,
       attempts_used: used,
       max_attempts: quiz.max_attempts,
+      saved_answers: Object.entries(
+        (attempt.saved_answers ?? {}) as Record<string, string>,
+      ).map(([question_id, answer]) => ({ question_id, answer })),
       questions: attempt.question_ids
         .map((id) => byId.get(id))
         .filter((q): q is NonNullable<typeof q> => !!q)
@@ -332,7 +335,11 @@ export class QuizAttemptsService {
         });
       }
 
-      if (this.isPastDeadline(attempt, now)) {
+      // Past the time limit, only the answers saved before it count; with none, nothing does
+      const lateSaved = this.isPastDeadline(attempt, now)
+        ? ((attempt.saved_answers ?? {}) as Record<string, string>)
+        : null;
+      if (lateSaved && Object.keys(lateSaved).length === 0) {
         await this.closeAsExpired(tx, attempt, now);
         return { attempt, expired: true as const };
       }
@@ -340,9 +347,15 @@ export class QuizAttemptsService {
       const key = (attempt.answer_key ?? {}) as unknown as AnswerKey;
       const orders = (attempt.option_orders ?? {}) as OptionOrders;
       const submitted = new Map<string, string>();
-      for (const a of dto.answers) {
-        if (!submitted.has(a.question_id))
-          submitted.set(a.question_id, a.answer);
+      if (lateSaved) {
+        for (const [qid, answer] of Object.entries(lateSaved)) {
+          submitted.set(qid, answer);
+        }
+      } else {
+        for (const a of dto.answers) {
+          if (!submitted.has(a.question_id))
+            submitted.set(a.question_id, a.answer);
+        }
       }
 
       let earned = 0;
@@ -410,6 +423,7 @@ export class QuizAttemptsService {
       return {
         attempt,
         expired: false as const,
+        fromSaved: !!lateSaved,
         graded,
         earned,
         total,
@@ -479,6 +493,12 @@ export class QuizAttemptsService {
       time_taken: timeTaken,
       attempts_left: attemptsLeft,
       review_available: reveal,
+      // Time ran out first, so the answers saved before then were graded
+      graded_saved_answers: outcome.fromSaved,
+      ...(outcome.fromSaved && {
+        message:
+          'Time ran out before you submitted, so the answers saved before then were graded',
+      }),
       answers: reveal
         ? outcome.graded.map((g) => {
             const entry = outcome.key[g.question_id];
@@ -488,16 +508,62 @@ export class QuizAttemptsService {
               answer: g.shown,
               is_correct: g.is_correct,
               explanation: entry.explanation,
-              correct_answer:
-                entry.type === 'text'
-                  ? entry.correct
-                  : order
-                    ? String(order.indexOf(Number(entry.correct)))
-                    : entry.correct,
+              correct_answer: shownCorrectAnswer(entry, order),
             };
           })
         : [],
     };
+  }
+
+  // ── Saving answers while the attempt is open ────────────────────────────────
+
+  /** Keeps the learner's answers on the open attempt; the last save wins. */
+  async saveAnswers(
+    userId: string,
+    quizId: string,
+    attemptId: string,
+    answers: { question_id: string; answer: string }[],
+  ) {
+    const now = new Date();
+    return this.prisma.$transaction(async (tx) => {
+      await this.lock(tx, quizId, userId);
+      const attempt = await tx.quizAttempt.findFirst({
+        where: { id: attemptId, quiz_id: quizId, user_id: userId },
+        select: {
+          status: true,
+          deadline_at: true,
+          question_ids: true,
+        },
+      });
+      if (!attempt) throw new NotFoundException('Attempt not found');
+      if (attempt.status !== ATTEMPT_STATUS.IN_PROGRESS) {
+        throw new ConflictException({
+          statusCode: 409,
+          code: 'QUIZ_ATTEMPT_CLOSED',
+          message: 'This attempt has already been submitted',
+        });
+      }
+      // Saves after the time limit (with no grace) don't count
+      if (attempt.deadline_at && now > attempt.deadline_at) {
+        throw new ConflictException({
+          statusCode: 409,
+          code: 'QUIZ_ATTEMPT_EXPIRED',
+          message: 'Time is up for this attempt',
+        });
+      }
+      const allowed = new Set(attempt.question_ids);
+      const saved: Record<string, string> = {};
+      for (const a of answers) {
+        if (allowed.has(a.question_id) && a.answer.trim() !== '') {
+          saved[a.question_id] = a.answer;
+        }
+      }
+      await tx.quizAttempt.update({
+        where: { id: attemptId },
+        data: { saved_answers: saved, saved_at: now },
+      });
+      return { saved: Object.keys(saved).length, saved_at: now };
+    });
   }
 
   // ── History ─────────────────────────────────────────────────────────────────
@@ -547,4 +613,21 @@ export class QuizAttemptsService {
       };
     });
   }
+}
+
+/** The right answer as the learner saw the options: indexes in shown order, or the text. */
+export function shownCorrectAnswer(
+  entry: AnswerKey[string],
+  order?: number[],
+): string {
+  if (entry.type === 'text' || !order) return entry.correct;
+  if (entry.type === 'multiple_select') {
+    return entry.correct
+      .split(',')
+      .map((c) => order.indexOf(Number(c)))
+      .filter((i) => i >= 0)
+      .sort((a, b) => a - b)
+      .join(',');
+  }
+  return String(order.indexOf(Number(entry.correct)));
 }

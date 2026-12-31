@@ -1,4 +1,5 @@
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
+import { workerOptions } from '../config/app-role';
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Job, Queue } from 'bullmq';
 import {
@@ -8,7 +9,7 @@ import {
 import { BookingsService } from './bookings.service';
 
 /** Consumer of the `bookings` queue: completes sessions that ended without a problem. */
-@Processor(QUEUE_BOOKINGS)
+@Processor(QUEUE_BOOKINGS, workerOptions())
 export class BookingsProcessor extends WorkerHost {
   private readonly logger = new Logger(BookingsProcessor.name);
 
