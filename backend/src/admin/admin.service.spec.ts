@@ -151,6 +151,29 @@ describe('AdminService KYC', () => {
       data: { role: 'instructor' },
     });
   });
+
+  it('tells the applicant the decision, with the reason when rejected (part 13)', async () => {
+    const prisma = kycPrisma('student');
+    const { svc } = build({ prisma });
+    const inbox = {
+      notifyEventAndEmail: jest.fn().mockResolvedValue(undefined),
+    };
+    Object.assign(svc as unknown as Record<string, unknown>, {
+      privacySettings: { number: () => 30 },
+      inbox,
+    });
+    await svc.updateKycStatus('p1', 'approved');
+    await svc.updateKycStatus('p1', 'rejected', 'The ID photo is blurred');
+    expect(inbox.notifyEventAndEmail.mock.calls).toEqual([
+      ['u1', 'kyc_approved', {}, '/instructor/courses'],
+      [
+        'u1',
+        'kyc_rejected',
+        { reason: 'The ID photo is blurred' },
+        '/settings/instructor?tab=kyc',
+      ],
+    ]);
+  });
 });
 
 describe('slugify', () => {

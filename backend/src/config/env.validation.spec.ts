@@ -327,4 +327,61 @@ describe('environment validation', () => {
       expect(errors).toMatch(/RETENTION_FINANCE_DAYS/);
     });
   });
+  describe('logging, metrics and error tracking', () => {
+    it('accepts valid settings', () => {
+      expect(
+        collectEnvErrors({
+          ...validProductionEnv(),
+          LOG_FORMAT: 'json',
+          LOG_LEVEL: 'warn',
+          METRICS_TOKEN: 'm'.repeat(40),
+          SENTRY_DSN: 'https://abc123@errors.axumia.com/4',
+        }),
+      ).toEqual([]);
+    });
+
+    it('rejects unknown levels and formats, short tokens and bad DSNs', () => {
+      const errors = collectEnvErrors({
+        ...validProductionEnv(),
+        LOG_FORMAT: 'xml',
+        LOG_LEVEL: 'loud',
+        METRICS_TOKEN: 'short',
+        SENTRY_DSN: 'http://errors.axumia.com/4',
+      }).join('\n');
+      expect(errors).toMatch(/LOG_FORMAT must be json or pretty/);
+      expect(errors).toMatch(/LOG_LEVEL must be one of/);
+      expect(errors).toMatch(/METRICS_TOKEN must be at least 32/);
+      expect(errors).toMatch(/SENTRY_DSN must look like/);
+    });
+
+    it('rejects a placeholder metrics token and plain-http DSN in production', () => {
+      const errors = collectEnvErrors({
+        ...validProductionEnv(),
+        METRICS_TOKEN: 'replace-me-with-a-long-random-token-value',
+        SENTRY_DSN: 'http://key@errors.axumia.com/4',
+      }).join('\n');
+      expect(errors).toMatch(/METRICS_TOKEN is still a placeholder/);
+      expect(errors).toMatch(/SENTRY_DSN must use https in production/);
+    });
+  });
+
+  it('accepts the three process roles and rejects anything else', () => {
+    for (const role of ['all', 'api', 'worker']) {
+      expect(
+        collectEnvErrors({ ...validProductionEnv(), APP_ROLE: role }),
+      ).toEqual([]);
+    }
+    expect(
+      collectEnvErrors({ ...validProductionEnv(), APP_ROLE: 'web' }).join('\n'),
+    ).toMatch(/APP_ROLE must be all, api or worker/);
+  });
+  it('refuses sample hosts for the public URLs in production', () => {
+    const errors = collectEnvErrors({
+      ...validProductionEnv(),
+      FRONTEND_URL: 'https://learn.example.com',
+      API_PUBLIC_URL: 'https://ethiolearn.local',
+    }).join('\n');
+    expect(errors).toMatch(/FRONTEND_URL still points at a sample host/);
+    expect(errors).toMatch(/API_PUBLIC_URL still points at a sample host/);
+  });
 });

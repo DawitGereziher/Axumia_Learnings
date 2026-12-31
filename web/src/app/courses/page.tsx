@@ -50,7 +50,9 @@ const PRICE_RANGES = [
   { id: 'over2000', label: 'priceOver2000' },
 ];
 
+// "Best match" is offered while searching; the API ranks results when no sort is sent.
 const SORT_OPTIONS = [
+  { id: 'relevance', label: 'sortRelevance' },
   { id: 'newest', label: 'sortNewest' },
   { id: 'popular', label: 'sortPopular' },
   { id: 'price_asc', label: 'sortPriceAsc' },
@@ -71,13 +73,15 @@ function CatalogContent() {
   const [selectedLanguage, setSelectedLanguage] = useState(searchParams.get('language') || 'all');
   const [selectedPrice, setSelectedPrice] = useState(searchParams.get('priceRange') || 'all');
   const [selectedRating, setSelectedRating] = useState(searchParams.get('minRating') || searchParams.get('rating') || 'all');
-  const [selectedSort, setSelectedSort] = useState(searchParams.get('sort') || 'newest');
+  // null = the default order: "Best match" while searching, "Newest" otherwise.
+  const [sortChoice, setSortChoice] = useState<string | null>(searchParams.get('sort'));
   const [page, setPage] = useState(Number(searchParams.get('page')) || 1);
 
   // Data state
   const [courses, setCourses] = useState<any[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [total, setTotal] = useState(0);
+  const [fuzzy, setFuzzy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const limit = 12;
@@ -90,6 +94,11 @@ function CatalogContent() {
     return () => clearTimeout(handler);
   }, [search]);
 
+  const defaultSort = debouncedSearch ? 'relevance' : 'newest';
+  const selectedSort =
+    sortChoice && (sortChoice !== 'relevance' || debouncedSearch) ? sortChoice : defaultSort;
+  const setSelectedSort = (value: string) => setSortChoice(value === defaultSort ? null : value);
+
   // Sync state to URL params
   const updateUrlParams = useCallback(() => {
     const params = new URLSearchParams();
@@ -99,7 +108,7 @@ function CatalogContent() {
     if (selectedLanguage !== 'all') params.set('language', selectedLanguage);
     if (selectedPrice !== 'all') params.set('priceRange', selectedPrice);
     if (selectedRating !== 'all') params.set('minRating', selectedRating);
-    if (selectedSort !== 'newest') params.set('sort', selectedSort);
+    if (selectedSort !== defaultSort) params.set('sort', selectedSort);
     if (page > 1) params.set('page', String(page));
 
     const queryString = params.toString();
@@ -126,8 +135,8 @@ function CatalogContent() {
       const params = new URLSearchParams({
         page: String(page),
         limit: String(limit),
-        sort: selectedSort,
       });
+      if (selectedSort !== 'relevance') params.set('sort', selectedSort);
 
       if (debouncedSearch) params.set('search', debouncedSearch);
       if (selectedCategory) params.set('category', selectedCategory);
@@ -141,18 +150,20 @@ function CatalogContent() {
       const data = await res.json();
       setCourses(data.data || []);
       setTotal(data.total || 0);
+      setFuzzy(data.fuzzy === true);
     } catch {
       setCourses([]);
       setTotal(0);
+      setFuzzy(false);
     } finally {
       setLoading(false);
     }
-  }, [debouncedSearch, selectedCategory, selectedLevel, selectedLanguage, selectedPrice, selectedSort, page]);
+  }, [debouncedSearch, selectedCategory, selectedLevel, selectedLanguage, selectedPrice, selectedRating, selectedSort, page]);
 
   useEffect(() => {
     updateUrlParams();
     fetchCourses();
-  }, [debouncedSearch, selectedCategory, selectedLevel, selectedLanguage, selectedPrice, selectedSort, page]);
+  }, [debouncedSearch, selectedCategory, selectedLevel, selectedLanguage, selectedPrice, selectedRating, selectedSort, page]);
 
   const clearAllFilters = () => {
     setSearch('');
@@ -161,7 +172,8 @@ function CatalogContent() {
     setSelectedLevel('all');
     setSelectedLanguage('all');
     setSelectedPrice('all');
-    setSelectedSort('newest');
+    setSelectedRating('all');
+    setSortChoice(null);
     setPage(1);
   };
 
@@ -387,7 +399,7 @@ function CatalogContent() {
                 boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
               }}
             >
-              {SORT_OPTIONS.map((opt) => (
+              {SORT_OPTIONS.filter((opt) => opt.id !== 'relevance' || debouncedSearch).map((opt) => (
                 <option key={opt.id} value={opt.id}>{t(opt.label)}</option>
               ))}
             </select>
@@ -499,6 +511,11 @@ function CatalogContent() {
             <p className="sr-only" role="status" aria-live="polite">
               {loading ? t('loading') : t('resultCount', { count: total })}
             </p>
+            {!loading && fuzzy && courses.length > 0 && (
+              <p role="note" style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: '0 0 1rem' }}>
+                {t('fuzzyNotice', { search: debouncedSearch })}
+              </p>
+            )}
             {loading ? (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '1.5rem' }}>
                 {Array.from({ length: 8 }).map((_, i) => (

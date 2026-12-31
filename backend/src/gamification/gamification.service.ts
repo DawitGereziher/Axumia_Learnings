@@ -109,19 +109,8 @@ export const BADGE_CATALOG = [
   },
 ];
 
-export const LEADERBOARD_SIZE = 50;
-
-/** "Abebe K." — a public display name that does not give the full surname. */
-export function leaderboardName(
-  first?: string | null,
-  last?: string | null,
-): string {
-  const f = (first ?? '').trim();
-  const l = (last ?? '').trim();
-  if (!f && !l) return 'Learner';
-  if (!f) return `${l.charAt(0).toUpperCase()}.`;
-  return l ? `${f} ${l.charAt(0).toUpperCase()}.` : f;
-}
+/** Kept for callers of the old name; the leaderboard module owns display names now. */
+export { learnerDisplayName as leaderboardName } from '../leaderboard/scoring';
 
 @Injectable()
 export class GamificationService {
@@ -172,52 +161,13 @@ export class GamificationService {
     };
   }
 
-  // ─── Leaderboard (public) ────────────────────────────────────────────────
-  /**
-   * Top learners by XP for the public leaderboard: a display name (first name and last
-   * initial), avatar, XP and level only. No ids, emails or other account data (X-07).
-   * Suspended and deleted accounts are left out.
-   */
-  async getLeaderboard(limit = LEADERBOARD_SIZE) {
-    // A few extra rows so accounts that are left out don't shorten the list.
-    const top = await this.prisma.userStats.findMany({
-      where: { total_xp: { gt: 0 } },
-      orderBy: [{ total_xp: 'desc' }, { user_id: 'asc' }],
-      take: limit * 2,
-      select: {
-        user_id: true,
-        total_xp: true,
-        level: true,
-        current_streak: true,
-        last_active: true,
-      },
-    });
-    const users = await this.prisma.user.findMany({
-      where: { id: { in: top.map((s) => s.user_id) }, status: 'active' },
-      select: { id: true, first_name: true, last_name: true, image: true },
-    });
-    const byId = new Map(users.map((u) => [u.id, u]));
-    return top
-      .filter((s) => byId.has(s.user_id))
-      .slice(0, limit)
-      .map((s, i) => {
-        const u = byId.get(s.user_id)!;
-        return {
-          rank: i + 1,
-          name: leaderboardName(u.first_name, u.last_name),
-          avatar: u.image ?? null,
-          total_xp: s.total_xp,
-          level: s.level,
-          current_streak: liveStreak(s.current_streak, s.last_active),
-        };
-      });
-  }
-
   // ─── Award XP (main entry point called from frontend) ─────────────────────
 
   async awardXP(userId: string, dto: AwardXPDto) {
     // The duplicate check for this award, repeated inside the transaction under a lock.
     let duplicateWhere: Prisma.XPLogWhereInput | null = null;
+    // The course the award comes from, so course boards and refunds apply (docs/LEADERBOARD.md)
+    let courseId: string | null = null;
     const baseXP = XP_TABLE[dto.reason] ?? 0;
     if (baseXP === 0)
       return { awarded: 0, message: 'Unknown reason — no XP awarded' };
@@ -241,6 +191,7 @@ export class GamificationService {
           completed: true,
           purchase: { user_id: userId },
         },
+        select: { id: true, lesson: { select: { course_id: true } } },
       });
       if (!progress) {
         return {
@@ -248,6 +199,7 @@ export class GamificationService {
           message: 'Lesson has not been completed by the student',
         };
       }
+      courseId = progress.lesson?.course_id ?? null;
 
       // Duplicate prevention: only once per lesson
       duplicateWhere = {
@@ -276,6 +228,10 @@ export class GamificationService {
             ? { score: 100 }
             : { passed: true }),
         },
+        select: {
+          id: true,
+          quiz: { select: { lesson: { select: { course_id: true } } } },
+        },
       });
       if (!attempt) {
         return {
@@ -283,6 +239,7 @@ export class GamificationService {
           message: `No verified ${dto.reason === 'quiz_perfect' ? '100% score' : 'passing'} attempt found`,
         };
       }
+      courseId = attempt.quiz?.lesson?.course_id ?? null;
 
       // Duplicate prevention: only once per quiz
       duplicateWhere = {
@@ -298,14 +255,14 @@ export class GamificationService {
     }
 
     if (dto.reason === 'course_complete') {
-      const courseId = dto.metadata?.course_id;
-      if (!courseId) return { awarded: 0, message: 'course_id is required' };
+      const completedId = dto.metadata?.course_id;
+      if (!completedId) return { awarded: 0, message: 'course_id is required' };
 
       const purchase = await this.prisma.coursePurchase.findFirst({
         where: {
           access_revoked_at: null,
           user_id: userId,
-          course_id: courseId,
+          course_id: completedId,
           OR: [
             { completion_pct: { gte: 100 } },
             { completed_at: { not: null } },
@@ -318,11 +275,12 @@ export class GamificationService {
           message: 'Course completion requirements not yet satisfied',
         };
       }
+      courseId = completedId;
 
       duplicateWhere = {
         user_id: userId,
         reason: 'course_complete',
-        metadata: { path: ['course_id'], equals: courseId },
+        metadata: { path: ['course_id'], equals: completedId },
       };
       const already = await this.prisma.xPLog.findFirst({
         where: duplicateWhere,
@@ -393,6 +351,7 @@ export class GamificationService {
           reason: dto.reason,
           amount: baseXP,
           metadata: dto.metadata ?? {},
+          course_id: courseId,
         },
       });
 

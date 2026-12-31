@@ -36,6 +36,12 @@ RUN npm prune --omit=dev
 # ── Runtime stage ─────────────────────────────────────────────────────────────
 FROM node:22-alpine AS runner
 ENV NODE_ENV=production
+# The API runs with node alone; npm, npx and corepack only add attack surface (and their own
+# bundled dependencies show up in image scans).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+# ffmpeg turns uploaded lesson videos into HLS in several qualities (checklist part 17)
+RUN apk add --no-cache ffmpeg
 WORKDIR /usr/src/app
 
 COPY --from=pruned --chown=node:node /usr/src/app/D-auth ./D-auth

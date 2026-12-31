@@ -5,6 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useTranslations, useFormatter } from 'next-intl';
 import { authFetch } from '@/lib/auth';
 import Link from 'next/link';
+import OnboardingChecklist from '@/components/instructor/OnboardingChecklist';
 import { useRouter, useSearchParams } from 'next/navigation';
 import PageTemplate from '@/components/PageTemplate';
 import GamificationWidget from '@/components/gamification/GamificationWidget';
@@ -82,7 +83,7 @@ function StudentDashboardView({ purchases, bookings, helpRequests, t }: any) {
 
       {/* ── Premium Quick Actions ─────────────────────────────── */}
       <div>
-        <h2 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#94a3b8', marginBottom: '1rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+        <h2 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '1rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
           {tr('quickActions')}
         </h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
@@ -93,7 +94,7 @@ function StudentDashboardView({ purchases, bookings, helpRequests, t }: any) {
               style={{
                 display: 'flex', flexDirection: 'column', gap: '1rem',
                 padding: '1.4rem 1.4rem 1.2rem',
-                background: 'rgba(15,23,42,0.8)',
+                background: 'var(--card-bg)',
                 border: `1px solid ${action.border}`,
                 borderRadius: 18, textDecoration: 'none',
                 transition: 'transform 0.2s, box-shadow 0.2s, border-color 0.2s',
@@ -114,18 +115,18 @@ function StudentDashboardView({ purchases, bookings, helpRequests, t }: any) {
                 width: 46, height: 46, borderRadius: 14,
                 background: action.gradient,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: '#fff', flexShrink: 0,
+                color: 'var(--text-primary)', flexShrink: 0,
                 boxShadow: `0 4px 14px ${action.glow}`,
               }}>
                 {action.icon}
               </div>
               <div>
-                <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#f8fafc', marginBottom: '0.2rem' }}>
+                <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary)', marginBottom: '0.2rem' }}>
                   {action.label}
                 </div>
-                <div style={{ fontSize: '0.78rem', color: '#64748b' }}>{action.desc}</div>
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{action.desc}</div>
               </div>
-              <ChevronRight className="flip-rtl" size={14} style={{ position: 'absolute', bottom: '1.1rem', insetInlineEnd: '1.1rem', color: '#334155' }} />
+              <ChevronRight className="flip-rtl" size={14} style={{ position: 'absolute', bottom: '1.1rem', insetInlineEnd: '1.1rem', color: 'var(--text-secondary)' }} />
             </Link>
           ))}
         </div>
@@ -135,7 +136,7 @@ function StudentDashboardView({ purchases, bookings, helpRequests, t }: any) {
       <div style={{ marginBottom: '0.5rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
           <h2 style={{ fontSize: '1.15rem', fontWeight: 700, fontFamily: 'Outfit, sans-serif' }}>{tr('yourProgress')}</h2>
-          <Link href="/leaderboard" style={{ color: '#fde047', fontSize: '0.85rem', fontWeight: 600, textDecoration: 'none', opacity: 0.8 }}>{tr('leaderboard')}</Link>
+          <Link href="/leaderboard" style={{ color: 'var(--highlight-text)', fontSize: '0.85rem', fontWeight: 600, textDecoration: 'none', opacity: 0.8 }}>{tr('leaderboard')}</Link>
         </div>
         <GamificationWidget />
       </div>
@@ -146,14 +147,14 @@ function StudentDashboardView({ purchases, bookings, helpRequests, t }: any) {
           <h2 style={{ fontSize: '1.35rem', fontWeight: 700, fontFamily: 'Outfit, sans-serif' }}>
             {t('dashboard.myCourses')} ({purchases.length})
           </h2>
-          <Link href="/courses" style={{ color: '#fde047', fontSize: '0.88rem', fontWeight: 600, textDecoration: 'none' }}>
+          <Link href="/courses" style={{ color: 'var(--highlight-text)', fontSize: '0.88rem', fontWeight: 600, textDecoration: 'none' }}>
             {tr('browseCatalog')}
           </Link>
         </div>
 
         {purchases.length === 0 ? (
-          <div className="glass" style={{ borderRadius: 16, padding: '3rem', textAlign: 'center', color: '#64748b' }}>
-            <BookOpen size={36} color="#22c55e" style={{ marginBottom: '0.75rem', opacity: 0.8 }} />
+          <div className="glass" style={{ borderRadius: 16, padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+            <BookOpen size={36} color="var(--success)" style={{ marginBottom: '0.75rem', opacity: 0.8 }} />
             <p style={{ marginBottom: '1.25rem', fontSize: '0.95rem' }}>{t('dashboard.noCourses')}</p>
             <Link href="/courses" className="btn-primary" style={{ padding: '0.65rem 1.5rem', fontSize: '0.9rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
               {t('hero.exploreCourses')} <ArrowRight className="flip-rtl" size={16} />
@@ -171,17 +172,17 @@ function StudentDashboardView({ purchases, bookings, helpRequests, t }: any) {
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
                       <span className="badge badge-accent" style={{ fontSize: '0.7rem' }}>{tr('enrolled')}</span>
-                      {isComplete && <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#10b981' }}>{tr('completed')}</span>}
+                      {isComplete && <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--success)' }}>{tr('completed')}</span>}
                     </div>
                     <h3 style={{ fontWeight: 700, fontSize: '1rem', marginBottom: '0.75rem', lineHeight: 1.4 }}>{p.course?.title}</h3>
                     
                     {/* Progress Bar */}
                     <div style={{ marginBottom: '0.4rem' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#94a3b8', marginBottom: '0.35rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
                         <span>{tr('lessons', { done: done ?? '', total: total ?? '' })}</span>
-                        <span style={{ color: isComplete ? '#10b981' : '#fde047', fontWeight: 700 }}>{pct}%</span>
+                        <span style={{ color: isComplete ? 'var(--success)' : 'var(--highlight-text)', fontWeight: 700 }}>{pct}%</span>
                       </div>
-                      <div style={{ height: 6, background: 'rgba(255,255,255,0.08)', borderRadius: 99, overflow: 'hidden' }}>
+                      <div style={{ height: 6, background: 'var(--overlay-2)', borderRadius: 99, overflow: 'hidden' }}>
                         <div style={{ width: `${pct}%`, height: '100%', background: isComplete ? '#10b981' : 'linear-gradient(90deg, #0c3b2e, #22c55e)', borderRadius: 99, transition: 'width 0.5s' }} />
                       </div>
                     </div>
@@ -203,7 +204,7 @@ function StudentDashboardView({ purchases, bookings, helpRequests, t }: any) {
           {t('dashboard.upcomingSessions')} ({bookings.length})
         </h2>
         {bookings.length === 0 ? (
-          <div className="glass" style={{ borderRadius: 16, padding: '2.5rem', textAlign: 'center', color: '#64748b' }}>
+          <div className="glass" style={{ borderRadius: 16, padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>
             <p style={{ marginBottom: '1rem' }}>{t('dashboard.noSessions')}</p>
             <Link href="/instructors" className="btn-ghost" style={{ padding: '0.65rem 1.5rem', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
               {t('nav.bookSession')} <ArrowRight className="flip-rtl" size={15} />
@@ -215,10 +216,10 @@ function StudentDashboardView({ purchases, bookings, helpRequests, t }: any) {
               <div key={b.id} className="card" style={{ padding: '1.25rem 1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
                 <div>
                   <div style={{ fontWeight: 700, fontSize: '1rem' }}>{tr('liveSessionWithInstructor')}</div>
-                  <div style={{ color: '#fde047', fontSize: '0.88rem', marginTop: 2 }}>
+                  <div style={{ color: 'var(--highlight-text)', fontSize: '0.88rem', marginTop: 2 }}>
                     {b.slot?.starts_at ? format.dateTime(new Date(b.slot.starts_at), { dateStyle: 'medium', timeStyle: 'short' }) : tr('scheduled')}
                   </div>
-                  {b.notes && <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: 4 }}>{tr('note', { bNotes: b.notes ?? '' })}</div>}
+                  {b.notes && <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: 4 }}>{tr('note', { bNotes: b.notes ?? '' })}</div>}
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                   {b.status === 'awaiting_payment' ? (
@@ -280,27 +281,28 @@ function InstructorDashboardView({ user }: any) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '3rem' }}>
-      
+      <OnboardingChecklist />
+
       {/* Instructor Stat Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem' }}>
         <div className="card" style={{ padding: '1.5rem' }}>
-          <div style={{ color: '#94a3b8', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.4rem' }}>{t('createdCourses')}</div>
-          <div style={{ fontSize: '2rem', fontWeight: 800, color: '#fde047', fontFamily: 'Outfit, sans-serif' }}>{myCourses.length}</div>
+          <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.4rem' }}>{t('createdCourses')}</div>
+          <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--highlight-text)', fontFamily: 'Outfit, sans-serif' }}>{myCourses.length}</div>
         </div>
 
         <div className="card" style={{ padding: '1.5rem' }}>
-          <div style={{ color: '#94a3b8', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.4rem' }}>{t('enrolledStudents')}</div>
-          <div style={{ fontSize: '2rem', fontWeight: 800, color: '#34d399', fontFamily: 'Outfit, sans-serif' }}>{totalStudents}</div>
+          <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.4rem' }}>{t('enrolledStudents')}</div>
+          <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--success)', fontFamily: 'Outfit, sans-serif' }}>{totalStudents}</div>
         </div>
 
         <div className="card" style={{ padding: '1.5rem' }}>
-          <div style={{ color: '#94a3b8', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.4rem' }}>{t('pendingBookings')}</div>
-          <div style={{ fontSize: '2rem', fontWeight: 800, color: '#f59e0b', fontFamily: 'Outfit, sans-serif' }}>{myBookings.filter(b => b.status === 'requested' || b.status === 'pending').length}</div>
+          <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.4rem' }}>{t('pendingBookings')}</div>
+          <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--warning)', fontFamily: 'Outfit, sans-serif' }}>{myBookings.filter(b => b.status === 'requested' || b.status === 'pending').length}</div>
         </div>
 
         <div className="card" style={{ padding: '1.5rem' }}>
-          <div style={{ color: '#94a3b8', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.4rem' }}>{t('instructorRating')}</div>
-          <div style={{ fontSize: '2rem', fontWeight: 800, color: '#fbbf24', fontFamily: 'Outfit, sans-serif', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.4rem' }}>{t('instructorRating')}</div>
+          <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--warning)', fontFamily: 'Outfit, sans-serif', display: 'flex', alignItems: 'center', gap: 6 }}>
             <Star size={24} fill="#fbbf24" />
             {user?.instructorProfile?.avg_rating
               ? Number(user.instructorProfile.avg_rating).toFixed(1)
@@ -324,10 +326,10 @@ function InstructorDashboardView({ user }: any) {
           boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
         }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#fde047', fontWeight: 800, fontSize: '0.82rem', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 4 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--highlight-text)', fontWeight: 800, fontSize: '0.82rem', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 4 }}>
               <Sparkles size={16} />{' '}{t('educatorOnboarding')}
             </div>
-            <h3 style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.15rem', fontWeight: 800, color: '#fff', margin: 0, marginBottom: 4 }}>
+            <h3 style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, marginBottom: 4 }}>
               {t('completeYourInstructorProfile')}
             </h3>
             <p style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.88rem', margin: 0, maxWidth: 520 }}>
@@ -377,7 +379,7 @@ function InstructorDashboardView({ user }: any) {
         {loadingInst ? (
           <div className="skeleton" style={{ height: 200, borderRadius: 12 }} />
         ) : myCourses.length === 0 ? (
-          <div className="glass" style={{ borderRadius: 16, padding: '3rem', textAlign: 'center', color: '#64748b' }}>
+          <div className="glass" style={{ borderRadius: 16, padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>
             <p style={{ marginBottom: '1rem' }}>{t('youHavenTCreated')}</p>
             <Link href="/instructor/courses/new" className="btn-primary" style={{ padding: '0.65rem 1.5rem' }}>
               {t('createYourFirstCourse')}
@@ -385,7 +387,7 @@ function InstructorDashboardView({ user }: any) {
           </div>
         ) : (
           <div style={{ border: '1px solid var(--card-border)', borderRadius: 12, overflow: 'hidden', background: 'var(--bg-secondary)' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 120px', padding: '1rem 1.25rem', background: 'rgba(255,255,255,0.03)', borderBottom: '1px solid var(--card-border)', fontWeight: 700, fontSize: '0.85rem', color: '#94a3b8' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 120px', padding: '1rem 1.25rem', background: 'var(--overlay-1)', borderBottom: '1px solid var(--card-border)', fontWeight: 700, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
               <div>{t('courseTitle')}</div>
               <div>{t('status')}</div>
               <div>{t('price')}</div>
@@ -395,16 +397,16 @@ function InstructorDashboardView({ user }: any) {
 
             {myCourses.map((course: any) => (
               <div key={course.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 120px', padding: '1rem 1.25rem', borderBottom: '1px solid var(--card-border)', alignItems: 'center', fontSize: '0.9rem' }}>
-                <div style={{ fontWeight: 600, color: '#f1f5f9' }}>{course.title}</div>
+                <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{course.title}</div>
                 <div>
                   <span className={`badge ${course.is_published ? 'badge-success' : 'badge-accent'}`} style={{ fontSize: '0.7rem' }}>
                     {course.is_published ? t('published') : t('draft')}
                   </span>
                 </div>
-                <div style={{ color: '#fde047', fontWeight: 700 }}>{Number(course.price) === 0 ? t('free') : `${course.price} ETB`}</div>
-                <div style={{ color: '#94a3b8' }}>{course._count?.purchases || 0}</div>
+                <div style={{ color: 'var(--highlight-text)', fontWeight: 700 }}>{Number(course.price) === 0 ? t('free') : `${course.price} ETB`}</div>
+                <div style={{ color: 'var(--text-secondary)' }}>{course._count?.purchases || 0}</div>
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <Link href={`/courses/${course.slug || course.id}`} style={{ color: '#94a3b8' }} title={t('viewCoursePage')}>
+                  <Link href={`/courses/${course.slug || course.id}`} style={{ color: 'var(--text-secondary)' }} title={t('viewCoursePage')}>
                     <Eye size={16} />
                   </Link>
                 </div>
@@ -494,13 +496,13 @@ function DashboardContent() {
           }}>
             {/* Ambient decorative circles */}
             <div style={{ position: 'absolute', top: -80, insetInlineEnd: -60, width: 300, height: 300, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
-            <div style={{ position: 'absolute', bottom: -60, insetInlineStart: '25%', width: 220, height: 220, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', bottom: -60, insetInlineStart: '25%', width: 220, height: 220, borderRadius: '50%', background: 'var(--overlay-1)', pointerEvents: 'none' }} />
 
             <div style={{ position: 'relative', zIndex: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.5rem' }}>
               <div>
                 <div style={{
                   display: 'inline-flex', alignItems: 'center', gap: 8,
-                  background: 'rgba(255, 255, 255, 0.12)', border: '1px solid rgba(255, 255, 255, 0.2)',
+                  background: 'var(--overlay-2)', border: '1px solid rgba(255, 255, 255, 0.2)',
                   borderRadius: 999, padding: '0.35rem 1.1rem', fontSize: '0.75rem',
                   fontWeight: 800, letterSpacing: '0.2em', textTransform: 'uppercase',
                   color: '#fde047', marginBottom: '1rem',

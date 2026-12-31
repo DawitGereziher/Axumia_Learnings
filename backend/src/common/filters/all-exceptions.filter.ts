@@ -7,6 +7,8 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { reportError } from '../../observability/error-reporter';
+import { routeLabel } from '../../observability/http-observability';
 
 /**
  * AllExceptionsFilter — single normalized error shape for all consumers.
@@ -17,7 +19,10 @@ import { Request, Response } from 'express';
  *   - Unknown errors (never leaks stack traces in production)
  *
  * Response shape:
- *   { statusCode, message, error, code?, path, timestamp }
+ *   { statusCode, message, error, code?, path, timestamp, requestId? }
+ *
+ * `requestId` is the ID in the X-Request-Id header and on every log line for the request, so a
+ * user can quote it to support. Unexpected errors (500) are sent to error tracking.
  *
  * `code` is a stable machine-readable reason (e.g. MFA_REQUIRED, EMAIL_NOT_VERIFIED) that clients branch on;
  * it is only present when the thrower set one in UPPER_SNAKE_CASE.
@@ -95,6 +100,20 @@ export class AllExceptionsFilter implements ExceptionFilter {
       }
     }
 
+    // 503 is a planned answer (a dependency is down and readiness already reports it).
+    const unavailable: number = HttpStatus.SERVICE_UNAVAILABLE;
+    const httpStatus: number = status;
+    if (httpStatus >= 500 && httpStatus !== unavailable) {
+      const user = (request as Request & { user?: { id?: unknown } }).user;
+      reportError(exception, {
+        source: 'http',
+        method: request.method,
+        route: routeLabel(request, httpStatus),
+        userId: typeof user?.id === 'string' ? user.id : undefined,
+      });
+    }
+
+    const requestId = (request as Request & { id?: unknown }).id;
     response.status(status).json({
       statusCode: status,
       error,
@@ -102,6 +121,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       ...(code ? { code } : {}),
       path: request.url,
       timestamp: new Date().toISOString(),
+      ...(typeof requestId === 'string' ? { requestId } : {}),
     });
   }
 }

@@ -3,6 +3,7 @@ import {
   ExecutionContext,
   ForbiddenException,
   Injectable,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -16,6 +17,8 @@ import {
 import { AuthError, SessionAuthService } from './session-auth.service';
 import { AuditService } from './audit.service';
 import type { AuthUser } from '../common/decorators/current-user.decorator';
+import { PrismaService } from '../prisma/prisma.service';
+import { adminAreaFor, adminMayUse } from '../admin/admin-areas';
 
 /** Whether admin routes need a session that passed two-step verification. On unless ADMIN_MFA_REQUIRED=false. */
 export function adminMfaRequired(env: NodeJS.ProcessEnv = process.env) {
@@ -30,8 +33,9 @@ function deny(status: 401 | 403, code: string, message: string): never {
 
 /**
  * Global guard: every HTTP route needs a valid session unless marked @Public().
- * Then, in order: @Roles (role read from the database), two-step verification for admin routes and
- * @RequireMfa, and @RequireVerifiedEmail.
+ * Then, in order: @Roles (role read from the database), the admin's areas for admin-only routes
+ * (admin/admin-areas.ts), two-step verification for admin routes and @RequireMfa, and
+ * @RequireVerifiedEmail.
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -39,7 +43,18 @@ export class AuthGuard implements CanActivate {
     private readonly reflector: Reflector,
     private readonly sessions: SessionAuthService,
     private readonly audit: AuditService,
+    @Optional() private readonly prisma?: PrismaService,
   ) {}
+
+  /** The admin's areas (empty: every area). Read per request, so a change applies at once. */
+  private async adminAreas(userId: string): Promise<string[]> {
+    if (!this.prisma) return [];
+    const row = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { admin_areas: true },
+    });
+    return row?.admin_areas ?? [];
+  }
 
   /** Signed-in people refused by role or two-step verification are recorded (ASVS 16.3.2). */
   private async denyRecorded(
@@ -102,6 +117,23 @@ export class AuthGuard implements CanActivate {
 
     const adminOnly =
       roles && roles.length > 0 && roles.every((r) => r === 'admin');
+    if (adminOnly) {
+      const areas = await this.adminAreas(user.id);
+      if (areas.length > 0) {
+        const routePath =
+          (req as Request & { route?: { path?: string } }).route?.path ??
+          req.path;
+        const area = adminAreaFor(req.method, routePath);
+        if (!adminMayUse(areas, area)) {
+          await this.denyRecorded(
+            req,
+            user,
+            'FORBIDDEN_ADMIN_AREA',
+            'Your admin access does not include this area',
+          );
+        }
+      }
+    }
     const needsMfa =
       this.reflector.getAllAndOverride<boolean>(REQUIRE_MFA_KEY, targets) ||
       (adminOnly && adminMfaRequired());

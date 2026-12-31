@@ -13,6 +13,8 @@ import {
   ListObjectsV2Command,
 } from '@aws-sdk/client-s3';
 import type { Readable } from 'stream';
+import { createWriteStream } from 'fs';
+import { pipeline } from 'stream/promises';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 export type StorageBucket = 'public' | 'private';
@@ -181,7 +183,7 @@ export class StorageService {
    * Returns a short-lived signed GET URL for private content.
    * Only use this for the PRIVATE bucket. Public files use getPublicUrl().
    */
-  async getSignedUrl(key: string): Promise<string> {
+  async getSignedUrl(key: string, expiresIn?: number): Promise<string> {
     if (!this.isConfigured('private')) {
       const isProd = this.config.get('NODE_ENV') === 'production';
       if (isProd && this.r2Endpoint) {
@@ -204,8 +206,43 @@ export class StorageService {
     });
 
     return getSignedUrl(this.privateClient, command, {
-      expiresIn: this.signedUrlExpiry,
+      expiresIn: expiresIn ?? this.signedUrlExpiry,
     });
+  }
+
+  /** Whether the private bucket is set up (video transcoding needs it). */
+  privateStorageReady(): boolean {
+    return this.isConfigured('private');
+  }
+
+  /** A small private object as text, such as an HLS playlist (part 17). */
+  async getPrivateText(key: string): Promise<string> {
+    if (!this.isConfigured('private')) {
+      throw new ServiceUnavailableException(
+        'Private storage is not configured',
+      );
+    }
+    const res = await this.privateClient.send(
+      new GetObjectCommand({ Bucket: this.privateBucket, Key: key }),
+    );
+    if (!res.Body) throw new Error(`Empty object: ${key}`);
+    return (
+      res.Body as { transformToString(): Promise<string> }
+    ).transformToString();
+  }
+
+  /** Streams a private object to a local file (video transcoding, part 17). */
+  async downloadToFile(key: string, path: string): Promise<void> {
+    if (!this.isConfigured('private')) {
+      throw new ServiceUnavailableException(
+        'Private storage is not configured',
+      );
+    }
+    const res = await this.privateClient.send(
+      new GetObjectCommand({ Bucket: this.privateBucket, Key: key }),
+    );
+    if (!res.Body) throw new Error(`Empty object: ${key}`);
+    await pipeline(res.Body as Readable, createWriteStream(path));
   }
 
   // ─── Public URL (no signing needed for public bucket) ───────────────────────

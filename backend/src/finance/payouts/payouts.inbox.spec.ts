@@ -1,6 +1,6 @@
 import { PayoutsService } from './payouts.service';
 
-function build(inbox?: { notify: jest.Mock }) {
+function build(inbox?: { notifyEvent: jest.Mock }) {
   const payout = {
     id: 'p1',
     status: 'pending',
@@ -47,24 +47,21 @@ function build(inbox?: { notify: jest.Mock }) {
 
 describe('payout inbox entries', () => {
   it('a paid payout tells the instructor', async () => {
-    const inbox = { notify: jest.fn().mockResolvedValue(undefined) };
+    const inbox = { notifyEvent: jest.fn().mockResolvedValue(undefined) };
     await build(inbox).decide('p1', 'paid', 'admin1');
-    expect(inbox.notify).toHaveBeenCalledWith(
+    expect(inbox.notifyEvent).toHaveBeenCalledWith(
       'teach',
-      expect.objectContaining({
-        type: 'payout_processed',
-        body: expect.stringContaining('98.00 ETB'),
-      }),
+      'payout_processed',
+      { amount: '98.00', currency: 'ETB' },
+      '/instructor/payouts',
     );
   });
 
   it('a rejected payout tells the instructor why', async () => {
-    const inbox = { notify: jest.fn().mockResolvedValue(undefined) };
+    const inbox = { notifyEvent: jest.fn().mockResolvedValue(undefined) };
     await build(inbox).decide('p1', 'rejected', 'admin1', 'wrong account');
-    expect(inbox.notify.mock.calls[0][1]).toMatchObject({
-      type: 'payout_failed',
-      body: expect.stringContaining('wrong account'),
-    });
+    expect(inbox.notifyEvent.mock.calls[0][1]).toBe('payout_failed');
+    expect(inbox.notifyEvent.mock.calls[0][2].reason).toBe('wrong account');
   });
 
   it('works without an inbox (command-line tools)', async () => {

@@ -88,7 +88,7 @@ export default function SessionReviewModal({
     }}>
       <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="components-reviews-sessionreviewmodal-modal-1-title" style={{
         background: 'var(--card-bg, #0f172a)',
-        border: '1px solid var(--card-border, rgba(255,255,255,0.1))',
+        border: '1px solid var(--card-border, var(--card-border))',
         borderRadius: 24, padding: '2rem',
         maxWidth: 520, width: '100%',
         boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)',
@@ -108,7 +108,7 @@ export default function SessionReviewModal({
 
         {success ? (
           <div style={{ textAlign: 'center', padding: '2rem 1rem' }}>
-            <CheckCircle2 size={48} color="#22c55e" style={{ margin: '0 auto 1rem' }} />
+            <CheckCircle2 size={48} color="var(--success)" style={{ margin: '0 auto 1rem' }} />
             <h3 id="components-reviews-sessionreviewmodal-modal-1-title" style={{ fontSize: '1.3rem', fontWeight: 700, color: 'var(--text-primary, #fff)', marginBottom: '0.5rem' }}>
               {t('thankYouForYour')}
             </h3>
@@ -119,7 +119,7 @@ export default function SessionReviewModal({
         ) : (
           <form onSubmit={handleSubmit}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.5rem' }}>
-              <Sparkles size={20} color="#f59e0b" />
+              <Sparkles size={20} color="var(--warning)" />
               <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary, #fff)', margin: 0 }}>
                 {t('reviewTeacherSLearning')}
               </h2>
@@ -129,12 +129,12 @@ export default function SessionReviewModal({
             </p>
 
             {/* Criteria 1: Overall Rating */}
-            <div style={{ marginBottom: '1.25rem', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--card-border, rgba(255,255,255,0.06))', borderRadius: 14, padding: '0.85rem 1rem' }}>
+            <div style={{ marginBottom: '1.25rem', background: 'var(--overlay-1)', border: '1px solid var(--card-border, var(--card-border))', borderRadius: 14, padding: '0.85rem 1rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
                 <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary, #fff)' }}>
                   {t('overallSessionQuality')}
                 </span>
-                <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#f59e0b' }}>
+                <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--warning)' }}>
                   {hoverOverall || overallRating} / 5
                 </span>
               </div>
@@ -151,7 +151,7 @@ export default function SessionReviewModal({
                     <Star
                       size={24}
                       fill={(hoverOverall || overallRating) >= star ? '#f59e0b' : 'none'}
-                      color="#f59e0b"
+                      color="var(--warning)"
                     />
                   </button>
                 ))}
@@ -159,7 +159,7 @@ export default function SessionReviewModal({
             </div>
 
             {/* Criteria 2: Teaching & Learning Style */}
-            <div style={{ marginBottom: '1.25rem', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--card-border, rgba(255,255,255,0.06))', borderRadius: 14, padding: '0.85rem 1rem' }}>
+            <div style={{ marginBottom: '1.25rem', background: 'var(--overlay-1)', border: '1px solid var(--card-border, var(--card-border))', borderRadius: 14, padding: '0.85rem 1rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
                 <div>
                   <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary, #fff)' }}>
@@ -169,7 +169,7 @@ export default function SessionReviewModal({
                     {t('patienceClarityOfExplanation')}
                   </div>
                 </div>
-                <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#fde047' }}>
+                <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--highlight-text)' }}>
                   {hoverStyle || teachingStyleRating} / 5
                 </span>
               </div>
@@ -186,7 +186,7 @@ export default function SessionReviewModal({
                     <Star
                       size={22}
                       fill={(hoverStyle || teachingStyleRating) >= star ? '#fde047' : 'none'}
-                      color="#fde047"
+                      color="var(--highlight-text)"
                     />
                   </button>
                 ))}
@@ -194,7 +194,7 @@ export default function SessionReviewModal({
             </div>
 
             {/* Criteria 3: Communication & Clarity */}
-            <div style={{ marginBottom: '1.25rem', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--card-border, rgba(255,255,255,0.06))', borderRadius: 14, padding: '0.85rem 1rem' }}>
+            <div style={{ marginBottom: '1.25rem', background: 'var(--overlay-1)', border: '1px solid var(--card-border, var(--card-border))', borderRadius: 14, padding: '0.85rem 1rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
                 <div>
                   <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary, #fff)' }}>
@@ -204,7 +204,7 @@ export default function SessionReviewModal({
                     {t('activeListeningAnsweringQuestions')}
                   </div>
                 </div>
-                <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#10b981' }}>
+                <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--success)' }}>
                   {hoverComm || communicationRating} / 5
                 </span>
               </div>
@@ -221,7 +221,7 @@ export default function SessionReviewModal({
                     <Star
                       size={22}
                       fill={(hoverComm || communicationRating) >= star ? '#10b981' : 'none'}
-                      color="#10b981"
+                      color="var(--success)"
                     />
                   </button>
                 ))}
@@ -241,7 +241,7 @@ export default function SessionReviewModal({
                 style={{
                   width: '100%', padding: '0.75rem 1rem', borderRadius: 12,
                   background: 'var(--bg-secondary, rgba(255,255,255,0.05))',
-                  border: '1px solid var(--card-border, rgba(255,255,255,0.1))',
+                  border: '1px solid var(--card-border, var(--card-border))',
                   color: 'var(--text-primary, #fff)', fontSize: '0.88rem', resize: 'vertical',
                   outline: 'none', fontFamily: 'inherit',
                 }}
@@ -249,7 +249,7 @@ export default function SessionReviewModal({
             </div>
 
             {error && (
-              <div style={{ padding: '0.65rem 0.9rem', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 10, color: '#ef4444', fontSize: '0.82rem', marginBottom: '1rem' }}>
+              <div style={{ padding: '0.65rem 0.9rem', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 10, color: 'var(--error)', fontSize: '0.82rem', marginBottom: '1rem' }}>
                 {error}
               </div>
             )}
@@ -260,7 +260,7 @@ export default function SessionReviewModal({
                 onClick={onClose}
                 style={{
                   padding: '0.65rem 1.25rem', borderRadius: 999,
-                  background: 'transparent', border: '1px solid var(--card-border, rgba(255,255,255,0.15))',
+                  background: 'transparent', border: '1px solid var(--card-border, var(--card-border))',
                   color: 'var(--text-secondary, #94a3b8)', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer',
                 }}
               >

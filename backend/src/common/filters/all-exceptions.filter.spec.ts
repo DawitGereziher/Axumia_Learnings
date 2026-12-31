@@ -1,12 +1,17 @@
-import { ForbiddenException, HttpStatus } from '@nestjs/common';
+import { ForbiddenException, HttpStatus, Logger } from '@nestjs/common';
 import { AllExceptionsFilter } from './all-exceptions.filter';
+import { reportError } from '../../observability/error-reporter';
 
-function run(exception: unknown) {
+jest.mock('../../observability/error-reporter', () => ({
+  reportError: jest.fn(),
+}));
+
+function run(exception: unknown, request: Record<string, unknown> = {}) {
   const json = jest.fn<void, [Record<string, unknown>]>();
   const response = { status: jest.fn((_code: number) => ({ json })) };
   const host = {
     switchToHttp: () => ({
-      getRequest: () => ({ url: '/api/x', method: 'GET' }),
+      getRequest: () => ({ url: '/api/x', method: 'GET', ...request }),
       getResponse: () => response,
     }),
   };
@@ -18,6 +23,30 @@ function run(exception: unknown) {
 }
 
 describe('AllExceptionsFilter', () => {
+  beforeEach(() => jest.mocked(reportError).mockClear());
+
+  it('returns the request ID so a user can quote it to support', () => {
+    const { body } = run(new ForbiddenException('no'), { id: 'req-12345678' });
+    expect(body.requestId).toBe('req-12345678');
+  });
+
+  it('reports unexpected errors and not expected answers', () => {
+    Logger.overrideLogger(false);
+    run(new Error('db down'), {
+      route: { path: '/api/x' },
+      user: { id: 'u1' },
+    });
+    run(new ForbiddenException('no'));
+    Logger.overrideLogger(['log', 'error', 'warn', 'debug', 'verbose']);
+    expect(reportError).toHaveBeenCalledTimes(1);
+    expect(reportError).toHaveBeenCalledWith(expect.any(Error), {
+      source: 'http',
+      method: 'GET',
+      route: '/api/x',
+      userId: 'u1',
+    });
+  });
+
   it('keeps a machine-readable code from the thrower', () => {
     const { status, body } = run(
       new ForbiddenException({

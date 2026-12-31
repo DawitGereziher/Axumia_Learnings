@@ -187,7 +187,7 @@ function LoginContent() {
                 display: 'inline-flex', alignItems: 'center', gap: 7,
                 background: 'rgba(253, 224, 71, 0.15)', border: '1px solid rgba(253, 224, 71, 0.3)',
                 borderRadius: 999, padding: '5px 14px', fontSize: '0.72rem',
-                color: '#fde047', fontWeight: 800, letterSpacing: '0.18em', textTransform: 'uppercase',
+                color: 'var(--highlight-text)', fontWeight: 800, letterSpacing: '0.18em', textTransform: 'uppercase',
               }}>
                 {isInstructor ? t('instructorEyebrow') : t('studentEyebrow')}
               </span>
@@ -196,11 +196,11 @@ function LoginContent() {
             <h2 style={{
               fontFamily: 'Outfit, sans-serif', fontWeight: 800,
               fontSize: 'clamp(1.8rem, 3.2vw, 2.6rem)',
-              color: '#ffffff', lineHeight: 1.2, marginBottom: '1rem',
+              color: 'var(--text-primary)', lineHeight: 1.2, marginBottom: '1rem',
             }}>
               {t.rich(isInstructor ? 'instructorHeadline' : 'studentHeadline', {
                 br: () => <br />,
-                hl: (chunks) => <Highlight color="#fde047">{chunks}</Highlight>,
+                hl: (chunks) => <Highlight color="var(--highlight-text)">{chunks}</Highlight>,
               })}
             </h2>
 
@@ -216,7 +216,7 @@ function LoginContent() {
                 : [t('studentPoint1'), t('studentPoint2'), t('studentPoint3'), t('studentPoint4')]
               ).map(item => (
                 <div key={item} style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'rgba(255,255,255,0.92)', fontSize: '0.88rem', fontWeight: 600 }}>
-                  <CheckCircle2 size={16} color="#fde047" aria-hidden="true" style={{ flexShrink: 0 }} />
+                  <CheckCircle2 size={16} color="var(--highlight-text)" aria-hidden="true" style={{ flexShrink: 0 }} />
                   {item}
                 </div>
               ))}
@@ -381,7 +381,7 @@ function LoginContent() {
               {error && (
                 <div role="alert" style={{
                   background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)',
-                  borderRadius: 10, padding: '0.85rem 1rem', color: '#f87171', fontSize: '0.85rem',
+                  borderRadius: 10, padding: '0.85rem 1rem', color: 'var(--error)', fontSize: '0.85rem',
                   display: 'flex', flexDirection: 'column', gap: 6,
                 }}>
                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
@@ -396,7 +396,7 @@ function LoginContent() {
                         alignSelf: 'flex-start',
                         background: 'rgba(239,68,68,0.2)',
                         border: '1px solid rgba(239,68,68,0.4)',
-                        color: '#ffffff',
+                        color: 'var(--text-primary)',
                         borderRadius: 6,
                         padding: '4px 10px',
                         fontSize: '0.78rem',

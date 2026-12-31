@@ -133,12 +133,12 @@ export default function LessonTracksEditor({
 
   return (
     <section aria-labelledby={`${uid}-h`} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-      <h4 id={`${uid}-h`} style={{ margin: 0, fontSize: '0.85rem', color: '#a5b4fc' }}>
+      <h4 id={`${uid}-h`} style={{ margin: 0, fontSize: '0.85rem', color: 'var(--info)' }}>
         {t('heading')}
       </h4>
 
       {need && loaded && (
-        <p role="status" style={{ margin: 0, fontSize: '0.8rem', color: ok ? '#34d399' : '#fbbf24' }}>
+        <p role="status" style={{ margin: 0, fontSize: '0.8rem', color: ok ? 'var(--success)' : 'var(--warning)' }}>
           {ok ? t('needMet') : need === 'captions' ? t('needCaptions') : t('needTranscript')}
         </p>
       )}
@@ -158,7 +158,7 @@ export default function LessonTracksEditor({
                 type="button"
                 onClick={() => remove(track)}
                 aria-label={t('removeTrack', { name: trackDisplayName(track, locale) })}
-                style={{ background: 'none', border: 'none', color: '#fca5a5', cursor: 'pointer', padding: 4 }}
+                style={{ background: 'none', border: 'none', color: 'var(--error)', cursor: 'pointer', padding: 4 }}
               >
                 <Trash2 size={14} aria-hidden="true" />
               </button>
@@ -225,10 +225,10 @@ export default function LessonTracksEditor({
           <button type="submit" className="btn-primary" disabled={busy} style={{ padding: '0.45rem 1rem', fontSize: '0.82rem' }}>
             {busy ? ta('loading') : t('save')}
           </button>
-          <span role="status" aria-live="polite" style={{ fontSize: '0.8rem', color: '#34d399' }}>{notice}</span>
+          <span role="status" aria-live="polite" style={{ fontSize: '0.8rem', color: 'var(--success)' }}>{notice}</span>
         </div>
         {error && (
-          <p role="alert" style={{ gridColumn: '1 / -1', margin: 0, fontSize: '0.8rem', color: '#fca5a5' }}>{error}</p>
+          <p role="alert" style={{ gridColumn: '1 / -1', margin: 0, fontSize: '0.8rem', color: 'var(--error)' }}>{error}</p>
         )}
       </form>
     </section>

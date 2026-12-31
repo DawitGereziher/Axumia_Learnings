@@ -1,0 +1,77 @@
+# Background workers: emails, payouts and finance jobs, bookings, help sessions, xAPI/LTI
+# forwarding, privacy requests and retention. Same image as the API, APP_ROLE=worker.
+# It still listens on port 3000 for the probes; no Service or ingress sends it traffic.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-worker
+  namespace: ethiolearn
+  labels:
+    app: backend-worker
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: backend-worker
+  template:
+    metadata:
+      labels:
+        app: backend-worker
+    spec:
+      # Lets a job that is running finish before the pod stops (BullMQ closes workers on SIGTERM).
+      terminationGracePeriodSeconds: 90
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: worker
+          image: ethiolearn-backend:latest # same immutable tag as backend-deployment
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: APP_ROLE
+              value: worker
+          envFrom:
+            - configMapRef:
+                name: ethiolearn-config
+            - secretRef:
+                name: ethiolearn-secrets
+          ports:
+            - containerPort: 3000
+              name: http
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            limits:
+              cpu: "1000m"
+              memory: "1024Mi"
+            requests:
+              cpu: "200m"
+              memory: "384Mi"
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: 3000
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 3000
+            periodSeconds: 20
+            failureThreshold: 3
+      volumes:
+        - name: tmp
+          emptyDir: {}

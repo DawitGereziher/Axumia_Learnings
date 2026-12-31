@@ -3,7 +3,7 @@
  * RUN-ALL.MJS
  * Master Release Gateway Test Runner for AXumia Learnings.
  *
- * Runs all 12 critical gateway test suites sequentially and exits with code 0 on
+ * Runs all 13 critical gateway test suites sequentially and exits with code 0 on
  * total success, or code 1 if any regression is detected.
  *
  * Usage:
@@ -23,6 +23,7 @@ import { runResourcesRegression } from './09-resources-regression.mjs';
 import { runReviewsRegression } from './10-reviews-regression.mjs';
 import { runGamificationRegression } from './11-gamification-regression.mjs';
 import { runStorageMonitoringRegression } from './12-storage-monitoring-regression.mjs';
+import { runSecurityHeadersRegression } from './13-security-headers-regression.mjs';
 
 const c = {
   reset: '\x1b[0m',
@@ -92,6 +93,10 @@ async function main() {
       name: 'Gateway 12: R2 Storage Security & Session Health Gate',
       runner: runStorageMonitoringRegression,
     },
+    {
+      name: 'Gateway 13: Security Headers, CORS & Error Bodies Gate',
+      runner: runSecurityHeadersRegression,
+    },
   ];
 
   let allPassed = true;
@@ -133,12 +138,12 @@ async function main() {
   );
   if (allPassed) {
     console.log(
-      `\n  ${c.green}${c.bold}ALL 12 GATEWAY RELEASE SUITES PASSED! PRODUCTION RELEASE APPROVED.${c.reset}\n`,
+      `\n  ${c.green}${c.bold}All 13 gateway suites passed.${c.reset}\n`,
     );
     process.exit(0);
   } else {
     console.log(
-      `\n  ${c.red}${c.bold}GATEWAY REGRESSION DETECTED! RELEASE MUST BE BLOCKED.${c.reset}\n`,
+      `\n  ${c.red}${c.bold}A gateway suite failed: see the steps marked FAIL above.${c.reset}\n`,
     );
     process.exit(1);
   }
