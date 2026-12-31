@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/constants/app_colors.dart';
@@ -50,6 +51,21 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message), backgroundColor: error ? AppColors.error : null),
     );
+  }
+
+  String _verificationUrl(CertificateModel cert) =>
+      cert.verificationUrl ??
+      '${ApiConstants.webBaseUrl}/verify/certificate/${Uri.encodeComponent(cert.certificateNumber)}';
+
+  /// Copies the public page that proves the certificate is genuine (part 20).
+  Future<void> _copyLink(CertificateModel cert) async {
+    await Clipboard.setData(ClipboardData(text: _verificationUrl(cert)));
+    if (mounted) _show(AppLocalizations.of(context).certificateLinkCopied);
+  }
+
+  Future<void> _openLinkedIn(CertificateModel cert) async {
+    final ok = await launchUrl(Uri.parse(cert.linkedInUrl!), mode: LaunchMode.externalApplication);
+    if (!ok && mounted) _show(AppLocalizations.of(context).couldNotOpenLink, error: true);
   }
 
   Future<void> _openVerification(CertificateModel cert) async {
@@ -168,6 +184,18 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
                       icon: const Icon(Icons.verified_outlined, size: 18),
                       label: Text(l10n.verifyCertificate),
                     ),
+                    if (!cert.isRevoked)
+                      TextButton.icon(
+                        onPressed: () => _copyLink(cert),
+                        icon: const Icon(Icons.link_rounded, size: 18),
+                        label: Text(l10n.copyCertificateLink),
+                      ),
+                    if (cert.linkedInUrl != null)
+                      TextButton.icon(
+                        onPressed: () => _openLinkedIn(cert),
+                        icon: const Icon(Icons.work_outline_rounded, size: 18),
+                        label: Text(l10n.addToLinkedIn),
+                      ),
                   ],
                 ),
               ],

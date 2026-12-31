@@ -44,6 +44,16 @@ const questions = [
     explanation: null,
     points: 3,
   },
+  {
+    id: 'd4',
+    question: 'Which are planets?',
+    type: 'multiple_select' as const,
+    options: ['Pluto', 'Mars', 'The Moon', 'Venus'],
+    correct: '1,3',
+    accepted_answers: [],
+    explanation: 'Pluto is a dwarf planet.',
+    points: 2,
+  },
 ];
 
 const texts = (files: { name: string; data: string }[]) =>
@@ -63,6 +73,7 @@ describe('QTI 3.0 export', () => {
       'items/Q-a1.xml',
       'items/Q-b2.xml',
       'items/Q-c3.xml',
+      'items/Q-d4.xml',
     ]);
     expect(files[0].data).toContain('type="imsqti_test_xmlv3p0"');
     expect(files[0].data).toContain('type="imsqti_item_xmlv3p0"');
@@ -86,6 +97,12 @@ describe('QTI 3.0 export', () => {
     expect(text).toContain('qti-text-entry-interaction');
     expect(text).toContain('map-key="Finfinne" mapped-value="3"');
     expect(text).toContain('<qti-map-response identifier="RESPONSE"/>');
+    const many = itemXml(questions[3]);
+    expect(many).toContain('cardinality="multiple"');
+    expect(many).toContain(
+      '<qti-value>C1</qti-value><qti-value>C3</qti-value>',
+    );
+    expect(many).toContain('max-choices="0"');
   });
 });
 
@@ -109,7 +126,7 @@ describe('QTI round trip', () => {
       ),
     );
     const listing = await listZip(zipPath, (p) => p.endsWith('.xml'));
-    expect(importFiles(listing.texts).questions).toHaveLength(3);
+    expect(importFiles(listing.texts).questions).toHaveLength(4);
   });
 
   it('follows the test order rather than the manifest order', () => {
@@ -123,6 +140,7 @@ describe('QTI round trip', () => {
     );
     const out = importFiles(t);
     expect(out.questions.map((q) => q.type)).toEqual([
+      'multiple_select',
       'text',
       'true_false',
       'multiple_choice',
@@ -189,10 +207,28 @@ describe('QTI import', () => {
     });
   });
 
-  it('refuses multiple-answer choice questions', () => {
-    const xml = qti21Choice.replace('maxChoices="1"', 'maxChoices="2"');
+  it('reads multiple-answer choice questions as choose all that apply', () => {
+    const xml = qti21Choice
+      .replace('maxChoices="1"', 'maxChoices="2"')
+      .replace(
+        'cardinality="single" baseType="identifier"',
+        'cardinality="multiple" baseType="identifier"',
+      )
+      .replace('<value>B</value>', '<value>B</value><value>A</value>');
     expect(parseItem(xml, 'i1.xml')).toMatchObject({
-      reason: 'Choice questions with more than one answer are not supported.',
+      type: 'multiple_select',
+      options: ['One', 'Two'],
+      correct: '0,1',
+    });
+  });
+
+  it('refuses ordering questions', () => {
+    const xml = qti21Choice.replace(
+      'cardinality="single" baseType="identifier"',
+      'cardinality="ordered" baseType="identifier"',
+    );
+    expect(parseItem(xml, 'i1.xml')).toMatchObject({
+      reason: 'Ordering questions are not supported.',
     });
   });
 

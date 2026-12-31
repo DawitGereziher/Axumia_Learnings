@@ -1764,6 +1764,35 @@
         "summary": "[Instructor] Delete a slot that has no bookings"
       }
     },
+    "/api/bookings/{id}/calendar.ics": {
+      "get": {
+        "tags": [
+          "Bookings"
+        ],
+        "operationId": "Bookings_calendarFile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The session as a calendar file (student or instructor)"
+      }
+    },
     "/api/bookings/{id}/cancel": {
       "delete": {
         "tags": [
@@ -1937,6 +1966,45 @@
           }
         ],
         "summary": "[Instructor] Reject a pending booking (triggers student refund)"
+      }
+    },
+    "/api/bookings/{id}/reschedule": {
+      "post": {
+        "tags": [
+          "Bookings"
+        ],
+        "operationId": "Bookings_rescheduleBooking",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RescheduleBookingDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Student] Move a session to another free time of the same instructor; the instructor confirms again"
       }
     },
     "/api/certificates": {
@@ -2373,6 +2441,72 @@
         "summary": "[Instructor] Create a new course (starts as draft)"
       }
     },
+    "/api/courses/answers/{answerId}": {
+      "delete": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Qa_deleteAnswer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "answerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete your own answer, or one in your course's Q&A"
+      },
+      "patch": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Qa_editAnswer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "answerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditAnswerDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit your own answer"
+      }
+    },
     "/api/courses/answers/{answerId}/accept": {
       "patch": {
         "tags": [
@@ -2400,6 +2534,45 @@
           }
         ],
         "summary": "Accept best answer for a question (question owner only)"
+      }
+    },
+    "/api/courses/answers/{answerId}/hidden": {
+      "patch": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Qa_hideAnswer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "answerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HideDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Hide or show an answer in your course's Q&A (instructor or admin)"
       }
     },
     "/api/courses/categories": {
@@ -2585,6 +2758,72 @@
           }
         ],
         "summary": "[Instructor] Add material to lesson"
+      }
+    },
+    "/api/courses/lessons/{lessonId}/note": {
+      "get": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "LessonNotes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Your note on a lesson (empty when you haven't written one)"
+      },
+      "put": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "LessonNotes_save",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveLessonNoteDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save your note on a lesson; an empty note deletes it"
       }
     },
     "/api/courses/lessons/{lessonId}/progress": {
@@ -2963,6 +3202,72 @@
         "summary": "[Instructor] Delete material"
       }
     },
+    "/api/courses/questions/{questionId}": {
+      "delete": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Qa_deleteQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete your own question, or one in your course's Q&A"
+      },
+      "patch": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Qa_editQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditQuestionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit your own question"
+      }
+    },
     "/api/courses/questions/{questionId}/answers": {
       "post": {
         "tags": [
@@ -3000,6 +3305,45 @@
           }
         ],
         "summary": "Answer a lesson question"
+      }
+    },
+    "/api/courses/questions/{questionId}/hidden": {
+      "patch": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Qa_hideQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HideDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Hide or show a question in your course's Q&A (instructor or admin)"
       }
     },
     "/api/courses/questions/{questionId}/upvote": {
@@ -3078,6 +3422,101 @@
           }
         ],
         "summary": "Get current user wishlist"
+      }
+    },
+    "/api/courses/{courseId}/notes": {
+      "get": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "LessonNotes_list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "All your notes in a course, in curriculum order"
+      }
+    },
+    "/api/courses/{courseId}/questions": {
+      "get": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Qa_list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Questions in a course: all, unanswered or mine, newest first, 20 a page"
+      },
+      "post": {
+        "tags": [
+          "Courses"
+        ],
+        "operationId": "Qa_ask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CourseQuestionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ask about the course as a whole, or one of its lessons"
       }
     },
     "/api/courses/{id}": {
@@ -3700,6 +4139,44 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "Words in the title or description",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_budget",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_budget",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "enum": [
+                "newest",
+                "deadline",
+                "budget"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -4017,6 +4494,113 @@
         "summary": "[Student] Step 2 — Confirm or dispute session completion"
       }
     },
+    "/api/help-requests/sessions/{id}/dispute": {
+      "get": {
+        "tags": [
+          "Help Requests"
+        ],
+        "operationId": "HelpRequests_getDispute",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A disputed session: the reason, the helper's answer, the evidence and the decision"
+      }
+    },
+    "/api/help-requests/sessions/{id}/dispute/evidence": {
+      "post": {
+        "tags": [
+          "Help Requests"
+        ],
+        "operationId": "HelpRequests_addDisputeEvidence",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeEvidenceDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a picture or PDF to a disputed session (student or helper, up to 10 MB)"
+      }
+    },
+    "/api/help-requests/sessions/{id}/dispute/response": {
+      "patch": {
+        "tags": [
+          "Help Requests"
+        ],
+        "operationId": "HelpRequests_respondToDispute",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeResponseDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Helper] Give your side of a disputed session"
+      }
+    },
     "/api/help-requests/sessions/{id}/link": {
       "patch": {
         "tags": [
@@ -4149,6 +4733,43 @@
           }
         ],
         "summary": "[Instructor] Submit a bid on a help request"
+      }
+    },
+    "/api/instructor/courses/{courseId}/analytics": {
+      "get": {
+        "tags": [
+          "Instructor analytics"
+        ],
+        "operationId": "CourseAnalytics_forCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] One course: enrolments by month, completion, progress lesson by lesson, quiz results and ratings"
       }
     },
     "/api/lessons/{lessonId}/package": {
@@ -4287,6 +4908,374 @@
           }
         ],
         "summary": "Signed Deep Linking response to post back to the LMS"
+      }
+    },
+    "/api/messages/admin/reports": {
+      "get": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_reports",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Admin] Reported messages waiting for a decision, with the messages around each"
+      }
+    },
+    "/api/messages/admin/reports/{id}/decision": {
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_decide",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideReportDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Admin] Remove the reported message, or dismiss the report"
+      }
+    },
+    "/api/messages/blocks/mine": {
+      "get": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_blocks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "People I have blocked"
+      }
+    },
+    "/api/messages/blocks/{userId}": {
+      "delete": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_unblock",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Let someone message you again"
+      },
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_block",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Stop someone from messaging you"
+      }
+    },
+    "/api/messages/conversations": {
+      "get": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My conversations, most recent first, 30 a page"
+      },
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_start",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartConversationDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Open the conversation about a course, booking or help request, starting it if new"
+      }
+    },
+    "/api/messages/conversations/{id}": {
+      "get": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One conversation with a page of messages, oldest first; pass before to go back"
+      }
+    },
+    "/api/messages/conversations/{id}/messages": {
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_send",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendMessageDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send a message (up to 4000 characters)"
+      }
+    },
+    "/api/messages/conversations/{id}/read": {
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_read",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark a conversation read"
+      }
+    },
+    "/api/messages/unread-count": {
+      "get": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_unread",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "How many messages wait for me"
+      }
+    },
+    "/api/messages/{messageId}": {
+      "delete": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "messageId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a message you sent"
+      }
+    },
+    "/api/messages/{messageId}/report": {
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "Messaging_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "messageId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportMessageDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report a message to support"
       }
     },
     "/api/newsletter/subscribe": {
@@ -4535,6 +5524,636 @@
         "summary": "Mark one of my notifications read"
       }
     },
+    "/api/organisations/admin": {
+      "get": {
+        "tags": [
+          "Organisations"
+        ],
+        "operationId": "Organisations_listAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Admin] Every organisation with its seats, members and courses"
+      },
+      "post": {
+        "tags": [
+          "Organisations"
+        ],
+        "operationId": "Organisations_create",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrgDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Admin] Set up an organisation and invite its first owner"
+      }
+    },
+    "/api/organisations/admin/{id}": {
+      "patch": {
+        "tags": [
+          "Organisations"
+        ],
+        "operationId": "Organisations_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrgDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Admin] Change seats, the name, or suspend"
+      }
+    },
+    "/api/organisations/admin/{id}/courses": {
+      "post": {
+        "tags": [
+          "Organisations"
+        ],
+        "operationId": "Organisations_addCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CourseRefDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Admin] Let the organisation hand out a course"
+      }
+    },
+    "/api/organisations/admin/{id}/courses/{courseId}": {
+      "delete": {
+        "tags": [
+          "Organisations"
+        ],
+        "operationId": "Organisations_removeCourse",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Admin] Take a course away, with the access the organisation gave for it"
+      }
+    },
+    "/api/organisations/invites/accept": {
+      "post": {
+        "tags": [
+          "Organisations"
+        ],
+        "operationId": "Organisations_accept",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Join the organisation; the account must use the invited email address"
+      }
+    },
+    "/api/organisations/invites/preview": {
+      "post": {
+        "tags": [
+          "Organisations"
+        ],
+        "operationId": "Organisations_preview",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "What an invitation is for, before signing in"
+      }
+    },
+    "/api/organisations/mine": {
+      "get": {
+        "tags": [
+          "Organisations"
+        ],
+        "operationId": "Organisations_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Organisations I belong to, with my role"
+      }
+    },
+    "/api/organisations/{id}": {
+      "get": {
+        "tags": [
+          "Organisations"
+        ],
+        "operationId": "Organisations_overview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Owner or admin] Seats and courses"
+      }
+    },
+    "/api/organisations/{id}/assignments": {
+      "post": {
+        "tags": [
+          "Organisations"
+        ],
+        "operationId": "Organisations_assign",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Owner or admin] Give members one of the organisation's courses"
+      }
+    },
+    "/api/organisations/{id}/assignments/{courseId}/{userId}": {
+      "delete": {
+        "tags": [
+          "Organisations"
+        ],
+        "operationId": "Organisations_unassign",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Owner or admin] Take back a course the organisation gave"
+      }
+    },
+    "/api/organisations/{id}/invites": {
+      "post": {
+        "tags": [
+          "Organisations"
+        ],
+        "operationId": "Organisations_invite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Owner or admin] Invite people by email (up to 100 at a time, within the seats)"
+      }
+    },
+    "/api/organisations/{id}/invites/{inviteId}": {
+      "delete": {
+        "tags": [
+          "Organisations"
+        ],
+        "operationId": "Organisations_cancelInvite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "inviteId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Owner or admin] Cancel an invitation"
+      }
+    },
+    "/api/organisations/{id}/leave": {
+      "post": {
+        "tags": [
+          "Organisations"
+        ],
+        "operationId": "Organisations_leave",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Leave the organisation"
+      }
+    },
+    "/api/organisations/{id}/members": {
+      "get": {
+        "tags": [
+          "Organisations"
+        ],
+        "operationId": "Organisations_members",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Owner or admin] Members and open invitations"
+      }
+    },
+    "/api/organisations/{id}/members/{userId}": {
+      "delete": {
+        "tags": [
+          "Organisations"
+        ],
+        "operationId": "Organisations_removeMember",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Owner or admin] Remove a member and the courses the organisation gave them"
+      },
+      "patch": {
+        "tags": [
+          "Organisations"
+        ],
+        "operationId": "Organisations_setRole",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Owner or admin] Change a member's role"
+      }
+    },
+    "/api/organisations/{id}/report": {
+      "get": {
+        "tags": [
+          "Organisations"
+        ],
+        "operationId": "Organisations_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Owner or admin] Each member's progress in each course the organisation gave"
+      }
+    },
+    "/api/organisations/{id}/report.csv": {
+      "get": {
+        "tags": [
+          "Organisations"
+        ],
+        "operationId": "Organisations_reportCsv",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Owner or admin] The progress report as CSV"
+      }
+    },
     "/api/payments/admin/cleanup-abandoned": {
       "post": {
         "tags": [
@@ -4753,6 +6372,89 @@
           }
         ],
         "summary": "[Instructor] Earnings from the ledger: sold, refunded, commission, held, available, payouts"
+      }
+    },
+    "/api/payments/instructor/earnings/report": {
+      "get": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "Payments_earningsReport",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "IANA time zone for months and days; default Africa/Addis_Ababa",
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Earnings by month and by course, and held money by the day it is released (default: the last 12 months)"
+      }
+    },
+    "/api/payments/instructor/earnings/statement.csv": {
+      "get": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "Payments_earningsStatement",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "year",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] One year of sales, refunds, fees and payouts with tax withheld, as CSV"
       }
     },
     "/api/payments/instructor/payout-request": {
@@ -5464,6 +7166,53 @@
         "summary": "Get the current student's attempts for a quiz"
       }
     },
+    "/api/quizzes/{id}/attempts/{attemptId}/answers": {
+      "put": {
+        "tags": [
+          "Quizzes"
+        ],
+        "operationId": "Quiz_saveAnswers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "attemptId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAnswersDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save the answers given so far on an open attempt. If time runs out before you submit, these are graded."
+      }
+    },
     "/api/quizzes/{id}/qti": {
       "get": {
         "tags": [
@@ -5686,6 +7435,35 @@
         "summary": "Move a question up or down (instructor)"
       }
     },
+    "/api/quizzes/{id}/results": {
+      "get": {
+        "tags": [
+          "Quizzes"
+        ],
+        "operationId": "Quiz_getResults",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "How a quiz is going: pass rate, average score and how often each question is answered right (instructor)"
+      }
+    },
     "/api/resources": {
       "get": {
         "tags": [
@@ -5872,6 +7650,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewReportDecisionDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "description": ""
@@ -6443,6 +8231,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerateReviewDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "description": ""
@@ -6466,6 +8264,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportReviewDto"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "description": ""
@@ -7596,6 +9404,7 @@
       "AddAnswerDto": {
         "properties": {
           "answer": {
+            "maxLength": 5000,
             "type": "string"
           }
         },
@@ -7723,9 +9532,11 @@
       "AddQuestionDto": {
         "properties": {
           "details": {
+            "maxLength": 5000,
             "type": "string"
           },
           "title": {
+            "maxLength": 200,
             "type": "string"
           }
         },
@@ -7751,6 +9562,10 @@
         "required": [
           "title"
         ],
+        "type": "object"
+      },
+      "AssignDto": {
+        "properties": {},
         "type": "object"
       },
       "AwardXPDto": {
@@ -7872,6 +9687,10 @@
               true
             ],
             "type": "boolean"
+          },
+          "reason": {
+            "maxLength": 2000,
+            "type": "string"
           }
         },
         "required": [
@@ -7888,6 +9707,14 @@
         "required": [
           "marketing_email"
         ],
+        "type": "object"
+      },
+      "CourseQuestionDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "CourseRefDto": {
+        "properties": {},
         "type": "object"
       },
       "CreateBidDto": {
@@ -8033,6 +9860,10 @@
         "properties": {},
         "type": "object"
       },
+      "CreateOrgDto": {
+        "properties": {},
+        "type": "object"
+      },
       "CreateQuestionDto": {
         "properties": {
           "accepted_answers": {
@@ -8069,6 +9900,7 @@
           "type": {
             "enum": [
               "multiple_choice",
+              "multiple_select",
               "true_false",
               "text"
             ],
@@ -8182,7 +10014,40 @@
         ],
         "type": "object"
       },
+      "DecideReportDto": {
+        "properties": {},
+        "type": "object"
+      },
       "DeepLinkResponseDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "DisputeEvidenceDto": {
+        "properties": {
+          "note": {
+            "maxLength": 500,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DisputeResponseDto": {
+        "properties": {
+          "text": {
+            "maxLength": 2000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "EditAnswerDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "EditQuestionDto": {
         "properties": {},
         "type": "object"
       },
@@ -8215,6 +10080,14 @@
         ],
         "type": "object"
       },
+      "HideDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "InviteDto": {
+        "properties": {},
+        "type": "object"
+      },
       "KycDecisionDto": {
         "properties": {},
         "type": "object"
@@ -8225,6 +10098,27 @@
       },
       "LicenceCourseDto": {
         "properties": {},
+        "type": "object"
+      },
+      "ModerateReviewDto": {
+        "properties": {
+          "action": {
+            "enum": [
+              "hide",
+              "show",
+              "feature",
+              "unfeature"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 300,
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
         "type": "object"
       },
       "NoShowDto": {
@@ -8323,6 +10217,33 @@
         },
         "type": "object"
       },
+      "ReportMessageDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "ReportReviewDto": {
+        "properties": {
+          "description": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "spam",
+              "offensive",
+              "fake",
+              "off_topic",
+              "personal_info",
+              "other"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "RequestBookingDto": {
         "properties": {
           "notes": {
@@ -8334,6 +10255,18 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "RescheduleBookingDto": {
+        "properties": {
+          "slot_id": {
+            "description": "The new slot",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slot_id"
+        ],
         "type": "object"
       },
       "ResolveSessionDto": {
@@ -8355,6 +10288,27 @@
         ],
         "type": "object"
       },
+      "ReviewReportDecisionDto": {
+        "properties": {
+          "resolution": {
+            "maxLength": 300,
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "approved",
+              "rejected",
+              "resolved",
+              "dismissed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
       "RevokeCertificateDto": {
         "properties": {
           "reason": {
@@ -8367,6 +10321,32 @@
         "required": [
           "reason"
         ],
+        "type": "object"
+      },
+      "RoleDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "SaveAnswersDto": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/SubmittedAnswerDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "answers"
+        ],
+        "type": "object"
+      },
+      "SaveLessonNoteDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "SendMessageDto": {
+        "properties": {},
         "type": "object"
       },
       "SessionCodeDto": {
@@ -8383,6 +10363,10 @@
         "required": [
           "meetingLink"
         ],
+        "type": "object"
+      },
+      "StartConversationDto": {
+        "properties": {},
         "type": "object"
       },
       "SubmitAttemptDto": {
@@ -8564,7 +10548,7 @@
       "SubmittedAnswerDto": {
         "properties": {
           "answer": {
-            "description": "For choice questions, the index of the option as shown in this attempt; for text, the answer",
+            "description": "For choice questions, the index of the option as shown in this attempt (for multiple_select, every picked index joined by commas, e.g. \"0,2\"); for text, the answer",
             "type": "string"
           },
           "question_id": {
@@ -8603,6 +10587,10 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "TokenDto": {
+        "properties": {},
         "type": "object"
       },
       "UnregisterPushDeviceDto": {
@@ -8791,7 +10779,8 @@
                 "payments",
                 "payouts",
                 "courses",
-                "help"
+                "help",
+                "messages"
               ],
               "type": "string"
             },
@@ -8805,13 +10794,18 @@
                 "payments",
                 "payouts",
                 "courses",
-                "help"
+                "help",
+                "messages"
               ],
               "type": "string"
             },
             "type": "array"
           }
         },
+        "type": "object"
+      },
+      "UpdateOrgDto": {
+        "properties": {},
         "type": "object"
       },
       "UpdatePreferencesDto": {
@@ -8917,6 +10911,7 @@
           "type": {
             "enum": [
               "multiple_choice",
+              "multiple_select",
               "true_false",
               "text"
             ],

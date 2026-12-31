@@ -3,13 +3,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { authFetch } from '@/lib/auth';
 import { useTranslations } from 'next-intl';
+import QuizResults from './QuizResults';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface QuizQuestion {
   id: string;
   question: string;
-  type: 'multiple_choice' | 'true_false' | 'text';
+  type: 'multiple_choice' | 'multiple_select' | 'true_false' | 'text';
   options: string[];
   correct: string;
   accepted_answers?: string[];
@@ -40,11 +41,15 @@ interface QuizBuilderProps {
   lessonTitle: string;
 }
 
+/** "0,2" → [0, 2] */
+const picked = (correct: string) =>
+  correct.split(',').map((x) => x.trim()).filter((x) => /^\d+$/.test(x)).map(Number);
+
 // ─── Empty question form state ────────────────────────────────────────────────
 
 type QuestionFormState = {
   question: string;
-  type: 'multiple_choice' | 'true_false' | 'text';
+  type: 'multiple_choice' | 'multiple_select' | 'true_false' | 'text';
   options: string[];
   correct: string;
   /** Other accepted answers for text questions, one per line */
@@ -99,10 +104,29 @@ function QuestionForm({
   function removeOption(index: number) {
     if (form.options.length <= 2) return;
     const next = form.options.filter((_, i) => i !== index);
-    // If correct index pointed beyond new length, reset it
-    const newCorrect = parseInt(form.correct) >= next.length ? '0' : form.correct;
+    let newCorrect: string;
+    if (form.type === 'multiple_select') {
+      // Drop the removed option from the right answers and shift the ones after it
+      newCorrect = picked(form.correct)
+        .filter((i) => i !== index)
+        .map((i) => (i > index ? i - 1 : i))
+        .join(',');
+    } else {
+      // If correct index pointed beyond new length, reset it
+      newCorrect = parseInt(form.correct) >= next.length ? '0' : form.correct;
+    }
     setForm((prev) => ({ ...prev, options: next, correct: newCorrect }));
   }
+
+  /** "Choose all that apply": ticks an option on or off as a right answer. */
+  function toggleCorrect(index: number) {
+    const cur = picked(form.correct);
+    const next = cur.includes(index) ? cur.filter((i) => i !== index) : [...cur, index];
+    setField('correct', next.sort((a, b) => a - b).join(','));
+  }
+
+  const isRight = (i: number) =>
+    form.type === 'multiple_select' ? picked(form.correct).includes(i) : form.correct === String(i);
 
   const inputStyle: React.CSSProperties = {
     width: '100%', padding: '0.65rem 0.9rem', borderRadius: 10,
@@ -125,13 +149,21 @@ function QuestionForm({
       <div>
         <label style={labelStyle}>{tr('questionType')}</label>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
-          {(['multiple_choice', 'true_false', 'text'] as const).map((t) => (
+          {(['multiple_choice', 'multiple_select', 'true_false', 'text'] as const).map((t) => (
             <button
               key={t}
+              type="button"
+              aria-pressed={form.type === t}
               onClick={() => {
                 const next = { ...form, type: t };
                 if (t === 'true_false') next.options = ['True', 'False'];
                 if (t === 'text') next.options = [];
+                // Coming from true/false or text, start with four empty options
+                if ((t === 'multiple_choice' || t === 'multiple_select') && (form.type === 'true_false' || form.type === 'text')) {
+                  next.options = ['', '', '', ''];
+                }
+                if (t === 'multiple_choice' && form.type === 'multiple_select') next.correct = String(picked(form.correct)[0] ?? 0);
+                if (t === 'multiple_select' && form.type !== 'multiple_select') next.correct = /^\d+$/.test(form.correct) ? form.correct : '';
                 setForm(next);
               }}
               style={{
@@ -142,7 +174,7 @@ function QuestionForm({
                 border: form.type === t ? '1px solid rgba(253,224,71,0.35)' : '1px solid rgba(255,255,255,0.1)',
               }}
             >
-              {t === 'multiple_choice' ? tr('multipleChoice') : t === 'true_false' ? tr('trueFalse') : tr('textAnswer')}
+              {t === 'multiple_choice' ? tr('multipleChoice') : t === 'multiple_select' ? tr('multipleSelect') : t === 'true_false' ? tr('trueFalse') : tr('textAnswer')}
             </button>
           ))}
         </div>
@@ -161,24 +193,27 @@ function QuestionForm({
       </div>
 
       {/* Options for MC */}
-      {form.type === 'multiple_choice' && (
+      {(form.type === 'multiple_choice' || form.type === 'multiple_select') && (
         <div>
-          <label style={labelStyle}>{tr('answerOptionsSelectThe')}</label>
+          <label style={labelStyle}>{form.type === 'multiple_select' ? tr('answerOptionsSelectAll') : tr('answerOptionsSelectThe')}</label>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             {form.options.map((opt, i) => (
               <div key={i} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                 <button
-                  onClick={() => setField('correct', String(i))}
+                  type="button"
+                  onClick={() => (form.type === 'multiple_select' ? toggleCorrect(i) : setField('correct', String(i)))}
                   title={tr('markAsCorrect')}
+                  aria-label={tr('markAsCorrectOption', { option: String.fromCharCode(65 + i) })}
+                  aria-pressed={isRight(i)}
                   style={{
-                    width: 28, height: 28, borderRadius: '50%', flexShrink: 0, cursor: 'pointer',
-                    background: form.correct === String(i) ? '#22c55e' : 'rgba(255,255,255,0.08)',
-                    border: form.correct === String(i) ? '2px solid #22c55e' : '2px solid rgba(255,255,255,0.15)',
-                    color: form.correct === String(i) ? '#fff' : 'var(--text-muted)',
+                    width: 28, height: 28, borderRadius: form.type === 'multiple_select' ? 6 : '50%', flexShrink: 0, cursor: 'pointer',
+                    background: isRight(i) ? '#22c55e' : 'rgba(255,255,255,0.08)',
+                    border: isRight(i) ? '2px solid #22c55e' : '2px solid rgba(255,255,255,0.15)',
+                    color: isRight(i) ? '#fff' : 'var(--text-muted)',
                     fontSize: '0.75rem', fontWeight: 700,
                   }}
                 >
-                  {form.correct === String(i) ? '✓' : String.fromCharCode(65 + i)}
+                  {isRight(i) ? '✓' : String.fromCharCode(65 + i)}
                 </button>
                 <input aria-label={tr('option', { fromCharCodeI: String.fromCharCode(65 + i) })}
                   type="text"
@@ -887,7 +922,7 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
                 <p style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: '0.3rem', lineHeight: 1.4 }}>{q.question}</p>
                 <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', background: 'var(--overlay-1)', borderRadius: 6, padding: '0.2rem 0.5rem' }}>
-                    {q.type === 'multiple_choice' ? 'MC' : q.type === 'true_false' ? 'T/F' : t('text')}
+                    {q.type === 'multiple_choice' ? t('typeShortChoice') : q.type === 'multiple_select' ? t('typeShortSelect') : q.type === 'true_false' ? t('typeShortTrueFalse') : t('text')}
                   </span>
                   <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{q.points}{' '}{t('pt')}{q.points !== 1 ? 's' : ''}</span>
                   {q.explanation && <span style={{ fontSize: '0.75rem', color: 'var(--info)' }}>{t('hasExplanation')}</span>}
@@ -917,6 +952,9 @@ export default function QuizBuilder({ lessonId, lessonTitle }: QuizBuilderProps)
           ))}
         </div>
       )}
+
+      {/* How learners are doing (part 19) */}
+      {quiz && quiz.questions.length > 0 && <QuizResults quizId={quiz.id} />}
 
       {/* Empty state */}
       {quiz && quiz.questions.length === 0 && !showQuestionForm && (

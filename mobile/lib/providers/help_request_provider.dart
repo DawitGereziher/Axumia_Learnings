@@ -172,10 +172,10 @@ class HelpRequestProvider extends ChangeNotifier {
   }
 
   /// The student confirms or disputes the helper's report.
-  Future<String?> confirmSessionCompletion(String sessionId, bool confirmed) async {
+  Future<String?> confirmSessionCompletion(String sessionId, bool confirmed, {String? reason}) async {
     final res = await ApiClient.patch(
       ApiConstants.confirmHelpSession(sessionId),
-      body: {'confirmed': confirmed},
+      body: {'confirmed': confirmed, if (!confirmed && reason != null) 'reason': reason},
     );
     return res.isSuccess ? null : (res.errorMessage ?? 'Could not update the session');
   }

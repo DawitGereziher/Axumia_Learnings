@@ -181,6 +181,103 @@ export const en: Catalog = {
     ],
     cta: { label: 'Fix and send again', href: '/settings/instructor?tab=kyc' },
   }),
+  review_received: ({ course, rating }) => ({
+    title: 'New review on your course',
+    body: `A learner rated "${course}" ${rating} out of 5.`,
+    subject: `New ${rating}-star review: ${course}`,
+    paragraphs: [
+      `A learner left a ${rating} out of 5 review on "${course}".`,
+      'You can read it and reply from your course page. A short, kind reply helps other learners decide.',
+    ],
+    cta: { label: 'Read the review', href: '/instructor/courses' },
+  }),
+  review_hidden: ({ course, reason }) => ({
+    title: 'Your review was hidden',
+    body: `Your review of "${course}" was hidden by our moderators${reason ? `: ${reason}` : '.'}`,
+    subject: 'Your review was hidden',
+    paragraphs: [
+      `Your review of "${course}" no longer shows on the course page.`,
+      ...(reason ? [`The reason our moderators gave: ${reason}`] : []),
+      'If you think this was a mistake, reply to this email and we will look at it again.',
+    ],
+  }),
+  qa_question_asked: ({ course, question }) => ({
+    title: 'New question on your course',
+    body: `A learner asked in "${course}": ${question}`,
+    subject: `New question in ${course}`,
+    paragraphs: [
+      `A learner asked a question in "${course}":`,
+      `"${question}"`,
+      'An answer from you is the one learners trust most.',
+    ],
+    cta: { label: 'Answer the question', href: '/instructor/courses' },
+  }),
+  qa_question_answered: ({ question, by_instructor }) => ({
+    title: by_instructor
+      ? 'The instructor answered your question'
+      : 'Your question has an answer',
+    body: `"${question}" has a new answer.`,
+    subject: by_instructor
+      ? 'The instructor answered your question'
+      : 'Your question has an answer',
+    paragraphs: [
+      `${by_instructor ? 'The instructor' : 'Someone in the course'} answered your question "${question}".`,
+      'If it solved your problem, mark it as the best answer so others find it first.',
+    ],
+    cta: { label: 'Read the answer', href: '/my-courses' },
+  }),
+  booking_rescheduled: ({ slot, from_slot, student }) => ({
+    title: 'A session moved to a new time',
+    body: `${student ?? 'A student'} moved their session${from_slot ? ` from ${from_slot}` : ''}${slot ? ` to ${slot}` : ''}. Please confirm the new time.`,
+    subject: 'A session moved to a new time',
+    paragraphs: [
+      `${student ?? 'A student'} moved their session${from_slot ? ` from ${from_slot}` : ''}${slot ? ` to ${slot}` : ''}.`,
+      'The old time is open for booking again. Confirm the new time and add the meeting link, as you did before.',
+    ],
+    cta: { label: 'Open my bookings', href: '/instructor/bookings' },
+  }),
+  help_session_disputed: ({ request }) => ({
+    title: 'A student disputed a help session',
+    body: `The student disputed "${request}". The payment is held until support decides.`,
+    subject: 'A help session is disputed',
+    paragraphs: [
+      `The student said the session for "${request}" wasn't completed as agreed. The payment stays held until our support team decides.`,
+      'You can give your side and add evidence, such as screenshots or files you shared, from the help request page.',
+    ],
+    cta: { label: 'Give your side', href: '/help-requests/bids' },
+  }),
+  help_dispute_resolved: ({ request, outcome, note }) => ({
+    title:
+      outcome === 'refund'
+        ? 'Dispute decided: refunded to the student'
+        : 'Dispute decided: paid to the helper',
+    body: `Support decided the dispute about "${request}".${note ? ` ${note}` : ''}`,
+    subject: 'The dispute was decided',
+    paragraphs: [
+      outcome === 'refund'
+        ? `Our support team decided the dispute about "${request}" for the student, and the payment is being refunded to them.`
+        : `Our support team decided the dispute about "${request}" for the helper, and the payment goes to their earnings.`,
+      ...(note ? [`The reason they gave: ${note}`] : []),
+    ],
+  }),
+  message_received: ({ sender }) => ({
+    title: sender ? `New message from ${sender}` : 'You have a new message',
+    body: 'Open your messages to read it and reply.',
+    subject: sender ? `New message from ${sender}` : 'You have a new message',
+    paragraphs: [
+      'You have a new private message on Axumia Learnings. Open your messages to read it and reply.',
+    ],
+    cta: { label: 'Open messages', href: '/messages' },
+  }),
+  org_course_assigned: ({ org, course }) => ({
+    title: `${org} gave you a course`,
+    body: `You can start "${course}" now.`,
+    subject: `${org} gave you a course on Axumia Learnings`,
+    paragraphs: [
+      `${org} gave you the course "${course}". It's in My Learning, ready when you are.`,
+    ],
+    cta: { label: 'Start learning', href: '/my-courses' },
+  }),
 };
 
 export const enLayout: LayoutStrings = {
@@ -194,6 +291,7 @@ export const enLayout: LayoutStrings = {
     payouts: 'payouts',
     courses: 'your courses',
     help: 'help requests',
+    messages: 'messages',
     account: 'your account',
   },
   digestSubject: (count) =>

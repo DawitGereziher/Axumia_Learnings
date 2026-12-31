@@ -227,6 +227,90 @@ class AppLocalizations {
     'markAsRead': 'Mark as read',
     'markAllRead': 'Mark all as read',
     'loadMore': 'Load more',
+    'lessonNotes': 'Notes',
+    'notesHint': 'Write your notes for this lesson. They\'re saved to your account and also show on the website.',
+    'notesSaving': 'Saving…',
+    'notesSaved': 'Saved',
+    'notesSaveFailed': 'Couldn\'t save. Check your connection; it saves when you type again.',
+    'notesLocked': 'Enrol in this course to keep notes.',
+    'previousLesson': 'Previous lesson',
+    'nextLesson': 'Next lesson',
+    'playbackSpeed': 'Playback speed',
+    'curriculumCount': 'Curriculum ({count})',
+    'resourcesCount': 'Resources ({count})',
+    'markDone': 'Mark done',
+    'lessonDone': 'Done',
+    'chooseAllThatApply': 'Choose all that apply.',
+    'typeYourAnswer': 'Type your answer here',
+    'quizGradedSaved': 'Time ran out before you submitted, so the answers saved before then were graded.',
+    'copyCertificateLink': 'Copy link',
+    'certificateLinkCopied': 'Link copied. Anyone with it can check the certificate.',
+    'addToLinkedIn': 'Add to LinkedIn',
+    'qaTab': 'Q&A',
+    'qaEnrolToSee': 'Enrol in this course to read and ask questions.',
+    'qaAskTitle': 'Ask a question',
+    'qaQuestionTitle': 'Your question in a line',
+    'qaQuestionDetails': 'Details',
+    'qaPost': 'Post question',
+    'qaEmpty': 'No questions yet. Ask the first one.',
+    'qaUpvote': 'Upvote this question',
+    'qaHidden': 'Hidden from other learners',
+    'qaLearner': 'Learner',
+    'qaInstructor': 'Instructor',
+    'qaBestAnswer': 'Best answer',
+    'qaMarkBest': 'Mark as best',
+    'qaUnmarkBest': 'Remove best',
+    'qaDelete': 'Delete',
+    'qaYourAnswer': 'Write an answer',
+    'qaReply': 'Send answer',
+    'disputeTitle': 'Dispute this session?',
+    'disputeBody': 'Say what went wrong. The helper and our support team read this, and the payment stays held until support decides. You can add screenshots or files on the website.',
+    'disputeReasonHint': 'For example: the helper didn\'t join',
+    'disputeSend': 'Send dispute',
+    'disputeSent': 'Dispute sent. The payment is held until support decides.',
+    'messagesTitle': 'Messages',
+    'messagesHelp': 'Private conversations with instructors and helpers',
+    'messagesLoadFailed': 'Your messages couldn\'t be loaded.',
+    'messagesEmptyTitle': 'No messages yet',
+    'messagesEmptyBody': 'You can message an instructor from a course you are taking, or the other person in a booking or help request.',
+    'messagesSomeone': 'Someone',
+    'messagesYouPrefix': 'You: ',
+    'messagesRemovedShort': 'Message removed',
+    'messagesUnreadCount': '{count} unread',
+    'messagesAboutCourse': 'About the course {title}',
+    'messagesAboutBooking': 'About the session on {when}',
+    'messagesAboutBookingNoTime': 'About a booked session',
+    'messagesAboutHelpRequest': 'About the help request "{title}"',
+    'messagesSendFailed': 'Your message couldn\'t be sent.',
+    'messagesRemoveConfirm': 'Remove this message? The other person will see that a message was removed.',
+    'messagesRemove': 'Remove',
+    'messagesRemoveFailed': 'The message couldn\'t be removed.',
+    'messagesReportReason': 'Why are you reporting it?',
+    'messagesReported': 'Thanks. Support will look at it.',
+    'messagesReportFailed': 'The report couldn\'t be sent.',
+    'messagesReasonHarassment': 'Harassment or bullying',
+    'messagesReasonSpam': 'Spam',
+    'messagesReasonScam': 'A scam or fraud',
+    'messagesReasonInappropriate': 'Inappropriate content',
+    'messagesReasonOffPlatform': 'Asking to pay outside Axumia',
+    'messagesReasonOther': 'Something else',
+    'messagesBlock': 'Block',
+    'messagesUnblock': 'Unblock',
+    'messagesBlockConfirm': 'Block {name}? They won\'t be able to message you, and you won\'t be able to message them until you unblock them.',
+    'messagesBlocked': 'Blocked. They can\'t message you now.',
+    'messagesUnblocked': 'Unblocked.',
+    'messagesBlockFailed': 'That couldn\'t be changed.',
+    'messagesRemoved': 'This message was removed.',
+    'messagesRemovedByAdmin': 'Support removed this message.',
+    'messagesRemovedDeleted': 'This message was removed when the account was deleted.',
+    'messagesSafetyNote': 'Keep payments in Axumia Learnings, where they are protected. Never share passwords or codes. Report anything that worries you.',
+    'messagesLongPressHint': 'Press and hold a message to remove yours or report theirs.',
+    'messagesPlaceholder': 'Write to {name}',
+    'messagesSend': 'Send',
+    'messagesYouBlocked': 'You blocked this person. Unblock them to send a message.',
+    'messagesCantSend': 'You can\'t send messages in this conversation.',
+    'messagesMessageHelper': 'Message the helper',
+    'messagesMessageInstructor': 'Message the instructor',
   };
 
   static const Map<String, String> _am = {
@@ -428,6 +512,90 @@ class AppLocalizations {
     'markAsRead': 'እንደተነበበ ምልክት አድርግ',
     'markAllRead': 'ሁሉንም እንደተነበቡ ምልክት አድርግ',
     'loadMore': 'ተጨማሪ ጫን',
+    'lessonNotes': 'ማስታወሻዎች',
+    'notesHint': 'ለዚህ ትምህርት ማስታወሻዎን ይጻፉ። በመለያዎ ላይ ይቀመጣሉ፣ በድረ-ገጹም ይታያሉ።',
+    'notesSaving': 'በማስቀመጥ ላይ…',
+    'notesSaved': 'ተቀምጧል',
+    'notesSaveFailed': 'ማስቀመጥ አልተቻለም። ግንኙነትዎን ያረጋግጡ፤ እንደገና ሲጽፉ ይቀመጣል።',
+    'notesLocked': 'ማስታወሻ ለመያዝ በዚህ ኮርስ ይመዝገቡ።',
+    'previousLesson': 'ቀዳሚ ትምህርት',
+    'nextLesson': 'ቀጣይ ትምህርት',
+    'playbackSpeed': 'የማጫወቻ ፍጥነት',
+    'curriculumCount': 'ሥርዓተ ትምህርት ({count})',
+    'resourcesCount': 'ግብዓቶች ({count})',
+    'markDone': 'እንደተጠናቀቀ ምልክት አድርግ',
+    'lessonDone': 'ተጠናቋል',
+    'chooseAllThatApply': 'የሚመለከታቸውን ሁሉ ይምረጡ።',
+    'typeYourAnswer': 'መልስዎን እዚህ ይጻፉ',
+    'quizGradedSaved': 'ከማስገባትዎ በፊት ጊዜው አልቋል፣ ስለዚህ ከዚያ በፊት የተቀመጡት መልሶች ታርመዋል።',
+    'copyCertificateLink': 'ሊንኩን ቅዳ',
+    'certificateLinkCopied': 'ሊንኩ ተቀድቷል። ያለው ማንኛውም ሰው ሰርተፍኬቱን ማረጋገጥ ይችላል።',
+    'addToLinkedIn': 'ወደ LinkedIn አክል',
+    'qaTab': 'ጥያቄና መልስ',
+    'qaEnrolToSee': 'ጥያቄዎችን ለማንበብና ለመጠየቅ በዚህ ኮርስ ይመዝገቡ።',
+    'qaAskTitle': 'ጥያቄ ይጠይቁ',
+    'qaQuestionTitle': 'ጥያቄዎ በአንድ መስመር',
+    'qaQuestionDetails': 'ዝርዝር',
+    'qaPost': 'ጥያቄውን ለጥፍ',
+    'qaEmpty': 'እስካሁን ጥያቄ የለም። የመጀመሪያውን ይጠይቁ።',
+    'qaUpvote': 'ለዚህ ጥያቄ ድምፅ ይስጡ',
+    'qaHidden': 'ከሌሎች ተማሪዎች ተደብቋል',
+    'qaLearner': 'ተማሪ',
+    'qaInstructor': 'አስተማሪ',
+    'qaBestAnswer': 'ምርጥ መልስ',
+    'qaMarkBest': 'እንደ ምርጥ ምረጥ',
+    'qaUnmarkBest': 'ምርጥነቱን አንሳ',
+    'qaDelete': 'ሰርዝ',
+    'qaYourAnswer': 'መልስ ይጻፉ',
+    'qaReply': 'መልሱን ላክ',
+    'disputeTitle': 'ይህን ክፍለ ጊዜ ይቃወማሉ?',
+    'disputeBody': 'ምን እንደተበላሸ ይግለጹ። ረዳቱና የድጋፍ ቡድናችን ይህን ያነባሉ፣ ድጋፍ እስኪወስን ድረስ ክፍያው ተይዞ ይቆያል። በድረ ገጹ ላይ ስክሪንሾት ወይም ፋይሎች ማከል ይችላሉ።',
+    'disputeReasonHint': 'ለምሳሌ፦ ረዳቱ አልተቀላቀሉም',
+    'disputeSend': 'ተቃውሞ ላክ',
+    'disputeSent': 'ተቃውሞው ተልኳል። ድጋፍ እስኪወስን ድረስ ክፍያው ተይዟል።',
+    'messagesTitle': 'መልእክቶች',
+    'messagesHelp': 'ከአስተማሪዎችና ከረዳቶች ጋር የግል ውይይቶች',
+    'messagesLoadFailed': 'መልእክቶችዎ ሊጫኑ አልቻሉም።',
+    'messagesEmptyTitle': 'እስካሁን መልእክት የለም',
+    'messagesEmptyBody': 'ከሚማሩት ኮርስ ለአስተማሪ፣ ወይም በቦታ ማስያዝ ወይም በእገዛ ጥያቄ ውስጥ ላለው ሰው መልእክት መላክ ይችላሉ።',
+    'messagesSomeone': 'አንድ ሰው',
+    'messagesYouPrefix': 'እርስዎ፦ ',
+    'messagesRemovedShort': 'መልእክት ተወግዷል',
+    'messagesUnreadCount': '{count} ያልተነበቡ',
+    'messagesAboutCourse': 'ስለ {title} ኮርስ',
+    'messagesAboutBooking': 'በ{when} ስላለው ክፍለ ጊዜ',
+    'messagesAboutBookingNoTime': 'ስለተያዘ ክፍለ ጊዜ',
+    'messagesAboutHelpRequest': 'ስለ "{title}" የእገዛ ጥያቄ',
+    'messagesSendFailed': 'መልእክትዎ ሊላክ አልቻለም።',
+    'messagesRemoveConfirm': 'ይህን መልእክት ያስወግዱ? ሌላው ሰው መልእክት እንደተወገደ ያያሉ።',
+    'messagesRemove': 'አስወግድ',
+    'messagesRemoveFailed': 'መልእክቱ ሊወገድ አልቻለም።',
+    'messagesReportReason': 'ለምን ሪፖርት ያደርጋሉ?',
+    'messagesReported': 'እናመሰግናለን። ድጋፍ ያየዋል።',
+    'messagesReportFailed': 'ሪፖርቱ ሊላክ አልቻለም።',
+    'messagesReasonHarassment': 'ትንኮሳ ወይም ማስፈራራት',
+    'messagesReasonSpam': 'አይፈለጌ መልእክት',
+    'messagesReasonScam': 'ማጭበርበር',
+    'messagesReasonInappropriate': 'ተገቢ ያልሆነ ይዘት',
+    'messagesReasonOffPlatform': 'ከAxumia ውጭ እንዲከፍሉ መጠየቅ',
+    'messagesReasonOther': 'ሌላ ነገር',
+    'messagesBlock': 'አግድ',
+    'messagesUnblock': 'እገዳ አንሳ',
+    'messagesBlockConfirm': '{name}ን ያግዳሉ? እገዳውን እስኪያነሱ ድረስ እነሱ ሊልኩልዎ፣ እርስዎም ሊልኩላቸው አይችሉም።',
+    'messagesBlocked': 'ታግደዋል። አሁን መልእክት ሊልኩልዎ አይችሉም።',
+    'messagesUnblocked': 'እገዳው ተነስቷል።',
+    'messagesBlockFailed': 'ሊቀየር አልቻለም።',
+    'messagesRemoved': 'ይህ መልእክት ተወግዷል።',
+    'messagesRemovedByAdmin': 'ድጋፍ ይህን መልእክት አስወግዷል።',
+    'messagesRemovedDeleted': 'መለያው ሲሰረዝ ይህ መልእክት ተወግዷል።',
+    'messagesSafetyNote': 'ክፍያዎችን በAxumia Learnings ውስጥ ያድርጉ፣ እዚያ ጥበቃ አላቸው። የይለፍ ቃል ወይም ኮድ በፍጹም አያጋሩ። የሚያሳስብዎትን ሁሉ ሪፖርት ያድርጉ።',
+    'messagesLongPressHint': 'የእርስዎን ለማስወገድ ወይም የእነሱን ሪፖርት ለማድረግ መልእክቱን ተጭነው ይያዙ።',
+    'messagesPlaceholder': 'ለ{name} ይጻፉ',
+    'messagesSend': 'ላክ',
+    'messagesYouBlocked': 'ይህን ሰው አግደዋል። መልእክት ለመላክ እገዳውን ያንሱ።',
+    'messagesCantSend': 'በዚህ ውይይት መልእክት መላክ አይችሉም።',
+    'messagesMessageHelper': 'ለረዳቱ መልእክት ይላኩ',
+    'messagesMessageInstructor': 'ለአስተማሪው መልእክት ይላኩ',
   };
 
   static const Map<String, Map<String, String>> _all = {
@@ -635,6 +803,90 @@ class AppLocalizations {
   String get markAsRead => _t('markAsRead');
   String get markAllRead => _t('markAllRead');
   String get loadMore => _t('loadMore');
+  String get lessonNotes => _t('lessonNotes');
+  String get notesHint => _t('notesHint');
+  String get notesSaving => _t('notesSaving');
+  String get notesSaved => _t('notesSaved');
+  String get notesSaveFailed => _t('notesSaveFailed');
+  String get notesLocked => _t('notesLocked');
+  String get previousLesson => _t('previousLesson');
+  String get nextLesson => _t('nextLesson');
+  String get playbackSpeed => _t('playbackSpeed');
+  String get curriculumCount => _t('curriculumCount');
+  String get resourcesCount => _t('resourcesCount');
+  String get markDone => _t('markDone');
+  String get lessonDone => _t('lessonDone');
+  String get chooseAllThatApply => _t('chooseAllThatApply');
+  String get typeYourAnswer => _t('typeYourAnswer');
+  String get quizGradedSaved => _t('quizGradedSaved');
+  String get copyCertificateLink => _t('copyCertificateLink');
+  String get certificateLinkCopied => _t('certificateLinkCopied');
+  String get addToLinkedIn => _t('addToLinkedIn');
+  String get qaTab => _t('qaTab');
+  String get qaEnrolToSee => _t('qaEnrolToSee');
+  String get qaAskTitle => _t('qaAskTitle');
+  String get qaQuestionTitle => _t('qaQuestionTitle');
+  String get qaQuestionDetails => _t('qaQuestionDetails');
+  String get qaPost => _t('qaPost');
+  String get qaEmpty => _t('qaEmpty');
+  String get qaUpvote => _t('qaUpvote');
+  String get qaHidden => _t('qaHidden');
+  String get qaLearner => _t('qaLearner');
+  String get qaInstructor => _t('qaInstructor');
+  String get qaBestAnswer => _t('qaBestAnswer');
+  String get qaMarkBest => _t('qaMarkBest');
+  String get qaUnmarkBest => _t('qaUnmarkBest');
+  String get qaDelete => _t('qaDelete');
+  String get qaYourAnswer => _t('qaYourAnswer');
+  String get qaReply => _t('qaReply');
+  String get disputeTitle => _t('disputeTitle');
+  String get disputeBody => _t('disputeBody');
+  String get disputeReasonHint => _t('disputeReasonHint');
+  String get disputeSend => _t('disputeSend');
+  String get disputeSent => _t('disputeSent');
+  String get messagesTitle => _t('messagesTitle');
+  String get messagesHelp => _t('messagesHelp');
+  String get messagesLoadFailed => _t('messagesLoadFailed');
+  String get messagesEmptyTitle => _t('messagesEmptyTitle');
+  String get messagesEmptyBody => _t('messagesEmptyBody');
+  String get messagesSomeone => _t('messagesSomeone');
+  String get messagesYouPrefix => _t('messagesYouPrefix');
+  String get messagesRemovedShort => _t('messagesRemovedShort');
+  String get messagesUnreadCount => _t('messagesUnreadCount');
+  String get messagesAboutCourse => _t('messagesAboutCourse');
+  String get messagesAboutBooking => _t('messagesAboutBooking');
+  String get messagesAboutBookingNoTime => _t('messagesAboutBookingNoTime');
+  String get messagesAboutHelpRequest => _t('messagesAboutHelpRequest');
+  String get messagesSendFailed => _t('messagesSendFailed');
+  String get messagesRemoveConfirm => _t('messagesRemoveConfirm');
+  String get messagesRemove => _t('messagesRemove');
+  String get messagesRemoveFailed => _t('messagesRemoveFailed');
+  String get messagesReportReason => _t('messagesReportReason');
+  String get messagesReported => _t('messagesReported');
+  String get messagesReportFailed => _t('messagesReportFailed');
+  String get messagesReasonHarassment => _t('messagesReasonHarassment');
+  String get messagesReasonSpam => _t('messagesReasonSpam');
+  String get messagesReasonScam => _t('messagesReasonScam');
+  String get messagesReasonInappropriate => _t('messagesReasonInappropriate');
+  String get messagesReasonOffPlatform => _t('messagesReasonOffPlatform');
+  String get messagesReasonOther => _t('messagesReasonOther');
+  String get messagesBlock => _t('messagesBlock');
+  String get messagesUnblock => _t('messagesUnblock');
+  String get messagesBlockConfirm => _t('messagesBlockConfirm');
+  String get messagesBlocked => _t('messagesBlocked');
+  String get messagesUnblocked => _t('messagesUnblocked');
+  String get messagesBlockFailed => _t('messagesBlockFailed');
+  String get messagesRemoved => _t('messagesRemoved');
+  String get messagesRemovedByAdmin => _t('messagesRemovedByAdmin');
+  String get messagesRemovedDeleted => _t('messagesRemovedDeleted');
+  String get messagesSafetyNote => _t('messagesSafetyNote');
+  String get messagesLongPressHint => _t('messagesLongPressHint');
+  String get messagesPlaceholder => _t('messagesPlaceholder');
+  String get messagesSend => _t('messagesSend');
+  String get messagesYouBlocked => _t('messagesYouBlocked');
+  String get messagesCantSend => _t('messagesCantSend');
+  String get messagesMessageHelper => _t('messagesMessageHelper');
+  String get messagesMessageInstructor => _t('messagesMessageInstructor');
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
