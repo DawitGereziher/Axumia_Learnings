@@ -93,12 +93,12 @@ export default function BookSessionPage() {
           }}>
             {/* Ambient glows */}
             <div style={{ position: 'absolute', top: -100, insetInlineEnd: '10%', width: 340, height: 340, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
-            <div style={{ position: 'absolute', bottom: -80, insetInlineStart: '10%', width: 280, height: 280, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', bottom: -80, insetInlineStart: '10%', width: 280, height: 280, borderRadius: '50%', background: 'var(--overlay-1)', pointerEvents: 'none' }} />
 
             <div style={{ position: 'relative', zIndex: 2, maxWidth: 760, margin: '0 auto' }}>
               <div style={{
                 display: 'inline-flex', alignItems: 'center', gap: 8,
-                background: 'rgba(255, 255, 255, 0.12)', border: '1px solid rgba(255, 255, 255, 0.2)',
+                background: 'var(--overlay-2)', border: '1px solid rgba(255, 255, 255, 0.2)',
                 borderRadius: 999, padding: '0.35rem 1.1rem', fontSize: '0.75rem',
                 fontWeight: 800, letterSpacing: '0.2em', textTransform: 'uppercase',
                 color: '#fde047', marginBottom: '1.25rem',
@@ -131,7 +131,7 @@ export default function BookSessionPage() {
               <div style={{ display: 'flex', justifyContent: 'center', gap: '0.65rem', flexWrap: 'wrap', marginBottom: '2rem' }}>
                 {[
                   { icon: <User size={13} />, label: '1-on-1 Private Mentoring', color: '#fde047', bg: 'rgba(253, 224, 71, 0.15)' },
-                  { icon: <Users size={13} />, label: 'Small Group (Save 40%)', color: '#86efac', bg: 'rgba(134, 239, 172, 0.15)' },
+                  { icon: <Users size={13} />, label: 'Small Group (Save 40%)', color: 'var(--success)', bg: 'rgba(134, 239, 172, 0.15)' },
                   { icon: <GraduationCap size={13} />, label: 'Group Masterclass (Save 60%)', color: '#fde047', bg: 'rgba(253, 224, 71, 0.15)' },
                 ].map(c => (
                   <span key={c.label} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: c.bg, color: c.color, border: `1px solid ${c.color}40`, borderRadius: 999, padding: '0.4rem 1rem', fontSize: '0.8rem', fontWeight: 700 }}>
@@ -174,11 +174,11 @@ export default function BookSessionPage() {
         </div>
 
         {/* ── Filter bar ──────────────────────────────────── */}
-        <div style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', background: 'rgba(10,24,20,0.95)', padding: '0.75rem 0', position: 'sticky', top: 64, zIndex: 10 }}>
+        <div style={{ borderBottom: '1px solid var(--card-border)', background: 'rgba(10,24,20,0.95)', padding: '0.75rem 0', position: 'sticky', top: 64, zIndex: 10 }}>
           <div style={{ padding: '0 clamp(1.5rem, 3.5vw, 4rem)', display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
             <button
               onClick={() => setShowFilters(f => !f)}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: showFilters ? 'rgba(253,224,71,0.15)' : 'rgba(255,255,255,0.06)', border: `1px solid ${showFilters ? 'rgba(253,224,71,0.4)' : 'rgba(255,255,255,0.1)'}`, borderRadius: 10, padding: '0.45rem 0.9rem', color: showFilters ? '#fde047' : '#94a3b8', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer' }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: showFilters ? 'rgba(253,224,71,0.15)' : 'rgba(255,255,255,0.06)', border: `1px solid ${showFilters ? 'rgba(253,224,71,0.4)' : 'rgba(255,255,255,0.1)'}`, borderRadius: 10, padding: '0.45rem 0.9rem', color: showFilters ? 'var(--highlight-text)' : 'var(--text-secondary)', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer' }}
             >
               <SlidersHorizontal size={14} />{' '}{tr('filters')}
               {hasFilters && <span style={{ background: '#fde047', color: '#0c3b2e', borderRadius: 999, padding: '0.05rem 0.45rem', fontSize: '0.68rem', fontWeight: 800 }}>!</span>}
@@ -195,7 +195,7 @@ export default function BookSessionPage() {
                     fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer',
                     background: subject === s ? 'rgba(253,224,71,0.15)' : 'transparent',
                     borderColor: subject === s ? '#fde047' : 'rgba(255,255,255,0.08)',
-                    color: subject === s ? '#fde047' : '#94a3b8',
+                    color: subject === s ? 'var(--highlight-text)' : 'var(--text-secondary)',
                     transition: 'all 0.15s',
                   }}
                 >
@@ -205,7 +205,7 @@ export default function BookSessionPage() {
             </div>
 
             {hasFilters && (
-              <button onClick={clearFilters} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 10, padding: '0.4rem 0.75rem', color: '#f87171', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', marginInlineStart: 'auto' }}>
+              <button onClick={clearFilters} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 10, padding: '0.4rem 0.75rem', color: 'var(--error)', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', marginInlineStart: 'auto' }}>
                 <X size={13} />{' '}{tr('clear')}
               </button>
             )}
@@ -215,21 +215,21 @@ export default function BookSessionPage() {
           {showFilters && (
             <div style={{ padding: '0.75rem clamp(1.5rem, 3.5vw, 4rem) 0', display: 'flex', gap: '1.5rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', color: '#94a3b8', fontWeight: 700, marginBottom: '0.35rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{tr('allSubjects')}</label>
+                <label style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 700, marginBottom: '0.35rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{tr('allSubjects')}</label>
                 <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
                   {SUBJECT_FILTERS.slice(7).map(s => (
-                    <button key={s} onClick={() => setSubject(s)} style={{ padding: '0.3rem 0.75rem', borderRadius: 999, border: '1px solid', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', background: subject === s ? 'rgba(253,224,71,0.15)' : 'transparent', borderColor: subject === s ? '#fde047' : 'rgba(255,255,255,0.08)', color: subject === s ? '#fde047' : '#94a3b8', transition: 'all 0.15s' }}>{s}</button>
+                    <button key={s} onClick={() => setSubject(s)} style={{ padding: '0.3rem 0.75rem', borderRadius: 999, border: '1px solid', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', background: subject === s ? 'rgba(253,224,71,0.15)' : 'transparent', borderColor: subject === s ? '#fde047' : 'rgba(255,255,255,0.08)', color: subject === s ? 'var(--highlight-text)' : 'var(--text-secondary)', transition: 'all 0.15s' }}>{s}</button>
                   ))}
                 </div>
               </div>
               <div>
-                <label htmlFor="book-session-maxrate" style={{ display: 'block', fontSize: '0.75rem', color: '#94a3b8', fontWeight: 700, marginBottom: '0.35rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{tr('maxRateEtbHr')}</label>
+                <label htmlFor="book-session-maxrate" style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 700, marginBottom: '0.35rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{tr('maxRateEtbHr')}</label>
                 <input id="book-session-maxrate"
                   type="number"
                   placeholder="e.g. 1000"
                   value={maxRate}
                   onChange={e => setMaxRate(e.target.value)}
-                  style={{ padding: '0.5rem 0.85rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, color: '#f8fafc', fontSize: '0.88rem', outline: 'none', width: 160 }}
+                  style={{ padding: '0.5rem 0.85rem', background: 'var(--overlay-1)', border: '1px solid var(--card-border)', borderRadius: 10, color: 'var(--text-primary)', fontSize: '0.88rem', outline: 'none', width: 160 }}
                 />
               </div>
             </div>
@@ -241,23 +241,23 @@ export default function BookSessionPage() {
 
           {/* Result count */}
           {!loading && (
-            <div style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: '1.25rem' }}>
+            <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1.25rem' }}>
               {filtered.length === 0 ? tr('noInstructorsMatchYour') : `${filtered.length} instructor${filtered.length !== 1 ? 's' : ''} found`}
-              {hasFilters && <span> · <button onClick={clearFilters} style={{ background: 'none', border: 'none', color: '#fde047', cursor: 'pointer', fontWeight: 700 }}>{tr('clearFilters')}</button></span>}
+              {hasFilters && <span> · <button onClick={clearFilters} style={{ background: 'none', border: 'none', color: 'var(--highlight-text)', cursor: 'pointer', fontWeight: 700 }}>{tr('clearFilters')}</button></span>}
             </div>
           )}
 
           {loading ? (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(320px,1fr))', gap: '1.5rem', width: '100%' }}>
               {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} style={{ height: 280, borderRadius: 16, background: 'rgba(255,255,255,0.04)', animation: 'pulse 1.5s infinite' }} />
+                <div key={i} style={{ height: 280, borderRadius: 16, background: 'var(--overlay-1)', animation: 'pulse 1.5s infinite' }} />
               ))}
             </div>
           ) : filtered.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '5rem 2rem', background: 'rgba(15,23,42,0.5)', border: '1px dashed rgba(255,255,255,0.08)', borderRadius: 20 }}>
-              <Search size={48} color="#334155" style={{ margin: '0 auto 1rem' }} />
-              <h3 style={{ color: '#94a3b8', fontWeight: 700 }}>{t('instructors.noInstructors')}</h3>
-              <p style={{ color: '#64748b', fontSize: '0.88rem', marginTop: '0.5rem' }}>{tr('tryAdjustingYourSearch')}</p>
+            <div style={{ textAlign: 'center', padding: '5rem 2rem', background: 'var(--card-bg)', border: '1px dashed var(--card-border)', borderRadius: 20 }}>
+              <Search size={48} color="var(--text-secondary)" style={{ margin: '0 auto 1rem' }} />
+              <h3 style={{ color: 'var(--text-secondary)', fontWeight: 700 }}>{t('instructors.noInstructors')}</h3>
+              <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.88rem', marginTop: '0.5rem' }}>{tr('tryAdjustingYourSearch')}</p>
               {hasFilters && <button onClick={clearFilters} className="btn-primary" style={{ marginTop: '1.5rem', padding: '0.65rem 1.4rem', borderRadius: 12, background: 'var(--pine-deep)' }}>{tr('clearFilters2')}</button>}
             </div>
           ) : (
@@ -286,7 +286,7 @@ export default function BookSessionPage() {
                           background: avatarUrl ? 'transparent' : 'linear-gradient(135deg, #0c3b2e 0%, #15805a 100%)',
                           border: '2px solid rgba(253, 224, 71, 0.4)',
                           display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          fontSize: '1.3rem', fontWeight: 800, color: '#fde047', overflow: 'hidden',
+                          fontSize: '1.3rem', fontWeight: 800, color: 'var(--highlight-text)', overflow: 'hidden',
                         }}>
                           {avatarUrl ? <img src={avatarUrl} alt={inst.user?.first_name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : inst.user?.first_name?.[0] || 'I'}
                         </div>
@@ -294,7 +294,7 @@ export default function BookSessionPage() {
                           <h3 style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--text-primary)', margin: 0 }}>
                             {inst.user?.first_name} {inst.user?.last_name}
                           </h3>
-                          <div style={{ color: '#fde047', fontSize: '0.82rem', fontWeight: 600, marginTop: '0.1rem' }}>
+                          <div style={{ color: 'var(--highlight-text)', fontSize: '0.82rem', fontWeight: 600, marginTop: '0.1rem' }}>
                             {inst.headline || t('instructors.verified')}
                           </div>
                         </div>
@@ -308,7 +308,7 @@ export default function BookSessionPage() {
                       {inst.skills?.length > 0 && (
                         <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
                           {inst.skills.slice(0, 4).map((sk: string) => (
-                            <span key={sk} style={{ background: 'rgba(253,224,71,0.1)', border: '1px solid rgba(253,224,71,0.25)', color: '#fde047', borderRadius: 6, padding: '0.2rem 0.6rem', fontSize: '0.72rem', fontWeight: 700 }}>{sk}</span>
+                            <span key={sk} style={{ background: 'rgba(253,224,71,0.1)', border: '1px solid rgba(253,224,71,0.25)', color: 'var(--highlight-text)', borderRadius: 6, padding: '0.2rem 0.6rem', fontSize: '0.72rem', fontWeight: 700 }}>{sk}</span>
                           ))}
                           {inst.skills.length > 4 && <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem', alignSelf: 'center' }}>+{inst.skills.length - 4}</span>}
                         </div>
@@ -319,8 +319,8 @@ export default function BookSessionPage() {
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingTop: '0.75rem', borderTop: '1px solid var(--border-subtle)' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                           {avgRating ? (
-                            <span style={{ color: '#fde047', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontWeight: 700 }}>
-                              <Star size={14} fill="#fde047" color="#fde047" /> {avgRating}
+                            <span style={{ color: 'var(--highlight-text)', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontWeight: 700 }}>
+                              <Star size={14} fill="#fde047" color="var(--highlight-text)" /> {avgRating}
                             </span>
                           ) : (
                             <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{tr('new')}</span>
@@ -329,7 +329,7 @@ export default function BookSessionPage() {
                             <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{totalStudents}{' '}{tr('student')}{totalStudents !== 1 ? 's' : ''}</span>
                           )}
                         </div>
-                        <span style={{ fontWeight: 800, color: '#fde047', fontSize: '1rem' }}>
+                        <span style={{ fontWeight: 800, color: 'var(--highlight-text)', fontSize: '1rem' }}>
                           {format.number(Number(rate))} {t('instructors.perHour')}
                         </span>
                       </div>

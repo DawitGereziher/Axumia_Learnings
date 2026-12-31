@@ -4,9 +4,11 @@ import { Inter, Outfit } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
 import './globals.css';
+import './tokens.css';
 import { AuthProvider } from '@/context/AuthContext';
 import { ToastProvider } from '@/components/Toast';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import ClientErrorListener from '@/components/ClientErrorListener';
 import ApiInitializer from '@/components/ApiInitializer';
 import PrivacyPrompt from '@/components/PrivacyPrompt';
 import EmailVerificationPrompt from '@/components/EmailVerificationPrompt';
@@ -68,6 +70,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <ApiInitializer />
                   <PrivacyPrompt />
                   <EmailVerificationPrompt />
+                  <ClientErrorListener />
                   <ErrorBoundary>
                     {children}
                   </ErrorBoundary>

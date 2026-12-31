@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { locales, localisedPath } from '@/i18n/locales';
+import { completeLocales, localisedPath } from '@/i18n/locales';
 import { getPublic, siteUrl } from '@/lib/seo/public-api';
 
 // Built when asked for, from API answers cached for an hour (getPublic), so new courses show up
@@ -14,6 +14,7 @@ const STATIC_PAGES: Array<{ path: string; priority: number; changeFrequency: 'da
   { path: '/privacy', priority: 0.2, changeFrequency: 'monthly' },
   { path: '/terms', priority: 0.2, changeFrequency: 'monthly' },
   { path: '/cookies', priority: 0.2, changeFrequency: 'monthly' },
+  { path: '/accessibility', priority: 0.2, changeFrequency: 'monthly' },
 ];
 
 /** A sitemap holds at most 50,000 addresses; these caps keep well under it. */
@@ -38,7 +39,7 @@ function entry(site: string, path: string, extra: Omit<MetadataRoute.Sitemap[num
   return {
     url: `${site}${path}`,
     alternates: {
-      languages: Object.fromEntries(locales.map((l) => [l, `${site}${localisedPath(l, path)}`])),
+      languages: Object.fromEntries(completeLocales.map((l) => [l, `${site}${localisedPath(l, path)}`])),
     },
     ...extra,
   };

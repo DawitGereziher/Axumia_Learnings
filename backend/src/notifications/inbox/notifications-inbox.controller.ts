@@ -21,8 +21,22 @@ export class NotificationsInboxController {
   @Get()
   @ApiOperation({ summary: 'My notifications, newest first (30 a page)' })
   @ApiQuery({ name: 'page', required: false, type: Number })
-  list(@CurrentUser('id') userId: string, @Query('page') page?: string) {
-    return this.inbox.list(userId, page);
+  @ApiQuery({
+    name: 'locale',
+    required: false,
+    description:
+      'Language to show entries in; defaults to the account language',
+  })
+  list(
+    @CurrentUser('id') userId: string,
+    @Query('page') page?: string,
+    @Query('locale') locale?: string,
+  ) {
+    const lang =
+      locale && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/.test(locale)
+        ? locale
+        : undefined;
+    return this.inbox.list(userId, page, lang);
   }
 
   @Get('unread-count')

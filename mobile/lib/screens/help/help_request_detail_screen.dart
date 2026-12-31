@@ -8,6 +8,8 @@ import '../../providers/auth_provider.dart';
 import '../../providers/help_request_provider.dart';
 import '../payment/chapa_checkout_screen.dart';
 import '../../l10n/app_localizations.dart';
+import '../messages/conversation_screen.dart';
+import '../messages/messages_api.dart';
 
 class HelpRequestDetailScreen extends StatefulWidget {
   final String requestId;
@@ -248,40 +250,71 @@ class _HelpRequestDetailScreenState extends State<HelpRequestDetailScreen> {
     }
   }
 
+  Future<void> _openMessages(String requestId, String? helperProfileId) async {
+    try {
+      final id = await MessagesApi.start('help_request', requestId, recipientId: helperProfileId);
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ConversationScreen(conversationId: id)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: AppColors.error),
+      );
+    }
+  }
+
   Future<void> _handleDispute(String sessionId) async {
-    final dispute = await showDialog<bool>(
+    final l10n = AppLocalizations.of(context);
+    final reasonController = TextEditingController();
+    // The reason goes to the helper and to support with the dispute (part 25)
+    final reason = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('Dispute Session?'),
-        content: const Text(
-          'If the tutor did not show up or did not fulfill the agreement, you can open a dispute. Funds will be held until admin investigation.',
-          style: TextStyle(fontSize: 13, height: 1.4),
+        title: Text(l10n.disputeTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.disputeBody, style: const TextStyle(fontSize: 13, height: 1.4)),
+            const SizedBox(height: 12),
+            TextField(
+              controller: reasonController,
+              maxLength: 2000,
+              minLines: 2,
+              maxLines: 5,
+              decoration: InputDecoration(hintText: l10n.disputeReasonHint),
+            ),
+          ],
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.textMuted)),
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l10n.cancel, style: const TextStyle(color: AppColors.textMuted)),
           ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-            child: const Text('Confirm Dispute'),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: reasonController,
+            builder: (ctx, value, _) => ElevatedButton(
+              onPressed: value.text.trim().isEmpty ? null : () => Navigator.pop(ctx, value.text.trim()),
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
+              child: Text(l10n.disputeSend),
+            ),
           ),
         ],
       ),
     );
+    reasonController.dispose();
 
-    if (dispute != true || !mounted) return;
+    if (reason == null || reason.isEmpty || !mounted) return;
 
     setState(() => _isProcessingAction = true);
-    final error = await context.read<HelpRequestProvider>().confirmSessionCompletion(sessionId, false);
+    final error = await context.read<HelpRequestProvider>().confirmSessionCompletion(sessionId, false, reason: reason);
     if (!mounted) return;
     setState(() => _isProcessingAction = false);
 
     if (error == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Session disputed. Admin notified for mediation.'), backgroundColor: AppColors.warning),
+        SnackBar(content: Text(l10n.disputeSent), backgroundColor: AppColors.warning),
       );
       context.read<HelpRequestProvider>().fetchRequestDetail(widget.requestId);
     } else {
@@ -744,6 +777,19 @@ class _HelpRequestDetailScreenState extends State<HelpRequestDetailScreen> {
             ],
           ),
           const SizedBox(height: 14),
+
+          // Private messages between the student and the helper (part 26)
+          if ((isOwner && session.helperId != null) || isHelper) ...[
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.forum_outlined, size: 18),
+                label: Text(isOwner ? AppLocalizations.of(context).messagesMessageHelper : AppLocalizations.of(context).messagesTitle),
+                onPressed: () => _openMessages(request.id, isOwner ? session.helperId : null),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
 
           // Awaiting payment banner
           if (session.isAwaitingPayment && isOwner) ...[

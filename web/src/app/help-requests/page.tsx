@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import PageTemplate from '@/components/PageTemplate';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -45,10 +45,10 @@ const SUBJECT_OPTIONS = [
 ];
 
 const STATUS_COLORS: Record<string, { color: string; bg: string; border: string }> = {
-  open:        { color: '#22c55e', bg: 'rgba(34,197,94,0.12)',  border: 'rgba(34,197,94,0.3)' },
-  in_progress: { color: '#fde047', bg: 'rgba(253,224,71,0.12)', border: 'rgba(253,224,71,0.3)' },
-  completed:   { color: '#22c55e', bg: 'rgba(34,197,94,0.12)',  border: 'rgba(34,197,94,0.3)' },
-  cancelled:   { color: '#ef4444', bg: 'rgba(239,68,68,0.12)',   border: 'rgba(239,68,68,0.3)' },
+  open:        { color: 'var(--success)', bg: 'rgba(34,197,94,0.12)',  border: 'rgba(34,197,94,0.3)' },
+  in_progress: { color: 'var(--highlight-text)', bg: 'rgba(253,224,71,0.12)', border: 'rgba(253,224,71,0.3)' },
+  completed:   { color: 'var(--success)', bg: 'rgba(34,197,94,0.12)',  border: 'rgba(34,197,94,0.3)' },
+  cancelled:   { color: 'var(--error)', bg: 'rgba(239,68,68,0.12)',   border: 'rgba(239,68,68,0.3)' },
 };
 
 export default function HelpRequestMarketplacePage() {
@@ -61,6 +61,8 @@ export default function HelpRequestMarketplacePage() {
   const [search, setSearch] = useState('');
   const [subjectFilter, setSubjectFilter] = useState('All');
   const [feedTab, setFeedTab] = useState<'all' | 'mine'>('all');
+  const [sort, setSort] = useState<'newest' | 'deadline' | 'budget'>('newest');
+  const [maxBudget, setMaxBudget] = useState('');
 
   // Post Request Modal
   const [showModal, setShowModal] = useState(false);
@@ -82,16 +84,23 @@ export default function HelpRequestMarketplacePage() {
   const [submittingBid, setSubmittingBid] = useState(false);
   const [bidError, setBidError] = useState('');
 
-  const fetchRequests = () => {
+  // The server searches every open request, not just the first page (part 25)
+  const fetchRequests = useCallback(() => {
     setLoading(true);
-    fetch(`${API}/api/help-requests`)
+    const params = new URLSearchParams({ sort });
+    if (search.trim().length >= 2) params.set('q', search.trim());
+    if (maxBudget && Number(maxBudget) > 0) params.set('max_budget', maxBudget);
+    fetch(`${API}/api/help-requests?${params}`)
       .then(res => res.ok ? res.json() : [])
       .then(data => setRequests(Array.isArray(data) ? data : data.data || []))
       .catch(() => {})
       .finally(() => setLoading(false));
-  };
+  }, [search, sort, maxBudget]);
 
-  useEffect(() => { fetchRequests(); }, []);
+  useEffect(() => {
+    const timer = setTimeout(fetchRequests, 300);
+    return () => clearTimeout(timer);
+  }, [fetchRequests]);
 
   const myRequestsCount = useMemo(() => {
     if (!user) return 0;
@@ -214,7 +223,7 @@ export default function HelpRequestMarketplacePage() {
           <div style={{
             display: 'flex', alignItems: 'center', gap: '0.75rem',
             background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)',
-            color: '#34d399', borderRadius: 16, padding: '1rem 1.5rem', marginBottom: '1.75rem',
+            color: 'var(--success)', borderRadius: 16, padding: '1rem 1.5rem', marginBottom: '1.75rem',
             boxShadow: '0 4px 18px rgba(16,185,129,0.15)',
           }}>
             <CheckCircle2 size={20} />
@@ -235,13 +244,13 @@ export default function HelpRequestMarketplacePage() {
         }}>
           {/* Subtle ambient glows */}
           <div style={{ position: 'absolute', top: -80, insetInlineEnd: -80, width: 320, height: 320, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.08)', pointerEvents: 'none' }} />
-          <div style={{ position: 'absolute', bottom: -100, insetInlineStart: '30%', width: 280, height: 280, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.04)', pointerEvents: 'none' }} />
+          <div style={{ position: 'absolute', bottom: -100, insetInlineStart: '30%', width: 280, height: 280, borderRadius: '50%', background: 'var(--overlay-1)', pointerEvents: 'none' }} />
 
           <div style={{ position: 'relative', zIndex: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '2rem' }}>
             <div style={{ maxWidth: 840 }}>
               <div style={{
                 display: 'inline-flex', alignItems: 'center', gap: 8,
-                background: 'rgba(255, 255, 255, 0.12)', border: '1px solid rgba(255, 255, 255, 0.2)',
+                background: 'var(--overlay-2)', border: '1px solid rgba(255, 255, 255, 0.2)',
                 borderRadius: 999, padding: '0.35rem 1rem', fontSize: '0.75rem',
                 fontWeight: 800, letterSpacing: '0.15em', textTransform: 'uppercase',
                 color: '#fde047', marginBottom: '1.25rem',
@@ -291,7 +300,7 @@ export default function HelpRequestMarketplacePage() {
                   onClick={() => { setShowModal(true); setPostError(''); }}
                   style={{
                     display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-                    background: 'rgba(255, 255, 255, 0.12)', border: '1px solid rgba(255, 255, 255, 0.25)',
+                    background: 'var(--overlay-2)', border: '1px solid rgba(255, 255, 255, 0.25)',
                     borderRadius: 999, padding: '0.85rem 1.6rem', color: '#ffffff',
                     fontSize: '0.9rem', fontWeight: 700, cursor: 'pointer',
                   }}
@@ -356,6 +365,29 @@ export default function HelpRequestMarketplacePage() {
               }}
             />
           </div>
+
+          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <select
+              aria-label={t('sortLabel')}
+              value={sort}
+              onChange={e => setSort(e.target.value as typeof sort)}
+              style={{ padding: '0.6rem 0.8rem', background: 'var(--bg-secondary)', border: '1px solid var(--card-border)', borderRadius: 999, color: 'var(--text-primary)', fontSize: '0.85rem' }}
+            >
+              <option value="newest">{t('sortNewest')}</option>
+              <option value="deadline">{t('sortDeadline')}</option>
+              <option value="budget">{t('sortBudget')}</option>
+            </select>
+            <input
+              type="number"
+              min={0}
+              inputMode="numeric"
+              aria-label={t('maxBudgetLabel')}
+              placeholder={t('maxBudgetLabel')}
+              value={maxBudget}
+              onChange={e => setMaxBudget(e.target.value)}
+              style={{ width: 150, padding: '0.6rem 0.8rem', background: 'var(--bg-secondary)', border: '1px solid var(--card-border)', borderRadius: 999, color: 'var(--text-primary)', fontSize: '0.85rem' }}
+            />
+          </div>
         </div>
 
         {/* ── Subject Filter Pills ──────────────────────────────────── */}
@@ -386,9 +418,9 @@ export default function HelpRequestMarketplacePage() {
             <div style={{ fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-primary)' }}>
               {t('showing')}{' '}{visibleRequests.length} {feedTab === 'mine' ? t('ofYour') : 'active'}{' '}{t('learningRequest')}{visibleRequests.length !== 1 ? 's' : ''}
             </div>
-            {(search || subjectFilter !== 'All' || feedTab !== 'all') && (
+            {(search || subjectFilter !== 'All' || feedTab !== 'all' || maxBudget || sort !== 'newest') && (
               <button
-                onClick={() => { setSearch(''); setSubjectFilter('All'); setFeedTab('all'); }}
+                onClick={() => { setSearch(''); setSubjectFilter('All'); setFeedTab('all'); setMaxBudget(''); setSort('newest'); }}
                 style={{ background: 'none', border: 'none', color: 'var(--accent-text)', cursor: 'pointer', fontWeight: 700, fontSize: '0.85rem' }}
               >
                 {t('resetFilters')}
@@ -548,7 +580,7 @@ export default function HelpRequestMarketplacePage() {
             </p>
 
             {postError && (
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', color: '#fca5a5', borderRadius: 12, padding: '0.75rem 1rem', fontSize: '0.85rem', marginBottom: '1rem' }}>
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', color: 'var(--error)', borderRadius: 12, padding: '0.75rem 1rem', fontSize: '0.85rem', marginBottom: '1rem' }}>
                 <AlertCircle size={15} /> {postError}
               </div>
             )}
@@ -613,7 +645,7 @@ export default function HelpRequestMarketplacePage() {
             </p>
 
             {bidError && (
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', color: '#fca5a5', borderRadius: 12, padding: '0.75rem 1rem', fontSize: '0.85rem', marginBottom: '1rem' }}>
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', color: 'var(--error)', borderRadius: 12, padding: '0.75rem 1rem', fontSize: '0.85rem', marginBottom: '1rem' }}>
                 <AlertCircle size={15} /> {bidError}
               </div>
             )}

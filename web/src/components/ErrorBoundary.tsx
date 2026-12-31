@@ -1,6 +1,7 @@
 'use client';
 import React from 'react';
 import { useTranslations } from 'next-intl';
+import { reportClientError } from '@/lib/clientErrors';
 
 interface State { hasError: boolean; error?: Error; }
 
@@ -12,7 +13,7 @@ export class ErrorBoundary extends React.Component<
   { children: React.ReactNode; fallback?: React.ReactNode },
   State
 > {
-  constructor(props: any) {
+  constructor(props: { children: React.ReactNode; fallback?: React.ReactNode }) {
     super(props);
     this.state = { hasError: false };
   }
@@ -22,9 +23,9 @@ export class ErrorBoundary extends React.Component<
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
-    // In production you'd send this to Sentry:
-    // Sentry.captureException(error, { extra: info });
-    console.error('[ErrorBoundary]', error, info);
+    // The fallback tells the reader the team was told, so it must be true (lib/clientErrors)
+    reportClientError(error);
+    if (process.env.NODE_ENV !== 'production') console.error('[ErrorBoundary]', error, info.componentStack);
   }
 
   render() {
@@ -58,7 +59,7 @@ function ErrorFallback({ message, onReload }: { message?: string; onReload: () =
         {message && process.env.NODE_ENV !== 'production' && (
           <code style={{
             display: 'block', marginTop: '0.75rem', fontSize: '0.75rem',
-            background: 'rgba(255,255,255,0.05)', padding: '0.5rem 1rem',
+            background: 'var(--overlay-1)', padding: '0.5rem 1rem',
             borderRadius: 8, color: 'var(--error)',
           }}>
             {message}

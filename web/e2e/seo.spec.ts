@@ -59,6 +59,8 @@ test('a course page has its own title, description, preview and Course data', as
   expect(page.meta('property', 'og:url')).toBe(`${SITE}/courses/amharic-for-beginners`);
   expect(page.link('canonical')).toBe(`${SITE}/courses/amharic-for-beginners`);
   expect(page.link('alternate', 'am')).toBe(`${SITE}/am/courses/amharic-for-beginners`);
+  // Partly translated languages get no alternate: their pages are mostly English
+  expect(page.link('alternate', 'om')).toBeUndefined();
 
   const course = page.jsonLd.find((d) => d['@type'] === 'Course');
   expect(course).toMatchObject({
@@ -107,4 +109,5 @@ test('robots.txt and the sitemap', async ({ request }) => {
   expect(sitemap).toContain(`<loc>${SITE}/courses/amharic-for-beginners</loc>`);
   expect(sitemap).toContain(`<loc>${SITE}/instructors/p-1</loc>`);
   expect(sitemap).toContain(`hreflang="am" href="${SITE}/am/courses/amharic-for-beginners"`);
+  expect(sitemap).not.toContain('hreflang="om"');
 });

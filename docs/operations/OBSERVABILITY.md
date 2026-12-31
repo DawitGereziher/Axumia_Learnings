@@ -62,6 +62,18 @@ Not sent: request data, cookies, headers, breadcrumbs (they collect console line
 Error messages are redacted the same way as logs. The service is listed as a processor in
 `docs/privacy/DATA_MAP.md`; it needs a data processing agreement before you switch it on.
 
+### Errors from the web and phone apps
+
+The web app (React error boundary, uncaught errors and rejected promises) and the phone app
+(Flutter and Dart errors) send what they can't recover from to `POST /api/telemetry/client-errors`.
+The API logs each one as a `client error` warning, counts it in `client_errors_total{platform}`
+(`web`, `android`, `ios`) and, when `SENTRY_DSN` is set, sends it to error tracking tagged
+`source:client` and `platform`, grouped by error type and place. A report holds the error type,
+message, stack, the route pattern or screen (ids replaced) and the app version; the API removes
+emails, tokens and query strings before logging. The endpoint is open (a crash can happen before
+sign-in), takes at most 30 reports a minute from one address, and each page or app session sends
+at most a handful.
+
 ## Metrics
 
 `GET /metrics` serves Prometheus text format.
@@ -79,6 +91,8 @@ Error messages are redacted the same way as logs. The service is listed as a pro
 | `app_errors_total` | `source` (`http`, `queue`, `process`) | unexpected errors, the same ones sent to error tracking |
 | `payment_verifications_total` | `outcome` (`success`, `failed`, `mismatch`, `pending`, `error`) | Chapa's answers when a payment is checked; `mismatch` means the amount, currency or reference was wrong |
 | `payment_webhooks_total` | `outcome` (`settled`, `already_paid`, `not_found`, `ignored`, `rejected`, `error`, …) | what was done with each Chapa webhook; `rejected` is a bad signature |
+| `push_notifications_total` | `outcome` (`sent`, `failed`, `unregistered`, `error`) | push notifications to phones; `unregistered` means the app was removed and the device was forgotten |
+| `notification_emails_skipped_total` | `category` | notification emails not sent because the person turned that kind off |
 | `queue_jobs` | `queue`, `state` (`waiting`, `active`, `delayed`, `failed`) | background jobs, read from Redis at each scrape |
 | `process_*`, `nodejs_*` | | CPU, memory, event-loop lag, garbage collection |
 

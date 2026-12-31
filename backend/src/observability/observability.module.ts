@@ -11,6 +11,7 @@ import type { Job, Queue, Worker } from 'bullmq';
 import { ALL_QUEUES } from '../queue/queue.constants';
 import { appMetrics } from './metrics';
 import { reportError } from './error-reporter';
+import { ClientErrorsController } from './client-errors.controller';
 
 const QUEUE_STATES = ['waiting', 'active', 'delayed', 'failed'] as const;
 
@@ -112,6 +113,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 @Global()
 @Module({
   imports: [DiscoveryModule],
+  controllers: [ClientErrorsController],
   providers: [QueueMetricsService, WorkerObserver],
   exports: [QueueMetricsService],
 })
