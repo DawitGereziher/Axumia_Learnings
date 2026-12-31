@@ -12,7 +12,7 @@ import MessagesLink from '@/components/messages/MessagesLink';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 
-import { Settings, LogOut, ShieldCheck, Wallet, Search, Heart, Trophy, BookOpen, LifeBuoy, Gavel, Bell, Award, MessageSquare, BarChart3, Building2 } from 'lucide-react';
+import { Settings, LogOut, ShieldCheck, Wallet, Search, Heart, Trophy, BookOpen, LifeBuoy, Gavel, Bell, Award, MessageSquare, BarChart3, Building2, Brain, GraduationCap, Library } from 'lucide-react';
 
 const getFullUrl = (url?: string | null) => {
   if (!url) return null;
@@ -227,6 +227,12 @@ export default function Navbar() {
                     <Link id="nav-certificates-link" href="/certificates" style={dropdownItemStyle}>
                       <Award size={15} aria-hidden="true" /> {t('nav.certificates')}
                     </Link>
+                    <Link id="nav-practice-link" href="/practice" style={dropdownItemStyle}>
+                      <Brain size={15} aria-hidden="true" /> {t('nav.practice')}
+                    </Link>
+                    <Link id="nav-my-skills-link" href="/my-skills" style={dropdownItemStyle}>
+                      <GraduationCap size={15} aria-hidden="true" /> {t('nav.mySkills')}
+                    </Link>
                     <Link id="nav-leaderboard-link" href="/leaderboard" style={dropdownItemStyle}>
                       <Trophy size={15} aria-hidden="true" /> {t('nav.leaderboard')}
                     </Link>
@@ -236,6 +242,11 @@ export default function Navbar() {
                     {(user.role === 'instructor' || user.role === 'admin') && (
                       <Link id="nav-instructor-courses-link" href="/instructor/courses" style={dropdownItemStyle}>
                         <BookOpen size={15} aria-hidden="true" /> {t('nav.myTeachingCourses')}
+                      </Link>
+                    )}
+                    {(user.role === 'instructor' || user.role === 'admin') && (
+                      <Link id="nav-question-banks-link" href="/instructor/question-banks" style={dropdownItemStyle}>
+                        <Library size={15} aria-hidden="true" /> {t('nav.questionBanks')}
                       </Link>
                     )}
                     <Link id="nav-organisations-link" href="/organisations" style={dropdownItemStyle}>

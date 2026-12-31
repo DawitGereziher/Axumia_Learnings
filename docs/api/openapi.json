@@ -5289,6 +5289,55 @@
         "summary": "Signed Deep Linking response to post back to the LMS"
       }
     },
+    "/api/mastery/me": {
+      "get": {
+        "tags": [
+          "Mastery"
+        ],
+        "operationId": "Mastery_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My skills: what I have mastered, am learning and should review"
+      }
+    },
+    "/api/mastery/me/courses/{courseId}": {
+      "get": {
+        "tags": [
+          "Mastery"
+        ],
+        "operationId": "Mastery_course",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My skills per lesson of a course, and the lessons I could skip"
+      }
+    },
     "/api/messages/admin/reports": {
       "get": {
         "tags": [
@@ -6994,6 +7043,210 @@
         "summary": "[Webhook] Chapa payment confirmation — always returns 200"
       }
     },
+    "/api/practice/sessions": {
+      "get": {
+        "tags": [
+          "Practice"
+        ],
+        "operationId": "Practice_history",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My recent practice sessions"
+      },
+      "post": {
+        "tags": [
+          "Practice"
+        ],
+        "operationId": "Practice_start",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start a daily review, adaptive practice or placement test"
+      }
+    },
+    "/api/practice/sessions/{id}": {
+      "get": {
+        "tags": [
+          "Practice"
+        ],
+        "operationId": "Practice_view",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A practice session and its questions"
+      }
+    },
+    "/api/practice/sessions/{id}/answers": {
+      "post": {
+        "tags": [
+          "Practice"
+        ],
+        "operationId": "Practice_answers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswersDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send answers (one, or a queue saved offline); each counts once"
+      }
+    },
+    "/api/practice/sessions/{id}/finish": {
+      "post": {
+        "tags": [
+          "Practice"
+        ],
+        "operationId": "Practice_finish",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "End a session early and see the summary"
+      }
+    },
+    "/api/practice/sessions/{id}/placement-answer": {
+      "post": {
+        "tags": [
+          "Practice"
+        ],
+        "operationId": "Practice_placementAnswer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlacementAnswerDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Answer the placement question showing and get the next one"
+      }
+    },
+    "/api/practice/today": {
+      "get": {
+        "tags": [
+          "Practice"
+        ],
+        "operationId": "Practice_today",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Today's review: skills due, courses with practice, an open session"
+      }
+    },
     "/api/privacy/consents": {
       "get": {
         "tags": [
@@ -7294,6 +7547,264 @@
           }
         ],
         "summary": "What the account still needs (date of birth, terms, guardian approval) and its privacy choices"
+      }
+    },
+    "/api/question-banks": {
+      "get": {
+        "tags": [
+          "Question banks"
+        ],
+        "operationId": "QuestionBanks_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Banks I can edit (staff: all)"
+      },
+      "post": {
+        "tags": [
+          "Question banks"
+        ],
+        "operationId": "QuestionBanks_create",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Make a bank for one of my courses (staff: for everyone)"
+      }
+    },
+    "/api/question-banks/questions/{questionId}": {
+      "delete": {
+        "tags": [
+          "Question banks"
+        ],
+        "operationId": "QuestionBanks_removeQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Delete a question (answered ones are retired)"
+      },
+      "patch": {
+        "tags": [
+          "Question banks"
+        ],
+        "operationId": "QuestionBanks_updateQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankQuestionUpdateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Change a question"
+      }
+    },
+    "/api/question-banks/{id}": {
+      "get": {
+        "tags": [
+          "Question banks"
+        ],
+        "operationId": "QuestionBanks_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] A bank with its questions and answers"
+      },
+      "patch": {
+        "tags": [
+          "Question banks"
+        ],
+        "operationId": "QuestionBanks_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankUpdateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Change or publish a bank"
+      }
+    },
+    "/api/question-banks/{id}/import": {
+      "post": {
+        "tags": [
+          "Question banks"
+        ],
+        "operationId": "QuestionBanks_import",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankImportDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Add many questions at once"
+      }
+    },
+    "/api/question-banks/{id}/questions": {
+      "post": {
+        "tags": [
+          "Question banks"
+        ],
+        "operationId": "QuestionBanks_addQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankQuestionDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Add a question"
       }
     },
     "/api/quizzes": {
@@ -8910,6 +9421,288 @@
         "summary": "Disconnect a linked Zoom or Google account"
       }
     },
+    "/api/skills": {
+      "get": {
+        "tags": [
+          "Skills"
+        ],
+        "operationId": "Skills_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The skills map (active skills), with a filter"
+      }
+    },
+    "/api/skills/admin": {
+      "post": {
+        "tags": [
+          "Skills"
+        ],
+        "operationId": "Skills_create",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkillDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Admin] Add a skill to the map"
+      }
+    },
+    "/api/skills/admin/import": {
+      "post": {
+        "tags": [
+          "Skills"
+        ],
+        "operationId": "Skills_import",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkillImportDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Admin] Add or update many skills by slug"
+      }
+    },
+    "/api/skills/admin/{id}": {
+      "delete": {
+        "tags": [
+          "Skills"
+        ],
+        "operationId": "Skills_remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Admin] Delete an unused skill, or switch off a used one"
+      },
+      "patch": {
+        "tags": [
+          "Skills"
+        ],
+        "operationId": "Skills_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkillUpdateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Admin] Change a skill"
+      }
+    },
+    "/api/skills/courses/{courseId}/tags": {
+      "get": {
+        "tags": [
+          "Skills"
+        ],
+        "operationId": "Skills_courseTags",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "courseId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] A course's lessons and quiz questions with their skills"
+      }
+    },
+    "/api/skills/lessons/{lessonId}": {
+      "put": {
+        "tags": [
+          "Skills"
+        ],
+        "operationId": "Skills_tagLesson",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lessonId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Set the skills a lesson teaches"
+      }
+    },
+    "/api/skills/questions/{questionId}": {
+      "put": {
+        "tags": [
+          "Skills"
+        ],
+        "operationId": "Skills_tagQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "questionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "[Instructor] Set the skills a quiz question tests"
+      }
+    },
+    "/api/skills/{id}": {
+      "get": {
+        "tags": [
+          "Skills"
+        ],
+        "operationId": "Skills_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One skill with its place in the map"
+      }
+    },
     "/api/storage/upload": {
       "post": {
         "tags": [
@@ -9943,6 +10736,10 @@
         ],
         "type": "object"
       },
+      "AnswersDto": {
+        "properties": {},
+        "type": "object"
+      },
       "AssignDto": {
         "properties": {},
         "type": "object"
@@ -9970,6 +10767,26 @@
         "required": [
           "reason"
         ],
+        "type": "object"
+      },
+      "BankDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "BankImportDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "BankQuestionDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "BankQuestionUpdateDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "BankUpdateDto": {
+        "properties": {},
         "type": "object"
       },
       "CheckoutDto": {
@@ -10614,6 +11431,10 @@
         "properties": {},
         "type": "object"
       },
+      "PlacementAnswerDto": {
+        "properties": {},
+        "type": "object"
+      },
       "RecordProgressDto": {
         "properties": {
           "purchaseId": {
@@ -10817,7 +11638,23 @@
         ],
         "type": "object"
       },
+      "SkillDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "SkillImportDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "SkillUpdateDto": {
+        "properties": {},
+        "type": "object"
+      },
       "StartConversationDto": {
+        "properties": {},
+        "type": "object"
+      },
+      "StartDto": {
         "properties": {},
         "type": "object"
       },
@@ -11030,6 +11867,10 @@
         "required": [
           "email"
         ],
+        "type": "object"
+      },
+      "TagDto": {
+        "properties": {},
         "type": "object"
       },
       "ToggleCompleteDto": {

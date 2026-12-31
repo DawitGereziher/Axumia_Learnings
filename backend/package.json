@@ -27,6 +27,7 @@
     "openapi:write": "nest build && node dist/openapi/generate.js",
     "openapi:check": "node dist/openapi/generate.js --check",
     "db:generate": "prisma generate",
+    "skills:seed": "node prisma/seed-skills.mjs",
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:migrate:status": "prisma migrate status",

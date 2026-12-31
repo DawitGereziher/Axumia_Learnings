@@ -32,7 +32,10 @@
     "messages": "Messages",
     "messagesUnread": "{count, plural, one {Messages, # unread} other {Messages, # unread}}",
     "analytics": "Course analytics",
-    "organisations": "Organisations"
+    "organisations": "Organisations",
+    "practice": "Practice",
+    "mySkills": "My skills",
+    "questionBanks": "Question banks"
   },
   "hero": {
     "badge": "🌍 The Premier Global & Ethiopian E-Learning Hub — AXumia Learnings",
@@ -1286,6 +1289,12 @@
       "saving": "Moving…",
       "failed": "Couldn't move the session. Try again.",
       "done": "The session moved. The instructor will confirm the new time."
+    },
+    "skillPicker": {
+      "remove": "Remove {name}",
+      "none": "No skills chosen.",
+      "search": "Search skills (at least 2 letters)",
+      "noMatch": "No skill matches."
     }
   },
   "pages": {
@@ -1577,7 +1586,29 @@
       "navMessageReports": "Message reports",
       "navOrganisations": "Organisations",
       "unpublishCourse": "Unpublish",
-      "courseTakeDownReason": "Why is this course coming out of the catalogue? The instructor sees this. Leave it empty to send no reason."
+      "courseTakeDownReason": "Why is this course coming out of the catalogue? The instructor sees this. Leave it empty to send no reason.",
+      "navSkills": "Skills map",
+      "skillsTitle": "Skills map",
+      "skillsIntro": "The skills lessons, quiz questions and practice questions are tagged with. Learners' mastery is tracked on the skills with nothing below them.",
+      "skillsBanksLink": "Question banks",
+      "skillsImportTitle": "Import skills (JSON)",
+      "skillsImportHint": "A list of skills, each with slug, name, name_am, parent_slug, framework, subject, grade and position. Skills are added or updated by slug; nothing is deleted. The starting map is in backend/prisma/seed-data/skills-map.json.",
+      "skillsImport": "Import",
+      "skillsJsonInvalid": "That isn't valid JSON.",
+      "skillsImported": "{created} added, {updated} updated.",
+      "skillAdded": "Skill added.",
+      "skillRemoveConfirm": "Delete {name}? A skill that is used is switched off instead.",
+      "skillDeleted": "Skill deleted.",
+      "skillSwitchedOff": "The skill is used, so it was switched off instead.",
+      "skillSlug": "Slug",
+      "skillName": "Name",
+      "skillNameAm": "Name in Amharic",
+      "skillParent": "Under",
+      "skillNoParent": "Top level",
+      "skillAdd": "Add skill",
+      "skillsSearch": "Search skills",
+      "skillsCount": "{count, plural, one {# skill} other {# skills}}",
+      "skillRemove": "Delete {name}"
     },
     "paymentFailure": {
       "paymentUnsuccessful": "Payment Unsuccessful",
@@ -2816,6 +2847,199 @@
       "addCourse": "Add a published course",
       "searchCourses": "Search by title",
       "courseAdded": "{title} added."
+    },
+    "practice": {
+      "title": "Practice",
+      "intro": "A few questions a day keep what you learned fresh. Review what is fading, practise a course, or take a placement test to skip what you already know.",
+      "mySkillsLink": "See my skills",
+      "skillsMapLink": "Browse the skills map",
+      "pendingSent": "{count, plural, one {# saved answer was sent.} other {# saved answers were sent.}}",
+      "stillOffline": "No connection yet. Your answers are safe on this device.",
+      "nothingToReview": "Nothing to review yet. Practise a course or take a quiz first.",
+      "noQuestions": "There are no practice questions for this yet.",
+      "startFailed": "Practice couldn't start. Please try again.",
+      "pendingAnswers": "{count, plural, one {# answer is waiting on this device to be sent.} other {# answers are waiting on this device to be sent.}}",
+      "sendNow": "Send now",
+      "reviewTitle": "Today's review",
+      "reviewNone": "Your review starts once you have answered some questions in a quiz or practice.",
+      "reviewDue": "{count, plural, one {# skill is fading and due for review.} other {# skills are fading and due for review.}}",
+      "reviewDoneToday": "You reviewed today. You can still practise your weakest skills.",
+      "reviewNotDue": "Nothing is fading yet. You can still practise your weakest skills.",
+      "continueSession": "Continue ({answered} of {total})",
+      "startReview": "Start review",
+      "offlineToggle": "Download for offline use",
+      "offlineHint": "Offline practice keeps the questions and answers on this device, so you get feedback without a connection. Your answers are sent when you are back online.",
+      "coursesTitle": "Practise a course",
+      "coursesNone": "Courses whose lessons are linked to skills show here once you have joined them.",
+      "practiseCourse": "Practise {title}",
+      "placementFor": "Placement test for {title}",
+      "practise": "Practise",
+      "placement": "Placement test",
+      "subjectsTitle": "Practise a subject",
+      "subjectsIntro": "Grade 9 to 12 subjects from the national curriculum. A placement test shows what you already know.",
+      "subjectLabel": "Subject",
+      "subjectChoose": "Choose a subject"
+    },
+    "practiceSession": {
+      "kind": {
+        "review": "Daily review",
+        "adaptive": "Practice",
+        "placement": "Placement test"
+      },
+      "back": "Back to practice",
+      "offlineMode": "You are offline. Answers are saved on this device and sent later.",
+      "pending": "{count, plural, one {# answer waiting to be sent} other {# answers waiting to be sent}}",
+      "progress": "Question {n} of {total}",
+      "yourAnswer": "Your answer",
+      "savedNoFeedback": "Your answer is saved and will be checked when you are back online.",
+      "right": "Correct",
+      "wrong": "Not quite",
+      "correctAnswer": "The answer is: {answer}",
+      "check": "Check",
+      "next": "Next",
+      "stop": "Stop here",
+      "summaryTitle": "Well done",
+      "summaryScore": "You got {correct} of {answered} right.",
+      "placementKnown": "{count, plural, =0 {No skills are known well enough to skip yet.} one {You already know # skill.} other {You already know # skills.}}",
+      "placementToLearn": "{count, plural, =0 {} one {# skill is still to learn.} other {# skills are still to learn.}}",
+      "skippableTitle": "Lessons you could skip",
+      "skippableHint": "You can still open them any time. Skipping doesn't count toward your certificate; quizzes still do.",
+      "saveResults": "Save my results",
+      "seeSkills": "See my skills",
+      "morePractice": "More practice"
+    },
+    "mySkills": {
+      "title": "My skills",
+      "intro": "What you know, from your answers in quizzes, practice and placement tests. Skills fade if you don't use them, so review brings them back.",
+      "otherSkills": "Other skills",
+      "emptyTitle": "No skills yet",
+      "emptyBody": "Answer a few questions and your skills show up here.",
+      "startPractice": "Start practising",
+      "mastered": "Mastered",
+      "learning": "Learning",
+      "fading": "Fading",
+      "masteredThisWeek": "Mastered this week",
+      "dueNote": "{count, plural, one {# skill is due for review.} other {# skills are due for review.}}",
+      "reviewNow": "Review now",
+      "show": "Show",
+      "showAll": "All skills",
+      "status": {
+        "new": "New",
+        "learning": "Learning",
+        "mastered": "Mastered",
+        "fading": "Fading"
+      },
+      "knownLabel": "{name}: {pct}% known",
+      "answers": "{correct} of {attempts} answers right",
+      "reviewOn": "review on {date}"
+    },
+    "skillsMap": {
+      "title": "Skills map",
+      "intro": "The skills Axumia tracks: the Ethiopian Grade 9 to 12 curriculum and skills for work. Lessons and questions are linked to these skills.",
+      "practiceLink": "Practise these skills",
+      "frameworkLabel": "Which skills",
+      "framework": {
+        "curriculum": "School curriculum",
+        "job": "Skills for work"
+      },
+      "search": "Search skills",
+      "emptyTitle": "No skills found",
+      "emptyBody": "Try another word."
+    },
+    "courseSkills": {
+      "saved": "Skills saved for {title}.",
+      "saveFailed": "The skills couldn't be saved. Please try again.",
+      "back": "Back to the course",
+      "title": "Course skills",
+      "intro": "Link each lesson and quiz question to the skills it teaches or tests. Learners' answers then count toward those skills, and a placement test can show which lessons they could skip.",
+      "banksLink": "Practice question banks",
+      "noLessons": "This course has no lessons yet.",
+      "lessonHeading": "Lesson {n}: {title}",
+      "lessonSkills": "Skills this lesson teaches",
+      "saveLesson": "Save lesson skills",
+      "quizQuestions": "{count, plural, one {Quiz: # question} other {Quiz: # questions}}",
+      "quizHint": "A question without skills counts toward the lesson's skills.",
+      "questionSkills": "Skills this question tests",
+      "saveQuestion": "Save question skills",
+      "questionN": "question {n}"
+    },
+    "questionBanks": {
+      "title": "Question banks",
+      "intro": "Practice questions for daily review, practice and placement tests. A bank for a course is used only by that course's learners.",
+      "chooseCourse": "Choose one of your courses",
+      "createFailed": "The bank couldn't be made. Please try again.",
+      "newBank": "New bank",
+      "bankTitle": "Title",
+      "course": "For",
+      "everyone": "Everyone (public bank)",
+      "purpose": "Use",
+      "purposePractice": "Practice and placement (answers shown after each question)",
+      "purposeExam": "Mock exams (answers never sent ahead)",
+      "create": "Make the bank",
+      "emptyTitle": "No banks yet",
+      "emptyBody": "Make a bank, add questions and publish it.",
+      "courseBank": "Course bank",
+      "status": {
+        "draft": "Draft",
+        "published": "Published",
+        "archived": "Archived"
+      },
+      "purposeShort": {
+        "practice": "Practice",
+        "exam": "Exam"
+      },
+      "questionCount": "{count, plural, one {# question} other {# questions}}",
+      "saveFailed": "That couldn't be saved. Please try again.",
+      "statusChanged": {
+        "published": "The bank is published.",
+        "draft": "The bank is back to draft.",
+        "archived": "The bank is archived."
+      },
+      "questionAdded": "Question added.",
+      "jsonInvalid": "That isn't a list of questions in JSON.",
+      "imported": "{count, plural, one {# question added.} other {# questions added.}}",
+      "confirmDelete": "Delete this question? If learners have answered it, it is retired instead.",
+      "deleted": "Question deleted.",
+      "retired": "Learners have answered this question, so it is retired, not deleted.",
+      "backToBanks": "Back to question banks",
+      "publish": "Publish",
+      "unpublish": "Back to draft",
+      "archive": "Archive",
+      "addQuestion": "Add a question",
+      "type": "Type",
+      "types": {
+        "multiple_choice": "One answer",
+        "multiple_select": "Choose all that apply",
+        "true_false": "True or false",
+        "text": "Typed answer"
+      },
+      "stem": "Question",
+      "optionsLegend": "Options (tick the correct one)",
+      "markCorrect": "Option {n} is correct",
+      "optionN": "Option {n}",
+      "correctAnswer": "Correct answer",
+      "true": "True",
+      "false": "False",
+      "explanation": "Explanation shown after answering",
+      "difficulty": "Difficulty",
+      "difficultyEasy": "Easy",
+      "difficultyMedium": "Medium",
+      "difficultyHard": "Hard",
+      "skill": "Skill",
+      "add": "Add question",
+      "importTitle": "Add many questions (JSON)",
+      "importHint": "Paste a JSON list of questions with type, stem, options, correct (the option number, starting at 0) and explanation.",
+      "import": "Add these questions",
+      "questionsTitle": "Questions",
+      "noQuestions": "No questions yet.",
+      "noSkill": "No skill",
+      "qStatus": {
+        "draft": "Draft",
+        "published": "Published",
+        "retired": "Retired"
+      },
+      "deleteQuestion": "Delete question {n}",
+      "delete": "Delete"
     }
   },
   "privacy": {
@@ -3524,7 +3748,8 @@
         "reviews": "Reviews"
       },
       "itemsLeft": "{count, plural, one {# required item left} other {# required items left}}",
-      "reviewsIntro": "Reviews from learners. You can answer each one publicly."
+      "reviewsIntro": "Reviews from learners. You can answer each one publicly.",
+      "skills": "Skills"
     }
   }
 }

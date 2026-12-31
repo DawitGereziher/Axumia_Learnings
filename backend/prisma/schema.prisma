@@ -443,6 +443,7 @@ model CourseLesson {
   questions        LessonQuestion[]
   notes            LessonNote[]
   quiz             Quiz? // one optional quiz per lesson
+  skills           LessonSkill[]
   ltiResourceLinks LtiResourceLink[]
   packageLaunches  PackageLaunch[]
   packageAttempts  PackageAttempt[]
@@ -1374,6 +1375,7 @@ model QuizQuestion {
   updated_at DateTime @updatedAt @db.Timestamptz
 
   answers QuizAnswer[]
+  skills  QuestionSkill[]
 
   @@map("quiz_questions")
 }
@@ -2190,4 +2192,203 @@ model OrgEnrollment {
   @@id([org_id, user_id, course_id])
   @@index([purchase_id])
   @@map("org_enrollments")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Phase A: know each learner. Skills map, question banks, learning events, mastery and practice.
+// See docs/MASTERY.md. Learner rows (events, mastery, sessions) keep user_id without a foreign
+// key; account deletion removes them explicitly.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// One node of the skills map. Subjects hold units, units hold skills (any depth).
+model Skill {
+  id          String   @id @default(uuid()) @db.Uuid
+  slug        String   @unique @db.VarChar(120)
+  name        String   @db.VarChar(200)
+  name_am     String?  @db.VarChar(200)
+  description String?
+  parent_id   String?  @db.Uuid
+  parent      Skill?   @relation("SkillTree", fields: [parent_id], references: [id], onDelete: Restrict)
+  children    Skill[]  @relation("SkillTree")
+  /// curriculum (Ethiopian Grade 9–12) | job (work skills)
+  framework   String   @default("curriculum") @db.VarChar(20)
+  subject     String?  @db.VarChar(60)
+  grade       Int?
+  position    Int      @default(0)
+  is_active   Boolean  @default(true)
+  created_at  DateTime @default(now()) @db.Timestamptz
+  updated_at  DateTime @updatedAt @db.Timestamptz
+
+  lessons       LessonSkill[]
+  quizQuestions QuestionSkill[]
+  bankQuestions BankQuestion[]
+
+  @@index([parent_id, position])
+  @@index([framework, subject, grade])
+  @@map("skills")
+}
+
+model LessonSkill {
+  lesson_id String       @db.Uuid
+  lesson    CourseLesson @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
+  skill_id  String       @db.Uuid
+  skill     Skill        @relation(fields: [skill_id], references: [id], onDelete: Cascade)
+
+  @@id([lesson_id, skill_id])
+  @@index([skill_id])
+  @@map("lesson_skills")
+}
+
+model QuestionSkill {
+  question_id String       @db.Uuid
+  question    QuizQuestion @relation(fields: [question_id], references: [id], onDelete: Cascade)
+  skill_id    String       @db.Uuid
+  skill       Skill        @relation(fields: [skill_id], references: [id], onDelete: Cascade)
+
+  @@id([question_id, skill_id])
+  @@index([skill_id])
+  @@map("question_skills")
+}
+
+/// A set of practice questions. Public banks (staff) serve everyone; a course bank serves the
+/// course's learners. purpose "exam" questions are never sent with their answers (phase C).
+model QuestionBank {
+  id            String   @id @default(uuid()) @db.Uuid
+  title         String   @db.VarChar(200)
+  description   String?
+  subject       String?  @db.VarChar(60)
+  grade         Int?
+  language      String   @default("en") @db.VarChar(10)
+  /// practice | exam
+  purpose       String   @default("practice") @db.VarChar(20)
+  /// draft | published | archived
+  status        String   @default("draft") @db.VarChar(20)
+  course_id     String?  @db.Uuid
+  owner_user_id String   @db.Uuid
+  /// Where the questions come from, e.g. "Written by Axumia" or a licence note
+  source        String?  @db.VarChar(300)
+  created_at    DateTime @default(now()) @db.Timestamptz
+  updated_at    DateTime @updatedAt @db.Timestamptz
+
+  questions BankQuestion[]
+
+  @@index([status, purpose])
+  @@index([course_id])
+  @@map("question_banks")
+}
+
+model BankQuestion {
+  id               String       @id @default(uuid()) @db.Uuid
+  bank_id          String       @db.Uuid
+  bank             QuestionBank @relation(fields: [bank_id], references: [id], onDelete: Cascade)
+  skill_id         String?      @db.Uuid
+  skill            Skill?       @relation(fields: [skill_id], references: [id], onDelete: SetNull)
+  /// multiple_choice | multiple_select | true_false | text (same rules as quizzes)
+  type             String       @default("multiple_choice") @db.VarChar(20)
+  stem             String
+  options          String[]
+  correct          String
+  accepted_answers String[]     @default([])
+  explanation      String?
+  /// Rough difficulty on a logit scale: -3 easy … 0 average … 3 hard
+  difficulty       Float        @default(0)
+  /// draft | published | retired
+  status           String       @default("published") @db.VarChar(20)
+  position         Int          @default(0)
+  created_at       DateTime     @default(now()) @db.Timestamptz
+  updated_at       DateTime     @updatedAt @db.Timestamptz
+
+  @@index([skill_id, status])
+  @@index([bank_id, position])
+  @@map("bank_questions")
+}
+
+/// The learning event stream: one row per answer, finished lesson, review and so on.
+model LearningEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  user_id     String   @db.Uuid
+  /// answer | lesson_completed | placement_finished | session_finished | note_saved | …
+  kind        String   @db.VarChar(40)
+  /// quiz | practice | review | placement | exam | lesson | tutor
+  source      String   @db.VarChar(20)
+  course_id   String?  @db.Uuid
+  lesson_id   String?  @db.Uuid
+  skill_ids   String[] @db.Uuid
+  /// "quiz:<question id>" or "bank:<question id>"
+  item_ref    String?  @db.VarChar(80)
+  correct     Boolean?
+  value       Float?
+  /// When it happened on the learner's device (offline answers sync later)
+  occurred_at DateTime @db.Timestamptz
+  received_at DateTime @default(now()) @db.Timestamptz
+  metadata    Json?
+
+  @@index([user_id, occurred_at])
+  @@index([kind, occurred_at])
+  @@index([course_id, occurred_at])
+  @@map("learning_events")
+}
+
+/// What one learner knows of one skill (Bayesian knowledge tracing plus a recall half-life).
+model SkillMastery {
+  id             String    @id @default(uuid()) @db.Uuid
+  user_id        String    @db.Uuid
+  skill_id       String    @db.Uuid
+  /// Probability that the learner knows the skill, 0–1
+  p_known        Float
+  attempts       Int       @default(0)
+  correct        Int       @default(0)
+  last_seen_at   DateTime? @db.Timestamptz
+  /// Hours after which recall falls to one half; grows with each correct review
+  half_life_h    Float     @default(24)
+  next_review_at DateTime? @db.Timestamptz
+  mastered_at    DateTime? @db.Timestamptz
+  updated_at     DateTime  @updatedAt @db.Timestamptz
+
+  @@unique([user_id, skill_id])
+  @@index([user_id, next_review_at])
+  @@index([skill_id])
+  @@map("skill_masteries")
+}
+
+/// A review, adaptive practice or placement session. Items and their answers stay on the server.
+model PracticeSession {
+  id          String    @id @default(uuid()) @db.Uuid
+  user_id     String    @db.Uuid
+  /// review | adaptive | placement
+  kind        String    @db.VarChar(20)
+  course_id   String?   @db.Uuid
+  skill_id    String?   @db.Uuid
+  /// open | finished | abandoned
+  status      String    @default("open") @db.VarChar(20)
+  /// [{ ref, skill_id }] in the order shown
+  items       Json
+  answered    Int       @default(0)
+  correct     Int       @default(0)
+  max_items   Int       @default(10)
+  started_at  DateTime  @default(now()) @db.Timestamptz
+  finished_at DateTime? @db.Timestamptz
+  result      Json?
+
+  answers PracticeAnswer[]
+
+  @@index([user_id, started_at])
+  @@map("practice_sessions")
+}
+
+model PracticeAnswer {
+  id          String          @id @default(uuid()) @db.Uuid
+  session_id  String          @db.Uuid
+  session     PracticeSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
+  /// Made by the app, so an answer sent twice from an offline queue counts once
+  client_id   String          @db.VarChar(64)
+  item_ref    String          @db.VarChar(80)
+  skill_id    String?         @db.Uuid
+  answer      String
+  is_correct  Boolean
+  answered_at DateTime        @db.Timestamptz
+  received_at DateTime        @default(now()) @db.Timestamptz
+
+  @@unique([session_id, client_id])
+  @@map("practice_answers")
 }

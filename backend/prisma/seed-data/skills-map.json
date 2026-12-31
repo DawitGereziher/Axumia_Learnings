@@ -1,0 +1,1628 @@
+[
+ {
+  "slug": "et.mathematics",
+  "name": "Mathematics",
+  "framework": "curriculum",
+  "position": 0,
+  "subject": "mathematics",
+  "name_am": "ሂሳብ",
+  "description": "Ethiopian secondary curriculum, Grades 9–12. Draft map for review by subject teachers."
+ },
+ {
+  "slug": "et.mathematics.g9",
+  "name": "Mathematics, Grade 9",
+  "framework": "curriculum",
+  "position": 9,
+  "parent_slug": "et.mathematics",
+  "subject": "mathematics",
+  "grade": 9,
+  "name_am": "ሂሳብ፣ 9ኛ ክፍል"
+ },
+ {
+  "slug": "et.mathematics.g9.u1",
+  "name": "Unit 1: The number system",
+  "framework": "curriculum",
+  "position": 1,
+  "parent_slug": "et.mathematics.g9",
+  "subject": "mathematics",
+  "grade": 9
+ },
+ {
+  "slug": "et.mathematics.g9.u2",
+  "name": "Unit 2: Solving equations",
+  "framework": "curriculum",
+  "position": 2,
+  "parent_slug": "et.mathematics.g9",
+  "subject": "mathematics",
+  "grade": 9
+ },
+ {
+  "slug": "et.mathematics.g9.u3",
+  "name": "Unit 3: Solving inequalities",
+  "framework": "curriculum",
+  "position": 3,
+  "parent_slug": "et.mathematics.g9",
+  "subject": "mathematics",
+  "grade": 9
+ },
+ {
+  "slug": "et.mathematics.g9.u4",
+  "name": "Unit 4: Introduction to trigonometry",
+  "framework": "curriculum",
+  "position": 4,
+  "parent_slug": "et.mathematics.g9",
+  "subject": "mathematics",
+  "grade": 9
+ },
+ {
+  "slug": "et.mathematics.g9.u5",
+  "name": "Unit 5: Regular polygons",
+  "framework": "curriculum",
+  "position": 5,
+  "parent_slug": "et.mathematics.g9",
+  "subject": "mathematics",
+  "grade": 9
+ },
+ {
+  "slug": "et.mathematics.g9.u6",
+  "name": "Unit 6: Congruency and similarity",
+  "framework": "curriculum",
+  "position": 6,
+  "parent_slug": "et.mathematics.g9",
+  "subject": "mathematics",
+  "grade": 9
+ },
+ {
+  "slug": "et.mathematics.g9.u7",
+  "name": "Unit 7: Vectors in two dimensions",
+  "framework": "curriculum",
+  "position": 7,
+  "parent_slug": "et.mathematics.g9",
+  "subject": "mathematics",
+  "grade": 9
+ },
+ {
+  "slug": "et.mathematics.g9.u8",
+  "name": "Unit 8: Statistics and probability",
+  "framework": "curriculum",
+  "position": 8,
+  "parent_slug": "et.mathematics.g9",
+  "subject": "mathematics",
+  "grade": 9
+ },
+ {
+  "slug": "et.mathematics.g10",
+  "name": "Mathematics, Grade 10",
+  "framework": "curriculum",
+  "position": 10,
+  "parent_slug": "et.mathematics",
+  "subject": "mathematics",
+  "grade": 10,
+  "name_am": "ሂሳብ፣ 10ኛ ክፍል"
+ },
+ {
+  "slug": "et.mathematics.g10.u1",
+  "name": "Unit 1: Polynomial functions",
+  "framework": "curriculum",
+  "position": 1,
+  "parent_slug": "et.mathematics.g10",
+  "subject": "mathematics",
+  "grade": 10
+ },
+ {
+  "slug": "et.mathematics.g10.u2",
+  "name": "Unit 2: Exponential and logarithmic functions",
+  "framework": "curriculum",
+  "position": 2,
+  "parent_slug": "et.mathematics.g10",
+  "subject": "mathematics",
+  "grade": 10
+ },
+ {
+  "slug": "et.mathematics.g10.u3",
+  "name": "Unit 3: Solving inequalities",
+  "framework": "curriculum",
+  "position": 3,
+  "parent_slug": "et.mathematics.g10",
+  "subject": "mathematics",
+  "grade": 10
+ },
+ {
+  "slug": "et.mathematics.g10.u4",
+  "name": "Unit 4: Coordinate geometry",
+  "framework": "curriculum",
+  "position": 4,
+  "parent_slug": "et.mathematics.g10",
+  "subject": "mathematics",
+  "grade": 10
+ },
+ {
+  "slug": "et.mathematics.g10.u5",
+  "name": "Unit 5: Trigonometric functions",
+  "framework": "curriculum",
+  "position": 5,
+  "parent_slug": "et.mathematics.g10",
+  "subject": "mathematics",
+  "grade": 10
+ },
+ {
+  "slug": "et.mathematics.g10.u6",
+  "name": "Unit 6: Plane geometry",
+  "framework": "curriculum",
+  "position": 6,
+  "parent_slug": "et.mathematics.g10",
+  "subject": "mathematics",
+  "grade": 10
+ },
+ {
+  "slug": "et.mathematics.g10.u7",
+  "name": "Unit 7: Measurement",
+  "framework": "curriculum",
+  "position": 7,
+  "parent_slug": "et.mathematics.g10",
+  "subject": "mathematics",
+  "grade": 10
+ },
+ {
+  "slug": "et.mathematics.g11",
+  "name": "Mathematics, Grade 11",
+  "framework": "curriculum",
+  "position": 11,
+  "parent_slug": "et.mathematics",
+  "subject": "mathematics",
+  "grade": 11,
+  "name_am": "ሂሳብ፣ 11ኛ ክፍል"
+ },
+ {
+  "slug": "et.mathematics.g11.u1",
+  "name": "Unit 1: Relations and functions",
+  "framework": "curriculum",
+  "position": 1,
+  "parent_slug": "et.mathematics.g11",
+  "subject": "mathematics",
+  "grade": 11
+ },
+ {
+  "slug": "et.mathematics.g11.u2",
+  "name": "Unit 2: Rational expressions and rational functions",
+  "framework": "curriculum",
+  "position": 2,
+  "parent_slug": "et.mathematics.g11",
+  "subject": "mathematics",
+  "grade": 11
+ },
+ {
+  "slug": "et.mathematics.g11.u3",
+  "name": "Unit 3: Matrices and determinants",
+  "framework": "curriculum",
+  "position": 3,
+  "parent_slug": "et.mathematics.g11",
+  "subject": "mathematics",
+  "grade": 11
+ },
+ {
+  "slug": "et.mathematics.g11.u4",
+  "name": "Unit 4: Vectors",
+  "framework": "curriculum",
+  "position": 4,
+  "parent_slug": "et.mathematics.g11",
+  "subject": "mathematics",
+  "grade": 11
+ },
+ {
+  "slug": "et.mathematics.g11.u5",
+  "name": "Unit 5: Transformations of the plane",
+  "framework": "curriculum",
+  "position": 5,
+  "parent_slug": "et.mathematics.g11",
+  "subject": "mathematics",
+  "grade": 11
+ },
+ {
+  "slug": "et.mathematics.g11.u6",
+  "name": "Unit 6: Statistics",
+  "framework": "curriculum",
+  "position": 6,
+  "parent_slug": "et.mathematics.g11",
+  "subject": "mathematics",
+  "grade": 11
+ },
+ {
+  "slug": "et.mathematics.g11.u7",
+  "name": "Unit 7: Probability",
+  "framework": "curriculum",
+  "position": 7,
+  "parent_slug": "et.mathematics.g11",
+  "subject": "mathematics",
+  "grade": 11
+ },
+ {
+  "slug": "et.mathematics.g12",
+  "name": "Mathematics, Grade 12",
+  "framework": "curriculum",
+  "position": 12,
+  "parent_slug": "et.mathematics",
+  "subject": "mathematics",
+  "grade": 12,
+  "name_am": "ሂሳብ፣ 12ኛ ክፍል"
+ },
+ {
+  "slug": "et.mathematics.g12.u1",
+  "name": "Unit 1: Sequences and series",
+  "framework": "curriculum",
+  "position": 1,
+  "parent_slug": "et.mathematics.g12",
+  "subject": "mathematics",
+  "grade": 12
+ },
+ {
+  "slug": "et.mathematics.g12.u2",
+  "name": "Unit 2: Introduction to limits and continuity",
+  "framework": "curriculum",
+  "position": 2,
+  "parent_slug": "et.mathematics.g12",
+  "subject": "mathematics",
+  "grade": 12
+ },
+ {
+  "slug": "et.mathematics.g12.u3",
+  "name": "Unit 3: Differential calculus",
+  "framework": "curriculum",
+  "position": 3,
+  "parent_slug": "et.mathematics.g12",
+  "subject": "mathematics",
+  "grade": 12
+ },
+ {
+  "slug": "et.mathematics.g12.u4",
+  "name": "Unit 4: Applications of differential calculus",
+  "framework": "curriculum",
+  "position": 4,
+  "parent_slug": "et.mathematics.g12",
+  "subject": "mathematics",
+  "grade": 12
+ },
+ {
+  "slug": "et.mathematics.g12.u5",
+  "name": "Unit 5: Integral calculus",
+  "framework": "curriculum",
+  "position": 5,
+  "parent_slug": "et.mathematics.g12",
+  "subject": "mathematics",
+  "grade": 12
+ },
+ {
+  "slug": "et.mathematics.g12.u6",
+  "name": "Unit 6: Mathematical proofs",
+  "framework": "curriculum",
+  "position": 6,
+  "parent_slug": "et.mathematics.g12",
+  "subject": "mathematics",
+  "grade": 12
+ },
+ {
+  "slug": "et.mathematics.g12.u7",
+  "name": "Unit 7: Further statistics",
+  "framework": "curriculum",
+  "position": 7,
+  "parent_slug": "et.mathematics.g12",
+  "subject": "mathematics",
+  "grade": 12
+ },
+ {
+  "slug": "et.physics",
+  "name": "Physics",
+  "framework": "curriculum",
+  "position": 1,
+  "subject": "physics",
+  "name_am": "ፊዚክስ",
+  "description": "Ethiopian secondary curriculum, Grades 9–12. Draft map for review by subject teachers."
+ },
+ {
+  "slug": "et.physics.g9",
+  "name": "Physics, Grade 9",
+  "framework": "curriculum",
+  "position": 9,
+  "parent_slug": "et.physics",
+  "subject": "physics",
+  "grade": 9,
+  "name_am": "ፊዚክስ፣ 9ኛ ክፍል"
+ },
+ {
+  "slug": "et.physics.g9.u1",
+  "name": "Unit 1: Physics and human society",
+  "framework": "curriculum",
+  "position": 1,
+  "parent_slug": "et.physics.g9",
+  "subject": "physics",
+  "grade": 9
+ },
+ {
+  "slug": "et.physics.g9.u2",
+  "name": "Unit 2: Physical quantities",
+  "framework": "curriculum",
+  "position": 2,
+  "parent_slug": "et.physics.g9",
+  "subject": "physics",
+  "grade": 9
+ },
+ {
+  "slug": "et.physics.g9.u3",
+  "name": "Unit 3: Motion in a straight line",
+  "framework": "curriculum",
+  "position": 3,
+  "parent_slug": "et.physics.g9",
+  "subject": "physics",
+  "grade": 9
+ },
+ {
+  "slug": "et.physics.g9.u4",
+  "name": "Unit 4: Force, work, energy and power",
+  "framework": "curriculum",
+  "position": 4,
+  "parent_slug": "et.physics.g9",
+  "subject": "physics",
+  "grade": 9
+ },
+ {
+  "slug": "et.physics.g9.u5",
+  "name": "Unit 5: Simple machines",
+  "framework": "curriculum",
+  "position": 5,
+  "parent_slug": "et.physics.g9",
+  "subject": "physics",
+  "grade": 9
+ },
+ {
+  "slug": "et.physics.g9.u6",
+  "name": "Unit 6: Mechanical oscillation and sound waves",
+  "framework": "curriculum",
+  "position": 6,
+  "parent_slug": "et.physics.g9",
+  "subject": "physics",
+  "grade": 9
+ },
+ {
+  "slug": "et.physics.g9.u7",
+  "name": "Unit 7: Temperature and thermometry",
+  "framework": "curriculum",
+  "position": 7,
+  "parent_slug": "et.physics.g9",
+  "subject": "physics",
+  "grade": 9
+ },
+ {
+  "slug": "et.physics.g10",
+  "name": "Physics, Grade 10",
+  "framework": "curriculum",
+  "position": 10,
+  "parent_slug": "et.physics",
+  "subject": "physics",
+  "grade": 10,
+  "name_am": "ፊዚክስ፣ 10ኛ ክፍል"
+ },
+ {
+  "slug": "et.physics.g10.u1",
+  "name": "Unit 1: Vector quantities",
+  "framework": "curriculum",
+  "position": 1,
+  "parent_slug": "et.physics.g10",
+  "subject": "physics",
+  "grade": 10
+ },
+ {
+  "slug": "et.physics.g10.u2",
+  "name": "Unit 2: Uniformly accelerated motion",
+  "framework": "curriculum",
+  "position": 2,
+  "parent_slug": "et.physics.g10",
+  "subject": "physics",
+  "grade": 10
+ },
+ {
+  "slug": "et.physics.g10.u3",
+  "name": "Unit 3: Elasticity and static equilibrium",
+  "framework": "curriculum",
+  "position": 3,
+  "parent_slug": "et.physics.g10",
+  "subject": "physics",
+  "grade": 10
+ },
+ {
+  "slug": "et.physics.g10.u4",
+  "name": "Unit 4: Static and current electricity",
+  "framework": "curriculum",
+  "position": 4,
+  "parent_slug": "et.physics.g10",
+  "subject": "physics",
+  "grade": 10
+ },
+ {
+  "slug": "et.physics.g10.u5",
+  "name": "Unit 5: Magnetism",
+  "framework": "curriculum",
+  "position": 5,
+  "parent_slug": "et.physics.g10",
+  "subject": "physics",
+  "grade": 10
+ },
+ {
+  "slug": "et.physics.g10.u6",
+  "name": "Unit 6: Electromagnetic waves and geometrical optics",
+  "framework": "curriculum",
+  "position": 6,
+  "parent_slug": "et.physics.g10",
+  "subject": "physics",
+  "grade": 10
+ },
+ {
+  "slug": "et.physics.g11",
+  "name": "Physics, Grade 11",
+  "framework": "curriculum",
+  "position": 11,
+  "parent_slug": "et.physics",
+  "subject": "physics",
+  "grade": 11,
+  "name_am": "ፊዚክስ፣ 11ኛ ክፍል"
+ },
+ {
+  "slug": "et.physics.g11.u1",
+  "name": "Unit 1: Physics and measurement",
+  "framework": "curriculum",
+  "position": 1,
+  "parent_slug": "et.physics.g11",
+  "subject": "physics",
+  "grade": 11
+ },
+ {
+  "slug": "et.physics.g11.u2",
+  "name": "Unit 2: Vectors",
+  "framework": "curriculum",
+  "position": 2,
+  "parent_slug": "et.physics.g11",
+  "subject": "physics",
+  "grade": 11
+ },
+ {
+  "slug": "et.physics.g11.u3",
+  "name": "Unit 3: Motion in one and two dimensions",
+  "framework": "curriculum",
+  "position": 3,
+  "parent_slug": "et.physics.g11",
+  "subject": "physics",
+  "grade": 11
+ },
+ {
+  "slug": "et.physics.g11.u4",
+  "name": "Unit 4: Dynamics",
+  "framework": "curriculum",
+  "position": 4,
+  "parent_slug": "et.physics.g11",
+  "subject": "physics",
+  "grade": 11
+ },
+ {
+  "slug": "et.physics.g11.u5",
+  "name": "Unit 5: Work, energy and power",
+  "framework": "curriculum",
+  "position": 5,
+  "parent_slug": "et.physics.g11",
+  "subject": "physics",
+  "grade": 11
+ },
+ {
+  "slug": "et.physics.g11.u6",
+  "name": "Unit 6: Rotational motion",
+  "framework": "curriculum",
+  "position": 6,
+  "parent_slug": "et.physics.g11",
+  "subject": "physics",
+  "grade": 11
+ },
+ {
+  "slug": "et.physics.g11.u7",
+  "name": "Unit 7: Fluid mechanics",
+  "framework": "curriculum",
+  "position": 7,
+  "parent_slug": "et.physics.g11",
+  "subject": "physics",
+  "grade": 11
+ },
+ {
+  "slug": "et.physics.g11.u8",
+  "name": "Unit 8: Heat and thermodynamics",
+  "framework": "curriculum",
+  "position": 8,
+  "parent_slug": "et.physics.g11",
+  "subject": "physics",
+  "grade": 11
+ },
+ {
+  "slug": "et.physics.g12",
+  "name": "Physics, Grade 12",
+  "framework": "curriculum",
+  "position": 12,
+  "parent_slug": "et.physics",
+  "subject": "physics",
+  "grade": 12,
+  "name_am": "ፊዚክስ፣ 12ኛ ክፍል"
+ },
+ {
+  "slug": "et.physics.g12.u1",
+  "name": "Unit 1: Application of physics in other fields",
+  "framework": "curriculum",
+  "position": 1,
+  "parent_slug": "et.physics.g12",
+  "subject": "physics",
+  "grade": 12
+ },
+ {
+  "slug": "et.physics.g12.u2",
+  "name": "Unit 2: Two-dimensional motion",
+  "framework": "curriculum",
+  "position": 2,
+  "parent_slug": "et.physics.g12",
+  "subject": "physics",
+  "grade": 12
+ },
+ {
+  "slug": "et.physics.g12.u3",
+  "name": "Unit 3: Fluid mechanics",
+  "framework": "curriculum",
+  "position": 3,
+  "parent_slug": "et.physics.g12",
+  "subject": "physics",
+  "grade": 12
+ },
+ {
+  "slug": "et.physics.g12.u4",
+  "name": "Unit 4: Electromagnetism",
+  "framework": "curriculum",
+  "position": 4,
+  "parent_slug": "et.physics.g12",
+  "subject": "physics",
+  "grade": 12
+ },
+ {
+  "slug": "et.physics.g12.u5",
+  "name": "Unit 5: Basics of electronics",
+  "framework": "curriculum",
+  "position": 5,
+  "parent_slug": "et.physics.g12",
+  "subject": "physics",
+  "grade": 12
+ },
+ {
+  "slug": "et.physics.g12.u6",
+  "name": "Unit 6: Introduction to modern physics",
+  "framework": "curriculum",
+  "position": 6,
+  "parent_slug": "et.physics.g12",
+  "subject": "physics",
+  "grade": 12
+ },
+ {
+  "slug": "et.chemistry",
+  "name": "Chemistry",
+  "framework": "curriculum",
+  "position": 2,
+  "subject": "chemistry",
+  "name_am": "ኬሚስትሪ",
+  "description": "Ethiopian secondary curriculum, Grades 9–12. Draft map for review by subject teachers."
+ },
+ {
+  "slug": "et.chemistry.g9",
+  "name": "Chemistry, Grade 9",
+  "framework": "curriculum",
+  "position": 9,
+  "parent_slug": "et.chemistry",
+  "subject": "chemistry",
+  "grade": 9,
+  "name_am": "ኬሚስትሪ፣ 9ኛ ክፍል"
+ },
+ {
+  "slug": "et.chemistry.g9.u1",
+  "name": "Unit 1: Chemistry and its importance",
+  "framework": "curriculum",
+  "position": 1,
+  "parent_slug": "et.chemistry.g9",
+  "subject": "chemistry",
+  "grade": 9
+ },
+ {
+  "slug": "et.chemistry.g9.u2",
+  "name": "Unit 2: Measurements and scientific methods",
+  "framework": "curriculum",
+  "position": 2,
+  "parent_slug": "et.chemistry.g9",
+  "subject": "chemistry",
+  "grade": 9
+ },
+ {
+  "slug": "et.chemistry.g9.u3",
+  "name": "Unit 3: Structure of the atom",
+  "framework": "curriculum",
+  "position": 3,
+  "parent_slug": "et.chemistry.g9",
+  "subject": "chemistry",
+  "grade": 9
+ },
+ {
+  "slug": "et.chemistry.g9.u4",
+  "name": "Unit 4: Periodic classification of elements",
+  "framework": "curriculum",
+  "position": 4,
+  "parent_slug": "et.chemistry.g9",
+  "subject": "chemistry",
+  "grade": 9
+ },
+ {
+  "slug": "et.chemistry.g9.u5",
+  "name": "Unit 5: Chemical bonding",
+  "framework": "curriculum",
+  "position": 5,
+  "parent_slug": "et.chemistry.g9",
+  "subject": "chemistry",
+  "grade": 9
+ },
+ {
+  "slug": "et.chemistry.g10",
+  "name": "Chemistry, Grade 10",
+  "framework": "curriculum",
+  "position": 10,
+  "parent_slug": "et.chemistry",
+  "subject": "chemistry",
+  "grade": 10,
+  "name_am": "ኬሚስትሪ፣ 10ኛ ክፍል"
+ },
+ {
+  "slug": "et.chemistry.g10.u1",
+  "name": "Unit 1: Chemical reactions",
+  "framework": "curriculum",
+  "position": 1,
+  "parent_slug": "et.chemistry.g10",
+  "subject": "chemistry",
+  "grade": 10
+ },
+ {
+  "slug": "et.chemistry.g10.u2",
+  "name": "Unit 2: Introduction to organic chemistry",
+  "framework": "curriculum",
+  "position": 2,
+  "parent_slug": "et.chemistry.g10",
+  "subject": "chemistry",
+  "grade": 10
+ },
+ {
+  "slug": "et.chemistry.g10.u3",
+  "name": "Unit 3: Important inorganic compounds",
+  "framework": "curriculum",
+  "position": 3,
+  "parent_slug": "et.chemistry.g10",
+  "subject": "chemistry",
+  "grade": 10
+ },
+ {
+  "slug": "et.chemistry.g10.u4",
+  "name": "Unit 4: Energy changes and electrochemistry",
+  "framework": "curriculum",
+  "position": 4,
+  "parent_slug": "et.chemistry.g10",
+  "subject": "chemistry",
+  "grade": 10
+ },
+ {
+  "slug": "et.chemistry.g10.u5",
+  "name": "Unit 5: Metals and non-metals",
+  "framework": "curriculum",
+  "position": 5,
+  "parent_slug": "et.chemistry.g10",
+  "subject": "chemistry",
+  "grade": 10
+ },
+ {
+  "slug": "et.chemistry.g11",
+  "name": "Chemistry, Grade 11",
+  "framework": "curriculum",
+  "position": 11,
+  "parent_slug": "et.chemistry",
+  "subject": "chemistry",
+  "grade": 11,
+  "name_am": "ኬሚስትሪ፣ 11ኛ ክፍል"
+ },
+ {
+  "slug": "et.chemistry.g11.u1",
+  "name": "Unit 1: Fundamental concepts of chemistry",
+  "framework": "curriculum",
+  "position": 1,
+  "parent_slug": "et.chemistry.g11",
+  "subject": "chemistry",
+  "grade": 11
+ },
+ {
+  "slug": "et.chemistry.g11.u2",
+  "name": "Unit 2: Atomic structure and the periodic table",
+  "framework": "curriculum",
+  "position": 2,
+  "parent_slug": "et.chemistry.g11",
+  "subject": "chemistry",
+  "grade": 11
+ },
+ {
+  "slug": "et.chemistry.g11.u3",
+  "name": "Unit 3: Chemical bonding and structure",
+  "framework": "curriculum",
+  "position": 3,
+  "parent_slug": "et.chemistry.g11",
+  "subject": "chemistry",
+  "grade": 11
+ },
+ {
+  "slug": "et.chemistry.g11.u4",
+  "name": "Unit 4: Physical states of matter",
+  "framework": "curriculum",
+  "position": 4,
+  "parent_slug": "et.chemistry.g11",
+  "subject": "chemistry",
+  "grade": 11
+ },
+ {
+  "slug": "et.chemistry.g11.u5",
+  "name": "Unit 5: Chemical kinetics",
+  "framework": "curriculum",
+  "position": 5,
+  "parent_slug": "et.chemistry.g11",
+  "subject": "chemistry",
+  "grade": 11
+ },
+ {
+  "slug": "et.chemistry.g11.u6",
+  "name": "Unit 6: Chemical equilibrium",
+  "framework": "curriculum",
+  "position": 6,
+  "parent_slug": "et.chemistry.g11",
+  "subject": "chemistry",
+  "grade": 11
+ },
+ {
+  "slug": "et.chemistry.g12",
+  "name": "Chemistry, Grade 12",
+  "framework": "curriculum",
+  "position": 12,
+  "parent_slug": "et.chemistry",
+  "subject": "chemistry",
+  "grade": 12,
+  "name_am": "ኬሚስትሪ፣ 12ኛ ክፍል"
+ },
+ {
+  "slug": "et.chemistry.g12.u1",
+  "name": "Unit 1: Acid–base equilibria",
+  "framework": "curriculum",
+  "position": 1,
+  "parent_slug": "et.chemistry.g12",
+  "subject": "chemistry",
+  "grade": 12
+ },
+ {
+  "slug": "et.chemistry.g12.u2",
+  "name": "Unit 2: Introduction to chemical thermodynamics",
+  "framework": "curriculum",
+  "position": 2,
+  "parent_slug": "et.chemistry.g12",
+  "subject": "chemistry",
+  "grade": 12
+ },
+ {
+  "slug": "et.chemistry.g12.u3",
+  "name": "Unit 3: Electrochemistry",
+  "framework": "curriculum",
+  "position": 3,
+  "parent_slug": "et.chemistry.g12",
+  "subject": "chemistry",
+  "grade": 12
+ },
+ {
+  "slug": "et.chemistry.g12.u4",
+  "name": "Unit 4: Some important substances",
+  "framework": "curriculum",
+  "position": 4,
+  "parent_slug": "et.chemistry.g12",
+  "subject": "chemistry",
+  "grade": 12
+ },
+ {
+  "slug": "et.chemistry.g12.u5",
+  "name": "Unit 5: Polymers",
+  "framework": "curriculum",
+  "position": 5,
+  "parent_slug": "et.chemistry.g12",
+  "subject": "chemistry",
+  "grade": 12
+ },
+ {
+  "slug": "et.chemistry.g12.u6",
+  "name": "Unit 6: Introduction to environmental chemistry",
+  "framework": "curriculum",
+  "position": 6,
+  "parent_slug": "et.chemistry.g12",
+  "subject": "chemistry",
+  "grade": 12
+ },
+ {
+  "slug": "et.biology",
+  "name": "Biology",
+  "framework": "curriculum",
+  "position": 3,
+  "subject": "biology",
+  "name_am": "ባዮሎጂ",
+  "description": "Ethiopian secondary curriculum, Grades 9–12. Draft map for review by subject teachers."
+ },
+ {
+  "slug": "et.biology.g9",
+  "name": "Biology, Grade 9",
+  "framework": "curriculum",
+  "position": 9,
+  "parent_slug": "et.biology",
+  "subject": "biology",
+  "grade": 9,
+  "name_am": "ባዮሎጂ፣ 9ኛ ክፍል"
+ },
+ {
+  "slug": "et.biology.g9.u1",
+  "name": "Unit 1: Introduction to biology",
+  "framework": "curriculum",
+  "position": 1,
+  "parent_slug": "et.biology.g9",
+  "subject": "biology",
+  "grade": 9
+ },
+ {
+  "slug": "et.biology.g9.u2",
+  "name": "Unit 2: Characteristics and classification of organisms",
+  "framework": "curriculum",
+  "position": 2,
+  "parent_slug": "et.biology.g9",
+  "subject": "biology",
+  "grade": 9
+ },
+ {
+  "slug": "et.biology.g9.u3",
+  "name": "Unit 3: Cells",
+  "framework": "curriculum",
+  "position": 3,
+  "parent_slug": "et.biology.g9",
+  "subject": "biology",
+  "grade": 9
+ },
+ {
+  "slug": "et.biology.g9.u4",
+  "name": "Unit 4: Reproduction",
+  "framework": "curriculum",
+  "position": 4,
+  "parent_slug": "et.biology.g9",
+  "subject": "biology",
+  "grade": 9
+ },
+ {
+  "slug": "et.biology.g9.u5",
+  "name": "Unit 5: Human health, nutrition and disease",
+  "framework": "curriculum",
+  "position": 5,
+  "parent_slug": "et.biology.g9",
+  "subject": "biology",
+  "grade": 9
+ },
+ {
+  "slug": "et.biology.g10",
+  "name": "Biology, Grade 10",
+  "framework": "curriculum",
+  "position": 10,
+  "parent_slug": "et.biology",
+  "subject": "biology",
+  "grade": 10,
+  "name_am": "ባዮሎጂ፣ 10ኛ ክፍል"
+ },
+ {
+  "slug": "et.biology.g10.u1",
+  "name": "Unit 1: Biotechnology",
+  "framework": "curriculum",
+  "position": 1,
+  "parent_slug": "et.biology.g10",
+  "subject": "biology",
+  "grade": 10
+ },
+ {
+  "slug": "et.biology.g10.u2",
+  "name": "Unit 2: Heredity",
+  "framework": "curriculum",
+  "position": 2,
+  "parent_slug": "et.biology.g10",
+  "subject": "biology",
+  "grade": 10
+ },
+ {
+  "slug": "et.biology.g10.u3",
+  "name": "Unit 3: Human biology",
+  "framework": "curriculum",
+  "position": 3,
+  "parent_slug": "et.biology.g10",
+  "subject": "biology",
+  "grade": 10
+ },
+ {
+  "slug": "et.biology.g10.u4",
+  "name": "Unit 4: Food making and growth in plants",
+  "framework": "curriculum",
+  "position": 4,
+  "parent_slug": "et.biology.g10",
+  "subject": "biology",
+  "grade": 10
+ },
+ {
+  "slug": "et.biology.g10.u5",
+  "name": "Unit 5: Conservation of natural resources",
+  "framework": "curriculum",
+  "position": 5,
+  "parent_slug": "et.biology.g10",
+  "subject": "biology",
+  "grade": 10
+ },
+ {
+  "slug": "et.biology.g11",
+  "name": "Biology, Grade 11",
+  "framework": "curriculum",
+  "position": 11,
+  "parent_slug": "et.biology",
+  "subject": "biology",
+  "grade": 11,
+  "name_am": "ባዮሎጂ፣ 11ኛ ክፍል"
+ },
+ {
+  "slug": "et.biology.g11.u1",
+  "name": "Unit 1: The science of biology",
+  "framework": "curriculum",
+  "position": 1,
+  "parent_slug": "et.biology.g11",
+  "subject": "biology",
+  "grade": 11
+ },
+ {
+  "slug": "et.biology.g11.u2",
+  "name": "Unit 2: Biochemical molecules",
+  "framework": "curriculum",
+  "position": 2,
+  "parent_slug": "et.biology.g11",
+  "subject": "biology",
+  "grade": 11
+ },
+ {
+  "slug": "et.biology.g11.u3",
+  "name": "Unit 3: Enzymes",
+  "framework": "curriculum",
+  "position": 3,
+  "parent_slug": "et.biology.g11",
+  "subject": "biology",
+  "grade": 11
+ },
+ {
+  "slug": "et.biology.g11.u4",
+  "name": "Unit 4: Cell biology",
+  "framework": "curriculum",
+  "position": 4,
+  "parent_slug": "et.biology.g11",
+  "subject": "biology",
+  "grade": 11
+ },
+ {
+  "slug": "et.biology.g11.u5",
+  "name": "Unit 5: Energy transformation",
+  "framework": "curriculum",
+  "position": 5,
+  "parent_slug": "et.biology.g11",
+  "subject": "biology",
+  "grade": 11
+ },
+ {
+  "slug": "et.biology.g11.u6",
+  "name": "Unit 6: Evolution",
+  "framework": "curriculum",
+  "position": 6,
+  "parent_slug": "et.biology.g11",
+  "subject": "biology",
+  "grade": 11
+ },
+ {
+  "slug": "et.biology.g12",
+  "name": "Biology, Grade 12",
+  "framework": "curriculum",
+  "position": 12,
+  "parent_slug": "et.biology",
+  "subject": "biology",
+  "grade": 12,
+  "name_am": "ባዮሎጂ፣ 12ኛ ክፍል"
+ },
+ {
+  "slug": "et.biology.g12.u1",
+  "name": "Unit 1: Micro-organisms",
+  "framework": "curriculum",
+  "position": 1,
+  "parent_slug": "et.biology.g12",
+  "subject": "biology",
+  "grade": 12
+ },
+ {
+  "slug": "et.biology.g12.u2",
+  "name": "Unit 2: Ecology",
+  "framework": "curriculum",
+  "position": 2,
+  "parent_slug": "et.biology.g12",
+  "subject": "biology",
+  "grade": 12
+ },
+ {
+  "slug": "et.biology.g12.u3",
+  "name": "Unit 3: Genetics",
+  "framework": "curriculum",
+  "position": 3,
+  "parent_slug": "et.biology.g12",
+  "subject": "biology",
+  "grade": 12
+ },
+ {
+  "slug": "et.biology.g12.u4",
+  "name": "Unit 4: Evolution",
+  "framework": "curriculum",
+  "position": 4,
+  "parent_slug": "et.biology.g12",
+  "subject": "biology",
+  "grade": 12
+ },
+ {
+  "slug": "et.biology.g12.u5",
+  "name": "Unit 5: Human biology and health",
+  "framework": "curriculum",
+  "position": 5,
+  "parent_slug": "et.biology.g12",
+  "subject": "biology",
+  "grade": 12
+ },
+ {
+  "slug": "et.biology.g12.u6",
+  "name": "Unit 6: Climate change",
+  "framework": "curriculum",
+  "position": 6,
+  "parent_slug": "et.biology.g12",
+  "subject": "biology",
+  "grade": 12
+ },
+ {
+  "slug": "et.english",
+  "name": "English",
+  "framework": "curriculum",
+  "position": 4,
+  "subject": "english",
+  "name_am": "እንግሊዝኛ",
+  "description": "Ethiopian secondary curriculum, Grades 9–12. Draft map for review by subject teachers."
+ },
+ {
+  "slug": "et.english.g9",
+  "name": "English, Grade 9",
+  "framework": "curriculum",
+  "position": 9,
+  "parent_slug": "et.english",
+  "subject": "english",
+  "grade": 9,
+  "name_am": "እንግሊዝኛ፣ 9ኛ ክፍል"
+ },
+ {
+  "slug": "et.english.g9.u1",
+  "name": "Unit 1: Listening for main ideas",
+  "framework": "curriculum",
+  "position": 1,
+  "parent_slug": "et.english.g9",
+  "subject": "english",
+  "grade": 9
+ },
+ {
+  "slug": "et.english.g9.u2",
+  "name": "Unit 2: Speaking: describing and explaining",
+  "framework": "curriculum",
+  "position": 2,
+  "parent_slug": "et.english.g9",
+  "subject": "english",
+  "grade": 9
+ },
+ {
+  "slug": "et.english.g9.u3",
+  "name": "Unit 3: Reading comprehension",
+  "framework": "curriculum",
+  "position": 3,
+  "parent_slug": "et.english.g9",
+  "subject": "english",
+  "grade": 9
+ },
+ {
+  "slug": "et.english.g9.u4",
+  "name": "Unit 4: Vocabulary in context",
+  "framework": "curriculum",
+  "position": 4,
+  "parent_slug": "et.english.g9",
+  "subject": "english",
+  "grade": 9
+ },
+ {
+  "slug": "et.english.g9.u5",
+  "name": "Unit 5: Grammar: tenses",
+  "framework": "curriculum",
+  "position": 5,
+  "parent_slug": "et.english.g9",
+  "subject": "english",
+  "grade": 9
+ },
+ {
+  "slug": "et.english.g9.u6",
+  "name": "Unit 6: Writing paragraphs",
+  "framework": "curriculum",
+  "position": 6,
+  "parent_slug": "et.english.g9",
+  "subject": "english",
+  "grade": 9
+ },
+ {
+  "slug": "et.english.g10",
+  "name": "English, Grade 10",
+  "framework": "curriculum",
+  "position": 10,
+  "parent_slug": "et.english",
+  "subject": "english",
+  "grade": 10,
+  "name_am": "እንግሊዝኛ፣ 10ኛ ክፍል"
+ },
+ {
+  "slug": "et.english.g10.u1",
+  "name": "Unit 1: Listening for detail",
+  "framework": "curriculum",
+  "position": 1,
+  "parent_slug": "et.english.g10",
+  "subject": "english",
+  "grade": 10
+ },
+ {
+  "slug": "et.english.g10.u2",
+  "name": "Unit 2: Speaking: discussing and agreeing",
+  "framework": "curriculum",
+  "position": 2,
+  "parent_slug": "et.english.g10",
+  "subject": "english",
+  "grade": 10
+ },
+ {
+  "slug": "et.english.g10.u3",
+  "name": "Unit 3: Reading for inference",
+  "framework": "curriculum",
+  "position": 3,
+  "parent_slug": "et.english.g10",
+  "subject": "english",
+  "grade": 10
+ },
+ {
+  "slug": "et.english.g10.u4",
+  "name": "Unit 4: Grammar: conditionals and passives",
+  "framework": "curriculum",
+  "position": 4,
+  "parent_slug": "et.english.g10",
+  "subject": "english",
+  "grade": 10
+ },
+ {
+  "slug": "et.english.g10.u5",
+  "name": "Unit 5: Writing letters and reports",
+  "framework": "curriculum",
+  "position": 5,
+  "parent_slug": "et.english.g10",
+  "subject": "english",
+  "grade": 10
+ },
+ {
+  "slug": "et.english.g11",
+  "name": "English, Grade 11",
+  "framework": "curriculum",
+  "position": 11,
+  "parent_slug": "et.english",
+  "subject": "english",
+  "grade": 11,
+  "name_am": "እንግሊዝኛ፣ 11ኛ ክፍል"
+ },
+ {
+  "slug": "et.english.g11.u1",
+  "name": "Unit 1: Note taking",
+  "framework": "curriculum",
+  "position": 1,
+  "parent_slug": "et.english.g11",
+  "subject": "english",
+  "grade": 11
+ },
+ {
+  "slug": "et.english.g11.u2",
+  "name": "Unit 2: Presentations",
+  "framework": "curriculum",
+  "position": 2,
+  "parent_slug": "et.english.g11",
+  "subject": "english",
+  "grade": 11
+ },
+ {
+  "slug": "et.english.g11.u3",
+  "name": "Unit 3: Reading academic texts",
+  "framework": "curriculum",
+  "position": 3,
+  "parent_slug": "et.english.g11",
+  "subject": "english",
+  "grade": 11
+ },
+ {
+  "slug": "et.english.g11.u4",
+  "name": "Unit 4: Grammar: reported speech",
+  "framework": "curriculum",
+  "position": 4,
+  "parent_slug": "et.english.g11",
+  "subject": "english",
+  "grade": 11
+ },
+ {
+  "slug": "et.english.g11.u5",
+  "name": "Unit 5: Writing essays",
+  "framework": "curriculum",
+  "position": 5,
+  "parent_slug": "et.english.g11",
+  "subject": "english",
+  "grade": 11
+ },
+ {
+  "slug": "et.english.g12",
+  "name": "English, Grade 12",
+  "framework": "curriculum",
+  "position": 12,
+  "parent_slug": "et.english",
+  "subject": "english",
+  "grade": 12,
+  "name_am": "እንግሊዝኛ፣ 12ኛ ክፍል"
+ },
+ {
+  "slug": "et.english.g12.u1",
+  "name": "Unit 1: Exam reading strategies",
+  "framework": "curriculum",
+  "position": 1,
+  "parent_slug": "et.english.g12",
+  "subject": "english",
+  "grade": 12
+ },
+ {
+  "slug": "et.english.g12.u2",
+  "name": "Unit 2: Critical reading",
+  "framework": "curriculum",
+  "position": 2,
+  "parent_slug": "et.english.g12",
+  "subject": "english",
+  "grade": 12
+ },
+ {
+  "slug": "et.english.g12.u3",
+  "name": "Unit 3: Advanced grammar",
+  "framework": "curriculum",
+  "position": 3,
+  "parent_slug": "et.english.g12",
+  "subject": "english",
+  "grade": 12
+ },
+ {
+  "slug": "et.english.g12.u4",
+  "name": "Unit 4: Argumentative writing",
+  "framework": "curriculum",
+  "position": 4,
+  "parent_slug": "et.english.g12",
+  "subject": "english",
+  "grade": 12
+ },
+ {
+  "slug": "et.english.g12.u5",
+  "name": "Unit 5: Summary writing",
+  "framework": "curriculum",
+  "position": 5,
+  "parent_slug": "et.english.g12",
+  "subject": "english",
+  "grade": 12
+ },
+ {
+  "slug": "et.mathematics.g9.u1.s1",
+  "name": "Natural numbers, integers and rational numbers",
+  "framework": "curriculum",
+  "position": 1,
+  "parent_slug": "et.mathematics.g9.u1",
+  "subject": "mathematics",
+  "grade": 9
+ },
+ {
+  "slug": "et.mathematics.g9.u1.s2",
+  "name": "Irrational numbers and real numbers",
+  "framework": "curriculum",
+  "position": 2,
+  "parent_slug": "et.mathematics.g9.u1",
+  "subject": "mathematics",
+  "grade": 9
+ },
+ {
+  "slug": "et.mathematics.g9.u1.s3",
+  "name": "Approximation and scientific notation",
+  "framework": "curriculum",
+  "position": 3,
+  "parent_slug": "et.mathematics.g9.u1",
+  "subject": "mathematics",
+  "grade": 9
+ },
+ {
+  "slug": "et.mathematics.g9.u2.s1",
+  "name": "Linear equations in one variable",
+  "framework": "curriculum",
+  "position": 1,
+  "parent_slug": "et.mathematics.g9.u2",
+  "subject": "mathematics",
+  "grade": 9
+ },
+ {
+  "slug": "et.mathematics.g9.u2.s2",
+  "name": "Systems of linear equations in two variables",
+  "framework": "curriculum",
+  "position": 2,
+  "parent_slug": "et.mathematics.g9.u2",
+  "subject": "mathematics",
+  "grade": 9
+ },
+ {
+  "slug": "et.mathematics.g9.u2.s3",
+  "name": "Quadratic equations by factorising",
+  "framework": "curriculum",
+  "position": 3,
+  "parent_slug": "et.mathematics.g9.u2",
+  "subject": "mathematics",
+  "grade": 9
+ },
+ {
+  "slug": "et.mathematics.g9.u3.s1",
+  "name": "Linear inequalities in one variable",
+  "framework": "curriculum",
+  "position": 1,
+  "parent_slug": "et.mathematics.g9.u3",
+  "subject": "mathematics",
+  "grade": 9
+ },
+ {
+  "slug": "et.mathematics.g9.u3.s2",
+  "name": "Inequalities with absolute value",
+  "framework": "curriculum",
+  "position": 2,
+  "parent_slug": "et.mathematics.g9.u3",
+  "subject": "mathematics",
+  "grade": 9
+ },
+ {
+  "slug": "et.mathematics.g9.u3.s3",
+  "name": "Systems of linear inequalities",
+  "framework": "curriculum",
+  "position": 3,
+  "parent_slug": "et.mathematics.g9.u3",
+  "subject": "mathematics",
+  "grade": 9
+ },
+ {
+  "slug": "et.mathematics.g9.u8.s1",
+  "name": "Collecting and presenting data",
+  "framework": "curriculum",
+  "position": 1,
+  "parent_slug": "et.mathematics.g9.u8",
+  "subject": "mathematics",
+  "grade": 9
+ },
+ {
+  "slug": "et.mathematics.g9.u8.s2",
+  "name": "Measures of central tendency",
+  "framework": "curriculum",
+  "position": 2,
+  "parent_slug": "et.mathematics.g9.u8",
+  "subject": "mathematics",
+  "grade": 9
+ },
+ {
+  "slug": "et.mathematics.g9.u8.s3",
+  "name": "Probability of simple events",
+  "framework": "curriculum",
+  "position": 3,
+  "parent_slug": "et.mathematics.g9.u8",
+  "subject": "mathematics",
+  "grade": 9
+ },
+ {
+  "slug": "job.digital",
+  "name": "Digital literacy",
+  "framework": "job",
+  "position": 0,
+  "subject": "digital",
+  "name_am": "የዲጂታል ክህሎት"
+ },
+ {
+  "slug": "job.digital.s1",
+  "name": "Using a computer and files",
+  "framework": "job",
+  "position": 1,
+  "parent_slug": "job.digital",
+  "subject": "digital"
+ },
+ {
+  "slug": "job.digital.s2",
+  "name": "Email and online safety",
+  "framework": "job",
+  "position": 2,
+  "parent_slug": "job.digital",
+  "subject": "digital"
+ },
+ {
+  "slug": "job.digital.s3",
+  "name": "Word processing",
+  "framework": "job",
+  "position": 3,
+  "parent_slug": "job.digital",
+  "subject": "digital"
+ },
+ {
+  "slug": "job.digital.s4",
+  "name": "Spreadsheets: formulas and charts",
+  "framework": "job",
+  "position": 4,
+  "parent_slug": "job.digital",
+  "subject": "digital"
+ },
+ {
+  "slug": "job.digital.s5",
+  "name": "Presentations",
+  "framework": "job",
+  "position": 5,
+  "parent_slug": "job.digital",
+  "subject": "digital"
+ },
+ {
+  "slug": "job.programming",
+  "name": "Programming basics",
+  "framework": "job",
+  "position": 1,
+  "subject": "programming",
+  "name_am": "የፕሮግራሚንግ መሰረቶች"
+ },
+ {
+  "slug": "job.programming.s1",
+  "name": "Variables, types and expressions",
+  "framework": "job",
+  "position": 1,
+  "parent_slug": "job.programming",
+  "subject": "programming"
+ },
+ {
+  "slug": "job.programming.s2",
+  "name": "Conditions and loops",
+  "framework": "job",
+  "position": 2,
+  "parent_slug": "job.programming",
+  "subject": "programming"
+ },
+ {
+  "slug": "job.programming.s3",
+  "name": "Functions",
+  "framework": "job",
+  "position": 3,
+  "parent_slug": "job.programming",
+  "subject": "programming"
+ },
+ {
+  "slug": "job.programming.s4",
+  "name": "Working with data",
+  "framework": "job",
+  "position": 4,
+  "parent_slug": "job.programming",
+  "subject": "programming"
+ },
+ {
+  "slug": "job.programming.s5",
+  "name": "Building a small web page",
+  "framework": "job",
+  "position": 5,
+  "parent_slug": "job.programming",
+  "subject": "programming"
+ },
+ {
+  "slug": "job.communication",
+  "name": "Communication at work",
+  "framework": "job",
+  "position": 2,
+  "subject": "communication",
+  "name_am": "በሥራ ቦታ መግባባት"
+ },
+ {
+  "slug": "job.communication.s1",
+  "name": "Writing clear messages",
+  "framework": "job",
+  "position": 1,
+  "parent_slug": "job.communication",
+  "subject": "communication"
+ },
+ {
+  "slug": "job.communication.s2",
+  "name": "Customer service",
+  "framework": "job",
+  "position": 2,
+  "parent_slug": "job.communication",
+  "subject": "communication"
+ },
+ {
+  "slug": "job.communication.s3",
+  "name": "Speaking in meetings",
+  "framework": "job",
+  "position": 3,
+  "parent_slug": "job.communication",
+  "subject": "communication"
+ },
+ {
+  "slug": "job.communication.s4",
+  "name": "Giving and receiving feedback",
+  "framework": "job",
+  "position": 4,
+  "parent_slug": "job.communication",
+  "subject": "communication"
+ },
+ {
+  "slug": "job.business",
+  "name": "Business and entrepreneurship",
+  "framework": "job",
+  "position": 3,
+  "subject": "business",
+  "name_am": "ንግድ እና ሥራ ፈጠራ"
+ },
+ {
+  "slug": "job.business.s1",
+  "name": "Business ideas and customers",
+  "framework": "job",
+  "position": 1,
+  "parent_slug": "job.business",
+  "subject": "business"
+ },
+ {
+  "slug": "job.business.s2",
+  "name": "Basic bookkeeping",
+  "framework": "job",
+  "position": 2,
+  "parent_slug": "job.business",
+  "subject": "business"
+ },
+ {
+  "slug": "job.business.s3",
+  "name": "Pricing and costs",
+  "framework": "job",
+  "position": 3,
+  "parent_slug": "job.business",
+  "subject": "business"
+ },
+ {
+  "slug": "job.business.s4",
+  "name": "Mobile money and digital payments",
+  "framework": "job",
+  "position": 4,
+  "parent_slug": "job.business",
+  "subject": "business"
+ },
+ {
+  "slug": "job.business.s5",
+  "name": "Marketing on social media",
+  "framework": "job",
+  "position": 5,
+  "parent_slug": "job.business",
+  "subject": "business"
+ }
+]

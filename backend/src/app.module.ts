@@ -27,6 +27,7 @@ import { IdentityModule } from './identity/identity.module';
 import { CertificatesModule } from './certificates/certificates.module';
 import { QuizModule } from './quiz/quiz.module';
 import { GamificationModule } from './gamification/gamification.module';
+import { MasteryModule } from './mastery/mastery.module';
 import { LeaderboardModule } from './leaderboard/leaderboard.module';
 import { LtiModule } from './lti/lti.module';
 import { PackagesModule } from './packages/packages.module';
@@ -89,6 +90,7 @@ import { CustomThrottlerGuard } from './common/guards/custom-throttler.guard';
     QuizModule,
     GamificationModule,
     LeaderboardModule,
+    MasteryModule,
     // Interoperability (phase 5)
     LtiModule,
     PackagesModule,

@@ -32,7 +32,10 @@
     "messages": "መልእክቶች",
     "messagesUnread": "{count, plural, one {መልእክቶች፣ # ያልተነበበ} other {መልእክቶች፣ # ያልተነበቡ}}",
     "analytics": "የኮርስ ትንታኔ",
-    "organisations": "ድርጅቶች"
+    "organisations": "ድርጅቶች",
+    "practice": "ልምምድ",
+    "mySkills": "ክህሎቶቼ",
+    "questionBanks": "የጥያቄ ባንኮች"
   },
   "hero": {
     "badge": "🌍 የኢትዮጵያ እና ዓለም አቀፍ ትምህርት መድረክ",
@@ -1286,6 +1289,12 @@
       "saving": "በማዛወር ላይ…",
       "failed": "ክፍለ ጊዜውን ማዛወር አልተቻለም። እንደገና ይሞክሩ።",
       "done": "ክፍለ ጊዜው ተዛውሯል። አስተማሪው አዲሱን ሰዓት ያረጋግጣሉ።"
+    },
+    "skillPicker": {
+      "remove": "{name}ን አስወግድ",
+      "none": "ምንም ክህሎት አልተመረጠም።",
+      "search": "ክህሎቶችን ፈልግ (ቢያንስ 2 ፊደላት)",
+      "noMatch": "የሚዛመድ ክህሎት የለም።"
     }
   },
   "pages": {
@@ -2538,6 +2547,199 @@
       "addCourse": "የታተመ ኮርስ ጨምር",
       "searchCourses": "በርዕስ ፈልግ",
       "courseAdded": "{title} ተጨምሯል።"
+    },
+    "practice": {
+      "title": "ልምምድ",
+      "intro": "በቀን ጥቂት ጥያቄዎች የተማሩትን ትኩስ ያደርጋሉ። እየደበዘዘ ያለውን ይከልሱ፣ ኮርስ ይለማመዱ፣ ወይም የሚያውቁትን ለመዝለል የደረጃ መለያ ፈተና ይውሰዱ።",
+      "mySkillsLink": "ክህሎቶቼን ይመልከቱ",
+      "skillsMapLink": "የክህሎቶች ካርታን ይመልከቱ",
+      "pendingSent": "{count, plural, one {# የተቀመጠ መልስ ተልኳል።} other {# የተቀመጡ መልሶች ተልከዋል።}}",
+      "stillOffline": "እስካሁን ግንኙነት የለም። መልሶችዎ በዚህ መሣሪያ ላይ ደህና ናቸው።",
+      "nothingToReview": "እስካሁን የሚከለስ ነገር የለም። መጀመሪያ ኮርስ ይለማመዱ ወይም ፈተና ይውሰዱ።",
+      "noQuestions": "ለዚህ እስካሁን የልምምድ ጥያቄዎች የሉም።",
+      "startFailed": "ልምምዱ ሊጀምር አልቻለም። እባክዎ እንደገና ይሞክሩ።",
+      "pendingAnswers": "{count, plural, one {# መልስ ለመላክ በዚህ መሣሪያ ላይ እየጠበቀ ነው።} other {# መልሶች ለመላክ በዚህ መሣሪያ ላይ እየጠበቁ ነው።}}",
+      "sendNow": "አሁን ላክ",
+      "reviewTitle": "የዛሬው ክለሳ",
+      "reviewNone": "ክለሳዎ የሚጀምረው በፈተና ወይም በልምምድ አንዳንድ ጥያቄዎችን ከመለሱ በኋላ ነው።",
+      "reviewDue": "{count, plural, one {# ክህሎት እየደበዘዘ ነው፣ መከለስ አለበት።} other {# ክህሎቶች እየደበዘዙ ነው፣ መከለስ አለባቸው።}}",
+      "reviewDoneToday": "ዛሬ ከልሰዋል። አሁንም በጣም ደካማ ክህሎቶችዎን መለማመድ ይችላሉ።",
+      "reviewNotDue": "እስካሁን የሚደበዝዝ ነገር የለም። አሁንም በጣም ደካማ ክህሎቶችዎን መለማመድ ይችላሉ።",
+      "continueSession": "ይቀጥሉ (ከ{total} {answered})",
+      "startReview": "ክለሳ ጀምር",
+      "offlineToggle": "ያለ ኢንተርኔት ለመጠቀም አውርድ",
+      "offlineHint": "ያለ ኢንተርኔት ልምምድ ጥያቄዎቹን እና መልሶቹን በዚህ መሣሪያ ላይ ያስቀምጣል፣ ስለዚህ ያለ ግንኙነት ግብረ መልስ ያገኛሉ። ተመልሰው ሲገናኙ መልሶችዎ ይላካሉ።",
+      "coursesTitle": "ኮርስ ይለማመዱ",
+      "coursesNone": "ትምህርቶቻቸው ከክህሎቶች ጋር የተገናኙ ኮርሶች ከተቀላቀሉ በኋላ እዚህ ይታያሉ።",
+      "practiseCourse": "{title}ን ይለማመዱ",
+      "placementFor": "ለ{title} የደረጃ መለያ ፈተና",
+      "practise": "ተለማመድ",
+      "placement": "የደረጃ መለያ ፈተና",
+      "subjectsTitle": "የትምህርት ዓይነት ይለማመዱ",
+      "subjectsIntro": "ከብሔራዊ ሥርዓተ ትምህርት የ9ኛ እስከ 12ኛ ክፍል የትምህርት ዓይነቶች። የደረጃ መለያ ፈተና አስቀድመው የሚያውቁትን ያሳያል።",
+      "subjectLabel": "የትምህርት ዓይነት",
+      "subjectChoose": "የትምህርት ዓይነት ይምረጡ"
+    },
+    "practiceSession": {
+      "kind": {
+        "review": "የዕለት ክለሳ",
+        "adaptive": "ልምምድ",
+        "placement": "የደረጃ መለያ ፈተና"
+      },
+      "back": "ወደ ልምምድ ተመለስ",
+      "offlineMode": "ከመስመር ውጭ ነዎት። መልሶች በዚህ መሣሪያ ላይ ተቀምጠው በኋላ ይላካሉ።",
+      "pending": "{count, plural, one {# መልስ ለመላክ እየጠበቀ ነው} other {# መልሶች ለመላክ እየጠበቁ ነው}}",
+      "progress": "ጥያቄ {n} ከ{total}",
+      "yourAnswer": "መልስዎ",
+      "savedNoFeedback": "መልስዎ ተቀምጧል፣ ተመልሰው ሲገናኙ ይታረማል።",
+      "right": "ትክክል",
+      "wrong": "ትክክል አይደለም",
+      "correctAnswer": "መልሱ፦ {answer}",
+      "check": "አረጋግጥ",
+      "next": "ቀጣይ",
+      "stop": "እዚህ አቁም",
+      "summaryTitle": "በጣም ጥሩ",
+      "summaryScore": "ከ{answered} {correct} በትክክል መልሰዋል።",
+      "placementKnown": "{count, plural, =0 {እስካሁን ለመዝለል በቂ የሚታወቅ ክህሎት የለም።} one {# ክህሎት አስቀድመው ያውቃሉ።} other {# ክህሎቶችን አስቀድመው ያውቃሉ።}}",
+      "placementToLearn": "{count, plural, =0 {} one {# ክህሎት ገና መማር አለብዎት።} other {# ክህሎቶች ገና መማር አለብዎት።}}",
+      "skippableTitle": "ሊዘልሏቸው የሚችሉ ትምህርቶች",
+      "skippableHint": "አሁንም በማንኛውም ጊዜ መክፈት ይችላሉ። መዝለል ለሰርተፊኬትዎ አይቆጠርም፤ ፈተናዎች ግን አሁንም ይቆጠራሉ።",
+      "saveResults": "ውጤቴን አስቀምጥ",
+      "seeSkills": "ክህሎቶቼን ይመልከቱ",
+      "morePractice": "ተጨማሪ ልምምድ"
+    },
+    "mySkills": {
+      "title": "ክህሎቶቼ",
+      "intro": "በፈተናዎች፣ በልምምድ እና በደረጃ መለያ ፈተናዎች ከሰጧቸው መልሶች የሚያውቁት። ክህሎቶች ካልተጠቀሙባቸው ይደበዝዛሉ፣ ክለሳም መልሶ ያመጣቸዋል።",
+      "otherSkills": "ሌሎች ክህሎቶች",
+      "emptyTitle": "እስካሁን ክህሎቶች የሉም",
+      "emptyBody": "ጥቂት ጥያቄዎችን ይመልሱ፣ ክህሎቶችዎም እዚህ ይታያሉ።",
+      "startPractice": "ልምምድ ጀምር",
+      "mastered": "የተካኑት",
+      "learning": "እየተማሩ ያሉት",
+      "fading": "እየደበዘዘ ያለ",
+      "masteredThisWeek": "በዚህ ሳምንት የተካኑት",
+      "dueNote": "{count, plural, one {# ክህሎት መከለስ አለበት።} other {# ክህሎቶች መከለስ አለባቸው።}}",
+      "reviewNow": "አሁን ከልስ",
+      "show": "አሳይ",
+      "showAll": "ሁሉም ክህሎቶች",
+      "status": {
+        "new": "አዲስ",
+        "learning": "እየተማሩ",
+        "mastered": "የተካኑት",
+        "fading": "እየደበዘዘ"
+      },
+      "knownLabel": "{name}፦ {pct}% ይታወቃል",
+      "answers": "ከ{attempts} መልሶች {correct} ትክክል",
+      "reviewOn": "ክለሳ በ{date}"
+    },
+    "skillsMap": {
+      "title": "የክህሎቶች ካርታ",
+      "intro": "አክሱሚያ የሚከታተላቸው ክህሎቶች፦ የኢትዮጵያ የ9ኛ እስከ 12ኛ ክፍል ሥርዓተ ትምህርት እና ለሥራ የሚያስፈልጉ ክህሎቶች። ትምህርቶች እና ጥያቄዎች ከእነዚህ ክህሎቶች ጋር ተገናኝተዋል።",
+      "practiceLink": "እነዚህን ክህሎቶች ይለማመዱ",
+      "frameworkLabel": "የትኞቹ ክህሎቶች",
+      "framework": {
+        "curriculum": "የትምህርት ቤት ሥርዓተ ትምህርት",
+        "job": "ለሥራ የሚያስፈልጉ ክህሎቶች"
+      },
+      "search": "ክህሎቶችን ፈልግ",
+      "emptyTitle": "ምንም ክህሎት አልተገኘም",
+      "emptyBody": "ሌላ ቃል ይሞክሩ።"
+    },
+    "courseSkills": {
+      "saved": "ለ{title} ክህሎቶች ተቀምጠዋል።",
+      "saveFailed": "ክህሎቶቹ ሊቀመጡ አልቻሉም። እባክዎ እንደገና ይሞክሩ።",
+      "back": "ወደ ኮርሱ ተመለስ",
+      "title": "የኮርሱ ክህሎቶች",
+      "intro": "እያንዳንዱን ትምህርት እና የፈተና ጥያቄ ከሚያስተምረው ወይም ከሚፈትነው ክህሎት ጋር ያገናኙ። ከዚያ የተማሪዎች መልሶች ለእነዚያ ክህሎቶች ይቆጠራሉ፣ የደረጃ መለያ ፈተናም የትኞቹን ትምህርቶች መዝለል እንደሚችሉ ያሳያል።",
+      "banksLink": "የልምምድ ጥያቄ ባንኮች",
+      "noLessons": "ይህ ኮርስ እስካሁን ትምህርቶች የሉትም።",
+      "lessonHeading": "ትምህርት {n}፦ {title}",
+      "lessonSkills": "ይህ ትምህርት የሚያስተምራቸው ክህሎቶች",
+      "saveLesson": "የትምህርቱን ክህሎቶች አስቀምጥ",
+      "quizQuestions": "{count, plural, one {ፈተና፦ # ጥያቄ} other {ፈተና፦ # ጥያቄዎች}}",
+      "quizHint": "ክህሎት የሌለው ጥያቄ ለትምህርቱ ክህሎቶች ይቆጠራል።",
+      "questionSkills": "ይህ ጥያቄ የሚፈትናቸው ክህሎቶች",
+      "saveQuestion": "የጥያቄውን ክህሎቶች አስቀምጥ",
+      "questionN": "ጥያቄ {n}"
+    },
+    "questionBanks": {
+      "title": "የጥያቄ ባንኮች",
+      "intro": "ለዕለት ክለሳ፣ ለልምምድ እና ለደረጃ መለያ ፈተናዎች የሚሆኑ የልምምድ ጥያቄዎች። የአንድ ኮርስ ባንክ የሚጠቀመው በዚያ ኮርስ ተማሪዎች ብቻ ነው።",
+      "chooseCourse": "ከኮርሶችዎ አንዱን ይምረጡ",
+      "createFailed": "ባንኩ ሊፈጠር አልቻለም። እባክዎ እንደገና ይሞክሩ።",
+      "newBank": "አዲስ ባንክ",
+      "bankTitle": "ርዕስ",
+      "course": "ለ",
+      "everyone": "ለሁሉም (የሕዝብ ባንክ)",
+      "purpose": "አጠቃቀም",
+      "purposePractice": "ለልምምድ እና ለደረጃ መለያ (መልሶች ከእያንዳንዱ ጥያቄ በኋላ ይታያሉ)",
+      "purposeExam": "ለሞዴል ፈተናዎች (መልሶች አስቀድመው በፍጹም አይላኩም)",
+      "create": "ባንኩን ፍጠር",
+      "emptyTitle": "እስካሁን ባንኮች የሉም",
+      "emptyBody": "ባንክ ይፍጠሩ፣ ጥያቄዎችን ያክሉ እና ያትሙት።",
+      "courseBank": "የኮርስ ባንክ",
+      "status": {
+        "draft": "ረቂቅ",
+        "published": "የታተመ",
+        "archived": "በማህደር የተቀመጠ"
+      },
+      "purposeShort": {
+        "practice": "ልምምድ",
+        "exam": "ፈተና"
+      },
+      "questionCount": "{count, plural, one {# ጥያቄ} other {# ጥያቄዎች}}",
+      "saveFailed": "ሊቀመጥ አልቻለም። እባክዎ እንደገና ይሞክሩ።",
+      "statusChanged": {
+        "published": "ባንኩ ታትሟል።",
+        "draft": "ባንኩ ወደ ረቂቅ ተመልሷል።",
+        "archived": "ባንኩ በማህደር ተቀምጧል።"
+      },
+      "questionAdded": "ጥያቄ ታክሏል።",
+      "jsonInvalid": "ይህ በJSON የተጻፈ የጥያቄዎች ዝርዝር አይደለም።",
+      "imported": "{count, plural, one {# ጥያቄ ታክሏል።} other {# ጥያቄዎች ታክለዋል።}}",
+      "confirmDelete": "ይህ ጥያቄ ይሰረዝ? ተማሪዎች ከመለሱት በምትኩ ከአገልግሎት ይወጣል።",
+      "deleted": "ጥያቄው ተሰርዟል።",
+      "retired": "ተማሪዎች ይህን ጥያቄ መልሰውታል፣ ስለዚህ አልተሰረዘም፣ ከአገልግሎት ወጥቷል።",
+      "backToBanks": "ወደ ጥያቄ ባንኮች ተመለስ",
+      "publish": "አትም",
+      "unpublish": "ወደ ረቂቅ መልስ",
+      "archive": "በማህደር አስቀምጥ",
+      "addQuestion": "ጥያቄ ያክሉ",
+      "type": "ዓይነት",
+      "types": {
+        "multiple_choice": "አንድ መልስ",
+        "multiple_select": "የሚመለከታቸውን ሁሉ ይምረጡ",
+        "true_false": "እውነት ወይም ሐሰት",
+        "text": "የሚጻፍ መልስ"
+      },
+      "stem": "ጥያቄ",
+      "optionsLegend": "አማራጮች (ትክክለኛውን ምልክት ያድርጉ)",
+      "markCorrect": "አማራጭ {n} ትክክል ነው",
+      "optionN": "አማራጭ {n}",
+      "correctAnswer": "ትክክለኛ መልስ",
+      "true": "እውነት",
+      "false": "ሐሰት",
+      "explanation": "ከመለሱ በኋላ የሚታይ ማብራሪያ",
+      "difficulty": "ክብደት",
+      "difficultyEasy": "ቀላል",
+      "difficultyMedium": "መካከለኛ",
+      "difficultyHard": "ከባድ",
+      "skill": "ክህሎት",
+      "add": "ጥያቄ አክል",
+      "importTitle": "ብዙ ጥያቄዎችን ያክሉ (JSON)",
+      "importHint": "ዓይነት (type)፣ ጥያቄ (stem)፣ አማራጮች (options)፣ ትክክለኛ መልስ (correct፣ ከ0 የሚጀምር የአማራጭ ቁጥር) እና ማብራሪያ (explanation) ያላቸው ጥያቄዎችን የJSON ዝርዝር ይለጥፉ።",
+      "import": "እነዚህን ጥያቄዎች አክል",
+      "questionsTitle": "ጥያቄዎች",
+      "noQuestions": "እስካሁን ጥያቄዎች የሉም።",
+      "noSkill": "ክህሎት የለም",
+      "qStatus": {
+        "draft": "ረቂቅ",
+        "published": "የታተመ",
+        "retired": "ከአገልግሎት የወጣ"
+      },
+      "deleteQuestion": "ጥያቄ {n}ን ሰርዝ",
+      "delete": "ሰርዝ"
     }
   },
   "privacy": {
@@ -3246,7 +3448,8 @@
         "reviews": "ግምገማዎች"
       },
       "itemsLeft": "{count, plural, one {# አስፈላጊ ነገር ይቀራል} other {# አስፈላጊ ነገሮች ይቀራሉ}}",
-      "reviewsIntro": "ከተማሪዎች የተሰጡ ግምገማዎች። ለእያንዳንዳቸው በይፋ መመለስ ይችላሉ።"
+      "reviewsIntro": "ከተማሪዎች የተሰጡ ግምገማዎች። ለእያንዳንዳቸው በይፋ መመለስ ይችላሉ።",
+      "skills": "ክህሎቶች"
     }
   }
 }

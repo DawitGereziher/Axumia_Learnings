@@ -4,12 +4,14 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { LearningGateService } from '../learning/learning-gate.service';
 import { LearningEventsService } from '../integrations/learning-events.service';
+import { MasteryService } from '../mastery/mastery.service';
 import { SubmitAttemptDto } from './dto/submit-attempt.dto';
 import {
   ATTEMPT_STATUS,
@@ -68,6 +70,7 @@ export class QuizAttemptsService {
     private readonly gate: LearningGateService,
     private readonly config: ConfigService,
     private readonly events: LearningEventsService,
+    @Optional() private readonly mastery?: MasteryService,
   ) {}
 
   private get graceMs(): number {
@@ -441,6 +444,8 @@ export class QuizAttemptsService {
       this.events.nudge();
     }
     if (!outcome.expired && !staffPreview) {
+      // Each graded answer moves the learner's mastery of the question's skills (phase A)
+      await this.mastery?.fromQuiz(userId, quiz.id, outcome.graded, now);
       await this.events.quizGraded({
         userId,
         quizId: quiz.id,

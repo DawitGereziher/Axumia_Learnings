@@ -50,6 +50,17 @@ const routes = [
   [/^\/api\/users\/instructors\/?$/, (url) => (url.searchParams.get('limit') === '100' ? page([instructor]) : page())],
   [/^\/api\/categories/, () => []],
   [/^\/api\/(gamification\/)?leaderboard\/?$/, () => []],
+  // Skills map (phase A): a subject, a grade and two units
+  [/^\/api\/skills\/?$/, () => ({
+    subjects: ['mathematics'],
+    skills: [
+      { id: 's-1', slug: 'et.mathematics', name: 'Mathematics', name_am: 'ሂሳብ', description: 'Ethiopian secondary curriculum.', parent_id: null, framework: 'curriculum', subject: 'mathematics', grade: null, position: 0, is_active: true },
+      { id: 's-2', slug: 'et.mathematics.g9', name: 'Mathematics, Grade 9', name_am: null, description: null, parent_id: 's-1', framework: 'curriculum', subject: 'mathematics', grade: 9, position: 9, is_active: true },
+      { id: 's-3', slug: 'et.mathematics.g9.u1', name: 'Unit 1: The number system', name_am: null, description: null, parent_id: 's-2', framework: 'curriculum', subject: 'mathematics', grade: 9, position: 1, is_active: true },
+      { id: 's-4', slug: 'et.mathematics.g9.u2', name: 'Unit 2: Solving equations', name_am: null, description: null, parent_id: 's-2', framework: 'curriculum', subject: 'mathematics', grade: 9, position: 2, is_active: true },
+      { id: 's-5', slug: 'job.digital', name: 'Digital literacy', name_am: null, description: null, parent_id: null, framework: 'job', subject: 'digital', grade: null, position: 0, is_active: true },
+    ],
+  })],
   // Leaderboards: a few rows so the tables are checked, not just the empty state
   [/^\/api\/leaderboards\/learners/, () => ({
     board: 'learners',
