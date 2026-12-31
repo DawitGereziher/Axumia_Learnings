@@ -1,5 +1,6 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { Logger } from '@nestjs/common';
+import { workerOptions } from '../config/app-role';
+import { Logger, Optional } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { NotificationsService } from './notifications.service';
 import {
@@ -17,138 +18,167 @@ import {
   JOB_BID_ACCEPTED,
   JOB_BOOKING_REJECTED,
   JOB_BOOKING_CANCELLED,
+  JOB_NOTIFICATION_DIGEST,
+  JOB_NOTIFY_EVENT,
 } from '../queue/queue.constants';
+import { isNotificationEvent } from './catalog';
+import { NotificationDigestService } from './digest/notification-digest.service';
 
-@Processor(QUEUE_NOTIFICATIONS)
+/**
+ * Turns queued jobs into emails (and texts). Each job names an event in notifications/catalog,
+ * so the email is written in the reader's language and skipped when they turned its category
+ * off. Job data is the same as before, so jobs queued by an older release still run.
+ */
+/** Everything a notification job may carry; each job uses some of it. */
+interface NotificationJobData {
+  email?: string;
+  instructorEmail?: string;
+  studentEmail?: string;
+  studentName?: string;
+  studentPhone?: string;
+  phone?: string;
+  slotTime?: string;
+  amount?: string | number;
+  currency?: string;
+  itemTitle?: string;
+  name?: string;
+  courseTitle?: string;
+  requestTitle?: string;
+  reason?: string;
+  refunded?: boolean;
+  audience?: 'student' | 'instructor';
+  frequency?: 'daily' | 'weekly';
+  /** JOB_NOTIFY_EVENT: a catalog event and its parameters */
+  event?: string;
+  params?: Record<string, unknown>;
+  to?: string;
+  subject?: string;
+  html?: string;
+  message?: string;
+}
+
+@Processor(QUEUE_NOTIFICATIONS, workerOptions())
 export class NotificationsProcessor extends WorkerHost {
   private readonly logger = new Logger(NotificationsProcessor.name);
 
-  constructor(private readonly notificationsService: NotificationsService) {
+  constructor(
+    private readonly notificationsService: NotificationsService,
+    @Optional() private readonly digest?: NotificationDigestService,
+  ) {
     super();
   }
 
-  async process(job: Job): Promise<void> {
+  async process(job: Job<NotificationJobData>): Promise<void> {
     this.logger.log(`Processing notification job: ${job.name} [id=${job.id}]`);
+    const n = this.notificationsService;
+    const d: NotificationJobData = job.data ?? {};
 
     switch (job.name) {
-      case JOB_BOOKING_NEW: {
-        const { instructorEmail, bookingId, studentName } = job.data;
-        await this.notificationsService.notifyInstructorNewBooking(
-          instructorEmail,
-          bookingId,
-          studentName,
-        );
-        break;
-      }
-
-      case JOB_BOOKING_CONFIRMED: {
-        const { studentEmail, meetingLink, slotTime, studentPhone } = job.data;
-        await this.notificationsService.notifyStudentBookingConfirmed(
-          studentEmail,
-          meetingLink,
-          slotTime,
-          studentPhone,
-        );
-        break;
-      }
-
-      case JOB_BOOKING_REMINDER_24H: {
-        const { email, meetingLink, phone } = job.data;
-        await this.notificationsService.notifySessionReminder(
-          email,
-          meetingLink,
-          'in 24 hours',
-          phone,
-        );
-        break;
-      }
-
-      case JOB_BOOKING_REMINDER_1H: {
-        const { email, meetingLink, phone } = job.data;
-        await this.notificationsService.notifySessionReminder(
-          email,
-          meetingLink,
-          'in 1 hour',
-          phone,
-        );
-        break;
-      }
-
-      case JOB_PAYMENT_RECEIVED: {
-        const { email, amount, currency, itemTitle, phone } = job.data;
-        await this.notificationsService.notifyPaymentReceived(
-          email,
-          amount,
-          currency || 'ETB',
-          itemTitle,
-          phone,
-        );
-        break;
-      }
-
-      case JOB_PAYOUT_PROCESSED: {
-        const { email, amount, currency, phone } = job.data;
-        await this.notificationsService.notifyInstructorPayout(
-          email,
-          amount,
-          currency || 'ETB',
-          phone,
-        );
-        break;
-      }
-
-      case JOB_WELCOME: {
-        const { email, name } = job.data;
-        await this.notificationsService.sendWelcomeEmail(email, name || '');
-        break;
-      }
-
-      case JOB_COURSE_PUBLISHED: {
-        const { email, courseTitle } = job.data;
-        await this.notificationsService.notifyCoursePublished(
-          email,
-          courseTitle,
-        );
-        break;
-      }
-
-      case JOB_BID_ACCEPTED: {
-        const { email, requestTitle } = job.data;
-        await this.notificationsService.notifyBidAccepted(email, requestTitle);
-        break;
-      }
-
-      case JOB_BOOKING_REJECTED: {
-        const { email, slotTime, reason, refunded } = job.data;
-        await this.notificationsService.notifyBookingRejected(email, {
-          slotTime,
-          reason,
-          refunded,
+      case JOB_BOOKING_NEW:
+        await n.sendEvent(d.instructorEmail ?? '', 'booking_requested', {
+          student: d.studentName,
         });
         break;
-      }
 
-      case JOB_BOOKING_CANCELLED: {
-        const { email, slotTime, audience, refunded } = job.data;
-        await this.notificationsService.notifyBookingCancelled(email, {
-          slotTime,
-          audience,
-          refunded,
+      case JOB_BOOKING_CONFIRMED:
+        await n.sendEvent(
+          d.studentEmail ?? '',
+          'booking_confirmed',
+          { slot: d.slotTime },
+          { sms: { phone: d.studentPhone } },
+        );
+        break;
+
+      case JOB_BOOKING_REMINDER_24H:
+      case JOB_BOOKING_REMINDER_1H:
+        await n.sendEvent(
+          d.email ?? '',
+          'session_reminder',
+          { when: job.name === JOB_BOOKING_REMINDER_1H ? '1h' : '24h' },
+          { sms: { phone: d.phone } },
+        );
+        break;
+
+      case JOB_PAYMENT_RECEIVED:
+        await n.sendEvent(
+          d.email ?? '',
+          'payment_received',
+          {
+            amount: String(d.amount ?? ''),
+            currency: d.currency || 'ETB',
+            item: d.itemTitle,
+          },
+          { sms: { phone: d.phone } },
+        );
+        break;
+
+      case JOB_PAYOUT_PROCESSED:
+        await n.sendEvent(
+          d.email ?? '',
+          'payout_processed',
+          { amount: String(d.amount ?? ''), currency: d.currency || 'ETB' },
+          { sms: { phone: d.phone } },
+        );
+        break;
+
+      case JOB_WELCOME:
+        await n.sendEvent(d.email ?? '', 'welcome', {
+          name: d.name || undefined,
         });
         break;
-      }
 
-      case JOB_EMAIL: {
-        const { to, subject, html } = job.data;
-        await this.notificationsService.sendEmail(to, subject, html);
+      case JOB_COURSE_PUBLISHED:
+        await n.sendEvent(d.email ?? '', 'course_published', {
+          title: String(d.courseTitle ?? ''),
+        });
         break;
-      }
 
-      case JOB_SMS: {
-        const { phone, message } = job.data;
-        await this.notificationsService.sendSms(phone, message);
+      case JOB_BID_ACCEPTED:
+        await n.sendEvent(d.email ?? '', 'bid_accepted', {
+          request: d.requestTitle,
+        });
         break;
-      }
+
+      case JOB_BOOKING_REJECTED:
+        await n.sendEvent(d.email ?? '', 'booking_rejected', {
+          slot: d.slotTime,
+          reason: d.reason,
+          refunded: d.refunded,
+        });
+        break;
+
+      case JOB_BOOKING_CANCELLED:
+        if (d.audience === 'instructor') {
+          await n.sendEvent(d.email ?? '', 'booking_cancelled_notice', {
+            slot: d.slotTime,
+          });
+        } else {
+          await n.sendEvent(d.email ?? '', 'booking_cancelled', {
+            slot: d.slotTime,
+            refunded: d.refunded,
+          });
+        }
+        break;
+
+      case JOB_NOTIFY_EVENT:
+        if (d.event && isNotificationEvent(d.event)) {
+          await n.sendEvent(d.email ?? '', d.event, (d.params ?? {}) as never);
+        } else {
+          this.logger.warn(`notify_event job ${job.id} names no known event`);
+        }
+        break;
+
+      case JOB_NOTIFICATION_DIGEST:
+        await this.digest?.run(d.frequency === 'weekly' ? 'weekly' : 'daily');
+        break;
+
+      case JOB_EMAIL:
+        await n.sendEmail(d.to ?? '', d.subject ?? '', d.html ?? '');
+        break;
+
+      case JOB_SMS:
+        await n.sendSms(d.phone ?? '', d.message ?? '');
+        break;
 
       default:
         this.logger.warn(

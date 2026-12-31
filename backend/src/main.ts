@@ -39,6 +39,44 @@ import { frontendOrigins } from './config/frontend-url';
 import { getQueueToken } from '@nestjs/bullmq';
 import type { Queue } from 'bullmq';
 import { QUEUE_NOTIFICATIONS, JOB_WELCOME } from './queue/queue.constants';
+import {
+  AppLogger,
+  loggerOptionsFromEnv,
+  routeConsoleTo,
+} from './observability/app-logger';
+import { httpObservability } from './observability/http-observability';
+import { appMetrics, metricsHandler } from './observability/metrics';
+import {
+  flushErrorReports,
+  initErrorReporting,
+  reportError,
+} from './observability/error-reporter';
+import { QueueMetricsService } from './observability/observability.module';
+
+// ── Logging and error tracking (docs/operations/OBSERVABILITY.md) ─────────────
+// Set up before Nest starts so that boot errors are logged and reported too.
+const loggerOptions = loggerOptionsFromEnv();
+const appLogger = new AppLogger(loggerOptions);
+if (loggerOptions.format === 'json') routeConsoleTo(appLogger);
+initErrorReporting();
+
+process.on('unhandledRejection', (reason) => {
+  appLogger.error(
+    `Unhandled promise rejection: ${reason instanceof Error ? reason.message : String(reason)}`,
+    reason instanceof Error ? reason.stack : undefined,
+    'Process',
+  );
+  reportError(reason, { source: 'process' });
+});
+process.on('uncaughtException', (error) => {
+  appLogger.fatal(
+    `Uncaught exception: ${error.message}`,
+    error.stack,
+    'Process',
+  );
+  reportError(error, { source: 'process' });
+  void flushErrorReports().finally(() => process.exit(1));
+});
 
 async function bootstrap() {
   // Environment is validated by ConfigModule (see config/env.validation.ts) during
@@ -47,6 +85,7 @@ async function bootstrap() {
 
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     rawBody: true,
+    logger: appLogger,
   });
   app.enableShutdownHooks();
   const config = app.get(ConfigService);
@@ -54,6 +93,18 @@ async function bootstrap() {
   // Behind a load balancer the visitor's address is in X-Forwarded-For. TRUST_PROXY says how many
   // proxies to trust, so rate limits and audit records use the real client address.
   app.set('trust proxy', parseTrustProxy(config.get<string>('TRUST_PROXY')));
+
+  // ── Observability ───────────────────────────────────────────────────────────
+  // Request ID, access log and request metrics come first so they cover every route,
+  // D-auth's included. /metrics is for Prometheus (METRICS_TOKEN; off in production without it).
+  appMetrics.enableProcessMetrics();
+  app.use(httpObservability(appLogger, appMetrics));
+  const queueMetrics = app.get(QueueMetricsService);
+  app.use(
+    '/metrics',
+    metricsHandler(appMetrics, () => queueMetrics.refresh()),
+  );
+  process.on('SIGTERM', () => void flushErrorReports());
 
   // ── Security ────────────────────────────────────────────────────────────────
   app.use(helmet());
@@ -82,8 +133,9 @@ async function bootstrap() {
       'X-Auth-Delivery',
       'X-Request-Id',
     ],
-    // Lets the web app name downloads (certificates, QTI exports) as the API does.
-    exposedHeaders: ['Content-Disposition'],
+    // Lets the web app name downloads (certificates, QTI exports) as the API does, and show
+    // the request ID next to an error so support can find the matching log lines.
+    exposedHeaders: ['Content-Disposition', 'X-Request-Id'],
   });
 
   // ── Rate limiting ────────────────────────────────────────────────────────────
@@ -333,9 +385,17 @@ async function bootstrap() {
 
   const port = process.env.PORT || 3000;
   await app.listen(port);
-  console.log(`\n🚀 Axumia Learnings API running on http://localhost:${port}`);
-  console.log(`📖 API contract: http://localhost:${port}/api/openapi.json`);
-  console.log(`🔐 Auth endpoints: http://localhost:${port}/auth`);
+  new Logger('Bootstrap').log(
+    `API listening on port ${port} (contract /api/openapi.json, auth /auth, metrics /metrics)`,
+  );
 }
 
-bootstrap();
+bootstrap().catch((error: unknown) => {
+  appLogger.fatal(
+    `API failed to start: ${error instanceof Error ? error.message : String(error)}`,
+    error instanceof Error ? error.stack : undefined,
+    'Bootstrap',
+  );
+  reportError(error, { source: 'process' });
+  void flushErrorReports().finally(() => process.exit(1));
+});

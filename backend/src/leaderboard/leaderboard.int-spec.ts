@@ -334,6 +334,7 @@ suite('leaderboards (database)', () => {
     // The instructor answers a learner's question
     const question = await prisma.lessonQuestion.create({
       data: {
+        course_id: courseId,
         lesson_id: lessonId,
         user_id: ids.steady,
         title: 'Why?',

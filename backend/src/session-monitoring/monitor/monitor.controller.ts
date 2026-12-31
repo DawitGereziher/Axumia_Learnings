@@ -36,6 +36,12 @@ export class MonitorController {
     description: 'Filter by flag: early_end | no_start | short_session',
   })
   @ApiQuery({
+    name: 'flagged',
+    required: false,
+    description:
+      'true: only sessions with a flag still set (their payout is held)',
+  })
+  @ApiQuery({
     name: 'platform',
     required: false,
     description: 'Filter by platform: zoom | google',
@@ -46,6 +52,7 @@ export class MonitorController {
   @ApiQuery({ name: 'limit', required: false, type: Number })
   getAllSessions(
     @Query('flag') flag?: string,
+    @Query('flagged') flagged?: string,
     @Query('platform') platform?: string,
     @Query('fromDate') fromDate?: string,
     @Query('toDate') toDate?: string,
@@ -54,6 +61,7 @@ export class MonitorController {
   ) {
     return this.monitorService.getAllMonitoredSessions({
       flag,
+      flagged: flagged === 'true',
       platform,
       fromDate: fromDate ? new Date(fromDate) : undefined,
       toDate: toDate ? new Date(toDate) : undefined,

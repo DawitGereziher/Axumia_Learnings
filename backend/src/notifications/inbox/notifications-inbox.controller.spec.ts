@@ -16,7 +16,7 @@ describe('NotificationsInboxController', () => {
     await controller.unreadCount('u1');
     await controller.markRead('u1', 'n1');
     await controller.markAllRead('u1');
-    expect(inbox.list).toHaveBeenCalledWith('u1', '3');
+    expect(inbox.list).toHaveBeenCalledWith('u1', '3', undefined);
     expect(inbox.unreadCount).toHaveBeenCalledWith('u1');
     expect(inbox.markRead).toHaveBeenCalledWith('u1', 'n1');
     expect(inbox.markAllRead).toHaveBeenCalledWith('u1');

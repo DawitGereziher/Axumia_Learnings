@@ -1,4 +1,5 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { workerOptions } from '../config/app-role';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { QUEUE_PAYOUTS } from '../queue/queue.constants';
@@ -7,7 +8,7 @@ import { SettlementService } from './settlement/settlement.service';
 import { ReconciliationService } from './reconciliation/reconciliation.service';
 
 /** The only consumer of the `payouts` queue: recurring finance work. */
-@Processor(QUEUE_PAYOUTS)
+@Processor(QUEUE_PAYOUTS, workerOptions())
 export class FinanceProcessor extends WorkerHost {
   private readonly logger = new Logger(FinanceProcessor.name);
 

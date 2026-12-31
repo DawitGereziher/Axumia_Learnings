@@ -1,6 +1,10 @@
 import { BookingsService } from './bookings.service';
 
-function build(status: string, inbox: { notify: jest.Mock }, add?: jest.Mock) {
+function build(
+  status: string,
+  inbox: { notifyEvent: jest.Mock },
+  add?: jest.Mock,
+) {
   const booking = {
     id: 'b1',
     status,
@@ -40,41 +44,47 @@ function build(status: string, inbox: { notify: jest.Mock }, add?: jest.Mock) {
 }
 
 const recipients = (notify: jest.Mock) =>
-  notify.mock.calls.map((c) => [c[0], c[1].type]);
+  notify.mock.calls.map((c) => [c[0], c[1]]);
 
 describe('booking inbox entries', () => {
   it('a confirmed booking tells the student in the inbox', async () => {
-    const inbox = { notify: jest.fn().mockResolvedValue(undefined) };
+    const inbox = { notifyEvent: jest.fn().mockResolvedValue(undefined) };
     await build('pending', inbox).confirmBooking(
       'b1',
       'teach',
       'https://zoom.us/j/123456789',
     );
-    expect(recipients(inbox.notify)).toEqual([['stu', 'booking_confirmed']]);
+    expect(recipients(inbox.notifyEvent)).toEqual([
+      ['stu', 'booking_confirmed'],
+    ]);
   });
 
   it('a rejected booking tells the student', async () => {
-    const inbox = { notify: jest.fn().mockResolvedValue(undefined) };
+    const inbox = { notifyEvent: jest.fn().mockResolvedValue(undefined) };
     await build('pending', inbox).rejectBooking('b1', 'teach', 'Sick');
-    expect(recipients(inbox.notify)).toEqual([['stu', 'booking_rejected']]);
-    expect(inbox.notify.mock.calls[0][1].body).toContain('Sick');
+    expect(recipients(inbox.notifyEvent)).toEqual([
+      ['stu', 'booking_rejected'],
+    ]);
+    expect(inbox.notifyEvent.mock.calls[0][2].reason).toBe('Sick');
   });
 
   it('a cancelled pending booking tells the student and the instructor', async () => {
-    const inbox = { notify: jest.fn().mockResolvedValue(undefined) };
+    const inbox = { notifyEvent: jest.fn().mockResolvedValue(undefined) };
     await build('pending', inbox).cancelBooking('b1', 'stu');
-    expect(recipients(inbox.notify)).toEqual([
+    expect(recipients(inbox.notifyEvent)).toEqual([
       ['stu', 'booking_cancelled'],
-      ['teach', 'booking_cancelled'],
+      ['teach', 'booking_cancelled_notice'],
     ]);
   });
 
   it('the inbox is written even when the email queue is down', async () => {
-    const inbox = { notify: jest.fn().mockResolvedValue(undefined) };
+    const inbox = { notifyEvent: jest.fn().mockResolvedValue(undefined) };
     const add = jest.fn().mockRejectedValue(new Error('redis down'));
     await expect(
       build('awaiting_payment', inbox, add).cancelBooking('b1', 'stu'),
     ).resolves.toMatchObject({ message: 'Booking cancelled.' });
-    expect(recipients(inbox.notify)).toEqual([['stu', 'booking_cancelled']]);
+    expect(recipients(inbox.notifyEvent)).toEqual([
+      ['stu', 'booking_cancelled'],
+    ]);
   });
 });

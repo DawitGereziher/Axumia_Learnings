@@ -5,7 +5,10 @@ import {
   ForbiddenException,
   ConflictException,
   Logger,
+  Optional,
 } from '@nestjs/common';
+import { NotificationsInboxService } from '../notifications/inbox/notifications-inbox.service';
+import { AdminAlertsService } from '../notifications/admin-alerts.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PaymentsService } from '../payments/payments.service';
@@ -28,6 +31,8 @@ export class HelpRequestsService {
     private readonly payments: PaymentsService,
     private readonly settlement: SettlementService,
     private readonly settings: FinanceSettings,
+    @Optional() private readonly inbox?: NotificationsInboxService,
+    @Optional() private readonly adminAlerts?: AdminAlertsService,
   ) {}
 
   // ── Student: Create a help request ─────────────────────────────────────────
@@ -63,19 +68,90 @@ export class HelpRequestsService {
   }
 
   // ── Public: Browse open requests (with optional subject filter) ─────────────
-  async listOpenRequests(subject?: string) {
+  /** Open requests, newest first unless sorted otherwise, with search and filters (part 25). */
+  async listOpenRequests(
+    subject?: string,
+    filters: {
+      q?: string;
+      minBudget?: number;
+      maxBudget?: number;
+      sort?: 'newest' | 'deadline' | 'budget';
+    } = {},
+  ) {
+    const q = filters.q?.trim().slice(0, 100);
     return this.prisma.helpRequest.findMany({
       where: {
         status: 'open',
         deadline: { gt: new Date() },
         ...(subject ? { subject_area: subject } : {}),
+        ...(q
+          ? {
+              OR: [
+                { title: { contains: q, mode: 'insensitive' as const } },
+                { description: { contains: q, mode: 'insensitive' as const } },
+              ],
+            }
+          : {}),
+        ...(filters.minBudget !== undefined || filters.maxBudget !== undefined
+          ? {
+              budget_max_per_hour: {
+                ...(filters.minBudget !== undefined && {
+                  gte: filters.minBudget,
+                }),
+                ...(filters.maxBudget !== undefined && {
+                  lte: filters.maxBudget,
+                }),
+              },
+            }
+          : {}),
       },
       include: {
         student: { select: { first_name: true, last_name: true, image: true } },
         _count: { select: { bids: true } },
       },
-      orderBy: { created_at: 'desc' },
+      orderBy:
+        filters.sort === 'deadline'
+          ? { deadline: 'asc' }
+          : filters.sort === 'budget'
+            ? { budget_max_per_hour: 'desc' }
+            : { created_at: 'desc' },
+      take: 100,
     });
+  }
+
+  /** Average session rating and count for each helper, so a student can compare bids. */
+  private async helperRatings(helperIds: string[]) {
+    if (!helperIds.length)
+      return new Map<string, { average: number; count: number }>();
+    const rows = await this.prisma.sessionReview.groupBy({
+      by: ['instructor_id'],
+      where: { instructor_id: { in: helperIds } },
+      _avg: { overall_rating: true },
+      _count: { _all: true },
+    });
+    return new Map(
+      rows.map((r) => [
+        r.instructor_id,
+        {
+          average: Math.round((r._avg.overall_rating ?? 0) * 10) / 10,
+          count: r._count._all,
+        },
+      ]),
+    );
+  }
+
+  /** When an unanswered "done" report confirms itself, so both sides can see the clock. */
+  private autoConfirmAt(
+    session: { helper_completed_at: Date | null; status: string } | null,
+  ) {
+    if (
+      !session?.helper_completed_at ||
+      session.status !== HelpSessionStatus.HELPER_COMPLETED
+    ) {
+      return null;
+    }
+    const hours = this.settings.number('HELP_SESSION_AUTO_CONFIRM_HOURS');
+    return new Date(session.helper_completed_at.getTime() + hours * 3_600_000);
   }
 
   /**
@@ -113,11 +189,22 @@ export class HelpRequestsService {
 
     const isOwner = request.student_id === viewer.id;
     const isAdmin = viewer.role === 'admin';
-    const strip = <T extends { helper: { user_id: string } }>(bid: T) => {
+    const ratings = await this.helperRatings(
+      request.bids.map((b) => b.helper.id),
+    );
+    const strip = <T extends { helper: { id: string; user_id: string } }>(
+      bid: T,
+    ) => {
       const { user_id: _omit, ...helper } = bid.helper;
-      return { ...bid, helper };
+      return {
+        ...bid,
+        helper: { ...helper, rating: ratings.get(bid.helper.id) ?? null },
+      };
     };
-    const { bids, session, ...rest } = request;
+    const { bids, session: rawSession, ...rest } = request;
+    const session = rawSession
+      ? { ...rawSession, auto_confirm_at: this.autoConfirmAt(rawSession) }
+      : null;
 
     if (isOwner || isAdmin) {
       return {
@@ -469,10 +556,11 @@ export class HelpRequestsService {
     studentId: string,
     sessionId: string,
     confirmed: boolean,
+    reason?: string,
   ) {
     const session = await this.prisma.helpSession.findUnique({
       where: { id: sessionId },
-      include: { request: true },
+      include: { request: true, helper: { select: { user_id: true } } },
     });
     if (!session) throw new NotFoundException('Session not found');
     if (session.student_id !== studentId) throw new ForbiddenException();
@@ -488,13 +576,36 @@ export class HelpRequestsService {
       ]);
     }
     // Student disputes: the money stays held until an admin decides.
+    const why = reason?.trim() || null;
     const moved = await this.prisma.helpSession.updateMany({
       where: { id: sessionId, status: HelpSessionStatus.HELPER_COMPLETED },
-      data: { status: HelpSessionStatus.DISPUTED },
+      data: {
+        status: HelpSessionStatus.DISPUTED,
+        dispute_reason: why,
+        disputed_at: new Date(),
+      },
     });
     if (moved.count === 0) {
       throw new BadRequestException('This session has already changed');
     }
+    // The helper can answer and add evidence; support decides (part 25)
+    await this.inbox
+      ?.notifyEventAndEmail(
+        session.helper?.user_id,
+        'help_session_disputed',
+        { request: session.request?.title ?? '' },
+        `/help-requests/${session.request_id}`,
+      )
+      .catch(() => undefined);
+    await this.adminAlerts
+      ?.alert({
+        type: 'admin_help_dispute',
+        title: 'A help session is disputed',
+        body: 'A student disputed a help session. The payment is held until someone decides.',
+        link: '/admin/disputes',
+        area: 'support',
+      })
+      .catch(() => undefined);
     return this.prisma.helpSession.findUnique({ where: { id: sessionId } });
   }
 
@@ -511,8 +622,46 @@ export class HelpRequestsService {
     outcome: 'release' | 'refund',
     note?: string,
   ) {
-    if (outcome === 'release') return this.forceCompleteSession(sessionId);
+    const result =
+      outcome === 'release'
+        ? await this.forceCompleteSession(sessionId)
+        : await this.refundSession(sessionId, adminUserId, note);
+    // Both sides hear the decision and the reason (part 25)
+    const s = await this.prisma.helpSession.update({
+      where: { id: sessionId },
+      data: {
+        resolution_note: note?.trim().slice(0, 1000) || null,
+        resolved_at: new Date(),
+      },
+      select: {
+        student_id: true,
+        request_id: true,
+        helper: { select: { user_id: true } },
+        request: { select: { title: true } },
+      },
+    });
+    for (const userId of [s.student_id, s.helper?.user_id]) {
+      await this.inbox
+        ?.notifyEventAndEmail(
+          userId,
+          'help_dispute_resolved',
+          {
+            request: s.request?.title ?? '',
+            outcome,
+            ...(note?.trim() ? { note: note.trim() } : {}),
+          },
+          `/help-requests/${s.request_id}`,
+        )
+        .catch(() => undefined);
+    }
+    return result;
+  }
 
+  private async refundSession(
+    sessionId: string,
+    adminUserId: string,
+    note?: string,
+  ) {
     const session = await this.prisma.helpSession.findUnique({
       where: { id: sessionId },
       include: { transaction: { select: { id: true } } },
@@ -640,7 +789,7 @@ export class HelpRequestsService {
 
   // ── Student: My posted requests ─────────────────────────────────────────────
   async getMyRequests(studentId: string) {
-    return this.prisma.helpRequest.findMany({
+    const rows = await this.prisma.helpRequest.findMany({
       where: { student_id: studentId },
       include: {
         _count: { select: { bids: true } },
@@ -648,6 +797,12 @@ export class HelpRequestsService {
       },
       orderBy: { created_at: 'desc' },
     });
+    return rows.map((r) => ({
+      ...r,
+      session: r.session
+        ? { ...r.session, auto_confirm_at: this.autoConfirmAt(r.session) }
+        : null,
+    }));
   }
 
   // ── Instructor: My bids + bid withdrawal ─────────────────────────────────────
@@ -657,11 +812,17 @@ export class HelpRequestsService {
       where: { user_id: instructorUserId },
     });
     if (!profile) throw new NotFoundException('Instructor profile not found');
-    return this.prisma.helpBid.findMany({
+    const rows = await this.prisma.helpBid.findMany({
       where: { helper_id: profile.id },
       include: { request: true, session: true },
       orderBy: { created_at: 'desc' },
     });
+    return rows.map((r) => ({
+      ...r,
+      session: r.session
+        ? { ...r.session, auto_confirm_at: this.autoConfirmAt(r.session) }
+        : null,
+    }));
   }
 
   async withdrawBid(instructorUserId: string, bidId: string) {

@@ -12,6 +12,7 @@
 
 import { fileURLToPath } from 'url';
 import path from 'path';
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from './lib/admin.mjs';
 
 const args = process.argv.slice(2);
 const getArg = (flag, def) => {
@@ -125,8 +126,8 @@ export async function runCourseRegression() {
   await test('Authenticate administrator via /auth/login', async () => {
     const res = await req('POST', '/auth/login', {
       body: {
-        email: 'dawitgebreegziabiher@outlook.com',
-        password: '12345678',
+        email: ADMIN_EMAIL,
+        password: ADMIN_PASSWORD,
       },
     });
     assert(res.status === 200, `Admin login failed: ${res.status}`);
@@ -299,38 +300,12 @@ export async function runCourseRegression() {
   });
 
   // ── 6. Zero-Leakage Public Redaction Verification ────────────────────
-  await test('Public unauthenticated GET /api/courses/:slug redacts private media', async () => {
+  await test('Draft course is hidden from the public catalogue page (404)', async () => {
+    // Only published courses are public (feature audit C-02).
     const res = await req('GET', `/api/courses/${courseSlug}`);
-    assert(res.status === 200, `Expected 200, got ${res.status}`);
-    assert(res.body?.sections, 'Missing sections in course detail');
-
-    for (const sec of res.body.sections) {
-      for (const les of sec.lessons || []) {
-        if (!les.is_free_preview) {
-          assert(
-            les.video_key === null,
-            `Security leak: video_key exposed on lesson ${les.id}`,
-          );
-          assert(
-            les.youtube_video_id === null,
-            `Security leak: youtube_video_id exposed on lesson ${les.id}`,
-          );
-          assert(
-            les.external_url === null,
-            `Security leak: external_url exposed on lesson ${les.id}`,
-          );
-          for (const mat of les.materials || []) {
-            assert(
-              mat.file_url === null,
-              `Security leak: material file_url exposed on material ${mat.id}`,
-            );
-          }
-        }
-      }
-    }
+    assert(res.status === 404, `Expected 404, got ${res.status}`);
   });
 
-  // ── 7. Playback & Download Access Control Gates ──────────────────────
   await test('Unenrolled student is blocked from paid video with 403', async () => {
     const res = await req(
       'GET',
@@ -396,6 +371,38 @@ export async function runCourseRegression() {
     assert(found, 'Published course not found in public marketplace catalog');
   });
 
+  await test('Public unauthenticated GET /api/courses/:slug redacts private media once published', async () => {
+    const res = await req('GET', `/api/courses/${courseSlug}`);
+    assert(res.status === 200, `Expected 200, got ${res.status}`);
+    assert(res.body?.sections, 'Missing sections in course detail');
+
+    for (const sec of res.body.sections) {
+      for (const les of sec.lessons || []) {
+        if (!les.is_free_preview) {
+          assert(
+            les.video_key === null,
+            `Security leak: video_key exposed on lesson ${les.id}`,
+          );
+          assert(
+            les.youtube_video_id === null,
+            `Security leak: youtube_video_id exposed on lesson ${les.id}`,
+          );
+          assert(
+            les.external_url === null,
+            `Security leak: external_url exposed on lesson ${les.id}`,
+          );
+          for (const mat of les.materials || []) {
+            assert(
+              mat.file_url === null,
+              `Security leak: material file_url exposed on material ${mat.id}`,
+            );
+          }
+        }
+      }
+    }
+  });
+
+  // ── 7. Playback & Download Access Control Gates ──────────────────────
   // ── Summary ─────────────────────────────────────────────────────────
   console.log(
     `\n${c.bold}Results: ${c.green}${passedCount} Passed${c.reset}, ${failedCount > 0 ? c.red : c.grey}${failedCount} Failed${c.reset}`,

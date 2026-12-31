@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useTranslations, useFormatter } from 'next-intl';
 import { useModal } from '@/lib/useModal';
+import EarningsReport from '@/components/instructor/EarningsReport';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -139,24 +140,25 @@ export default function InstructorEarningsPage() {
   const heldBalance = earningsData?.heldBalance || 0;
 
   return (
-    <div style={{ minHeight: '100vh', background: '#080a0f', color: '#f8fafc', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)', display: 'flex', flexDirection: 'column' }}>
       <Navbar />
 
+      <main id="main-content" tabIndex={-1} style={{ flex: 1 }}>
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <div style={{
         paddingTop: 90, paddingBottom: '2.5rem',
         background: 'linear-gradient(180deg, rgba(16,185,129,0.08) 0%, transparent 100%)',
-        borderBottom: '1px solid rgba(255,255,255,0.07)',
+        borderBottom: '1px solid var(--card-border)',
       }}>
         <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.5rem' }}>
           <div>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 999, padding: '0.3rem 0.85rem', fontSize: '0.78rem', color: '#34d399', fontWeight: 600, marginBottom: '0.75rem' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 999, padding: '0.3rem 0.85rem', fontSize: '0.78rem', color: 'var(--success)', fontWeight: 600, marginBottom: '0.75rem' }}>
               <Sparkles size={13} />{' '}{t('instructorPortal')}
             </div>
-            <h1 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: 'clamp(1.8rem, 3.5vw, 2.4rem)', color: '#ffffff', margin: 0 }}>
+            <h1 style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: 'clamp(1.8rem, 3.5vw, 2.4rem)', color: 'var(--text-primary)', margin: 0 }}>
               {t('earningsWithdrawals')}
             </h1>
-            <p style={{ color: '#94a3b8', fontSize: '0.95rem', marginTop: '0.35rem' }}>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', marginTop: '0.35rem' }}>
               {t('trackCourseSalesRevenue')}
             </p>
           </div>
@@ -182,7 +184,7 @@ export default function InstructorEarningsPage() {
       <div className="container" style={{ paddingTop: '2.5rem', paddingBottom: '5rem', flex: 1 }}>
 
         {successMsg && (
-          <div style={{ background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.3)', color: '#34d399', padding: '1rem 1.25rem', borderRadius: 14, marginBottom: '2rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <div style={{ background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.3)', color: 'var(--success)', padding: '1rem 1.25rem', borderRadius: 14, marginBottom: '2rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <CheckCircle2 size={20} /> {successMsg}
           </div>
         )}
@@ -192,14 +194,14 @@ export default function InstructorEarningsPage() {
           
           {/* Available Balance */}
           <div style={{ background: 'linear-gradient(135deg, rgba(16,185,129,0.15), rgba(5,150,105,0.15))', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 20, padding: '1.5rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#34d399', marginBottom: '0.75rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--success)', marginBottom: '0.75rem' }}>
               <span style={{ fontSize: '0.85rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{t('availableBalance')}</span>
               <DollarSign size={20} />
             </div>
             <div style={{ fontSize: '2rem', fontWeight: 800, color: '#ffffff' }}>
-              {format.number(Number(availableBalance))} <span style={{ fontSize: '1rem', color: '#34d399', fontWeight: 600 }}>{t('etb')}</span>
+              {format.number(Number(availableBalance))} <span style={{ fontSize: '1rem', color: 'var(--success)', fontWeight: 600 }}>{t('etb')}</span>
             </div>
-            <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '0.5rem' }}>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.5rem' }}>
               {t('readyForWithdrawal')}
               {heldBalance > 0 && (
                 <>
@@ -210,61 +212,63 @@ export default function InstructorEarningsPage() {
           </div>
 
           {/* Net Earned */}
-          <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 20, padding: '1.5rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#818cf8', marginBottom: '0.75rem' }}>
+          <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 20, padding: '1.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--info)', marginBottom: '0.75rem' }}>
               <span style={{ fontSize: '0.85rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{t('totalNetEarned')}</span>
               <TrendingUp size={20} />
             </div>
-            <div style={{ fontSize: '2rem', fontWeight: 800, color: '#ffffff' }}>
-              {format.number(Number(netEarned))} <span style={{ fontSize: '1rem', color: '#818cf8', fontWeight: 600 }}>{t('etb')}</span>
+            <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+              {format.number(Number(netEarned))} <span style={{ fontSize: '1rem', color: 'var(--info)', fontWeight: 600 }}>{t('etb')}</span>
             </div>
-            <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '0.5rem' }}>{t('afterPlatformCommission')}</div>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.5rem' }}>{t('afterPlatformCommission')}</div>
           </div>
 
           {/* Paid Out */}
-          <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 20, padding: '1.5rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#c084fc', marginBottom: '0.75rem' }}>
+          <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 20, padding: '1.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--info)', marginBottom: '0.75rem' }}>
               <span style={{ fontSize: '0.85rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{t('totalPaidOut')}</span>
               <CheckCircle2 size={20} />
             </div>
-            <div style={{ fontSize: '2rem', fontWeight: 800, color: '#ffffff' }}>
-              {format.number(Number(totalPaidOut))} <span style={{ fontSize: '1rem', color: '#c084fc', fontWeight: 600 }}>{t('etb')}</span>
+            <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+              {format.number(Number(totalPaidOut))} <span style={{ fontSize: '1rem', color: 'var(--info)', fontWeight: 600 }}>{t('etb')}</span>
             </div>
-            <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '0.5rem' }}>{t('withdrawnToAccount')}</div>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.5rem' }}>{t('withdrawnToAccount')}</div>
           </div>
 
           {/* Pending Payouts */}
-          <div style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 20, padding: '1.5rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#f59e0b', marginBottom: '0.75rem' }}>
+          <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 20, padding: '1.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--warning)', marginBottom: '0.75rem' }}>
               <span style={{ fontSize: '0.85rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{t('pendingPayouts')}</span>
               <Clock size={20} />
             </div>
-            <div style={{ fontSize: '2rem', fontWeight: 800, color: '#ffffff' }}>
-              {format.number(Number(pendingPayouts))} <span style={{ fontSize: '1rem', color: '#f59e0b', fontWeight: 600 }}>{t('etb')}</span>
+            <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+              {format.number(Number(pendingPayouts))} <span style={{ fontSize: '1rem', color: 'var(--warning)', fontWeight: 600 }}>{t('etb')}</span>
             </div>
-            <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '0.5rem' }}>{t('underAdminReview')}</div>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.5rem' }}>{t('underAdminReview')}</div>
           </div>
 
         </div>
+
+        <EarningsReport />
 
         {/* ── Payout History & Ledger Tables ──────────────────────────────── */}
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '2rem' }}>
 
           {/* Payout History Table */}
-          <div style={{ background: 'rgba(15,23,42,0.6)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 20, padding: '1.5rem' }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#ffffff', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <CreditCard size={18} color="#34d399" />{' '}{t('payoutRequestsHistory')}
+          <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 20, padding: '1.5rem' }}>
+            <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <CreditCard size={18} color="var(--success)" />{' '}{t('payoutRequestsHistory')}
             </h3>
 
             {earningsData?.payouts && earningsData.payouts.length > 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 {earningsData.payouts.map((p: any) => (
-                  <div key={p.id} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 14, padding: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div key={p.id} style={{ background: 'var(--overlay-1)', border: '1px solid var(--card-border)', borderRadius: 14, padding: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
-                      <div style={{ fontWeight: 700, color: '#ffffff', fontSize: '0.95rem' }}>
+                      <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.95rem' }}>
                         {t('etb2', { pAmount: Number(p.amount) })}
                       </div>
-                      <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '0.2rem' }}>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
                         {p.method?.toUpperCase()} ({p.account_details || 'N/A'}) • {format.dateTime(new Date(p.created_at), { dateStyle: 'medium' })}
                       </div>
                     </div>
@@ -283,36 +287,36 @@ export default function InstructorEarningsPage() {
                 ))}
               </div>
             ) : (
-              <div style={{ padding: '2.5rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.9rem' }}>
+              <div style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
                 {t('noPayoutRequestsSubmitted')}
               </div>
             )}
           </div>
 
           {/* Sales Ledger */}
-          <div style={{ background: 'rgba(15,23,42,0.6)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 20, padding: '1.5rem' }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#ffffff', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <TrendingUp size={18} color="#818cf8" />{' '}{t('recentSalesLedger')}
+          <div style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 20, padding: '1.5rem' }}>
+            <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <TrendingUp size={18} color="var(--info)" />{' '}{t('recentSalesLedger')}
             </h3>
 
             {earningsData?.earningsLedger && earningsData.earningsLedger.length > 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 {earningsData.earningsLedger.slice(0, 8).map((item: any) => (
-                  <div key={item.id} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 14, padding: '0.85rem 1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div key={item.id} style={{ background: 'var(--overlay-1)', border: '1px solid var(--card-border)', borderRadius: 14, padding: '0.85rem 1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
-                      <div style={{ fontWeight: 700, color: '#ffffff', fontSize: '0.9rem', lineClamp: 1, display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                      <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.9rem', lineClamp: 1, display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                         {item.title}
                       </div>
-                      <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.15rem' }}>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
                         {t('student', { itemStudent: item.student ?? '', dateToLocaleDateString: format.dateTime(new Date(item.date), { dateStyle: 'medium' }) })}
                       </div>
                     </div>
 
                     <div style={{ textAlign: 'end' }}>
-                      <div style={{ fontWeight: 800, color: '#34d399', fontSize: '0.92rem' }}>
+                      <div style={{ fontWeight: 800, color: 'var(--success)', fontSize: '0.92rem' }}>
                         {t('etb3', { itemNet: Number(item.net) })}
                       </div>
-                      <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
                         {t('grossEtb', { itemAmount: Number(item.amount) })}
                       </div>
                     </div>
@@ -320,7 +324,7 @@ export default function InstructorEarningsPage() {
                 ))}
               </div>
             ) : (
-              <div style={{ padding: '2.5rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.9rem' }}>
+              <div style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
                 {t('noRecordedSalesTransactions')}
               </div>
             )}
@@ -328,6 +332,8 @@ export default function InstructorEarningsPage() {
 
         </div>
       </div>
+
+      </main>
 
       {/* ── Request Payout Modal ───────────────────────────────────────── */}
       {showPayoutModal && (
@@ -337,26 +343,26 @@ export default function InstructorEarningsPage() {
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem',
         }}>
           <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="app-instructor-earnings-modal-1-title" style={{
-            background: '#0f172a', border: '1px solid rgba(255,255,255,0.12)',
+            background: 'var(--card-bg)', border: '1px solid var(--card-border)',
             borderRadius: 24, padding: '2rem', maxWidth: 480, width: '100%',
             boxShadow: '0 20px 50px rgba(0,0,0,0.5)',
           }}>
-            <h3 id="app-instructor-earnings-modal-1-title" style={{ fontSize: '1.3rem', fontWeight: 800, color: '#ffffff', marginBottom: '0.5rem' }}>
+            <h3 id="app-instructor-earnings-modal-1-title" style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
               {t('requestInstructorPayout')}
             </h3>
-            <p style={{ color: '#94a3b8', fontSize: '0.88rem', marginBottom: '1.5rem' }}>
-              {t('availableBalance2')}{' '}<strong style={{ color: '#34d399' }}>{t('etb4', { availableBalance: Number(availableBalance) })}</strong>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', marginBottom: '1.5rem' }}>
+              {t('availableBalance2')}{' '}<strong style={{ color: 'var(--success)' }}>{t('etb4', { availableBalance: Number(availableBalance) })}</strong>
             </p>
 
             {errorMsg && (
-              <div role="alert" style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)', color: '#f87171', padding: '0.75rem 1rem', borderRadius: 12, fontSize: '0.85rem', marginBottom: '1rem' }}>
+              <div role="alert" style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)', color: 'var(--error)', padding: '0.75rem 1rem', borderRadius: 12, fontSize: '0.85rem', marginBottom: '1rem' }}>
                 {errorMsg}
               </div>
             )}
 
             <form onSubmit={handleRequestPayout} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   {t('payoutMethod')}
                 </label>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem' }}>
@@ -374,7 +380,7 @@ export default function InstructorEarningsPage() {
                         fontSize: '0.82rem', fontWeight: method === m.id ? 700 : 500,
                         background: method === m.id ? 'rgba(16,185,129,0.15)' : 'rgba(255,255,255,0.03)',
                         borderColor: method === m.id ? 'rgba(16,185,129,0.4)' : 'rgba(255,255,255,0.08)',
-                        color: method === m.id ? '#34d399' : '#94a3b8',
+                        color: method === m.id ? 'var(--success)' : 'var(--text-secondary)',
                         cursor: 'pointer', textAlign: 'center',
                       }}
                     >
@@ -385,7 +391,7 @@ export default function InstructorEarningsPage() {
               </div>
 
               <div>
-                <label htmlFor="instructor-earnings-amounttowithdrawetb" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <label htmlFor="instructor-earnings-amounttowithdrawetb" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   {t('amountToWithdrawEtb')}
                 </label>
                 <input id="instructor-earnings-amounttowithdrawetb"
@@ -395,8 +401,8 @@ export default function InstructorEarningsPage() {
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   style={{
-                    width: '100%', padding: '0.75rem 1rem', background: 'rgba(255,255,255,0.05)',
-                    border: '1px solid rgba(255,255,255,0.12)', borderRadius: 12, color: '#ffffff',
+                    width: '100%', padding: '0.75rem 1rem', background: 'var(--overlay-1)',
+                    border: '1px solid var(--card-border)', borderRadius: 12, color: 'var(--text-primary)',
                     fontSize: '0.95rem', outline: 'none',
                   }}
                   required
@@ -404,7 +410,7 @@ export default function InstructorEarningsPage() {
               </div>
 
               <div>
-                <label htmlFor="instructor-earnings-bankaccountnumberbank" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <label htmlFor="instructor-earnings-bankaccountnumberbank" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   {method === 'bank_transfer' ? t('bankAccountNumberBank') : t('phoneWalletAccountNumber')}
                 </label>
                 <input id="instructor-earnings-bankaccountnumberbank"
@@ -413,8 +419,8 @@ export default function InstructorEarningsPage() {
                   value={accountDetails}
                   onChange={(e) => { setAccountDetails(e.target.value); setNeedsCode(false); setConfirmCode(''); }}
                   style={{
-                    width: '100%', padding: '0.75rem 1rem', background: 'rgba(255,255,255,0.05)',
-                    border: '1px solid rgba(255,255,255,0.12)', borderRadius: 12, color: '#ffffff',
+                    width: '100%', padding: '0.75rem 1rem', background: 'var(--overlay-1)',
+                    border: '1px solid var(--card-border)', borderRadius: 12, color: 'var(--text-primary)',
                     fontSize: '0.95rem', outline: 'none',
                   }}
                   required
@@ -423,7 +429,7 @@ export default function InstructorEarningsPage() {
 
               {needsCode && (
                 <div>
-                  <label htmlFor="instructor-earnings-confirmation-code" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  <label htmlFor="instructor-earnings-confirmation-code" style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                     {t('confirmationCode')}
                   </label>
                   <input id="instructor-earnings-confirmation-code"
@@ -437,12 +443,12 @@ export default function InstructorEarningsPage() {
                     required
                     aria-describedby="instructor-earnings-confirmation-hint"
                     style={{
-                      width: '100%', padding: '0.75rem 1rem', background: 'rgba(255,255,255,0.05)',
-                      border: '1px solid rgba(255,255,255,0.12)', borderRadius: 12, color: '#ffffff',
+                      width: '100%', padding: '0.75rem 1rem', background: 'var(--overlay-1)',
+                      border: '1px solid var(--card-border)', borderRadius: 12, color: 'var(--text-primary)',
                       fontSize: '0.95rem', outline: 'none',
                     }}
                   />
-                  <p id="instructor-earnings-confirmation-hint" style={{ fontSize: '0.78rem', color: '#94a3b8', margin: '0.4rem 0 0' }}>
+                  <p id="instructor-earnings-confirmation-hint" style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: '0.4rem 0 0' }}>
                     {t('confirmationCodeHint')}
                   </p>
                 </div>
@@ -452,7 +458,7 @@ export default function InstructorEarningsPage() {
                 <button
                   type="button"
                   onClick={() => setShowPayoutModal(false)}
-                  style={{ flex: 1, padding: '0.75rem', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, color: '#94a3b8', fontWeight: 600, cursor: 'pointer' }}
+                  style={{ flex: 1, padding: '0.75rem', background: 'var(--overlay-1)', border: '1px solid var(--card-border)', borderRadius: 12, color: 'var(--text-secondary)', fontWeight: 600, cursor: 'pointer' }}
                 >
                   {t('cancel')}
                 </button>

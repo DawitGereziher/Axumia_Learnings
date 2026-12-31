@@ -12,6 +12,8 @@
 
 import { fileURLToPath } from 'url';
 import path from 'path';
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from './lib/admin.mjs';
+import { rewindWatchClock } from './lib/harness.mjs';
 
 const args = process.argv.slice(2);
 const getArg = (flag, def) => {
@@ -125,8 +127,8 @@ export async function runLearningRegression() {
   await test('Authenticate administrator via /auth/login', async () => {
     const res = await req('POST', '/auth/login', {
       body: {
-        email: 'dawitgebreegziabiher@outlook.com',
-        password: '12345678',
+        email: ADMIN_EMAIL,
+        password: ADMIN_PASSWORD,
       },
     });
     assert(res.status === 200, `Admin login failed: ${res.status}`);
@@ -309,7 +311,7 @@ export async function runLearningRegression() {
   });
 
   // ── 5. Watch Time Progress Heartbeat & Anti-Cheat ────────────────────
-  await test('Record 40% watch progress -> progress saved but lesson incomplete', async () => {
+  await test('First heartbeat counts at most 30 s of a claimed 40% (anti-cheat)', async () => {
     const res = await req(
       'POST',
       `/api/courses/lessons/${lesson1Id}/progress`,
@@ -330,9 +332,10 @@ export async function runLearningRegression() {
       res.body?.completed === false,
       'Lesson should remain incomplete at 40%',
     );
+    // 120 s claimed on the first heartbeat; only 30 s are plausible (phase 4 L-07): 10%.
     assert(
-      res.body?.min_watch_pct === 40,
-      `Expected 40%, got ${res.body?.min_watch_pct}%`,
+      res.body?.min_watch_pct === 10,
+      `Expected 10%, got ${res.body?.min_watch_pct}%`,
     );
   });
 
@@ -357,13 +360,31 @@ export async function runLearningRegression() {
     assert(res.body?.completed === false, 'Lesson should remain incomplete');
   });
 
-  await test('Toggle complete endpoint sets lesson 1 to completed', async () => {
+  await test('Video lesson cannot be ticked complete by hand (409)', async () => {
     const res = await req(
       'POST',
       `/api/courses/lessons/${lesson1Id}/toggle-complete`,
       {
         headers: { Authorization: `Bearer ${studentToken}` },
         body: { purchaseId },
+      },
+    );
+    assert(res.status === 409, `Expected 409, got ${res.status}`);
+    assert(
+      res.body?.code === 'LESSON_COMPLETES_BY_WATCHING',
+      `Expected LESSON_COMPLETES_BY_WATCHING, got ${res.body?.code}`,
+    );
+  });
+
+  await test('Watching the rest of the video completes lesson 1', async () => {
+    // Two minutes later (simulated), up to 2 x 120 s + 15 s more counts: 30 + 255 = 285 s = 95%.
+    await rewindWatchClock(purchaseId, lesson1Id, 130);
+    const res = await req(
+      'POST',
+      `/api/courses/lessons/${lesson1Id}/progress`,
+      {
+        headers: { Authorization: `Bearer ${studentToken}` },
+        body: { purchaseId, watchedSeconds: 300, totalSeconds: 300 },
       },
     );
     assert(
@@ -439,12 +460,24 @@ export async function runLearningRegression() {
   });
 
   await test('Claiming certificate again returns identical certificate (idempotent)', async () => {
+    const again = await req('POST', `/api/certificates/courses/${courseId}`, {
+      headers: { Authorization: `Bearer ${studentToken}` },
+    });
+    assert(
+      [200, 201].includes(again.status),
+      `Expected 200/201, got ${again.status}`,
+    );
+    assert(
+      again.body?.certificate_number === certificateNumber,
+      'Certificate number mismatch on second claim',
+    );
     const res = await req('GET', `/api/certificates/courses/${courseId}`, {
       headers: { Authorization: `Bearer ${studentToken}` },
     });
     assert(res.status === 200, `Expected 200, got ${res.status}`);
+    assert(res.body?.status === 'issued', `Expected issued, got ${res.body?.status}`);
     assert(
-      res.body?.certificate_number === certificateNumber,
+      res.body?.certificate?.certificate_number === certificateNumber,
       'Certificate number mismatch',
     );
   });

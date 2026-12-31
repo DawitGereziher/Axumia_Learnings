@@ -12,6 +12,7 @@
 
 import { fileURLToPath } from 'url';
 import path from 'path';
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from './lib/admin.mjs';
 
 const args = process.argv.slice(2);
 const getArg = (flag, def) => {
@@ -116,8 +117,8 @@ export async function runGamificationRegression() {
   await test('Authenticate administrator via /auth/login', async () => {
     const res = await req('POST', '/auth/login', {
       body: {
-        email: 'dawitgebreegziabiher@outlook.com',
-        password: '12345678',
+        email: ADMIN_EMAIL,
+        password: ADMIN_PASSWORD,
       },
     });
     assert(res.status === 200, `Admin login failed: ${res.status}`);
@@ -282,8 +283,17 @@ export async function runGamificationRegression() {
   });
 
   // ── 4. Verified XP Awarding & Badge Unlock ──────────────────────────
+  // XP is awarded by the server when the work is done (feature audit F-05); the award
+  // route only answers for claims the server has already granted.
+  const profile = async () =>
+    (
+      await req('GET', '/api/gamification/me', {
+        headers: { Authorization: `Bearer ${studentToken}` },
+      })
+    ).body;
+  let xpBeforeQuiz = 0;
+
   await test('Student authentic lesson completion legitimately awards 20 XP + First Step badge', async () => {
-    // 1. Mark lesson completed via verified enrollment endpoint
     const progRes = await req(
       'POST',
       `/api/courses/lessons/${lessonId}/toggle-complete`,
@@ -296,30 +306,16 @@ export async function runGamificationRegression() {
       [200, 201].includes(progRes.status),
       `Progress failed: ${progRes.status}`,
     );
-
-    // 2. Award XP
-    const awardRes = await req('POST', '/api/gamification/award', {
-      headers: { Authorization: `Bearer ${studentToken}` },
-      body: {
-        reason: 'lesson_complete',
-        metadata: { lesson_id: lessonId },
-      },
-    });
+    const me = await profile();
     assert(
-      [200, 201].includes(awardRes.status),
-      `Award failed: ${awardRes.status}`,
+      me?.total_xp >= 20,
+      `Expected at least 20 XP after the lesson, got ${me?.total_xp}`,
     );
     assert(
-      awardRes.body?.awarded === 20,
-      `Expected 20 XP awarded, got ${awardRes.body?.awarded}`,
-    );
-    assert(
-      awardRes.body?.new_badges?.includes('first_lesson') ||
-        awardRes.body?.new_badges?.some(
-          (b) => b === 'first_lesson' || b?.id === 'first_lesson',
-        ),
+      me?.badges?.some((b) => b.id === 'first_lesson' && b.earned),
       'Expected first_lesson badge unlock',
     );
+    xpBeforeQuiz = me.total_xp;
   });
 
   await test('Duplicate XP prevention: Re-claiming XP for same lesson is rejected (awarded: 0)', async () => {
@@ -338,7 +334,6 @@ export async function runGamificationRegression() {
   });
 
   await test('Student passes quiz with 100% score and claims 100 XP + Perfect Score badge', async () => {
-    // 1. Submit authentic passing attempt
     const submitRes = await req('POST', `/api/quizzes/${quizId}/attempt`, {
       headers: { Authorization: `Bearer ${studentToken}` },
       body: {
@@ -351,40 +346,29 @@ export async function runGamificationRegression() {
       `Quiz submit failed: ${submitRes.status}`,
     );
     assert(submitRes.body?.passed === true, 'Quiz attempt must pass');
-
-    // 2. Award XP for quiz_perfect
-    const awardRes = await req('POST', '/api/gamification/award', {
+    const me = await profile();
+    assert(
+      me?.total_xp - xpBeforeQuiz >= 100,
+      `Expected 100 more XP for a perfect quiz, got ${me?.total_xp - xpBeforeQuiz}`,
+    );
+    const again = await req('POST', '/api/gamification/award', {
       headers: { Authorization: `Bearer ${studentToken}` },
-      body: {
-        reason: 'quiz_perfect',
-        metadata: { quiz_id: quizId },
-      },
+      body: { reason: 'quiz_perfect', metadata: { quiz_id: quizId } },
     });
-    assert(
-      [200, 201].includes(awardRes.status),
-      `Award failed: ${awardRes.status}`,
-    );
-    assert(
-      awardRes.body?.awarded === 100,
-      `Expected 100 XP, got ${awardRes.body?.awarded}`,
-    );
+    assert(again.body?.awarded === 0, 'A second quiz claim must award nothing');
   });
 
   // ── 5. Total Balance, Level Up & Leaderboard Ranking ────────────────
   await test('Student gamification profile reflects cumulative XP (120 XP) and Level 2 advancement', async () => {
-    const res = await req('GET', '/api/gamification/me', {
-      headers: { Authorization: `Bearer ${studentToken}` },
-    });
-    assert(res.status === 200, `Expected 200 OK, got ${res.status}`);
+    const me = await profile();
+    // Lesson (20) + perfect quiz (100), plus what else the server granted for the same work
+    // (course completion, daily check-in).
+    assert(me?.total_xp >= 120, `Expected at least 120 XP, got ${me?.total_xp}`);
     assert(
-      res.body?.total_xp === 120,
-      `Expected 120 XP, got ${res.body?.total_xp}`,
+      me?.level >= 2,
+      `Expected at least Level 2 at ${me?.total_xp} XP, got Level ${me?.level}`,
     );
-    assert(
-      res.body?.level === 2,
-      `Expected Level 2 at 120 XP, got Level ${res.body?.level}`,
-    );
-    const earnedBadges = res.body?.badges?.filter((b) => b.earned);
+    const earnedBadges = me?.badges?.filter((b) => b.earned);
     assert(
       earnedBadges.length >= 2,
       `Expected at least 2 earned badges, got ${earnedBadges.length}`,

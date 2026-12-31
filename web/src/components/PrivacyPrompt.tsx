@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useAuth } from '@/context/AuthContext';
 import { privacyApi, type PrivacyStatus } from '@/lib/api';
 
-const HIDDEN_ON = ['/account/privacy', '/settings', '/guardian-consent', '/privacy', '/terms', '/cookies', '/login', '/register'];
+const HIDDEN_ON = ['/account/privacy', '/settings', '/guardian-consent', '/privacy', '/terms', '/cookies', '/accessibility', '/login', '/register'];
 
 /**
  * A short notice for signed-in people whose account still needs a date of birth, acceptance of

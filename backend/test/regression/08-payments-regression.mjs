@@ -13,6 +13,8 @@
 import { fileURLToPath } from 'url';
 import path from 'path';
 import crypto from 'crypto';
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from './lib/admin.mjs';
+import { enableTwoStep, setEmailedCode } from './lib/harness.mjs';
 
 const args = process.argv.slice(2);
 const getArg = (flag, def) => {
@@ -121,13 +123,14 @@ export async function runPaymentsRegression() {
 
   let courseId = '';
   let txRef = '';
+  let transactionId = '';
 
   // ── 0. Setup: Dynamic Admin Login ───────────────────────────────────
   await test('Authenticate administrator via /auth/login', async () => {
     const res = await req('POST', '/auth/login', {
       body: {
-        email: 'dawitgebreegziabiher@outlook.com',
-        password: '12345678',
+        email: ADMIN_EMAIL,
+        password: ADMIN_PASSWORD,
       },
     });
     assert(res.status === 200, `Admin login failed: ${res.status}`);
@@ -322,9 +325,22 @@ export async function runPaymentsRegression() {
       myTx.metadata === undefined,
       'Security leak: internal metadata must be redacted from student view',
     );
+    assert(myTx.item?.title, 'Expected the purchased item title');
+    transactionId = myTx.id;
   });
 
   // ── 7. Instructor Earnings & Financial Ledger Calculation ───────────
+  await test('Admin makes the held earnings withdrawable early (200)', async () => {
+    // Course earnings are held for FINANCE_COURSE_HOLD_DAYS before payout (phase 3).
+    const res = await req(
+      'POST',
+      `/api/admin/finance/transactions/${transactionId}/release`,
+      { headers: { Authorization: `Bearer ${adminToken}` } },
+    );
+    assert(res.status === 200, `Expected 200, got ${res.status}`);
+    assert(res.body?.released === true, 'Expected the earnings to be released');
+  });
+
   await test('Instructor earnings computes gross (1000 ETB), commission fee, and available balance', async () => {
     const res = await req('GET', '/api/payments/instructor/earnings', {
       headers: { Authorization: `Bearer ${instructorToken}` },
@@ -349,15 +365,47 @@ export async function runPaymentsRegression() {
   });
 
   // ── 8. Payout Requests & Balance Guards ─────────────────────────────
-  await test('Instructor payout request exceeding available balance is rejected (400)', async () => {
+  // Payouts need two-step verification (phase 2) and a code for a new destination (P-09).
+  const payoutBody = {
+    method: 'telebirr',
+    account_details: '0911223344',
+  };
+  async function requestPayout(amount) {
+    const send = (extra = {}) =>
+      req('POST', '/api/payments/instructor/payout-request', {
+        headers: { Authorization: `Bearer ${instructorToken}` },
+        body: { ...payoutBody, amount, ...extra },
+      });
+    const first = await send();
+    if (first.body?.code !== 'DESTINATION_CONFIRMATION_REQUIRED') return first;
+    const code = await setEmailedCode(instructor.email, 'payout_destination');
+    return send({ confirmation_code: code });
+  }
+
+  await test('Payouts need two-step verification (403 MFA_REQUIRED)', async () => {
     const res = await req('POST', '/api/payments/instructor/payout-request', {
       headers: { Authorization: `Bearer ${instructorToken}` },
-      body: {
-        amount: 999999, // far exceeds available balance
-        method: 'telebirr',
-        account_details: '0911223344',
-      },
+      body: { ...payoutBody, amount: 500 },
     });
+    assert(res.status === 403, `Expected 403, got ${res.status}`);
+    assert(res.body?.code === 'MFA_REQUIRED', `Expected MFA_REQUIRED, got ${res.body?.code}`);
+    instructorToken = (await enableTwoStep(BASE_URL, instructorToken)).accessToken;
+  });
+
+  await test('A new payout destination needs the emailed code (428)', async () => {
+    const res = await req('POST', '/api/payments/instructor/payout-request', {
+      headers: { Authorization: `Bearer ${instructorToken}` },
+      body: { ...payoutBody, amount: 500 },
+    });
+    assert(res.status === 428, `Expected 428, got ${res.status}`);
+    assert(
+      res.body?.code === 'DESTINATION_CONFIRMATION_REQUIRED',
+      `Expected DESTINATION_CONFIRMATION_REQUIRED, got ${res.body?.code}`,
+    );
+  });
+
+  await test('Instructor payout request exceeding available balance is rejected (400)', async () => {
+    const res = await requestPayout(999999);
     assert(
       res.status === 400,
       `Expected 400 Bad Request on overdraft, got ${res.status}`,
@@ -365,14 +413,7 @@ export async function runPaymentsRegression() {
   });
 
   await test('Instructor submits valid payout request within available balance (201)', async () => {
-    const res = await req('POST', '/api/payments/instructor/payout-request', {
-      headers: { Authorization: `Bearer ${instructorToken}` },
-      body: {
-        amount: 500, // within available balance (~850 ETB net)
-        method: 'telebirr',
-        account_details: '0911223344',
-      },
-    });
+    const res = await requestPayout(500);
     assert(
       [200, 201].includes(res.status),
       `Expected 200/201, got ${res.status}`,

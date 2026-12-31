@@ -12,6 +12,7 @@
 
 import { fileURLToPath } from 'url';
 import path from 'path';
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from './lib/admin.mjs';
 
 const args = process.argv.slice(2);
 const getArg = (flag, def) => {
@@ -102,8 +103,8 @@ export async function runStorageMonitoringRegression() {
   await test('Authenticate administrator via /auth/login', async () => {
     const res = await req('POST', '/auth/login', {
       body: {
-        email: 'dawitgebreegziabiher@outlook.com',
-        password: '12345678',
+        email: ADMIN_EMAIL,
+        password: ADMIN_PASSWORD,
       },
     });
     assert(res.status === 200, `Admin login failed: ${res.status}`);
@@ -141,7 +142,7 @@ export async function runStorageMonitoringRegression() {
     });
     assert(res.status === 400, `Expected 400 Bad Request, got ${res.status}`);
     assert(
-      res.body?.message?.includes('bucket must be "public" or "private"'),
+      String(res.body?.message).includes('bucket must be one of the following values: public, private'),
       'Expected bucket validation message',
     );
   });

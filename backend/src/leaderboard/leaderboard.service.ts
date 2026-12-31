@@ -446,8 +446,7 @@ export class LeaderboardService {
         SELECT c.instructor_id, COUNT(DISTINCT a.question_id)::int AS answered
         FROM lesson_answers a
         JOIN lesson_questions qn ON qn.id = a.question_id
-        JOIN course_lessons cl ON cl.id = qn.lesson_id
-        JOIN courses c ON c.id = cl.course_id
+        JOIN courses c ON c.id = qn.course_id
         JOIN instructor_profiles ip ON ip.id = c.instructor_id
         WHERE a.user_id = ip.user_id AND qn.user_id <> ip.user_id
           AND ${this.window('a.created_at', bounds)}

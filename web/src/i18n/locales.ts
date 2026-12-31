@@ -6,6 +6,19 @@ export const locales = ['en', 'am', 'om', 'ti', 'ar', 'fr', 'es', 'de'] as const
 export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = 'en';
 
+/**
+ * Languages whose translation is complete (platform checklist part 6). Only these get
+ * hreflang links and sitemap entries; the others are marked "partly translated" in the
+ * language menu, and the words they lack show in English. `npm run i18n:check` fails when
+ * one of these is missing a message, except the admin console, which stays in English.
+ * Add a language here once its catalogue is complete and a native speaker has reviewed it.
+ */
+export const completeLocales: readonly Locale[] = ['en', 'am'];
+
+export function isComplete(locale: Locale): boolean {
+  return completeLocales.includes(locale);
+}
+
 /** Languages written right to left. */
 export const rtlLocales: readonly Locale[] = ['ar'];
 

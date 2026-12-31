@@ -18,9 +18,11 @@ export class CreateQuestionDto {
   @IsNotEmpty()
   question: string;
 
-  @ApiProperty({ enum: ['multiple_choice', 'true_false', 'text'] })
-  @IsIn(['multiple_choice', 'true_false', 'text'])
-  type: 'multiple_choice' | 'true_false' | 'text';
+  @ApiProperty({
+    enum: ['multiple_choice', 'multiple_select', 'true_false', 'text'],
+  })
+  @IsIn(['multiple_choice', 'multiple_select', 'true_false', 'text'])
+  type: 'multiple_choice' | 'multiple_select' | 'true_false' | 'text';
 
   @ApiPropertyOptional({
     description: 'Options array for multiple_choice and true_false',

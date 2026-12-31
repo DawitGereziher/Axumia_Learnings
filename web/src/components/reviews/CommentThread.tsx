@@ -166,7 +166,7 @@ export default function CommentThread({ reviewId, onCommentCountChange }: Commen
             alignItems: 'center',
             justifyContent: 'center',
             fontSize: '0.9rem',
-            color: '#9ca3af',
+            color: 'var(--text-muted)',
             flexShrink: 0,
           }}
         >
@@ -175,24 +175,24 @@ export default function CommentThread({ reviewId, onCommentCountChange }: Commen
         <div style={{ flex: 1 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
             <div>
-              <span style={{ fontWeight: 600, color: '#e2e8f0', fontSize: '0.9rem' }}>
+              <span style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.9rem' }}>
                 {comment.user.first_name} {comment.user.last_name}
               </span>
-              <span style={{ color: '#64748b', fontSize: '0.8rem', marginInlineStart: '0.5rem' }}>
+              <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginInlineStart: '0.5rem' }}>
                 {format.dateTime(new Date(comment.created_at), { dateStyle: 'medium' })}
               </span>
             </div>
           </div>
-          <div style={{ color: '#9ca3af', fontSize: '0.9rem', lineHeight: 1.5, marginBottom: '0.5rem' }}>
+          <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.5, marginBottom: '0.5rem' }}>
             {comment.comment}
           </div>
-          <div style={{ display: 'flex', gap: '1rem', fontSize: '0.8rem', color: '#64748b' }}>
+          <div style={{ display: 'flex', gap: '1rem', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
             <button
               onClick={() => handleVoteHelpful(comment.id)}
               style={{
                 background: 'none',
                 border: 'none',
-                color: '#64748b',
+                color: 'var(--text-muted)',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
@@ -207,7 +207,7 @@ export default function CommentThread({ reviewId, onCommentCountChange }: Commen
                 style={{
                   background: 'none',
                   border: 'none',
-                  color: '#64748b',
+                  color: 'var(--text-muted)',
                   cursor: 'pointer',
                 }}
               >
@@ -229,8 +229,8 @@ export default function CommentThread({ reviewId, onCommentCountChange }: Commen
                   padding: '0.5rem',
                   borderRadius: 6,
                   border: '1px solid #374151',
-                  background: '#18181b',
-                  color: '#fff',
+                  background: 'var(--bg-surface)',
+                  color: 'var(--text-primary)',
                   fontSize: '0.85rem',
                   resize: 'vertical',
                   marginBottom: '0.5rem',
@@ -286,7 +286,7 @@ export default function CommentThread({ reviewId, onCommentCountChange }: Commen
 
   return (
     <div style={{ marginTop: '1.5rem' }}>
-      <h4 style={{ fontWeight: 600, color: '#e2e8f0', marginBottom: '1rem', fontSize: '1.1rem' }}>
+      <h4 style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: '1rem', fontSize: '1.1rem' }}>
         {t('comments', { commentsCount: comments.length })}
       </h4>
 
@@ -296,7 +296,7 @@ export default function CommentThread({ reviewId, onCommentCountChange }: Commen
           border: '1px solid rgba(239,68,68,0.3)',
           borderRadius: 8,
           padding: '0.75rem',
-          color: '#fca5a5',
+          color: 'var(--error)',
           marginBottom: '1rem',
           fontSize: '0.9rem',
         }}>
@@ -316,8 +316,8 @@ export default function CommentThread({ reviewId, onCommentCountChange }: Commen
             padding: '0.75rem',
             borderRadius: 8,
             border: '1px solid #374151',
-            background: '#18181b',
-            color: '#fff',
+            background: 'var(--bg-surface)',
+            color: 'var(--text-primary)',
             fontSize: '0.9rem',
             resize: 'vertical',
             marginBottom: '0.5rem',
@@ -340,11 +340,11 @@ export default function CommentThread({ reviewId, onCommentCountChange }: Commen
 
       {/* Comments List */}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '1rem', color: '#64748b' }}>
+        <div style={{ textAlign: 'center', padding: '1rem', color: 'var(--text-muted)' }}>
           {t('loadingComments')}
         </div>
       ) : comments.length === 0 ? (
-        <div className="glass" style={{ padding: '1.5rem', borderRadius: 8, textAlign: 'center', color: '#64748b' }}>
+        <div className="glass" style={{ padding: '1.5rem', borderRadius: 8, textAlign: 'center', color: 'var(--text-muted)' }}>
           {t('noCommentsYetBe')}
         </div>
       ) : (

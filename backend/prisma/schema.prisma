@@ -38,6 +38,8 @@ model User {
   updated_at             DateTime  @default(now()) @updatedAt @db.Timestamptz
   /// BCP 47 language the learner chose (phase 6); null = follow the browser or device
   locale                 String?   @db.VarChar(16)
+  /// Admin console areas this admin is limited to (support, kyc, finance, content); empty = all (part 9)
+  admin_areas            String[]  @default([])
   /// IANA time zone for reminders and display (phase 6); null = follow the device
   time_zone              String?   @db.VarChar(64)
   /// gregory | ethiopic (CHECK constraint in the migration)
@@ -87,6 +89,9 @@ model User {
   privacyRequests           PrivacyRequest[]
   notifications             Notification[]
   leaderboardPreference     LeaderboardPreference?
+  notificationSetting       NotificationSetting?
+  pushDevices               PushDevice[]
+  lessonNotes               LessonNote[]
 
   @@index([deletion_scheduled_for])
   @@map("users")
@@ -324,24 +329,27 @@ model Category {
 }
 
 model Course {
-  id            String            @id @default(uuid()) @db.Uuid
-  instructor_id String            @db.Uuid
-  instructor    InstructorProfile @relation(fields: [instructor_id], references: [id], onDelete: Cascade)
-  category_id   String?           @db.Uuid
-  category      Category?         @relation(fields: [category_id], references: [id])
+  id            String                   @id @default(uuid()) @db.Uuid
+  instructor_id String                   @db.Uuid
+  instructor    InstructorProfile        @relation(fields: [instructor_id], references: [id], onDelete: Cascade)
+  category_id   String?                  @db.Uuid
+  category      Category?                @relation(fields: [category_id], references: [id])
   title         String
-  slug          String            @unique
+  slug          String                   @unique
   description   String?
-  price         Decimal           @db.Decimal(10, 2)
-  currency      String            @default("ETB")
+  price         Decimal                  @db.Decimal(10, 2)
+  currency      String                   @default("ETB")
   thumbnail     String? // S3 key or external URL
-  status        String            @default("draft") // draft | published | archived
-  level         String            @default("beginner") // beginner | intermediate | advanced
-  language      String            @default("am") // am | en
+  status        String                   @default("draft") // draft | published | archived
+  level         String                   @default("beginner") // beginner | intermediate | advanced
+  language      String                   @default("am") // am | en
   tags          String[]
-  search_vector String? // Postgres tsvector (managed by trigger)
-  created_at    DateTime          @default(now()) @db.Timestamptz
-  updated_at    DateTime          @updatedAt @db.Timestamptz
+  /// Full-text search document: title, tags, objectives and description in English (stemmed)
+  /// and as-written words (Amharic, Afaan Oromo, Tigrinya). Kept current by the trigger in
+  /// migration 20261227000000_course_search; never written by the app.
+  search_vector Unsupported("tsvector")?
+  created_at    DateTime                 @default(now()) @db.Timestamptz
+  updated_at    DateTime                 @updatedAt @db.Timestamptz
 
   // New organization fields
   estimated_hours     Int? // Total estimated course duration
@@ -371,7 +379,13 @@ model Course {
   purchases          CoursePurchase[]
   courseReviews      CourseReview[]
   wishlists          Wishlist[]
+  questions          LessonQuestion[]
 
+  @@index([status, created_at(sort: Desc)])
+  @@index([category_id])
+  @@index([instructor_id])
+  @@index([search_vector], type: Gin)
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "courses_title_trgm_idx")
   @@map("courses")
 }
 
@@ -392,6 +406,12 @@ model CourseLesson {
   // Video specific fields
   video_key        String? // S3 key for direct upload
   hls_key          String? // S3 key for transcoded HLS
+  /// Transcoding of an uploaded video into HLS (part 17): queued | processing | ready | failed
+  transcode_status String? @db.VarChar(20)
+  transcode_error  String? @db.VarChar(500)
+  /// The video_key the HLS was made from, so a newer upload never shows an older video
+  transcoded_from  String?
+  poster_key       String?
   youtube_video_id String? // YouTube video ID (encrypted)
   duration_s       Int? // seconds
 
@@ -421,6 +441,7 @@ model CourseLesson {
   progress         LessonProgress[]
   materials        LessonMaterial[]
   questions        LessonQuestion[]
+  notes            LessonNote[]
   quiz             Quiz? // one optional quiz per lesson
   ltiResourceLinks LtiResourceLink[]
   packageLaunches  PackageLaunch[]
@@ -607,6 +628,8 @@ model Booking {
   session_ended_at    DateTime?         @db.Timestamptz
   session_duration_m  Int? // actual duration in minutes (computed from events)
   session_flag        String? // null | "short_session" | "early_end" | "no_start" | "unmonitored"
+  /// Times the student moved the session to another slot (part 24); capped by the service
+  reschedule_count    Int               @default(0)
   created_at          DateTime          @default(now()) @db.Timestamptz
   updated_at          DateTime          @updatedAt @db.Timestamptz
 
@@ -969,12 +992,20 @@ model HelpSession {
   session_ended_at    DateTime?         @db.Timestamptz
   session_duration_m  Int? // actual duration in minutes (computed from events)
   session_flag        String? // null | "short_session" | "early_end" | "no_start" | "unmonitored"
+  // ── Disputes (part 25) ──────────────────────────────────
+  dispute_reason      String?           @db.VarChar(2000)
+  disputed_at         DateTime?         @db.Timestamptz
+  helper_response     String?           @db.VarChar(2000)
+  /// What the admin decided and why, shown to both sides
+  resolution_note     String?           @db.VarChar(1000)
+  resolved_at         DateTime?         @db.Timestamptz
   created_at          DateTime          @default(now()) @db.Timestamptz
   updated_at          DateTime          @updatedAt @db.Timestamptz
 
   transaction   Transaction?
   sessionEvents SessionEvent[]
   sessionReview SessionReview?
+  evidence      HelpDisputeEvidence[]
 
   @@index([status, helper_completed_at])
   @@map("help_sessions")
@@ -1214,20 +1245,29 @@ model ReconciliationItem {
 // Per-Lesson Q&A System
 // ─────────────────────────────────────────────────────────────────────────────
 model LessonQuestion {
-  id         String       @id @default(uuid()) @db.Uuid
-  lesson_id  String       @db.Uuid
-  lesson     CourseLesson @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
-  user_id    String       @db.Uuid
-  user       User         @relation(fields: [user_id], references: [id])
-  title      String
-  details    String
-  upvotes    Int          @default(0)
-  created_at DateTime     @default(now()) @db.Timestamptz
-  updated_at DateTime     @updatedAt @db.Timestamptz
+  id            String        @id @default(uuid()) @db.Uuid
+  /// Every question belongs to a course; a lesson only when it is about one (part 23)
+  course_id     String        @db.Uuid
+  course        Course        @relation(fields: [course_id], references: [id], onDelete: Cascade)
+  lesson_id     String?       @db.Uuid
+  lesson        CourseLesson? @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
+  user_id       String        @db.Uuid
+  user          User          @relation(fields: [user_id], references: [id])
+  title         String
+  details       String
+  upvotes       Int           @default(0)
+  /// Hidden by the course's instructor or an admin; only they and the author still see it
+  is_hidden     Boolean       @default(false)
+  hidden_reason String?       @db.VarChar(300)
+  edited_at     DateTime?     @db.Timestamptz
+  created_at    DateTime      @default(now()) @db.Timestamptz
+  updated_at    DateTime      @updatedAt @db.Timestamptz
 
   answers     LessonAnswer[]
   upvoteVotes LessonQuestionUpvote[]
 
+  @@index([course_id, created_at])
+  @@index([lesson_id])
   @@map("lesson_questions")
 }
 
@@ -1246,15 +1286,19 @@ model LessonQuestionUpvote {
 }
 
 model LessonAnswer {
-  id          String         @id @default(uuid()) @db.Uuid
-  question_id String         @db.Uuid
-  question    LessonQuestion @relation(fields: [question_id], references: [id], onDelete: Cascade)
-  user_id     String         @db.Uuid
-  user        User           @relation(fields: [user_id], references: [id])
-  answer      String
-  is_accepted Boolean        @default(false)
-  created_at  DateTime       @default(now()) @db.Timestamptz
+  id            String         @id @default(uuid()) @db.Uuid
+  question_id   String         @db.Uuid
+  question      LessonQuestion @relation(fields: [question_id], references: [id], onDelete: Cascade)
+  user_id       String         @db.Uuid
+  user          User           @relation(fields: [user_id], references: [id])
+  answer        String
+  is_accepted   Boolean        @default(false)
+  is_hidden     Boolean        @default(false)
+  hidden_reason String?        @db.VarChar(300)
+  edited_at     DateTime?      @db.Timestamptz
+  created_at    DateTime       @default(now()) @db.Timestamptz
 
+  @@index([question_id])
   @@map("lesson_answers")
 }
 
@@ -1352,6 +1396,10 @@ model QuizAttempt {
   option_orders  Json?
   // Answer key copied at start, so later edits do not change this attempt's grade
   answer_key     Json?
+  // { questionId: answer as shown } saved while the attempt is open, so a reload or a lost
+  // connection keeps them; graded if time runs out before the learner submits (part 19)
+  saved_answers  Json?
+  saved_at       DateTime? @db.Timestamptz
 
   score        Int? // 0–100 percentage, rounded down; null while in progress
   passed       Boolean?
@@ -1901,11 +1949,50 @@ model Notification {
   body       String
   /// Path inside the web app (e.g. /dashboard/bookings), never an outside address
   link       String?   @db.VarChar(500)
+  /// Values for the message template of `type` (notifications/catalog), so the inbox can show
+  /// the entry in the reader's current language; title and body are the English fallback
+  params     Json?
   read_at    DateTime? @db.Timestamptz
   created_at DateTime  @default(now()) @db.Timestamptz
 
   @@index([user_id, created_at])
   @@map("notifications")
+}
+
+/// What a person wants to hear about, and how (platform checklist part 8). No row means the
+/// defaults: every email and push on, no digest. Account and security messages (codes, password,
+/// payout account changes, deletion) are always sent and can't be turned off.
+model NotificationSetting {
+  user_id        String    @id @db.Uuid
+  user           User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  /// Categories (notifications/catalog: bookings, payments, payouts, courses, help) with email off
+  email_off      String[]  @default([])
+  /// Categories with push notifications off
+  push_off       String[]  @default([])
+  /// off | daily | weekly: one email listing unread inbox entries
+  digest         String    @default("off") @db.VarChar(10)
+  last_digest_at DateTime? @db.Timestamptz
+  updated_at     DateTime  @updatedAt @db.Timestamptz
+
+  @@index([digest])
+  @@map("notification_settings")
+}
+
+/// A phone or browser that can receive push notifications (Firebase Cloud Messaging token).
+model PushDevice {
+  id           String   @id @default(uuid()) @db.Uuid
+  user_id      String   @db.Uuid
+  user         User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  /// FCM registration token; unique, since a phone that changes account moves its token
+  token        String   @unique @db.VarChar(512)
+  /// android | ios | web
+  platform     String   @db.VarChar(10)
+  locale       String?  @db.VarChar(16)
+  created_at   DateTime @default(now()) @db.Timestamptz
+  last_seen_at DateTime @default(now()) @db.Timestamptz
+
+  @@index([user_id])
+  @@map("push_devices")
 }
 
 /// Newsletter list kept in our own database (NEWSLETTER_PROVIDER=none).
@@ -1922,4 +2009,185 @@ model NewsletterSubscriber {
   updated_at        DateTime  @default(now()) @updatedAt @db.Timestamptz
 
   @@map("newsletter_subscribers")
+}
+
+/// A learner's own notes on a lesson, kept on the server so they follow them between the web
+/// and the phone (platform checklist part 18). Only the learner reads them.
+model LessonNote {
+  id         String       @id @default(uuid()) @db.Uuid
+  user_id    String       @db.Uuid
+  user       User         @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  lesson_id  String       @db.Uuid
+  lesson     CourseLesson @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
+  course_id  String       @db.Uuid
+  body       String
+  created_at DateTime     @default(now()) @db.Timestamptz
+  updated_at DateTime     @updatedAt @db.Timestamptz
+
+  @@unique([user_id, lesson_id])
+  @@index([user_id, course_id])
+  @@map("lesson_notes")
+}
+
+/// A file the student or helper adds to a disputed help session (platform checklist part 25),
+/// kept in private storage and shown to the two of them and to admins.
+model HelpDisputeEvidence {
+  id           String      @id @default(uuid()) @db.Uuid
+  session_id   String      @db.Uuid
+  session      HelpSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
+  uploaded_by  String      @db.Uuid
+  storage_key  String      @db.VarChar(300)
+  filename     String      @db.VarChar(200)
+  content_type String      @db.VarChar(60)
+  size_bytes   Int
+  note         String?     @db.VarChar(500)
+  created_at   DateTime    @default(now()) @db.Timestamptz
+
+  @@index([session_id])
+  @@map("help_dispute_evidence")
+}
+
+/// A private conversation between two people about one course, booking or help request
+/// (platform checklist part 26). user_a_id sorts before user_b_id, so a pair has one
+/// conversation per context.
+model Conversation {
+  id              String          @id @default(uuid()) @db.Uuid
+  context_type    String          @db.VarChar(20)
+  context_id      String          @db.Uuid
+  user_a_id       String          @db.Uuid
+  user_b_id       String          @db.Uuid
+  started_by      String          @db.Uuid
+  last_message_at DateTime?       @db.Timestamptz
+  a_last_read_at  DateTime?       @db.Timestamptz
+  b_last_read_at  DateTime?       @db.Timestamptz
+  created_at      DateTime        @default(now()) @db.Timestamptz
+  messages        DirectMessage[]
+
+  @@unique([context_type, context_id, user_a_id, user_b_id])
+  @@index([user_a_id, last_message_at])
+  @@index([user_b_id, last_message_at])
+  @@map("conversations")
+}
+
+model DirectMessage {
+  id              String                @id @default(uuid()) @db.Uuid
+  conversation_id String                @db.Uuid
+  conversation    Conversation          @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+  sender_id       String                @db.Uuid
+  body            String                @db.VarChar(4000)
+  /// Set when the sender deletes it or an admin removes it after a report; the text is cleared
+  removed_at      DateTime?             @db.Timestamptz
+  removed_by      String?               @db.VarChar(10)
+  created_at      DateTime              @default(now()) @db.Timestamptz
+  reports         DirectMessageReport[]
+
+  @@index([conversation_id, created_at])
+  @@index([sender_id, created_at])
+  @@map("direct_messages")
+}
+
+model DirectMessageReport {
+  id          String        @id @default(uuid()) @db.Uuid
+  message_id  String        @db.Uuid
+  message     DirectMessage @relation(fields: [message_id], references: [id], onDelete: Cascade)
+  reporter_id String        @db.Uuid
+  reason      String        @db.VarChar(30)
+  details     String?       @db.VarChar(1000)
+  status      String        @default("pending") @db.VarChar(20)
+  decided_by  String?       @db.Uuid
+  decided_at  DateTime?     @db.Timestamptz
+  created_at  DateTime      @default(now()) @db.Timestamptz
+
+  @@unique([message_id, reporter_id])
+  @@index([status, created_at])
+  @@map("direct_message_reports")
+}
+
+/// One person stops another from messaging them. Either side can still read old messages.
+model UserBlock {
+  blocker_id String   @db.Uuid
+  blocked_id String   @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz
+
+  @@id([blocker_id, blocked_id])
+  @@index([blocked_id])
+  @@map("user_blocks")
+}
+
+/// A company, school or other group that gives its people courses (platform checklist part 33).
+/// A platform admin sets it up with a number of seats and the courses it may hand out.
+model Organisation {
+  id         String   @id @default(uuid()) @db.Uuid
+  name       String   @db.VarChar(120)
+  seat_limit Int
+  /// active | suspended
+  status     String   @default("active") @db.VarChar(20)
+  created_by String   @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz
+
+  members     OrgMember[]
+  invites     OrgInvite[]
+  courses     OrgCourse[]
+  enrollments OrgEnrollment[]
+
+  @@map("organisations")
+}
+
+model OrgMember {
+  org_id    String       @db.Uuid
+  org       Organisation @relation(fields: [org_id], references: [id], onDelete: Cascade)
+  user_id   String       @db.Uuid
+  /// owner | admin | member
+  role      String       @db.VarChar(10)
+  joined_at DateTime     @default(now()) @db.Timestamptz
+
+  @@id([org_id, user_id])
+  @@index([user_id])
+  @@map("org_members")
+}
+
+model OrgInvite {
+  id          String       @id @default(uuid()) @db.Uuid
+  org_id      String       @db.Uuid
+  org         Organisation @relation(fields: [org_id], references: [id], onDelete: Cascade)
+  email       String       @db.VarChar(254)
+  role        String       @db.VarChar(10)
+  /// SHA-256 of the link's token; the token itself is only in the email
+  token_hash  String       @unique @db.VarChar(64)
+  invited_by  String       @db.Uuid
+  expires_at  DateTime     @db.Timestamptz
+  accepted_at DateTime?    @db.Timestamptz
+  revoked_at  DateTime?    @db.Timestamptz
+  created_at  DateTime     @default(now()) @db.Timestamptz
+
+  @@index([org_id, email])
+  @@map("org_invites")
+}
+
+/// A course the organisation may hand out to its members.
+model OrgCourse {
+  org_id     String       @db.Uuid
+  org        Organisation @relation(fields: [org_id], references: [id], onDelete: Cascade)
+  course_id  String       @db.Uuid
+  added_by   String       @db.Uuid
+  created_at DateTime     @default(now()) @db.Timestamptz
+
+  @@id([org_id, course_id])
+  @@map("org_courses")
+}
+
+/// Course access an organisation gave. Recorded only when the organisation created or restored
+/// the enrolment, so taking it away never removes a course someone paid for themselves.
+model OrgEnrollment {
+  org_id      String       @db.Uuid
+  org         Organisation @relation(fields: [org_id], references: [id], onDelete: Cascade)
+  user_id     String       @db.Uuid
+  course_id   String       @db.Uuid
+  purchase_id String       @db.Uuid
+  assigned_by String       @db.Uuid
+  created_at  DateTime     @default(now()) @db.Timestamptz
+
+  @@id([org_id, user_id, course_id])
+  @@index([purchase_id])
+  @@map("org_enrollments")
 }

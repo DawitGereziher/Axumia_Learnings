@@ -1,4 +1,5 @@
 import { Processor, WorkerHost, InjectQueue } from '@nestjs/bullmq';
+import { workerOptions } from '../config/app-role';
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Job, Queue } from 'bullmq';
 import { QUEUE_HELP_SESSIONS } from '../queue/queue.constants';
@@ -6,7 +7,7 @@ import { FINANCE_JOBS } from '../finance/finance.constants';
 import { HelpRequestsService } from './help-requests.service';
 
 /** Consumer of the `help-sessions` queue: confirms sessions the student left unanswered. */
-@Processor(QUEUE_HELP_SESSIONS)
+@Processor(QUEUE_HELP_SESSIONS, workerOptions())
 export class HelpSessionsProcessor extends WorkerHost {
   private readonly logger = new Logger(HelpSessionsProcessor.name);
 

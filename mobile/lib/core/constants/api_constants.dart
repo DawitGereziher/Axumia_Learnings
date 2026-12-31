@@ -5,6 +5,9 @@ class ApiConstants {
   /// Set for release builds: flutter build apk --dart-define=API_BASE_URL=https://api.example.com
   static const String _configuredBaseUrl = String.fromEnvironment('API_BASE_URL');
 
+  /// API_BASE_URL as given at build time, empty when not set (see AppConfig.releaseProblems).
+  static String get configuredBaseUrl => _configuredBaseUrl;
+
   // Uses API_BASE_URL when given, otherwise the local development host
   static String get baseUrl {
     if (_configuredBaseUrl.isNotEmpty) return _configuredBaseUrl;
@@ -21,15 +24,20 @@ class ApiConstants {
   /// The web app, for pages the phone opens in the browser (privacy settings, legal texts).
   /// Set for release builds: --dart-define=WEB_BASE_URL=https://app.example.com
   static const String _configuredWebUrl = String.fromEnvironment('WEB_BASE_URL');
+
+  /// WEB_BASE_URL as given at build time, empty when not set.
+  static String get configuredWebUrl => _configuredWebUrl;
   static String get webBaseUrl {
     if (_configuredWebUrl.isNotEmpty) return _configuredWebUrl;
     if (!kIsWeb && Platform.isAndroid) return 'http://10.0.2.2:3001';
     return 'http://localhost:3001';
   }
 
-  // Cloudflare R2 Public Media Domain
-  static const String r2PublicDomain =
-      'https://pub-690cc2b08ff243269c59174e79778c39.r2.dev';
+  /// Public media (course thumbnails). Set per environment with MEDIA_BASE_URL.
+  static const String r2PublicDomain = String.fromEnvironment(
+    'MEDIA_BASE_URL',
+    defaultValue: 'https://pub-690cc2b08ff243269c59174e79778c39.r2.dev',
+  );
 
   // ── Auth Endpoints ──────────────────────────────────────────────────────────
   static const String login = '/auth/login';
@@ -80,6 +88,15 @@ class ApiConstants {
   static String toggleLessonComplete(String lessonId) => '/api/courses/lessons/$lessonId/toggle-complete';
   /// The address to play or open a lesson (signed for uploaded files).
   static String lessonVideoUrl(String lessonId) => '/api/courses/lessons/$lessonId/video-url';
+  /// The learner's own note on a lesson, the same one the website shows (GET and PUT).
+  static String lessonNote(String lessonId) => '/api/courses/lessons/$lessonId/note';
+  // Lesson Q&A (part 23)
+  static String lessonQuestions(String lessonId) => '/api/courses/lessons/$lessonId/questions';
+  static String questionAnswers(String questionId) => '/api/courses/questions/$questionId/answers';
+  static String questionUpvote(String questionId) => '/api/courses/questions/$questionId/upvote';
+  static String acceptAnswer(String answerId) => '/api/courses/answers/$answerId/accept';
+  static String qaQuestion(String questionId) => '/api/courses/questions/$questionId';
+  static String qaAnswer(String answerId) => '/api/courses/answers/$answerId';
 
   // ── Review Endpoints ────────────────────────────────────────────────────────
   /// GET lists a course's reviews (public); POST writes one (buyers only).
@@ -123,6 +140,9 @@ class ApiConstants {
   /// Starts a server-timed attempt, or resumes the open one (phase 4).
   static String startQuizAttempt(String quizId) => '/api/quizzes/$quizId/attempts';
   static String submitQuizAttempt(String quizId) => '/api/quizzes/$quizId/attempt';
+  /// Answers given so far on an open attempt (PUT); graded if time runs out first.
+  static String saveQuizAnswers(String quizId, String attemptId) =>
+      '/api/quizzes/$quizId/attempts/$attemptId/answers';
   static String myQuizAttempts(String quizId) => '/api/quizzes/$quizId/attempts/mine';
 
   // ── 1-on-1 Tutoring & Booking Endpoints ─────────────────────────────────────
@@ -154,4 +174,14 @@ class ApiConstants {
   static const String transactions = '/api/payments/transactions';
   static const String earnings = '/api/payments/instructor/earnings';
   static const String requestPayout = '/api/payments/instructor/payout-request';
+
+  // ── Private messages (platform checklist part 26) ──────────────────────────
+  static const String conversations = '/api/messages/conversations';
+  static const String messagesUnread = '/api/messages/unread-count';
+  static String conversation(String id) => '/api/messages/conversations/$id';
+  static String conversationMessages(String id) => '/api/messages/conversations/$id/messages';
+  static String conversationRead(String id) => '/api/messages/conversations/$id/read';
+  static String message(String id) => '/api/messages/$id';
+  static String reportMessage(String id) => '/api/messages/$id/report';
+  static String blockUser(String userId) => '/api/messages/blocks/$userId';
 }

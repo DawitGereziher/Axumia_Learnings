@@ -32,28 +32,28 @@ function jsonInit(method: string, body?: object): RequestInit {
 }
 
 const panel: React.CSSProperties = {
-  background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 16, overflow: 'hidden',
+  background: 'var(--card-bg)', border: '1px solid var(--card-border)', borderRadius: 16, overflow: 'hidden',
 };
 const row: React.CSSProperties = {
   padding: '0.9rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.04)',
   display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between',
 };
 const empty: React.CSSProperties = {
-  padding: '3rem', textAlign: 'center', background: 'rgba(15,23,42,0.5)', borderRadius: 16,
-  border: '1px solid rgba(255,255,255,0.07)', color: '#64748b',
+  padding: '3rem', textAlign: 'center', background: 'var(--card-bg)', borderRadius: 16,
+  border: '1px solid var(--card-border)', color: 'var(--text-muted)',
 };
 const input: React.CSSProperties = {
-  padding: '0.65rem 0.9rem', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)',
-  borderRadius: 10, color: '#f8fafc', outline: 'none', fontSize: '0.88rem',
+  padding: '0.65rem 0.9rem', background: 'var(--overlay-1)', border: '1px solid var(--card-border)',
+  borderRadius: 10, color: 'var(--text-primary)', outline: 'none', fontSize: '0.88rem',
 };
-const label: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: '0.3rem', fontSize: '0.75rem', color: '#94a3b8', fontWeight: 600 };
+const label: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: '0.3rem', fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 600 };
 
 function btn(kind: 'ok' | 'warn' | 'danger' | 'plain'): React.CSSProperties {
   const map = {
     ok: { background: '#10b981', border: 'none', color: '#fff' },
-    warn: { background: 'rgba(245,158,11,0.2)', border: '1px solid rgba(245,158,11,0.4)', color: '#f59e0b' },
-    danger: { background: 'rgba(239,68,68,0.2)', border: '1px solid rgba(239,68,68,0.4)', color: '#ef4444' },
-    plain: { background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: '#94a3b8' },
+    warn: { background: 'rgba(245,158,11,0.2)', border: '1px solid rgba(245,158,11,0.4)', color: 'var(--warning)' },
+    danger: { background: 'rgba(239,68,68,0.2)', border: '1px solid rgba(239,68,68,0.4)', color: 'var(--error)' },
+    plain: { background: 'var(--overlay-1)', border: '1px solid var(--card-border)', color: 'var(--text-secondary)' },
   } as const;
   return { ...map[kind], padding: '0.4rem 0.75rem', borderRadius: 8, fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer' };
 }
@@ -173,7 +173,7 @@ export function RefundsPanel({ showToast }: { showToast: Toast }) {
       </form>
 
       <div style={{ marginBottom: '1rem' }}>
-        <select aria-label={t('filterByStatus')} value={status} onChange={(e) => setStatus(e.target.value)} style={{ ...input, background: '#0f172a' }}>
+        <select aria-label={t('filterByStatus')} value={status} onChange={(e) => setStatus(e.target.value)} style={{ ...input, background: 'var(--card-bg)' }}>
           <option value="">{t('allStatuses')}</option>
           <option value="pending">{t('refundStatus.pending')}</option>
           <option value="succeeded">{t('refundStatus.succeeded')}</option>
@@ -188,13 +188,13 @@ export function RefundsPanel({ showToast }: { showToast: Toast }) {
           {rows.map((r) => (
             <div key={r.id} style={row}>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 800, color: '#d4af37' }}>{Number(r.amount).toLocaleString()} {r.currency}</div>
-                <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>{r.reason}</div>
-                <div style={{ fontSize: '0.72rem', color: '#64748b', fontFamily: 'monospace' }}>{r.transaction_id}</div>
-                {r.failure_reason && <div style={{ fontSize: '0.78rem', color: '#fca5a5' }}>{r.failure_reason}</div>}
+                <div style={{ fontWeight: 800, color: 'var(--gold)' }}>{Number(r.amount).toLocaleString()} {r.currency}</div>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{r.reason}</div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontFamily: 'monospace' }}>{r.transaction_id}</div>
+                {r.failure_reason && <div style={{ fontSize: '0.78rem', color: 'var(--error)' }}>{r.failure_reason}</div>}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <span style={{ fontSize: '0.75rem', color: '#64748b' }}>{format.dateTime(new Date(r.created_at), { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{format.dateTime(new Date(r.created_at), { dateStyle: 'medium', timeStyle: 'short' })}</span>
                 <span style={{ fontSize: '0.75rem', fontWeight: 700, color: r.status === 'succeeded' ? '#34d399' : r.status === 'failed' ? '#ef4444' : '#f59e0b' }}>
                   {t.has(`refundStatus.${r.status}`) ? t(`refundStatus.${r.status}`) : r.status}
                 </span>
@@ -284,18 +284,18 @@ export function ReviewReportsPanel({ showToast }: { showToast: Toast }) {
           {rows.map((r) => (
             <div key={r.id} style={{ ...row, alignItems: 'flex-start' }}>
               <div style={{ flex: '1 1 320px', minWidth: 0 }}>
-                <div style={{ fontSize: '0.75rem', color: '#f59e0b', fontWeight: 700, textTransform: 'uppercase' }}>{r.reason}</div>
-                {r.description && <div style={{ fontSize: '0.82rem', color: '#cbd5e1', marginTop: '0.2rem' }}>{r.description}</div>}
-                <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.2rem' }}>
+                <div style={{ fontSize: '0.75rem', color: 'var(--warning)', fontWeight: 700, textTransform: 'uppercase' }}>{r.reason}</div>
+                {r.description && <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>{r.description}</div>}
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
                   {t('reportedBy', { name: name(r.reporter) })} · {format.dateTime(new Date(r.created_at), { dateStyle: 'medium' })}
                 </div>
                 {r.review && (
-                  <div style={{ marginTop: '0.6rem', padding: '0.6rem 0.8rem', background: 'rgba(255,255,255,0.03)', borderRadius: 8, fontSize: '0.82rem', color: '#94a3b8' }}>
-                    <div style={{ fontWeight: 700, color: '#f8fafc' }}>
+                  <div style={{ marginTop: '0.6rem', padding: '0.6rem 0.8rem', background: 'var(--overlay-1)', borderRadius: 8, fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                    <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
                       {'★'.repeat(Math.max(0, Math.min(5, r.review.overall_rating)))} {r.review.title || ''}
                     </div>
                     {r.review.comment && <div style={{ marginTop: '0.25rem' }}>{r.review.comment}</div>}
-                    <div style={{ marginTop: '0.25rem', fontSize: '0.75rem', color: '#64748b' }}>
+                    <div style={{ marginTop: '0.25rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                       {t('reviewBy', { name: name(r.review.user), course: r.review.course?.title ?? '—' })}
                     </div>
                   </div>
@@ -376,7 +376,7 @@ export function BookingOutcomePanel({ showToast }: { showToast: Toast }) {
   return (
     <div>
       <Header title={t('bookingsTitle')} onRefresh={load} />
-      <p style={{ margin: '0 0 1rem', fontSize: '0.85rem', color: '#94a3b8' }}>{t('bookingsHelp')}</p>
+      <p style={{ margin: '0 0 1rem', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{t('bookingsHelp')}</p>
       {loading ? null : rows.length === 0 ? (
         <div style={empty}>{t('noConfirmedBookings')}</div>
       ) : (
@@ -385,7 +385,7 @@ export function BookingOutcomePanel({ showToast }: { showToast: Toast }) {
             <div key={b.id} style={row}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', fontSize: '0.85rem' }}>
                 <strong>{personName(b.instructor?.user)} · {personName(b.student)}</strong>
-                <span style={{ color: '#94a3b8' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>
                   {b.slot ? format.dateTime(new Date(b.slot.starts_at), { dateStyle: 'medium', timeStyle: 'short' }) : '—'}
                   {b.student?.email ? ` · ${b.student.email}` : ''}
                 </span>
@@ -466,8 +466,8 @@ export function HelpDisputesPanel({ showToast }: { showToast: Toast }) {
           {rows.map((r) => r.session && (
             <div key={r.id} style={{ ...row, alignItems: 'flex-start' }}>
               <div style={{ flex: '1 1 300px', minWidth: 0 }}>
-                <div style={{ fontWeight: 700, color: '#f8fafc' }}>{r.title}</div>
-                <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>
+                <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{r.title}</div>
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                   {r.student ? ([r.student.first_name, r.student.last_name].filter(Boolean).join(' ') || r.student.email) : '—'}
                   {r.session.actual_hours != null && ` · ${t('hours', { hours: Number(r.session.actual_hours) })}`}
                   {r.session.transaction && ` · ${Number(r.session.transaction.amount).toLocaleString()} ${r.session.transaction.currency}`}

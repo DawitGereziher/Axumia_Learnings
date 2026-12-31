@@ -8,7 +8,14 @@ import { PrismaService } from '../prisma/prisma.service';
 import { listZip, PackageError } from '../packages/zip-reader';
 import { makeZip } from '../packages/zip-writer';
 import { checkedQuestion, QuizService } from './quiz.service';
-import { exportFiles, importFiles, LIMITS, QtiError, QtiSkipped } from './qti';
+import {
+  exportFiles,
+  importFiles,
+  LIMITS,
+  QtiError,
+  QtiQuestion,
+  QtiSkipped,
+} from './qti';
 
 /** QTI files are small: 20 MB covers hundreds of items with feedback. */
 export const MAX_QTI_BYTES = 20 * 1024 * 1024;
@@ -37,7 +44,7 @@ export class QtiService {
       quiz.questions.map((q) => ({
         id: q.id,
         question: q.question,
-        type: q.type as 'multiple_choice' | 'true_false' | 'text',
+        type: q.type as QtiQuestion['type'],
         options: q.options,
         correct: q.correct,
         accepted_answers: q.accepted_answers,

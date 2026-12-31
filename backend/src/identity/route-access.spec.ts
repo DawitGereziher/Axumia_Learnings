@@ -40,6 +40,10 @@ const APPROVED_PUBLIC = [
   // Newsletter sign-up (rate-limited, same answer for every address) and unsubscribe by emailed token
   'POST /newsletter/subscribe',
   'POST /newsletter/unsubscribe',
+  'POST /notifications/unsubscribe',
+  // HLS playlists of lesson videos; the signed token in the path is the check (part 17)
+  'GET /content/hls/:lessonId/:token/master.m3u8',
+  'GET /content/hls/:lessonId/:token/:variant/index.m3u8',
   // LTI 1.3: the platform's browser calls these before any Axumia session exists (phase 5)
   'ALL /lti/login',
   'POST /lti/launch',
@@ -59,6 +63,10 @@ const APPROVED_PUBLIC = [
   // A parent or guardian answers from the emailed link; the token in the path is the credential (phase 7)
   'GET /privacy/guardian/:token',
   'POST /privacy/guardian/:token',
+  // An organisation invitation explains itself before sign-in (part 33)
+  'POST /organisations/invites/preview',
+  // Crash reports from the web and phone apps; a crash can happen before sign-in (part 7)
+  'POST /telemetry/client-errors',
   'GET /resources',
   'GET /reviews/sessions/booking/:bookingId',
   'GET /reviews/sessions/help/:helpSessionId',

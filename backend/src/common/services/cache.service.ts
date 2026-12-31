@@ -95,7 +95,7 @@ export class CacheService implements OnModuleInit, OnModuleDestroy {
       });
       stream.on('data', (keys: string[]) => {
         if (keys.length > 0) {
-          this.client.del(keys);
+          void this.client.del(keys).catch(() => undefined);
         }
       });
       await new Promise<void>((resolve, reject) => {
