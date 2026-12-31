@@ -1362,7 +1362,8 @@
       "examsImportHint": "slug፣ title፣ stream፣ subject፣ duration_min፣ question_count እና sections (እያንዳንዳቸው skill_slug እና count ያላቸው) ያሏቸው የንድፎች ዝርዝር። ያሉ slugዎች ይሻሻላሉ። docs/EXAMS.md ይመልከቱ።",
       "examsImport": "አስገባ",
       "examsJsonInvalid": "ይህ ትክክለኛ JSON አይደለም።",
-      "examsImported": "{created} ተጨምረዋል፣ {updated} ተሻሽለዋል።"
+      "examsImported": "{created} ተጨምረዋል፣ {updated} ተሻሽለዋል።",
+      "navInsights": "ሙከራዎች እና ድምሮች"
     },
     "paymentFailure": {
       "paymentUnsuccessful": "ክፍያው አልተሳካም",
@@ -4127,5 +4128,68 @@
     "void": "ደረሰኙን ሰርዝ",
     "deleteDraft": "ረቂቁን ሰርዝ",
     "voidPrompt": "ለምን?"
+  },
+  "recommendations": {
+    "title": "ለእርስዎ የተጠቆሙ",
+    "reviewDue": "{count, plural, one {# ክህሎት ለክለሳ ደርሷል} other {# ክህሎቶች ለክለሳ ደርሰዋል}}",
+    "practise": "የሚከብዱዎትን ክህሎቶች ይለማመዱ፦",
+    "aSkill": "አንድ ክህሎት",
+    "alsoTaken": "የኮርሶችዎ ተማሪዎች ቀጥለው ይህን ወስደዋል",
+    "popular": "በትምህርት ዘርፎችዎ ተወዳጅ"
+  },
+  "adminInsights": {
+    "flagsTitle": "የባህሪ ማብሪያዎች እና ሙከራዎች",
+    "flagsIntro": "ባህሪን ለአንዳንድ ሰዎች ያብሩ፣ ወይም የአንድን ነገር ሁለት ስሪቶች ያወዳድሩ። እያንዳንዱ ሰው ሁልጊዜ ተመሳሳይ መልስ ያገኛል። ከ18 ዓመት በታች የሆኑ ተማሪዎች ሁልጊዜ የሙከራውን የቁጥጥር ስሪት ያያሉ።",
+    "noFlags": "ገና የለም።",
+    "on": "በርቷል",
+    "off": "ጠፍቷል",
+    "rolloutLine": "ከ{audience} {pct}%",
+    "audience": {
+      "all": "ሁሉም ሰው",
+      "students": "ተማሪዎች",
+      "instructors": "አስተማሪዎች",
+      "adults": "አዋቂዎች"
+    },
+    "experimentLine": "ሙከራ፦ {versions}",
+    "edit": "አርትዕ",
+    "results": "ውጤቶች",
+    "editTitle": "አክል ወይም ቀይር",
+    "key": "ቁልፍ፣ ለምሳሌ new-home-page",
+    "description": "የሚሠራው",
+    "enabled": "በርቷል",
+    "rollout": "የሰዎች ድርሻ፣ ከ0 እስከ 100",
+    "audienceLabel": "ለማን",
+    "isExperiment": "ይህ ሙከራ ነው",
+    "versions": "ስሪቶች እና ክብደቶች፣ control መጀመሪያ፣ ለምሳሌ control:50, b:50",
+    "primaryMetric": "ስኬት የሚቆጠረው",
+    "metric": {
+      "lesson_completed": "ትምህርት ጨረሰ",
+      "course_enrolled": "በኮርስ ተመዘገበ",
+      "practice_answered": "ልምምድ መለሰ",
+      "mock_exam_finished": "የሙከራ ፈተና ጨረሰ"
+    },
+    "experimentNote": "ሙከራ ከጀመረ በኋላ ስሪቶቹ ሊቀየሩ አይችሉም። ከመጀመርዎ በፊት ስኬት ምን እንደሆነ ይወስኑ፣ ውጤቱንም ከማንበብዎ በፊት በቂ ሰዎችን ይጠብቁ።",
+    "save": "አስቀምጥ",
+    "saved": "ተቀምጧል።",
+    "resultsTitle": "የ{key} ውጤቶች",
+    "resultsNote": "በእያንዳንዱ ስሪት ውስጥ መጀመሪያ ካዩት በ{days} ቀናት ውስጥ እያንዳንዱን ነገር ያደረጉ ሰዎች ድርሻ። ከ0.05 በታች የሆነ p ዋጋ ከቁጥጥሩ ጋር ያለው ልዩነት በአጋጣሚ የመሆኑ ዕድል ዝቅተኛ ነው ማለት ነው።",
+    "notEnough": "ገና በቂ ሰዎች የሉም፦ ከመወሰንዎ በፊት በእያንዳንዱ ስሪት ቢያንስ {n} ሰዎችን ይጠብቁ።",
+    "version": "ስሪት",
+    "people": "ሰዎች",
+    "metricsTitle": "የዕለት ድምሮች",
+    "metricsIntro": "በየጠዋቱ ከመድረኩ የራሱ መዝገቦች በአዲስ አበባ ቀናት ይቆጠራሉ። የሚቀመጡት ድምሮች ብቻ ናቸው።",
+    "recompute": "ያለፉትን 30 ቀናት እንደገና ቁጠር",
+    "recomputed": "እንደገና ተቆጥሯል።",
+    "noMetrics": "ገና ድምር የለም። ከመጀመሪያው የጠዋት ሩጫ በኋላ ይታያሉ፣ ወይም አሁን ይቁጠሯቸው።",
+    "day": "ቀን",
+    "daily": {
+      "new_users": "አዲስ መለያዎች",
+      "active_learners": "ንቁ ተማሪዎች",
+      "enrolments": "ምዝገባዎች",
+      "lessons_completed": "የተጠናቀቁ ትምህርቶች",
+      "practice_answers": "የልምምድ መልሶች",
+      "mock_exams_finished": "የተጠናቀቁ የሙከራ ፈተናዎች",
+      "tutor_questions": "ለአጋዥ የቀረቡ ጥያቄዎች"
+    }
   }
 }

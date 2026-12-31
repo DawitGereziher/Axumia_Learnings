@@ -283,6 +283,24 @@ export const am: Catalog = {
     ],
     cta: { label: 'ግምገማውን ይመልከቱ', href: '/cohorts' },
   }),
+  learning_nudge: ({ course }) => ({
+    title: 'ካቆሙበት ይቀጥሉ',
+    body: `በ"${course}" ውስጥ ያሉበት ቦታ ተቀምጧል። ዛሬ ጥቂት ደቂቃዎች ይበቃሉ።`,
+    subject: 'ካቆሙበት ይቀጥሉ',
+    paragraphs: [
+      `"${course}"ን ጀምረዋል፣ ያሉበትም ቦታ ተቀምጧል። ዛሬ አጭር ትምህርት ወይም ጥቂት የልምምድ ጥያቄዎች የተማሩትን እንዲያስታውሱ ይረዳዎታል።`,
+    ],
+    cta: { label: 'ኮርሱን ቀጥል', href: '/my-courses' },
+  }),
+  org_stalled_digest: ({ org, count }) => ({
+    title: `${count} አባላት ኮርስ አቁመዋል`,
+    body: `በ${org} ውስጥ ${count} አባላት ከአንድ ሳምንት በላይ በኮርስ ውስጥ ምንም አልሠሩም።`,
+    subject: `${org}፦ ኮርስ ያቆሙ አባላት`,
+    paragraphs: [
+      `በ${org} ውስጥ ${count} አባላት በሰጧቸው ኮርስ ውስጥ ከአንድ ሳምንት በላይ ምንም አልሠሩም። ዳሽቦርዱ ማን እና የት እንዳቆሙ ያሳያል።`,
+    ],
+    cta: { label: 'ዳሽቦርዱን ክፈት', href: '/organisations' },
+  }),
 };
 
 export const amLayout: LayoutStrings = {

@@ -9,6 +9,7 @@ import OnboardingChecklist from '@/components/instructor/OnboardingChecklist';
 import { useRouter, useSearchParams } from 'next/navigation';
 import PageTemplate from '@/components/PageTemplate';
 import GamificationWidget from '@/components/gamification/GamificationWidget';
+import RecommendedCard from '@/components/dashboard/RecommendedCard';
 
 import {
   BookOpen,
@@ -131,6 +132,8 @@ function StudentDashboardView({ purchases, bookings, helpRequests, t }: any) {
           ))}
         </div>
       </div>
+
+      <RecommendedCard />
 
       {/* Gamification — XP, streak, badges */}
       <div style={{ marginBottom: '0.5rem' }}>

@@ -8,6 +8,7 @@ export const QUEUE_INTEGRATIONS = 'integrations';
 export const QUEUE_PRIVACY = 'privacy';
 export const QUEUE_BOOKINGS = 'bookings';
 export const QUEUE_REACH = 'reach';
+export const QUEUE_INSIGHTS = 'insights';
 
 /** Every queue registered in QueueModule; admin monitoring and retry cover all of them. */
 export const ALL_QUEUES = [
@@ -19,6 +20,7 @@ export const ALL_QUEUES = [
   QUEUE_PRIVACY,
   QUEUE_BOOKINGS,
   QUEUE_REACH,
+  QUEUE_INSIGHTS,
 ] as const;
 export type QueueName = (typeof ALL_QUEUES)[number];
 
@@ -26,6 +28,9 @@ export const JOB_BOOKINGS_AUTO_COMPLETE = 'bookings_auto_complete';
 
 // Reach queue (phase D): review reminders by Telegram and SMS
 export const JOB_REACH_REMINDERS = 'reach_reminders';
+
+// Insights queue (phase H): daily totals, reminders for stopped courses, managers' Monday note
+export const JOB_INSIGHTS_DAILY = 'insights_daily';
 
 // Integrations queue (phase 5): xAPI forwarding, LTI scores, clean-up
 export const JOB_INTEGRATIONS_DRAIN = 'integrations_drain';

@@ -1662,7 +1662,8 @@
       "examsImportHint": "A list of blueprints with slug, title, stream, subject, duration_min, question_count and sections (each with skill_slug and count). Existing slugs are updated. See docs/EXAMS.md.",
       "examsImport": "Import",
       "examsJsonInvalid": "That is not valid JSON.",
-      "examsImported": "{created} added, {updated} updated."
+      "examsImported": "{created} added, {updated} updated.",
+      "navInsights": "Experiments and totals"
     },
     "paymentFailure": {
       "paymentUnsuccessful": "Payment Unsuccessful",
@@ -4427,5 +4428,68 @@
     "void": "Cancel invoice",
     "deleteDraft": "Delete draft",
     "voidPrompt": "Why?"
+  },
+  "recommendations": {
+    "title": "Suggested for you",
+    "reviewDue": "{count, plural, one {# skill is} other {# skills are}} due for review",
+    "practise": "Practise the skills you find hardest:",
+    "aSkill": "a skill",
+    "alsoTaken": "learners of your courses took this next",
+    "popular": "popular in your subjects"
+  },
+  "adminInsights": {
+    "flagsTitle": "Feature switches and experiments",
+    "flagsIntro": "Turn a feature on for some people, or compare two versions of something. Each person always gets the same answer. Learners under 18 always see the control version of an experiment.",
+    "noFlags": "None yet.",
+    "on": "on",
+    "off": "off",
+    "rolloutLine": "{pct}% of {audience}",
+    "audience": {
+      "all": "everyone",
+      "students": "learners",
+      "instructors": "instructors",
+      "adults": "adults"
+    },
+    "experimentLine": "experiment: {versions}",
+    "edit": "Edit",
+    "results": "Results",
+    "editTitle": "Add or change one",
+    "key": "Key, like new-home-page",
+    "description": "What it does",
+    "enabled": "Switched on",
+    "rollout": "Share of people, 0 to 100",
+    "audienceLabel": "Who",
+    "isExperiment": "This is an experiment",
+    "versions": "Versions and weights, control first, like control:50, b:50",
+    "primaryMetric": "What counts as success",
+    "metric": {
+      "lesson_completed": "Finished a lesson",
+      "course_enrolled": "Enrolled in a course",
+      "practice_answered": "Answered practice",
+      "mock_exam_finished": "Finished a mock exam"
+    },
+    "experimentNote": "Once an experiment has started, its versions cannot change. Decide what counts as success before you start, and wait for enough people before reading the results.",
+    "save": "Save",
+    "saved": "Saved.",
+    "resultsTitle": "Results of {key}",
+    "resultsNote": "Share of people in each version who did each thing within {days} days of first seeing it. A p value under 0.05 means the difference from control is unlikely to be chance.",
+    "notEnough": "Not enough people yet: wait for at least {n} in each version before deciding.",
+    "version": "Version",
+    "people": "People",
+    "metricsTitle": "Daily totals",
+    "metricsIntro": "Counted each morning from the platform’s own records, in Addis Ababa days. Only totals are kept.",
+    "recompute": "Count the last 30 days again",
+    "recomputed": "Counted again.",
+    "noMetrics": "No totals yet. They appear after the first morning run, or count them now.",
+    "day": "Day",
+    "daily": {
+      "new_users": "New accounts",
+      "active_learners": "Active learners",
+      "enrolments": "Enrolments",
+      "lessons_completed": "Lessons finished",
+      "practice_answers": "Practice answers",
+      "mock_exams_finished": "Mock exams finished",
+      "tutor_questions": "Tutor questions"
+    }
   }
 }
