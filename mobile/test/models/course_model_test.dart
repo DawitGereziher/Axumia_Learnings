@@ -42,6 +42,33 @@ void main() {
     });
   });
 
+  group('CourseModel status and lists', () {
+    test('reads the status, what learners will learn and the requirements', () {
+      final c = CourseModel.fromJson({
+        'id': 'c1',
+        'title': 'Amharic',
+        'price': 0,
+        'status': 'archived',
+        'learning_objectives': ['Read the fidel', ' ', 'Write your name'],
+        'prerequisites': ['None'],
+      });
+      expect(c.isArchived, isTrue);
+      expect(c.isDraft, isFalse);
+      expect(c.learningObjectives, ['Read the fidel', 'Write your name']);
+      expect(c.prerequisites, ['None']);
+      final copy = c.withSections(const []);
+      expect(copy.isArchived, isTrue);
+      expect(copy.learningObjectives, hasLength(2));
+    });
+
+    test('defaults to a published course with empty lists', () {
+      final c = CourseModel.fromJson({'id': 'c2', 'title': 'X', 'price': 10});
+      expect(c.status, 'published');
+      expect(c.learningObjectives, isEmpty);
+      expect(c.prerequisites, isEmpty);
+    });
+  });
+
   group('LessonModel.fromJson', () {
     test('reads duration_s, preview, quiz and progress flags', () {
       final lesson = LessonModel.fromJson({

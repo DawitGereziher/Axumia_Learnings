@@ -29,6 +29,11 @@ class CourseModel {
   final CourseInstructorModel? instructor;
   final List<CourseSectionModel> sections;
 
+  /// draft, published or archived. Buyers still open an archived course.
+  final String status;
+  final List<String> learningObjectives;
+  final List<String> prerequisites;
+
   CourseModel({
     required this.id,
     required this.title,
@@ -43,9 +48,14 @@ class CourseModel {
     this.category,
     this.instructor,
     this.sections = const [],
+    this.status = 'published',
+    this.learningObjectives = const [],
+    this.prerequisites = const [],
   });
 
   bool get isFree => price == 0;
+  bool get isArchived => status == 'archived';
+  bool get isDraft => status == 'draft';
   String? get instructorName => instructor?.name;
 
   /// Every lesson in curriculum order.
@@ -74,6 +84,9 @@ class CourseModel {
         category: category,
         instructor: instructor,
         sections: newSections,
+        status: status,
+        learningObjectives: learningObjectives,
+        prerequisites: prerequisites,
       );
 
   factory CourseModel.fromJson(Map<String, dynamic> json) {
@@ -103,8 +116,19 @@ class CourseModel {
               Map<String, dynamic>.from(json['instructor'] as Map))
           : null,
       sections: buildSections(json['sections'], json['lessons']),
+      status: json['status']?.toString() ??
+          (json['is_published'] == false ? 'draft' : 'published'),
+      learningObjectives: _strings(json['learning_objectives']),
+      prerequisites: _strings(json['prerequisites']),
     );
   }
+
+  static List<String> _strings(dynamic value) => value is List
+      ? value
+          .map((v) => v?.toString().trim() ?? '')
+          .where((v) => v.isNotEmpty)
+          .toList()
+      : const [];
 
   /// Puts the flat lesson list into its sections. The API sends sections without lessons and
   /// lessons with a section_id; lessons without a known section go into a section of their own.

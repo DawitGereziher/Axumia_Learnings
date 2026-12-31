@@ -88,7 +88,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     if (!res.isSuccess) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(res.errorMessage ?? 'Payment initiation failed. Please try again.'),
+          content: Text(res.errorMessage ?? AppLocalizations.of(context).paymentStartFailed),
           backgroundColor: AppColors.error,
         ),
       );
@@ -97,7 +97,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
 
     if (res.isDirectEnrollment) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Successfully enrolled!'), backgroundColor: AppColors.accentGreen),
+        SnackBar(content: Text(AppLocalizations.of(context).enrolledSuccess), backgroundColor: AppColors.accentGreen),
       );
       await _refreshOwnership();
       if (mounted) _openClassroom();
@@ -190,7 +190,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     if (_course == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(child: Text('Course not found')),
+        body: Center(child: Text(AppLocalizations.of(context).courseNotFound)),
       );
     }
 
@@ -341,9 +341,57 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                     ),
                   const SizedBox(height: 20),
 
+                  // A draft or archived course says who sees it (docs/COURSE_FLOW.md)
+                  if (_course!.isArchived || _course!.isDraft) ...[
+                    Semantics(
+                      container: true,
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.cardBorder),
+                        ),
+                        child: Text(
+                          _course!.isArchived
+                              ? AppLocalizations.of(context).courseArchivedNotice
+                              : AppLocalizations.of(context).courseDraftNotice,
+                          style: const TextStyle(color: AppColors.textPrimary, fontSize: 13, height: 1.4),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
+                  // What you'll learn
+                  if (_course!.learningObjectives.isNotEmpty) ...[
+                    Text(AppLocalizations.of(context).whatYoullLearn,
+                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                    const SizedBox(height: 8),
+                    ..._course!.learningObjectives.map((o) => Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const ExcludeSemantics(
+                                child: Padding(
+                                  padding: EdgeInsets.only(top: 2, right: 8),
+                                  child: Icon(Icons.check_rounded, size: 18, color: AppColors.accentGreen),
+                                ),
+                              ),
+                              Expanded(
+                                child: Text(o, style: const TextStyle(color: AppColors.textSecondary, height: 1.4, fontSize: 14)),
+                              ),
+                            ],
+                          ),
+                        )),
+                    const SizedBox(height: 20),
+                  ],
+
                   // Description
                   if (_course!.description != null && _course!.description!.isNotEmpty) ...[
-                    const Text('About Course', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                    Text(AppLocalizations.of(context).aboutCourse, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                     const SizedBox(height: 8),
                     Text(
                       _course!.description!,
@@ -352,12 +400,33 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                     const SizedBox(height: 24),
                   ],
 
+                  // Requirements
+                  if (_course!.prerequisites.isNotEmpty) ...[
+                    Text(AppLocalizations.of(context).courseRequirements,
+                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                    const SizedBox(height: 8),
+                    ..._course!.prerequisites.map((p) => Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Text('• $p', style: const TextStyle(color: AppColors.textSecondary, height: 1.4, fontSize: 14)),
+                        )),
+                    const SizedBox(height: 24),
+                  ],
+
                   // Curriculum Header
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Curriculum', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                      Text('${_course!.sections.length} sections · $totalLessons lessons', style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                      Text(AppLocalizations.of(context).curriculumHeading, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                      Flexible(
+                        child: Text(
+                          AppLocalizations.of(context)
+                              .curriculumSummary
+                              .replaceAll('{sections}', '${_course!.sections.length}')
+                              .replaceAll('{lessons}', '$totalLessons'),
+                          textAlign: TextAlign.end,
+                          style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -374,10 +443,18 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                       child: ExpansionTile(
                         initiallyExpanded: true,
                         title: Text(
-                          section.title,
+                          // Lessons outside any section come last, under a title of our own
+                          section.id == 'curriculum'
+                              ? (_course!.sections.length > 1
+                                  ? AppLocalizations.of(context).otherLessons
+                                  : AppLocalizations.of(context).curriculumHeading)
+                              : section.title,
                           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: AppColors.textPrimary),
                         ),
-                        subtitle: Text('${section.lessons.length} lessons', style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
+                        subtitle: Text(
+                          AppLocalizations.of(context).sectionLessonCount.replaceAll('{count}', '${section.lessons.length}'),
+                          style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                        ),
                         children: section.lessons.map((lesson) {
                           final openable = _owned || lesson.isPreview;
                           return ListTile(
@@ -394,7 +471,8 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                                   )
                                 : null,
                             trailing: lesson.durationMinutes > 0
-                                ? Text('${lesson.durationMinutes}m', style: const TextStyle(color: AppColors.textMuted, fontSize: 11))
+                                ? Text(AppLocalizations.of(context).lessonMinutes.replaceAll('{minutes}', '${lesson.durationMinutes}'),
+                                    style: const TextStyle(color: AppColors.textMuted, fontSize: 11))
                                 : null,
                             onTap: () => _onLessonTap(lesson),
                           );
@@ -447,10 +525,10 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Total Price', style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
+                          Text(AppLocalizations.of(context).totalPrice, style: const TextStyle(color: AppColors.textMuted, fontSize: 11)),
                           Text(
                             _course!.isFree
-                                ? 'FREE'
+                                ? AppLocalizations.of(context).priceFree
                                 : '${(_coupon?.amount ?? _course!.price).toStringAsFixed(0)} ETB',
                             style: TextStyle(
                               fontSize: 20,
@@ -475,7 +553,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                           onPressed: _isEnrolling ? null : _handleEnroll,
                           child: _isEnrolling
                               ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                              : Text(_course!.isFree ? 'Enroll for Free' : 'Buy Course'),
+                              : Text(_course!.isFree ? AppLocalizations.of(context).enrollForFree : AppLocalizations.of(context).buyCourse),
                         ),
                       ),
                     ],

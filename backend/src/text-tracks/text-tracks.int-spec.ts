@@ -82,9 +82,14 @@ suite('Captions and transcripts (database)', () => {
         hourly_rate: 500,
       },
     });
+    // A course that meets every other publish rule, so only captions are tested here
+    const category = await prisma.category.create({
+      data: { name: `Tracks ${tag}`, slug: `tracks-${tag}` },
+    });
     const course = await prisma.course.create({
       data: {
         instructor_id: profile.id,
+        category_id: category.id,
         title: `Tracks ${tag}`,
         description: 'A course with media',
         slug: `tracks-${tag}`,
@@ -107,6 +112,11 @@ suite('Captions and transcripts (database)', () => {
             position,
             content_type,
             is_free_preview,
+            ...(content_type === 'youtube'
+              ? { youtube_video_id: 'encrypted-id' }
+              : content_type === 'video'
+                ? { video_key: `video/${owner}/v.mp4` }
+                : { external_url: `https://media.example/${title}.mp3` }),
           },
         })
       ).id;

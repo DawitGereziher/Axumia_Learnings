@@ -73,10 +73,6 @@
       "allLevels": "Sadarkaa Hunda",
       "cancel": "Dhiisi"
     },
-    "instructorCoursesNew": {
-      "allLevels": "Sadarkaa Hunda",
-      "free": "Bileesh"
-    },
     "wishlist": {
       "free": "Bileesh"
     },
@@ -99,9 +95,6 @@
       "cancel": "Dhiisi"
     },
     "instructorAvailability": {
-      "cancel": "Dhiisi"
-    },
-    "instructorCoursesId": {
       "cancel": "Dhiisi"
     }
   },
