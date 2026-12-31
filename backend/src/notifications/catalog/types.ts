@@ -11,6 +11,7 @@ export const NOTIFICATION_CATEGORIES = [
   'payouts',
   'courses',
   'help',
+  'messages',
 ] as const;
 export type NotificationCategory =
   (typeof NOTIFICATION_CATEGORIES)[number] | 'account';
@@ -38,6 +39,14 @@ export interface EventParams {
   qa_question_asked: { course: string; question: string };
   qa_question_answered: { question: string; by_instructor?: boolean };
   booking_rescheduled: { slot?: string; from_slot?: string; student?: string };
+  help_session_disputed: { request: string };
+  help_dispute_resolved: {
+    request: string;
+    outcome: 'release' | 'refund';
+    note?: string;
+  };
+  message_received: { sender: string };
+  org_course_assigned: { org: string; course: string };
 }
 export type NotificationEvent = keyof EventParams;
 
@@ -65,6 +74,11 @@ export const EVENT_CATEGORY: Record<NotificationEvent, NotificationCategory> = {
   qa_question_asked: 'courses',
   qa_question_answered: 'courses',
   booking_rescheduled: 'bookings',
+  // Money is held on a dispute, so both notices always go out
+  help_session_disputed: 'account',
+  help_dispute_resolved: 'account',
+  message_received: 'messages',
+  org_course_assigned: 'courses',
 };
 
 /** One notification written out: inbox and push use title and body, email the rest too. */

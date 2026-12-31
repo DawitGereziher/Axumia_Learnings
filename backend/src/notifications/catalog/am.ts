@@ -222,6 +222,48 @@ export const am: Catalog = {
     ],
     cta: { label: 'ቦታ ማስያዣዎቼን ክፈት', href: '/instructor/bookings' },
   }),
+  help_session_disputed: ({ request }) => ({
+    title: 'አንድ ተማሪ የእገዛ ክፍለ ጊዜ ተቃውመዋል',
+    body: `ተማሪው "${request}"ን ተቃውመዋል። ድጋፍ እስኪወስን ድረስ ክፍያው ተይዟል።`,
+    subject: 'የእገዛ ክፍለ ጊዜ ተቃውሞ ቀርቦበታል',
+    paragraphs: [
+      `ተማሪው ለ"${request}" የነበረው ክፍለ ጊዜ እንደተስማማችሁት አልተጠናቀቀም ብለዋል። የድጋፍ ቡድናችን እስኪወስን ድረስ ክፍያው ተይዞ ይቆያል።`,
+      'ከእገዛ ጥያቄው ገጽ የእርስዎን ወገን መግለጽና ማስረጃ (ለምሳሌ ስክሪንሾት ወይም ያጋሯቸው ፋይሎች) ማከል ይችላሉ።',
+    ],
+    cta: { label: 'የእርስዎን ወገን ይግለጹ', href: '/help-requests/bids' },
+  }),
+  help_dispute_resolved: ({ request, outcome, note }) => ({
+    title:
+      outcome === 'refund'
+        ? 'ተቃውሞው ተወስኗል፦ ለተማሪው ተመላሽ ሆኗል'
+        : 'ተቃውሞው ተወስኗል፦ ለረዳቱ ተከፍሏል',
+    body: `ድጋፍ ስለ "${request}" የቀረበውን ተቃውሞ ወስኗል።${note ? ` ${note}` : ''}`,
+    subject: 'ተቃውሞው ተወስኗል',
+    paragraphs: [
+      outcome === 'refund'
+        ? `የድጋፍ ቡድናችን ስለ "${request}" የቀረበውን ተቃውሞ ለተማሪው ወስኗል፣ ክፍያውም ለእነሱ ተመላሽ እየሆነ ነው።`
+        : `የድጋፍ ቡድናችን ስለ "${request}" የቀረበውን ተቃውሞ ለረዳቱ ወስኗል፣ ክፍያውም ወደ ገቢያቸው ይገባል።`,
+      ...(note ? [`የሰጡት ምክንያት፦ ${note}`] : []),
+    ],
+  }),
+  message_received: ({ sender }) => ({
+    title: sender ? `ከ${sender} አዲስ መልእክት` : 'አዲስ መልእክት አለዎት',
+    body: 'ለማንበብና ለመመለስ መልእክቶችዎን ይክፈቱ።',
+    subject: sender ? `ከ${sender} አዲስ መልእክት` : 'አዲስ መልእክት አለዎት',
+    paragraphs: [
+      'በAxumia Learnings ላይ አዲስ የግል መልእክት አለዎት። ለማንበብና ለመመለስ መልእክቶችዎን ይክፈቱ።',
+    ],
+    cta: { label: 'መልእክቶችን ክፈት', href: '/messages' },
+  }),
+  org_course_assigned: ({ org, course }) => ({
+    title: `${org} ኮርስ ሰጥቶዎታል`,
+    body: `"${course}"ን አሁን መጀመር ይችላሉ።`,
+    subject: `${org} በAxumia Learnings ላይ ኮርስ ሰጥቶዎታል`,
+    paragraphs: [
+      `${org} "${course}" የሚለውን ኮርስ ሰጥቶዎታል። በትምህርቶቼ ውስጥ ዝግጁ ሆኖ ይጠብቅዎታል።`,
+    ],
+    cta: { label: 'መማር ይጀምሩ', href: '/my-courses' },
+  }),
 };
 
 export const amLayout: LayoutStrings = {
@@ -234,6 +276,7 @@ export const amLayout: LayoutStrings = {
     payouts: 'የአስተማሪ ክፍያዎች',
     courses: 'ኮርሶችዎ',
     help: 'የእገዛ ጥያቄዎች',
+    messages: 'መልእክቶች',
     account: 'መለያዎ',
   },
   digestSubject: (count) =>

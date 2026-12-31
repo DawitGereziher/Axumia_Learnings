@@ -21,6 +21,7 @@ import {
   CalendarPlus,
 } from 'lucide-react';
 import RescheduleDialog, { downloadCalendarFile } from '@/components/bookings/RescheduleDialog';
+import MessageButton from '@/components/messages/MessageButton';
 import SessionReviewModal from '@/components/reviews/SessionReviewModal';
 import { useTranslations, useFormatter } from 'next-intl';
 
@@ -237,6 +238,7 @@ export default function StudentMyLearningPage() {
 
                     {(b.status === 'pending' || b.status === 'confirmed') && (
                       <>
+                        <MessageButton contextType="booking" contextId={b.id} label={t('messageInstructor')} compact />
                         <button
                           type="button"
                           className="btn-ghost"

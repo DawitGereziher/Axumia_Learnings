@@ -5,6 +5,7 @@ import Navbar from '@/components/Navbar';
 import { authFetch } from '@/lib/auth';
 import { responseError } from '@/lib/http';
 import { downloadCalendarFile } from '@/components/bookings/RescheduleDialog';
+import MessageButton from '@/components/messages/MessageButton';
 import Link from 'next/link';
 import {
   Calendar, Clock, CheckCircle2, XCircle, AlertCircle,
@@ -332,6 +333,7 @@ function BookingCard({ booking, onUpdated, onCancelled }: {
           {(booking.reschedule_count ?? 0) > 0 && booking.status === 'pending' && (
             <span style={{ color: 'var(--warning)', fontWeight: 600 }}>{t('movedByStudent')}</span>
           )}
+          <MessageButton contextType="booking" contextId={booking.id} label={t('messageStudent')} compact />
           <button
             type="button"
             className="btn-ghost"
