@@ -4,7 +4,7 @@
 #   docker build -t axumia-backend-migrate --target migrator -f backend/Dockerfile .
 
 # ── Build stage ──────────────────────────────────────────────────────────────
-FROM node:22-alpine AS builder
+FROM node:26-alpine AS builder
 WORKDIR /usr/src/app
 
 # Install dependencies from the lock files so builds are reproducible.
@@ -34,7 +34,7 @@ FROM builder AS pruned
 RUN npm prune --omit=dev
 
 # ── Runtime stage ─────────────────────────────────────────────────────────────
-FROM node:22-alpine AS runner
+FROM node:26-alpine AS runner
 ENV NODE_ENV=production
 # The API runs with node alone; npm, npx and corepack only add attack surface (and their own
 # bundled dependencies show up in image scans).
