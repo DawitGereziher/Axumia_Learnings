@@ -14,6 +14,7 @@ import {
   Query,
   Req,
   Res,
+  UseFilters,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -51,6 +52,7 @@ import { SsoService } from './sso.service';
 import { ScimService } from './scim.service';
 import { BillingService } from './billing.service';
 import { DashboardService } from './dashboard.service';
+import { ScimExceptionFilter } from './scim.filter';
 
 class EmailDto {
   @IsEmail() @MaxLength(254) email!: string;
@@ -182,6 +184,7 @@ export class SsoController {
 
 /** SCIM 2.0 for an organisation's directory. Authenticated by the organisation's own token. */
 @ApiTags('enterprise')
+@UseFilters(ScimExceptionFilter)
 @Controller('scim/v2')
 export class ScimController {
   constructor(private readonly scim: ScimService) {}
