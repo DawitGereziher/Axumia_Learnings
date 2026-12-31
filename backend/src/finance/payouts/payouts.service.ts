@@ -345,22 +345,24 @@ export class PayoutsService {
             html: `<p>Your payout of <strong>${amount} ETB</strong> was ${decision}. The amount is back in your available balance.</p>${notes ? `<p>Reason: ${escapeHtml(notes)}</p>` : ''}`,
           });
         }
-        await this.inbox?.notify(
-          user.id,
-          decision === 'paid'
-            ? {
-                type: 'payout_processed',
-                title: 'Payout sent',
-                body: `Your payout of ${amount} ETB has been sent.`,
-                link: '/instructor/payouts',
-              }
-            : {
-                type: 'payout_failed',
-                title: 'Your payout could not be sent',
-                body: `Your payout of ${amount} ETB was ${decision}. The amount is back in your available balance.${notes ? ` Reason: ${notes.slice(0, 500)}` : ''}`,
-                link: '/instructor/payouts',
-              },
-        );
+        if (decision === 'paid') {
+          await this.inbox?.notifyEvent(
+            user.id,
+            'payout_processed',
+            { amount: String(amount), currency: 'ETB' },
+            '/instructor/payouts',
+          );
+        } else {
+          await this.inbox?.notifyEvent(
+            user.id,
+            'payout_failed',
+            {
+              amount: String(amount),
+              reason: notes?.slice(0, 500) || undefined,
+            },
+            '/instructor/payouts',
+          );
+        }
       }
     }
     return this.present(result);

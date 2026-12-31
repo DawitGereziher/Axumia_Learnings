@@ -185,7 +185,7 @@ export default function BookInstructorSessionPage() {
         {/* Header section */}
         <div style={{ background: 'linear-gradient(180deg, rgba(12,59,46,0.18) 0%, transparent 100%)', padding: '2.5rem clamp(1.5rem, 3.5vw, 4rem) 1.5rem', borderBottom: '1px solid var(--card-border)' }}>
           <div style={{ width: '100%' }}>
-            <Link href="/book-session" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#fde047', fontSize: '0.9rem', marginBottom: '1rem', textDecoration: 'none', fontWeight: 500 }}>
+            <Link href="/book-session" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: 'var(--highlight-text)', fontSize: '0.9rem', marginBottom: '1rem', textDecoration: 'none', fontWeight: 500 }}>
               <ArrowLeft className="flip-rtl" size={16} />{' '}{tr('backToAllInstructors')}
             </Link>
 
@@ -198,7 +198,7 @@ export default function BookInstructorSessionPage() {
                   background: avatarUrl ? 'transparent' : 'linear-gradient(135deg, #0c3b2e 0%, #15805a 100%)',
                   border: avatarUrl ? 'none' : '2px solid rgba(253, 224, 71, 0.4)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: '1.5rem', fontWeight: 700, color: '#fde047', overflow: 'hidden',
+                  fontSize: '1.5rem', fontWeight: 700, color: 'var(--highlight-text)', overflow: 'hidden',
                 }}>
                   {avatarUrl ? (
                     <img src={avatarUrl} alt={instructor.user?.first_name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -211,31 +211,31 @@ export default function BookInstructorSessionPage() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                     <h1 style={{ fontFamily: 'Outfit, sans-serif', fontSize: '1.75rem', fontWeight: 800 }}>
                       {tr('bookASessionWith')}{' '}
-                      <span style={{ position: 'relative', display: 'inline-block', color: '#fde047' }}>
+                      <span style={{ position: 'relative', display: 'inline-block', color: 'var(--highlight-text)' }}>
                         {instructor.user?.first_name} {instructor.user?.last_name}.
                         <svg style={{ position: 'absolute', bottom: -6, insetInlineStart: 0, width: '100%', height: 10 }} viewBox="0 0 100 20" preserveAspectRatio="none">
                           <path d="M0 15 Q50 0 100 15" stroke="#fde047" strokeWidth="3.5" fill="none" strokeLinecap="round" />
                         </svg>
                       </span>
                     </h1>
-                    <span className="badge badge-accent" style={{ fontSize: '0.75rem', background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.3)' }}>{tr('verifiedInstructor')}</span>
+                    <span className="badge badge-accent" style={{ fontSize: '0.75rem', background: 'rgba(34,197,94,0.15)', color: 'var(--success)', border: '1px solid rgba(34,197,94,0.3)' }}>{tr('verifiedInstructor')}</span>
                   </div>
-                  <p style={{ color: '#94a3b8', fontSize: '0.95rem', marginTop: '0.25rem' }}>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', marginTop: '0.25rem' }}>
                     {instructor.headline || tr('expertEducatorTutor')}
                   </p>
                 </div>
 
                 <div style={{ textAlign: 'end' }}>
                   {instructor?.avg_rating ? (
-                    <div style={{ color: '#fde047', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.25rem', justifyContent: 'flex-end', marginBottom: '0.25rem' }}>
-                      <Star size={16} fill="#fde047" color="#fde047" /> {Number(instructor.avg_rating).toFixed(1)}
-                      {instructor.total_students > 0 && <span style={{ color: '#94a3b8', fontWeight: 400 }}>{tr('students', { totalStudents: instructor.total_students ?? '' })}</span>}
+                    <div style={{ color: 'var(--highlight-text)', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.25rem', justifyContent: 'flex-end', marginBottom: '0.25rem' }}>
+                      <Star size={16} fill="#fde047" color="var(--highlight-text)" /> {Number(instructor.avg_rating).toFixed(1)}
+                      {instructor.total_students > 0 && <span style={{ color: 'var(--text-secondary)', fontWeight: 400 }}>{tr('students', { totalStudents: instructor.total_students ?? '' })}</span>}
                     </div>
                   ) : (
-                    <div style={{ color: '#64748b', fontSize: '0.82rem', marginBottom: '0.25rem' }}>{tr('newInstructor')}</div>
+                    <div style={{ color: 'var(--text-muted)', fontSize: '0.82rem', marginBottom: '0.25rem' }}>{tr('newInstructor')}</div>
                   )}
-                  <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#fde047' }}>
-                    {baseRate} ETB <span style={{ fontSize: '0.85rem', color: '#94a3b8', fontWeight: 400 }}>{tr('baseRateHr')}</span>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--highlight-text)' }}>
+                    {baseRate} ETB <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 400 }}>{tr('baseRateHr')}</span>
                   </div>
                 </div>
               </div>
@@ -246,7 +246,7 @@ export default function BookInstructorSessionPage() {
         {/* Form Container */}
         <div style={{ width: '100%', padding: '2rem clamp(1.5rem, 3.5vw, 4rem) 0' }}>
           {error && (
-            <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', padding: '1rem 1.25rem', borderRadius: 12, color: '#ef4444', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', padding: '1rem 1.25rem', borderRadius: 12, color: 'var(--error)', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <AlertCircle size={18} /> {error}
             </div>
           )}
@@ -258,9 +258,9 @@ export default function BookInstructorSessionPage() {
               {/* Step 1: Choose Session Type */}
               <div className="card" style={{ padding: '1.5rem' }}>
                 <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Sparkles size={18} color="#fde047" />{' '}{tr('n1SelectSessionFormat')}
+                  <Sparkles size={18} color="var(--highlight-text)" />{' '}{tr('n1SelectSessionFormat')}
                 </h3>
-                <p style={{ color: '#94a3b8', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
                   {tr('chooseTheLearningEnvironment')}
                 </p>
 
@@ -286,13 +286,13 @@ export default function BookInstructorSessionPage() {
                     <div style={{ flex: 1 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.2rem' }}>
                         <span style={{ fontWeight: 600, fontSize: '0.95rem' }}>{tr('n1On1Private')}</span>
-                        <span className="badge badge-accent" style={{ fontSize: '0.7rem', background: 'rgba(253,224,71,0.15)', color: '#fde047' }}>{tr('standardRate')}</span>
+                        <span className="badge badge-accent" style={{ fontSize: '0.7rem', background: 'rgba(253,224,71,0.15)', color: 'var(--highlight-text)' }}>{tr('standardRate')}</span>
                       </div>
-                      <p style={{ fontSize: '0.82rem', color: '#94a3b8', margin: 0 }}>
+                      <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0 }}>
                         {tr('dedicated1On1')}
                       </p>
-                      <div style={{ marginTop: '0.5rem', fontSize: '0.85rem', fontWeight: 700, color: '#fde047' }}>
-                        {baseRate} ETB <span style={{ fontWeight: 400, color: '#94a3b8' }}>{tr('hour')}</span>
+                      <div style={{ marginTop: '0.5rem', fontSize: '0.85rem', fontWeight: 700, color: 'var(--highlight-text)' }}>
+                        {baseRate} ETB <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}>{tr('hour')}</span>
                       </div>
                     </div>
                   </div>
@@ -318,13 +318,13 @@ export default function BookInstructorSessionPage() {
                     <div style={{ flex: 1 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.2rem' }}>
                         <span style={{ fontWeight: 600, fontSize: '0.95rem' }}>{tr('n1OnManySmall')}</span>
-                        <span style={{ background: 'rgba(34,197,94,0.15)', color: '#22c55e', fontSize: '0.7rem', padding: '0.15rem 0.5rem', borderRadius: 999, fontWeight: 600 }}>{tr('save40')}</span>
+                        <span style={{ background: 'rgba(34,197,94,0.15)', color: 'var(--success)', fontSize: '0.7rem', padding: '0.15rem 0.5rem', borderRadius: 999, fontWeight: 600 }}>{tr('save40')}</span>
                       </div>
-                      <p style={{ fontSize: '0.82rem', color: '#94a3b8', margin: 0 }}>
+                      <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0 }}>
                         {tr('collaborativeWorkshopWith2')}
                       </p>
-                      <div style={{ marginTop: '0.5rem', fontSize: '0.85rem', fontWeight: 700, color: '#22c55e' }}>
-                        {Math.round(baseRate * 0.6)} ETB <span style={{ fontWeight: 400, color: '#94a3b8' }}>{tr('student40Discount')}</span>
+                      <div style={{ marginTop: '0.5rem', fontSize: '0.85rem', fontWeight: 700, color: 'var(--success)' }}>
+                        {Math.round(baseRate * 0.6)} ETB <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}>{tr('student40Discount')}</span>
                       </div>
                     </div>
                   </div>
@@ -350,13 +350,13 @@ export default function BookInstructorSessionPage() {
                     <div style={{ flex: 1 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.2rem' }}>
                         <span style={{ fontWeight: 600, fontSize: '0.95rem' }}>{tr('groupClassMasterclass')}</span>
-                        <span style={{ background: 'rgba(253,224,71,0.15)', color: '#fde047', fontSize: '0.7rem', padding: '0.15rem 0.5rem', borderRadius: 999, fontWeight: 600 }}>{tr('save60')}</span>
+                        <span style={{ background: 'rgba(253,224,71,0.15)', color: 'var(--highlight-text)', fontSize: '0.7rem', padding: '0.15rem 0.5rem', borderRadius: 999, fontWeight: 600 }}>{tr('save60')}</span>
                       </div>
-                      <p style={{ fontSize: '0.82rem', color: '#94a3b8', margin: 0 }}>
+                      <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0 }}>
                         {tr('interactiveWebinarStyleMasterclass')}
                       </p>
-                      <div style={{ marginTop: '0.5rem', fontSize: '0.85rem', fontWeight: 700, color: '#fde047' }}>
-                        {Math.round(baseRate * 0.4)} ETB <span style={{ fontWeight: 400, color: '#94a3b8' }}>{tr('student60Discount')}</span>
+                      <div style={{ marginTop: '0.5rem', fontSize: '0.85rem', fontWeight: 700, color: 'var(--highlight-text)' }}>
+                        {Math.round(baseRate * 0.4)} ETB <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}>{tr('student60Discount')}</span>
                       </div>
                     </div>
                   </div>
@@ -366,14 +366,14 @@ export default function BookInstructorSessionPage() {
               {/* Step 2: Select Date & Slot */}
               <div className="card" style={{ padding: '1.5rem' }}>
                 <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Calendar size={18} color="#fde047" />{' '}{tr('n2PickAvailableDate')}
+                  <Calendar size={18} color="var(--highlight-text)" />{' '}{tr('n2PickAvailableDate')}
                 </h3>
-                <p style={{ color: '#94a3b8', fontSize: '0.85rem', marginBottom: '1rem' }}>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1rem' }}>
                   {tr('selectAnOpenTime')}
                 </p>
 
                 {slots.length === 0 ? (
-                  <div style={{ padding: '1.5rem', textAlign: 'center', color: '#64748b', background: 'var(--bg-secondary)', borderRadius: 10 }}>
+                  <div style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--text-muted)', background: 'var(--bg-secondary)', borderRadius: 10 }}>
                     {tr('noUpcomingOpenSlots')}
                   </div>
                 ) : (
@@ -400,11 +400,11 @@ export default function BookInstructorSessionPage() {
                           <div style={{ fontWeight: 600, fontSize: '0.88rem' }}>
                             {format.dateTime(new Date(startDate), { weekday: 'short', month: 'short', day: 'numeric' })}
                           </div>
-                          <div style={{ fontSize: '0.8rem', color: isSelected ? '#fde047' : '#94a3b8', display: 'flex', alignItems: 'center', gap: '0.25rem', marginTop: '0.25rem' }}>
+                          <div style={{ fontSize: '0.8rem', color: isSelected ? 'var(--highlight-text)' : 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '0.25rem', marginTop: '0.25rem' }}>
                             <Clock size={12} />
                             {format.dateTime(new Date(startDate), { hour: '2-digit', minute: '2-digit' })}
                           </div>
-                          <div style={{ fontSize: '0.75rem', color: isSelected ? '#fde047' : '#94a3b8', marginTop: '0.2rem' }}>
+                          <div style={{ fontSize: '0.75rem', color: isSelected ? 'var(--highlight-text)' : 'var(--text-secondary)', marginTop: '0.2rem' }}>
                             {tr(`slotType.${['1-on-many', 'group-class'].includes(s.session_type) ? s.session_type : '1-on-1'}`)}
                             {s.price != null ? ` · ${format.number(Number(s.price), { style: 'currency', currency: 'ETB' })}` : ''}
                           </div>
@@ -440,33 +440,33 @@ export default function BookInstructorSessionPage() {
                 </h3>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.9rem', marginBottom: '1.25rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#94a3b8' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)' }}>
                     <span>{tr('instructor')}</span>
-                    <span style={{ color: '#fff', fontWeight: 500 }}>{instructor?.user?.first_name} {instructor?.user?.last_name}</span>
+                    <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{instructor?.user?.first_name} {instructor?.user?.last_name}</span>
                   </div>
 
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#94a3b8' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)' }}>
                     <span>{tr('format')}</span>
-                    <span style={{ color: '#fff', fontWeight: 500, textTransform: 'capitalize' }}>
+                    <span style={{ color: 'var(--text-primary)', fontWeight: 500, textTransform: 'capitalize' }}>
                       {sessionType.replace('-', ' ')}
                     </span>
                   </div>
 
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#94a3b8' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)' }}>
                     <span>{tr('baseHourlyRate')}</span>
                     <span>{baseRate} ETB</span>
                   </div>
 
                   {sessionType !== '1-on-1' && selectedSlot?.price == null && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#22c55e' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--success)' }}>
                       <span>{tr('groupDiscount')}</span>
                       <span>-{baseRate - calculatedPrice} ETB</span>
                     </div>
                   )}
 
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--card-border)', paddingTop: '1rem', marginTop: '0.5rem', fontWeight: 700, fontSize: '1.2rem', color: '#fff' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--card-border)', paddingTop: '1rem', marginTop: '0.5rem', fontWeight: 700, fontSize: '1.2rem', color: 'var(--text-primary)' }}>
                     <span>{tr('totalAmount')}</span>
-                    <span style={{ color: '#fde047' }}>{calculatedPrice} ETB</span>
+                    <span style={{ color: 'var(--highlight-text)' }}>{calculatedPrice} ETB</span>
                   </div>
                 </div>
 
@@ -491,15 +491,15 @@ export default function BookInstructorSessionPage() {
                   {submitting ? tr('processingBooking') : tr('proceedToPaymentChapa')}
                 </button>
 
-                <div style={{ marginTop: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.78rem', color: '#64748b' }}>
+                <div style={{ marginTop: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                    <CheckCircle2 size={14} color="#22c55e" />{' '}{tr('escrowProtectedPaymentRelease')}
+                    <CheckCircle2 size={14} color="var(--success)" />{' '}{tr('escrowProtectedPaymentRelease')}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                    <CheckCircle2 size={14} color="#22c55e" />{' '}{tr('automatedGoogleMeetLink')}
+                    <CheckCircle2 size={14} color="var(--success)" />{' '}{tr('automatedGoogleMeetLink')}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                    <CheckCircle2 size={14} color="#22c55e" />{' '}{tr('fullRefundIfSession')}
+                    <CheckCircle2 size={14} color="var(--success)" />{' '}{tr('fullRefundIfSession')}
                   </div>
                 </div>
               </div>

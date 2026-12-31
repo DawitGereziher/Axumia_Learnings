@@ -1,4 +1,5 @@
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
+import { workerOptions } from '../config/app-role';
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Job, Queue } from 'bullmq';
 import { QUEUE_PRIVACY } from '../queue/queue.constants';
@@ -8,7 +9,7 @@ import { AccountDeletionService } from './deletion/account-deletion.service';
 import { AgeGateService } from './age/age-gate.service';
 
 /** The only consumer of the `privacy` queue. */
-@Processor(QUEUE_PRIVACY, { concurrency: 1 })
+@Processor(QUEUE_PRIVACY, workerOptions({ concurrency: 1 }))
 export class PrivacyProcessor extends WorkerHost {
   private readonly logger = new Logger(PrivacyProcessor.name);
 

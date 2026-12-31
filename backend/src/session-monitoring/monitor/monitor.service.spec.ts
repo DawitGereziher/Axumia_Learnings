@@ -22,7 +22,7 @@ describe('MonitorService admin alerts', () => {
         expect.objectContaining({
           type: 'admin_session_flag',
           body: expect.stringContaining('b1'),
-          link: '/admin',
+          link: '/admin/sessions',
         }),
       );
     },

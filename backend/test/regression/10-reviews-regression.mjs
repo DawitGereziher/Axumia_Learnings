@@ -12,6 +12,7 @@
 
 import { fileURLToPath } from 'url';
 import path from 'path';
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from './lib/admin.mjs';
 
 const args = process.argv.slice(2);
 const getArg = (flag, def) => {
@@ -118,13 +119,14 @@ export async function runReviewsRegression() {
   let courseId = '';
   let slotId = '';
   let bookingId = '';
+  let bookingTxRef = '';
 
   // ── 0. Setup: Dynamic Admin Login ───────────────────────────────────
   await test('Authenticate administrator via /auth/login', async () => {
     const res = await req('POST', '/auth/login', {
       body: {
-        email: 'dawitgebreegziabiher@outlook.com',
-        password: '12345678',
+        email: ADMIN_EMAIL,
+        password: ADMIN_PASSWORD,
       },
     });
     assert(res.status === 200, `Admin login failed: ${res.status}`);
@@ -238,10 +240,29 @@ export async function runReviewsRegression() {
       `Booking failed: ${bookRes.status}`,
     );
     bookingId = bookRes.body?.booking?.id;
+    bookingTxRef = bookRes.body?.txRef;
+  });
+
+  await test('Booked session is paid, confirmed and completed', async () => {
+    // Session reviews open once the session has taken place (feature audit R-03).
+    const paid = await req('GET', `/api/payments/verify/${bookingTxRef}`, {
+      headers: { Authorization: `Bearer ${buyerToken}` },
+    });
+    assert(paid.body?.status === 'paid', `Expected paid, got ${paid.body?.status}`);
+    const confirmed = await req('PATCH', `/api/bookings/${bookingId}/confirm`, {
+      headers: { Authorization: `Bearer ${instructorToken}` },
+      body: { meetingLink: 'https://us04web.zoom.us/j/1234567890' },
+    });
+    assert(confirmed.status === 200, `Confirm failed: ${confirmed.status}`);
+    const done = await req('PATCH', `/api/bookings/${bookingId}/complete`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert(done.status === 200, `Complete failed: ${done.status}`);
+    assert(done.body?.status === 'completed', `Expected completed, got ${done.body?.status}`);
   });
 
   // ── 2. Course Review Gating & Verification ──────────────────────────
-  await test('Unenrolled student is blocked from reviewing unpurchased course (valid: false)', async () => {
+  await test('Unenrolled student is blocked from reviewing unpurchased course (400)', async () => {
     const res = await req('POST', `/api/reviews/course/${courseId}`, {
       headers: { Authorization: `Bearer ${intruderToken}` },
       body: {
@@ -250,21 +271,15 @@ export async function runReviewsRegression() {
         comment: 'Spam 1 star rating attempt without purchasing.',
       },
     });
+    // Rejections answer 400 with the reason (feature audit R-05).
+    assert(res.status === 400, `Expected 400, got ${res.status}`);
     assert(
-      res.status === 201,
-      `Expected 201 handler response, got ${res.status}`,
-    );
-    assert(
-      res.body?.success === false,
-      'Expected success: false for unpurchased review',
-    );
-    assert(
-      res.body?.errors?.some((e) => e.includes('purchase')),
+      String(res.body?.message).includes('purchase'),
       'Expected purchase requirement error',
     );
   });
 
-  await test('Rating boundary defense: 0 and 6 stars are strictly rejected (valid: false)', async () => {
+  await test('Rating boundary defense: 0 and 6 stars are strictly rejected (400)', async () => {
     const res = await req('POST', `/api/reviews/course/${courseId}`, {
       headers: { Authorization: `Bearer ${buyerToken}` },
       body: {
@@ -273,12 +288,9 @@ export async function runReviewsRegression() {
         comment: 'Attempting invalid 6 star rating',
       },
     });
+    assert(res.status === 400, `Expected 400, got ${res.status}`);
     assert(
-      res.body?.success === false,
-      'Expected success: false for out-of-bounds rating',
-    );
-    assert(
-      res.body?.errors?.some((e) => e.includes('between 1 and 5')),
+      String(res.body?.message).includes('between 1 and 5'),
       'Expected bounds error',
     );
   });
@@ -305,7 +317,7 @@ export async function runReviewsRegression() {
     assert(res.body?.review?.overall_rating === 5, 'Rating mismatch');
   });
 
-  await test('Duplicate review attempt by same buyer is rejected (valid: false)', async () => {
+  await test('Duplicate review attempt by same buyer is rejected (400)', async () => {
     const res = await req('POST', `/api/reviews/course/${courseId}`, {
       headers: { Authorization: `Bearer ${buyerToken}` },
       body: {
@@ -314,12 +326,9 @@ export async function runReviewsRegression() {
         comment: 'Attempting duplicate review submission on same course.',
       },
     });
+    assert(res.status === 400, `Expected 400, got ${res.status}`);
     assert(
-      res.body?.success === false,
-      'Expected duplicate review to be rejected',
-    );
-    assert(
-      res.body?.errors?.some((e) => e.includes('already reviewed')),
+      String(res.body?.message).includes('already reviewed'),
       'Expected already reviewed error',
     );
   });

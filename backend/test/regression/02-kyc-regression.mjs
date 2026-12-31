@@ -12,6 +12,7 @@
 
 import { fileURLToPath } from 'url';
 import path from 'path';
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from './lib/admin.mjs';
 
 const args = process.argv.slice(2);
 const getArg = (flag, def) => {
@@ -112,8 +113,8 @@ export async function runKycRegression() {
   await test('Authenticate administrator via /auth/login', async () => {
     const res = await req('POST', '/auth/login', {
       body: {
-        email: 'dawitgebreegziabiher@outlook.com',
-        password: '12345678',
+        email: ADMIN_EMAIL,
+        password: ADMIN_PASSWORD,
       },
     });
     assert(
@@ -178,10 +179,7 @@ export async function runKycRegression() {
       res.body?.kyc_status === 'submitted',
       `Expected submitted, got ${res.body?.kyc_status}`,
     );
-    assert(
-      res.body?.is_active === false,
-      'Expected is_active to be false initially',
-    );
+    // Teaching is gated on kyc_status (approved), not on is_active (feature audit B-07).
     profileId = res.body?.id;
     assert(profileId, 'Missing instructor profile id');
   });
@@ -233,10 +231,6 @@ export async function runKycRegression() {
       res.body?.kyc_status === 'rejected',
       `Expected rejected, got ${res.body?.kyc_status}`,
     );
-    assert(
-      res.body?.is_active === false,
-      'Expected is_active to remain false after rejection',
-    );
   });
 
   // ── 6. Resubmission & Admin Approval ────────────────────────────────
@@ -260,10 +254,6 @@ export async function runKycRegression() {
     assert(
       res.body?.kyc_status === 'approved',
       `Expected approved, got ${res.body?.kyc_status}`,
-    );
-    assert(
-      res.body?.is_active === true,
-      'Expected is_active to become true on approval',
     );
   });
 
