@@ -5,7 +5,10 @@ import React, {
 } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import LessonQA from '@/components/learn/LessonQA';
-import { authFetch, isEmbedded } from '@/lib/auth';
+import MessageButton from '@/components/messages/MessageButton';
+import { API, authFetch, isEmbedded } from '@/lib/auth';
+import { attachHls, isHls } from '@/lib/hls';
+import { SPEEDS, ShortcutsDialog, SpeedSelect, saveSpeed, savedSpeed, usePlayerShortcuts } from '@/components/learn/PlayerControls';
 import { responseError } from '@/lib/http';
 import PackagePlayer from '@/components/PackagePlayer';
 import {
@@ -76,6 +79,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
   const [progress, setProgress]       = useState<CourseProgress | null>(null);
   const [activeLesson, setActiveLesson] = useState<CourseLesson | null>(null);
   const [videoUrl, setVideoUrl]         = useState('');
+  const [videoPoster, setVideoPoster]   = useState<string | null>(null);
   /** Second to resume the open lesson's video at, fixed when the lesson opens. */
   const [resumeAt, setResumeAt]         = useState(0);
   const [loadingVideo, setLoadingVideo] = useState(false);
@@ -101,10 +105,15 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
   const [copiedLink, setCopiedLink]     = useState(false);
   const hasTriggeredCelebration         = useRef(false);
 
-  // Notes (localStorage per lesson)
+  // Notes, kept on the server so they follow the learner to the phone (part 18)
   const [noteText, setNoteText]         = useState('');
-  const [noteSaved, setNoteSaved]       = useState(false);
+  const [noteState, setNoteState]       = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const noteSaveTimer                   = useRef<NodeJS.Timeout | null>(null);
+  const [exportingNotes, setExportingNotes] = useState(false);
+  // Playback speed, remembered between lessons and visits (part 18)
+  // The speed control only shows once a video has loaded, so reading storage here is safe
+  const [speed, setSpeed]               = useState(savedSpeed);
+  const [showShortcuts, setShowShortcuts] = useState(false);
 
   // Materials for active lesson
   const [materials, setMaterials]       = useState<LessonMaterial[]>([]);
@@ -126,12 +135,36 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
   useEffect(() => { progressRef.current      = progress;     }, [progress]);
   useEffect(() => { courseRef.current        = course;       }, [course]);
 
-  // ── Load Note for active lesson from localStorage ──────────────────────────
+  // ── Load the note for the active lesson ──────────────────────────────────
+  // Notes used to live in this browser only; one found here moves to the account once.
   useEffect(() => {
-    if (!activeLesson?.id) return;
-    const saved = localStorage.getItem(`note:${activeLesson.id}`) || '';
-    setNoteText(saved);
-    setNoteSaved(false);
+    const lessonId = activeLesson?.id;
+    if (!lessonId) return;
+    let cancelled = false;
+    const local = typeof window !== 'undefined' ? localStorage.getItem(`note:${lessonId}`) || '' : '';
+    (async () => {
+      try {
+        const res = await authFetch(`/api/courses/lessons/${lessonId}/note`);
+        if (!res.ok) throw new Error(String(res.status));
+        const data = await res.json() as { body?: string };
+        const server = data.body ?? '';
+        if (cancelled) return;
+        if (!server && local.trim()) {
+          const put = await authFetch(`/api/courses/lessons/${lessonId}/note`, {
+            method: 'PUT', body: JSON.stringify({ body: local }),
+          });
+          if (put.ok) localStorage.removeItem(`note:${lessonId}`);
+          if (!cancelled) setNoteText(local);
+        } else {
+          if (server && local) localStorage.removeItem(`note:${lessonId}`);
+          setNoteText(server || local);
+        }
+        setNoteState('idle');
+      } catch {
+        if (!cancelled) { setNoteText(local); setNoteState('idle'); }
+      }
+    })();
+    return () => { cancelled = true; };
   }, [activeLesson?.id]);
 
   // ── Load Materials for active lesson ──────────────────────────────────────
@@ -247,6 +280,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
   ) => {
     setActiveLesson(lesson);
     setVideoUrl('');
+    setVideoPoster(null);
     setLoadingVideo(true);
     clearHeartbeat();
     setAutoAdvanceCountdown(null);
@@ -277,7 +311,9 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
       const res  = await authFetch(`/api/courses/lessons/${lesson.id}/video-url`);
       const data = await res.json();
       if (res.ok) {
-        if (data.url) setVideoUrl(data.url);
+        // A transcoded video comes as an HLS playlist on this API (part 17)
+        if (data.url) setVideoUrl(data.format === 'hls' && data.url.startsWith('/') ? `${API}${data.url}` : data.url);
+        setVideoPoster(typeof data.poster === 'string' ? data.poster : null);
         if (pid) {
           // Reading lessons complete when opened; text lessons have no media address at all.
           if (lesson.requires_progress === false) {
@@ -295,13 +331,23 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
   // ── Notes auto-save ─────────────────────────────────────────────────────────
   const handleNoteChange = (val: string) => {
     setNoteText(val);
-    setNoteSaved(false);
+    setNoteState('saving');
     if (noteSaveTimer.current) clearTimeout(noteSaveTimer.current);
-    noteSaveTimer.current = setTimeout(() => {
-      if (activeLesson?.id) {
-        localStorage.setItem(`note:${activeLesson.id}`, val);
-        setNoteSaved(true);
-        setTimeout(() => setNoteSaved(false), 2000);
+    const lessonId = activeLesson?.id;
+    noteSaveTimer.current = setTimeout(async () => {
+      if (!lessonId) return;
+      try {
+        const res = await authFetch(`/api/courses/lessons/${lessonId}/note`, {
+          method: 'PUT', body: JSON.stringify({ body: val }),
+        });
+        if (!res.ok) throw new Error(String(res.status));
+        // Saved on the account; a copy left in this browser would come back after a deletion
+        localStorage.removeItem(`note:${lessonId}`);
+        setNoteState('saved');
+      } catch {
+        // Keep it in this browser until the next save gets through
+        localStorage.setItem(`note:${lessonId}`, val);
+        setNoteState('error');
       }
     }, 800);
   };
@@ -500,15 +546,36 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
     }
   };
 
-  const handleExportNotes = () => {
-    if (!noteText.trim()) return;
-    const blob = new Blob([noteText], { type: 'text/markdown;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${(activeLesson?.title || 'lesson').replace(/[^a-z0-9]/gi, '_').toLowerCase()}-notes.md`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+  // Every note of this course as one Markdown file, in curriculum order
+  const handleExportNotes = async () => {
+    const cid = course?.id || courseRef.current?.id;
+    if (!cid) return;
+    setExportingNotes(true);
+    try {
+      const res = await authFetch(`/api/courses/${cid}/notes`);
+      const notes = res.ok
+        ? await res.json() as { lesson_title: string; section_title: string | null; body: string }[]
+        : [];
+      const list = notes.length ? notes : noteText.trim()
+        ? [{ lesson_title: activeLesson?.title || '', section_title: null, body: noteText }] : [];
+      if (!list.length) return;
+      let md = `# ${course?.title ?? ''}\n`;
+      let section: string | null = null;
+      for (const n of list) {
+        if (n.section_title && n.section_title !== section) { section = n.section_title; md += `\n## ${section}\n`; }
+        md += `\n### ${n.lesson_title}\n\n${n.body.trim()}\n`;
+      }
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${(course?.title || 'course').replace(/[^a-z0-9]/gi, '_').toLowerCase()}-notes.md`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(a.href);
+    } finally {
+      setExportingNotes(false);
+    }
   };
 
   const sections = progress?.sections ?? [];
@@ -532,9 +599,39 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
   const isYoutube = !isPdf && !isReading && (videoUrl.includes('youtube.com') || videoUrl.includes('youtu.be')
     || videoUrl.includes('youtube-nocookie.com'));
   const isVideo   = !isPdf && !isReading && !isYoutube && (
-    videoUrl.includes('.mp4') || videoUrl.includes('.webm') ||
+    videoUrl.includes('.mp4') || videoUrl.includes('.webm') || isHls(videoUrl) ||
     activeLesson?.content_type === 'video'
   );
+
+  useEffect(() => {
+    if (videoRef.current) videoRef.current.playbackRate = speed;
+  }, [speed, videoUrl]);
+  const changeSpeed = useCallback((v: number) => { setSpeed(v); saveSpeed(v); }, []);
+  usePlayerShortcuts({
+    video: videoRef,
+    enabled: isVideo,
+    onNext: () => { if (nextLesson) doLoadLesson(nextLesson); },
+    onPrevious: () => { if (prevLesson) doLoadLesson(prevLesson); },
+    onSpeed: (d) => {
+      const i = SPEEDS.indexOf(speed as typeof SPEEDS[number]);
+      const next = SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, (i < 0 ? 1 : i) + d))];
+      changeSpeed(next);
+    },
+    onHelp: () => setShowShortcuts(true),
+  });
+
+  // HLS needs hls.js outside Safari; a plain file plays through src as before
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !isVideo || !isHls(videoUrl)) return;
+    let detach: (() => void) | undefined;
+    let cancelled = false;
+    attachHls(video, videoUrl).then((d) => {
+      if (cancelled) d();
+      else detach = d;
+    }).catch(() => { video.src = videoUrl; });
+    return () => { cancelled = true; detach?.(); };
+  }, [videoUrl, isVideo]);
 
   // Arrow keys, Home and End move between tabs (WAI-ARIA tabs pattern).
   const onTabKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -771,7 +868,8 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
               <div style={{ position: 'relative', width: '100%', height: '100%' }}>
                 <video
                   ref={videoRef}
-                  src={videoUrl}
+                  src={isHls(videoUrl) ? undefined : videoUrl}
+                  poster={videoPoster ?? undefined}
                   controls
                   autoPlay
                   playsInline
@@ -780,6 +878,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
                   onLoadedMetadata={(e) => {
                     // Resume where the learner stopped last time.
                     const vid = e.currentTarget;
+                    vid.playbackRate = speed;
                     if (resumeAt > 0 && (!vid.duration || resumeAt < vid.duration - 1)) vid.currentTime = resumeAt;
                   }}
                   style={{ width: '100%', height: '100%', background: '#000' }}
@@ -852,6 +951,22 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
                 {activeLesson?.duration_s ? ` · ${fmtDuration(activeLesson.duration_s)}` : ''}
               </div>
             </div>
+
+            {isVideo && (
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                <SpeedSelect value={speed} onChange={changeSpeed} />
+                <button
+                  type="button"
+                  onClick={() => setShowShortcuts(true)}
+                  aria-label={t('player.shortcutsTitle')}
+                  title={t('player.shortcutsTitle')}
+                  style={{ background: 'transparent', border: '1px solid var(--border)', borderRadius: 6, color: 'var(--text-secondary)', padding: '0.15rem 0.45rem', fontSize: '0.75rem', cursor: 'pointer' }}
+                >
+                  <span aria-hidden="true">⌨</span>
+                </button>
+              </div>
+            )}
+            {showShortcuts && <ShortcutsDialog onClose={() => setShowShortcuts(false)} />}
 
             {/* Toggle Completion Button: reading lessons only; video and audio complete by being watched.
                 A staff preview records no progress, so it has no button. */}
@@ -1128,21 +1243,22 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
                     {t('myNotes', { lesson: activeLesson?.title || t('chooseLesson') })}
                   </h3>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    {noteSaved && (
-                      <span role="status" style={{ fontSize: '0.72rem', color: '#10b981', fontWeight: 600 }}>
-                        <span aria-hidden="true">✓</span> {t('saved')}
-                      </span>
-                    )}
-                    {noteText.trim() && (
+                    <span role="status" aria-live="polite" style={{ fontSize: '0.72rem', fontWeight: 600, color: noteState === 'error' ? 'var(--error)' : noteState === 'saved' ? 'var(--success)' : 'var(--text-muted)' }}>
+                      {noteState === 'saving' && t('notesSaving')}
+                      {noteState === 'saved' && <><span aria-hidden="true">✓</span> {t('saved')}</>}
+                      {noteState === 'error' && t('notesSaveFailed')}
+                    </span>
+                    {(noteText.trim() || course?.id) && (
                       <button
                         onClick={handleExportNotes}
+                        disabled={exportingNotes}
                         style={{
                           background: 'rgba(99,102,241,0.1)', border: '1px solid rgba(99,102,241,0.25)',
                           borderRadius: 6, color: '#818cf8', padding: '0.25rem 0.6rem',
                           fontSize: '0.72rem', fontWeight: 600, cursor: 'pointer',
                         }}
                       >
-                        <span aria-hidden="true">↓</span> {t('exportNotes')}
+                        <span aria-hidden="true">↓</span> {t('exportAllNotes')}
                       </button>
                     )}
                   </div>
@@ -1166,7 +1282,7 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
                   onBlur={e => { e.target.style.borderColor = 'rgba(255,255,255,0.08)'; }}
                 />
                 <p id="learn-notes-hint" style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
-                  {t('notesLocal')}
+                  {t('notesSynced')}
                 </p>
               </div>
             )}
@@ -1274,8 +1390,14 @@ export default function CourseLearnPage({ params }: { params: Promise<{ slug: st
               </div>
             )}
             {/* Q&A (L-06) */}
+            {activeTab === 'qa' && course?.id && course?.instructor?.user_id && user && user.id !== course.instructor.user_id && (
+              <div style={{ padding: '1rem 1.25rem 0', display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                <MessageButton contextType="course" contextId={course.id} label={t('messageInstructor')} compact />
+                <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{t('messageInstructorHint')}</span>
+              </div>
+            )}
             {activeTab === 'qa' && activeLesson && (
-              <LessonQA lessonId={activeLesson.id} instructorUserId={course?.instructor?.user_id ?? null} />
+              <LessonQA lessonId={activeLesson.id} courseId={course?.id ?? null} instructorUserId={course?.instructor?.user_id ?? null} />
             )}
             {activeTab === 'qa' && !activeLesson && (
               <div style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.85rem' }}>

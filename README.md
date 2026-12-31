@@ -41,8 +41,9 @@
    - [Running the Flutter Mobile Application](#2-running-the-flutter-mobile-app)
    - [Bare-Metal Local Setup](#3-bare-metal-manual-setup)
 10. [Environment Variables Reference](#-environment-variables-reference)
-11. [Kubernetes Production Deployment](#-kubernetes-production-deployment)
-12. [License & Acknowledgments](#-license--acknowledgments)
+11. [Documentation](#-documentation)
+12. [Kubernetes Production Deployment](#-kubernetes-production-deployment)
+13. [License & Acknowledgments](#-license--acknowledgments)
 
 ---
 
@@ -391,11 +392,12 @@ Every pull request runs these in CI (`.github/workflows/ci.yml`); a red check bl
 | :--- | :--- | :--- |
 | Backend unit tests | Services, rules and guards, with a coverage floor (`jest.coverageThreshold` in `backend/package.json`) | `backend/src/**/*.spec.ts` |
 | Database tests | Money (ledger, refunds, payouts, coupons), learning, privacy, LTI, packages, QTI and captions against a real Postgres | `backend/src/**/*.int-spec.ts` |
-| End-to-end gateway suites | The built API with a fresh database and Redis: 12 suites, 200 checks | `backend/test/regression/` |
+| End-to-end gateway suites | The built API with a fresh database and Redis: 13 suites | `backend/test/regression/` |
 | D-auth tests | Sign-in, sessions, two-step verification, password rules, social sign-in | `D-auth/test/` |
 | Migrations | Every migration applies to an empty database and matches `schema.prisma` | CI job `migrations` |
 | API contract | The OpenAPI document matches the code | `docs/api/openapi.json` |
-| Web | Type check, translations, build, axe accessibility checks (WCAG 2.2 AA) | `web/e2e/` |
+| Web | Type check, translations, colours, build; axe checks (WCAG 2.2 AA) on public and signed-in pages, keyboard tests, security headers | `web/e2e/` |
+| Security | New dependencies with known holes, an audit of what ships, the container image scan | CI jobs `security` and `images` |
 | Mobile | `flutter analyze` and `flutter test` | `mobile/test/` |
 | Lint | No errors; warnings capped (CI step "Lint") so they can only go down | |
 
@@ -415,6 +417,7 @@ Every pull request runs these in CI (`.github/workflows/ci.yml`); a red check bl
 | 10 | `10-reviews-regression.mjs` | Verified buyers and attendees, rating bounds, statistics | 13 |
 | 11 | `11-gamification-regression.mjs` | Server-awarded XP, anti-tamper, leaderboard | 11 |
 | 12 | `12-storage-monitoring-regression.mjs` | Upload URLs, file types, path traversal, session health | 10 |
+| 13 | `13-security-headers-regression.mjs` | Security headers, CORS for unknown origins, error bodies without internals | 9 |
 
 They need a throwaway database: they sign up accounts, and `test/regression/lib/harness.mjs` stands in for
 the person where the real flow needs them (confirming the email, typing a two-step code, adding captions).
@@ -424,7 +427,7 @@ the person where the real flow needs them (confirming the email, typing a two-st
 cd backend
 export DATABASE_URL=postgresql://... INTERNAL_TEST_KEY=...   # same values as the API
 npm run test:api:seed -- --url http://localhost:3000          # admin with two-step verification
-npm run test:api -- --url http://localhost:3000               # all 12 suites
+npm run test:api -- --url http://localhost:3000               # all 13 suites
 node test/regression/10-reviews-regression.mjs --url http://localhost:3000   # one suite
 REGRESSION_DEBUG=1 npm run test:api -- --url http://localhost:3000           # print failing answers
 ```
@@ -435,7 +438,8 @@ REGRESSION_DEBUG=1 npm run test:api -- --url http://localhost:3000           # p
 
 ### Prerequisites
 * **Docker & Docker Compose** (v24.0+)
-* **Node.js** (v20.x LTS or higher) & `npm`
+* **Node.js** 22 (the version CI uses) & `npm`
+* **PostgreSQL** 16 and **Redis** 7, if you run without Docker
 * **Flutter SDK** (v3.12+ for mobile development)
 
 ---
@@ -449,7 +453,7 @@ The fastest way to spin up the entire multi-service ecosystem (Nginx Gateway, Ne
 git clone git@github.com:DawitGereziher/Axumia_Learnings.git
 cd Axumia_Learnings
 
-# 2. Build and start all 5 containers in the background
+# 2. Build and start everything (Postgres, Redis, migrations, API, website, Nginx)
 docker compose up -d --build
 
 # 3. Inspect health status
@@ -487,7 +491,7 @@ flutter run
 
 ### 3. Bare-Metal Manual Setup
 
-If developing without Docker:
+If developing without Docker (the full guide, with the checks CI runs, is [docs/SETUP.md](docs/SETUP.md)):
 
 ```bash
 # ── Terminal 1: Database & Cache ──
@@ -495,40 +499,55 @@ If developing without Docker:
 
 # ── Terminal 2: NestJS Backend ──
 cd backend
-cp .env.example .env
-npm install
-npx prisma db push
+cp .env.example .env          # set DATABASE_URL, JWT_SECRET and ENCRYPTION_KEY at least
+npm ci
+npx prisma migrate deploy     # apply the migrations (never db push)
 npm run start:dev
 
 # ── Terminal 3: Next.js Frontend ──
 cd web
-npm install
-npm run dev
+npm ci
+NEXT_PUBLIC_API_URL=http://localhost:3000 npm run dev -- -p 3001
 ```
 
 ---
 
 ## 🔐 Environment Variables Reference
 
-Key configuration keys for `backend/.env`:
+Every setting the API reads is in [`backend/.env.example`](backend/.env.example), with what it does and a safe value for development. D-auth's are in [`D-auth/.env.example`](D-auth/.env.example), and production secrets in [`k8s/secrets.example.yaml`](k8s/secrets.example.yaml). The API checks its settings when it starts (`backend/src/config/env.validation.ts`) and refuses to start in production with a missing or weak secret.
 
-| Key | Description | Example / Default |
-|---|---|---|
-| `PORT` | HTTP port the NestJS service binds to | `3000` |
-| `DATABASE_URL` | PostgreSQL connection string | `postgresql://postgres:password@localhost:5433/ethiolearn?schema=public` |
-| `REDIS_HOST` | Redis cache & queue host | `localhost` (or `redis` in Docker) |
-| `REDIS_PORT` | Redis port | `6379` |
-| `JWT_SECRET` | Primary secret for user session tokens | `your-secure-jwt-secret-string` |
-| `JWT_EXPIRES_IN` | Access token time-to-live | `15m` |
-| `ENCRYPTION_KEY` | 32-byte hex key for OAuth token ciphering | Generated via `crypto.randomBytes(32)` |
-| `CONTENT_SIGNATURE_SECRET` | Secret for generating signed video streaming URLs | `your-content-signature-secret` |
-| `SIGNED_URL_TTL_MS` | Video token expiration in milliseconds | `3600000` (1 hour) |
-| `CHAPA_SECRET_KEY` | Secret key provided by Chapa payment gateway | `CHASECK_TEST-xxxxxxxxxxxx` |
-| `CHAPA_WEBHOOK_SECRET` | Secret for validating Chapa webhook HMAC signatures | `your-webhook-secret-key` |
-| `AWS_S3_BUCKET` / `R2_BUCKET` | Cloudflare R2 / S3 storage bucket name | `axumia-content` |
-| `AWS_ACCESS_KEY_ID` | Storage access key | Cloudflare R2 Access Key ID |
-| `AWS_SECRET_ACCESS_KEY` | Storage secret key | Cloudflare R2 Secret Access Key |
-| `AWS_ENDPOINT` | R2 endpoint URL | `https://<accountid>.r2.cloudflarestorage.com` |
+The ones you need on day one:
+
+| Key | What it is |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string |
+| `REDIS_HOST`, `REDIS_PORT` | Redis for queues, codes and rate limits |
+| `JWT_SECRET` | Signs session tokens (32+ characters) |
+| `ENCRYPTION_KEY` | Encrypts KYC, payout destinations and OAuth tokens; keep a separate backup of it |
+| `FRONTEND_URL` | The website's address, for links in emails and CORS |
+| `CHAPA_SECRET_KEY`, `CHAPA_WEBHOOK_SECRET` | Payments (or `PAYMENTS_MOCK_MODE=true` outside production) |
+| `R2_*` | Storage for media, KYC and evidence (public and private buckets) |
+| `SMTP_*` | Email; without it, emails are written to the log outside production |
+
+---
+
+## 📖 Documentation
+
+| Document | For |
+|---|---|
+| [docs/SETUP.md](docs/SETUP.md) | Running everything on your computer, and the checks CI runs |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the parts fit together |
+| [docs/PLATFORM_CHECKLIST.md](docs/PLATFORM_CHECKLIST.md) | Every part of the platform, where it stands and what is left |
+| [docs/operations/DEPLOYMENT.md](docs/operations/DEPLOYMENT.md) | Production, releases, backups and the restore drill |
+| [docs/operations/RUNBOOKS.md](docs/operations/RUNBOOKS.md) | Incidents, payments, payouts and restores |
+| [docs/operations/DATABASE_MIGRATIONS.md](docs/operations/DATABASE_MIGRATIONS.md) | Schema changes |
+| [docs/operations/OBSERVABILITY.md](docs/operations/OBSERVABILITY.md) | Logs, metrics, alerts |
+| [docs/operations/BREACH_RESPONSE.md](docs/operations/BREACH_RESPONSE.md) | A personal-data breach |
+| [docs/security/THREAT_MODEL.md](docs/security/THREAT_MODEL.md) | Threats, controls, the penetration test scope |
+| [docs/privacy/DATA_MAP.md](docs/privacy/DATA_MAP.md) | What personal data is kept where |
+| [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) | Accessibility checks and the manual pass |
+| [docs/MEDIA.md](docs/MEDIA.md), [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md), [docs/TRANSLATION.md](docs/TRANSLATION.md) | Video, notifications, translations |
+| [docs/api/openapi.json](docs/api/openapi.json) | The API contract |
 
 ---
 

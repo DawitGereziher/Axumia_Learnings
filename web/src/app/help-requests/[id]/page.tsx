@@ -25,6 +25,7 @@ import {
   Link2,
 } from 'lucide-react';
 import MeetingCreator from '@/components/MeetingCreator';
+import MessageButton from '@/components/messages/MessageButton';
 import { useTranslations, useFormatter } from 'next-intl';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
@@ -326,6 +327,11 @@ export default function HelpRequestDetailPage() {
                               <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                                 {bid.helper?.headline || t('verifiedAxumiaEducator')}
                               </div>
+                              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                                {bid.helper?.rating
+                                  ? t('helperRating', { average: bid.helper.rating.average, count: bid.helper.rating.count })
+                                  : t('helperNoRating')}
+                              </div>
                             </div>
                           </div>
 
@@ -348,6 +354,9 @@ export default function HelpRequestDetailPage() {
                             {t('status')}{' '}<strong style={{ color: bid.status === 'accepted' ? '#10b981' : 'var(--text-primary)', textTransform: 'capitalize' }}>{bid.status}</strong>
                           </span>
 
+                          {isOwner && bid.helper?.id && (
+                            <MessageButton contextType="help_request" contextId={request.id} recipientId={bid.helper.id} label={t('messageHelper')} compact />
+                          )}
                           {isOwner && request.status === 'open' && bid.status === 'pending' && (
                             <button
                               id={`accept-bid-${bid.id}`}

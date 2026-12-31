@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl';
 interface QuizQuestion {
   id: string;
   question: string;
-  type: 'multiple_choice' | 'true_false' | 'text';
+  type: 'multiple_choice' | 'multiple_select' | 'true_false' | 'text';
   options: string[];
   points: number;
   position: number;
@@ -38,6 +38,8 @@ interface StartedAttempt {
   deadline_at: string | null;
   server_time: string;
   questions: QuizQuestion[];
+  /** Answers saved earlier on this attempt (part 19), restored when it resumes */
+  saved_answers?: { question_id: string; answer: string }[];
 }
 
 interface GradedAnswer {
@@ -62,6 +64,8 @@ interface AttemptResult {
   attempts_left?: number | null;
   review_available?: boolean;
   message?: string;
+  /** Time ran out first, so the answers saved before then were graded */
+  graded_saved_answers?: boolean;
   answers: GradedAnswer[];
 }
 
@@ -135,6 +139,7 @@ export default function QuizPlayer({ lessonId, onSubmitted }: QuizPlayerProps) {
 
   // Timer
   const [timeLeft, setTimeLeft]       = useState<number | null>(null);  // seconds
+  const [saveState, setSaveState]     = useState<'idle' | 'pending' | 'saving' | 'saved' | 'failed'>('idle');
   const timerRef                      = useRef<NodeJS.Timeout | null>(null);
   // Server clock minus this device's clock, so a wrong device clock cannot change the deadline
   const clockSkewRef                  = useRef<number>(0);
@@ -198,7 +203,11 @@ export default function QuizPlayer({ lessonId, onSubmitted }: QuizPlayerProps) {
       if (!res.ok) throw new Error(data.message || t('couldNotStartThe'));
       clockSkewRef.current = new Date(data.server_time).getTime() - Date.now();
       setAttempt(data);
-      setAnswers({});
+      // Resuming: put back the answers saved on this attempt
+      setAnswers(Object.fromEntries(
+        ((data as StartedAttempt).saved_answers ?? []).map((a) => [a.question_id, a.answer]),
+      ));
+      setSaveState('idle');
       setResult(null);
       setTimeLeft(null);
       setStarted(true);
@@ -212,7 +221,36 @@ export default function QuizPlayer({ lessonId, onSubmitted }: QuizPlayerProps) {
 
   function handleAnswer(questionId: string, value: string) {
     setAnswers((prev) => ({ ...prev, [questionId]: value }));
+    setSaveState('pending');
   }
+
+  /** Ticks an option on or off in a "choose all that apply" answer ("0,2"). */
+  function toggleOption(questionId: string, index: number) {
+    const current = (answers[questionId] ?? '').split(',').filter(Boolean).map(Number);
+    const next = current.includes(index) ? current.filter((i) => i !== index) : [...current, index];
+    handleAnswer(questionId, next.sort((a, b) => a - b).join(','));
+  }
+
+  // Saves answers a moment after each change, so a reload or a lost connection keeps them,
+  // and so they count if time runs out before the attempt is submitted
+  useEffect(() => {
+    if (!started || !attempt || !quiz || saveState !== 'pending') return;
+    const timer = setTimeout(async () => {
+      setSaveState('saving');
+      try {
+        const res = await authFetch(`/api/quizzes/${quiz.id}/attempts/${attempt.attempt_id}/answers`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            answers: Object.entries(answers).map(([question_id, answer]) => ({ question_id, answer })),
+          }),
+        });
+        setSaveState(res.ok ? 'saved' : 'failed');
+      } catch {
+        setSaveState('failed');
+      }
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [answers, saveState, started, attempt, quiz]);
 
   async function handleSubmit(_timedOut = false) {
     if (!quiz || !attempt || submitting) return;
@@ -314,6 +352,11 @@ export default function QuizPlayer({ lessonId, onSubmitted }: QuizPlayerProps) {
                 {result.message || t('timeRanOutBefore')}
               </div>
             )}
+            {result.graded_saved_answers && (
+              <div style={{ color: 'var(--warning)', marginTop: '0.4rem', fontSize: '0.9rem' }}>
+                {t('gradedSavedAnswers')}
+              </div>
+            )}
             <div style={{ color: 'var(--text-secondary)', marginTop: '0.4rem', fontSize: '0.9rem' }}>
               {t('youScored')}{' '}<strong style={{ color: 'var(--text-primary)' }}>{result.score}%</strong>{' '}{t('passingScoreIs', { passScore: result.pass_score ?? '' })}
             </div>
@@ -386,8 +429,10 @@ export default function QuizPlayer({ lessonId, onSubmitted }: QuizPlayerProps) {
                     {q.type !== 'text' && q.options.length > 0 && (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', marginBottom: '0.5rem' }}>
                         {q.options.map((opt, oi) => {
-                          const isStudentPick = gradedAnswer?.answer === String(oi);
-                          const isCorrectOption = gradedAnswer?.correct_answer === String(oi);
+                          // A "choose all that apply" answer lists several indexes ("0,2")
+                          const inList = (v?: string) => (v ?? '').split(',').map((x) => x.trim()).includes(String(oi));
+                          const isStudentPick = inList(gradedAnswer?.answer);
+                          const isCorrectOption = inList(gradedAnswer?.correct_answer);
                           return (
                             <div key={oi} style={{
                               padding: '0.35rem 0.75rem', borderRadius: 8, fontSize: '0.85rem',
@@ -487,14 +532,28 @@ export default function QuizPlayer({ lessonId, onSubmitted }: QuizPlayerProps) {
             </div>
 
             {/* Multiple choice / True-false options */}
-            {(q.type === 'multiple_choice' || q.type === 'true_false') && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+            {q.type === 'multiple_select' && (
+              <p id={`q-${q.id}-hint`} style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '0 0 0.5rem' }}>{t('chooseAllThatApply')}</p>
+            )}
+            {(q.type === 'multiple_choice' || q.type === 'true_false' || q.type === 'multiple_select') && (
+              <div
+                role={q.type === 'multiple_select' ? 'group' : 'radiogroup'}
+                aria-label={q.question}
+                aria-describedby={q.type === 'multiple_select' ? `q-${q.id}-hint` : undefined}
+                style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}
+              >
                 {q.options.map((opt, oi) => {
-                  const selected = answers[q.id] === String(oi);
+                  const many = q.type === 'multiple_select';
+                  const selected = many
+                    ? (answers[q.id] ?? '').split(',').includes(String(oi))
+                    : answers[q.id] === String(oi);
                   return (
                     <button
                       key={oi}
-                      onClick={() => handleAnswer(q.id, String(oi))}
+                      type="button"
+                      role={many ? 'checkbox' : 'radio'}
+                      aria-checked={selected}
+                      onClick={() => (many ? toggleOption(q.id, oi) : handleAnswer(q.id, String(oi)))}
                       style={{
                         textAlign: 'start', padding: '0.7rem 1rem', borderRadius: 10,
                         cursor: 'pointer', fontWeight: selected ? 700 : 400,
@@ -505,7 +564,7 @@ export default function QuizPlayer({ lessonId, onSubmitted }: QuizPlayerProps) {
                       }}
                     >
                       <span style={{
-                        display: 'inline-flex', width: 22, height: 22, borderRadius: '50%',
+                        display: 'inline-flex', width: 22, height: 22, borderRadius: many ? 5 : '50%',
                         background: selected ? '#fde047' : 'rgba(255,255,255,0.1)',
                         color: selected ? '#0c3b2e' : 'var(--text-muted)',
                         alignItems: 'center', justifyContent: 'center',
@@ -537,6 +596,13 @@ export default function QuizPlayer({ lessonId, onSubmitted }: QuizPlayerProps) {
             )}
           </div>
         ))}
+
+        {/* Saving status: answers are kept on the server as the learner goes */}
+        <p role="status" aria-live="polite" style={{ fontSize: '0.78rem', margin: 0, color: saveState === 'failed' ? 'var(--error)' : 'var(--text-muted)' }}>
+          {saveState === 'saving' && t('savingAnswers')}
+          {saveState === 'saved' && t('answersSaved')}
+          {saveState === 'failed' && t('answersNotSaved')}
+        </p>
 
         {/* Submit button */}
         <button

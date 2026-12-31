@@ -16,6 +16,8 @@ import SessionMonitoringIndicator from '@/components/settings/SessionMonitoringI
 import { initiateUnifiedCheckout } from '@/lib/checkout';
 import { responseError } from '@/lib/http';
 import { useTranslations, useFormatter } from 'next-intl';
+import DisputePanel from '@/components/help/DisputePanel';
+import MessageButton from '@/components/messages/MessageButton';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -33,6 +35,9 @@ interface MyRequest {
   created_at: string;
   _count: { bids: number };
   session: {
+    auto_confirm_at?: string | null;
+    helper_id?: string;
+    disputed_at?: string | null;
     id: string;
     status: 'awaiting_payment' | 'scheduled' | 'in_progress' | 'helper_completed' | 'completed' | 'disputed' | 'cancelled';
     meeting_link: string | null;
@@ -98,6 +103,8 @@ function RequestCard({ req, onRefresh }: { req: MyRequest; onRefresh: () => void
   const daysLeft = Math.ceil((new Date(req.deadline).getTime() - Date.now()) / 86400000);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
+  const [disputing, setDisputing] = useState(false);
+  const [disputeReason, setDisputeReason] = useState('');
 
   const cancelRequest = async () => {
     if (!confirm(t('cancelRequestConfirm'))) return;
@@ -116,14 +123,18 @@ function RequestCard({ req, onRefresh }: { req: MyRequest; onRefresh: () => void
 
   const confirmSession = async (confirmed: boolean) => {
     if (!req.session) return;
-    if (!confirm(confirmed ? t('confirmSessionConfirm') : t('disputeSessionConfirm'))) return;
+    if (confirmed && !confirm(t('confirmSessionConfirm'))) return;
+    if (!confirmed && !disputeReason.trim()) {
+      setActionError(t('disputeReasonRequired'));
+      return;
+    }
     setBusy(true);
     setActionError('');
     try {
       const res = await authFetch(`${API}/api/help-requests/sessions/${req.session.id}/confirm`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ confirmed }),
+        body: JSON.stringify(confirmed ? { confirmed } : { confirmed, reason: disputeReason.trim() }),
       });
       if (!res.ok) throw new Error(await responseError(res, t('confirmSessionFailed')));
       onRefresh();
@@ -291,14 +302,39 @@ function RequestCard({ req, onRefresh }: { req: MyRequest; onRefresh: () => void
               <p style={{ fontSize: '0.85rem', color: 'var(--warning)', margin: 0, lineHeight: 1.5 }}>
                 {t('helperMarkedComplete', { hours: Number(req.session.actual_hours ?? 0) })}
               </p>
+              {req.session.auto_confirm_at && (
+                <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: 0 }}>
+                  {t('autoConfirmAt', { at: format.dateTime(new Date(req.session.auto_confirm_at), { dateStyle: 'medium', timeStyle: 'short' }) })}
+                </p>
+              )}
               <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                 <button type="button" className="btn-primary" disabled={busy} onClick={() => confirmSession(true)} style={{ padding: '0.45rem 1rem', fontSize: '0.82rem', fontWeight: 700 }}>
                   {t('confirmSession')}
                 </button>
-                <button type="button" disabled={busy} onClick={() => confirmSession(false)} style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.3)', color: 'var(--error)', borderRadius: 10, padding: '0.45rem 1rem', fontSize: '0.82rem', fontWeight: 700, cursor: busy ? 'not-allowed' : 'pointer' }}>
+                <button type="button" disabled={busy} aria-expanded={disputing} onClick={() => setDisputing((v) => !v)} style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.3)', color: 'var(--error)', borderRadius: 10, padding: '0.45rem 1rem', fontSize: '0.82rem', fontWeight: 700, cursor: busy ? 'not-allowed' : 'pointer' }}>
                   {t('disputeSession')}
                 </button>
               </div>
+              {disputing && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                  <label htmlFor={`dispute-${req.session.id}`} style={{ fontSize: '0.8rem', fontWeight: 600 }}>
+                    {t('disputeReasonLabel')}
+                  </label>
+                  <textarea
+                    id={`dispute-${req.session.id}`}
+                    value={disputeReason}
+                    onChange={(e) => setDisputeReason(e.target.value)}
+                    maxLength={2000}
+                    rows={3}
+                    placeholder={t('disputeReasonPlaceholder')}
+                    style={{ width: '100%', borderRadius: 8, border: '1px solid var(--border)', padding: '0.5rem', background: 'transparent', color: 'inherit', font: 'inherit' }}
+                  />
+                  <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>{t('disputeReasonHint')}</p>
+                  <button type="button" disabled={busy || !disputeReason.trim()} onClick={() => confirmSession(false)} style={{ alignSelf: 'flex-start', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.3)', color: 'var(--error)', borderRadius: 10, padding: '0.45rem 1rem', fontSize: '0.82rem', fontWeight: 700, cursor: busy ? 'not-allowed' : 'pointer' }}>
+                    {t('sendDispute')}
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -306,6 +342,12 @@ function RequestCard({ req, onRefresh }: { req: MyRequest; onRefresh: () => void
             <p style={{ marginTop: '0.75rem', fontSize: '0.85rem', color: 'var(--error)', marginBottom: 0 }}>
               {t('disputeUnderReview')}
             </p>
+          )}
+          {(req.session.status === 'disputed' || req.session.disputed_at) && <DisputePanel sessionId={req.session.id} />}
+          {req.session.helper_id && req.session.status !== 'cancelled' && (
+            <div style={{ marginTop: '0.75rem' }}>
+              <MessageButton contextType="help_request" contextId={req.id} recipientId={req.session.helper_id} label={t('messageHelper')} compact />
+            </div>
           )}
 
           {req.session.status === 'completed' && (

@@ -21,6 +21,7 @@ export default function Footer() {
       { label: t('footer.privacy'), href: '/privacy' },
       { label: t('footer.terms'), href: '/terms' },
       { label: t('footer.cookies'), href: '/cookies' },
+      { label: t('footer.accessibility'), href: '/accessibility' },
       { label: t('footer.yourData'), href: '/account/privacy' },
     ],
   };

@@ -42,3 +42,4 @@ export const JOB_BOOKING_REJECTED = 'booking_rejected';
 export const JOB_BOOKING_CANCELLED = 'booking_cancelled';
 export const JOB_NOTIFICATION_DIGEST = 'notification_digest';
 export const JOB_NOTIFY_EVENT = 'notify_event';
+export const JOB_TRANSCODE_LESSON = 'transcode_lesson';

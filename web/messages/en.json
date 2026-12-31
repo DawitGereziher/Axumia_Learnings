@@ -27,7 +27,12 @@
     "myHelpRequests": "My help requests",
     "myBids": "My bids",
     "notifications": "Notifications",
-    "notificationsUnread": "Notifications, {count, plural, one {# unread} other {# unread}}"
+    "notificationsUnread": "Notifications, {count, plural, one {# unread} other {# unread}}",
+    "certificates": "My certificates",
+    "messages": "Messages",
+    "messagesUnread": "{count, plural, one {Messages, # unread} other {Messages, # unread}}",
+    "analytics": "Course analytics",
+    "organisations": "Organisations"
   },
   "hero": {
     "badge": "🌍 The Premier Global & Ethiopian E-Learning Hub — AXumia Learnings",
@@ -82,7 +87,8 @@
     "madeIn": "Made with ❤️ in Ethiopia",
     "cookies": "Cookies",
     "yourData": "Your data and privacy",
-    "community": "Community"
+    "community": "Community",
+    "accessibility": "Accessibility"
   },
   "settings": {
     "titleStudent": "Account Settings",
@@ -156,7 +162,11 @@
     "instructorFallback": "Instructor",
     "breadcrumbHome": "Home",
     "breadcrumbCourses": "Courses",
-    "breadcrumbInstructors": "Instructors"
+    "breadcrumbInstructors": "Instructors",
+    "certificateTitle": "{name} completed {course}",
+    "certificateRevokedTitle": "Certificate {number} was revoked",
+    "certificateTitleFallback": "Certificate check",
+    "certificateDescription": "Certificate {number}, issued by {issuer}. Open the link to check that it is genuine."
   },
   "a11y": {
     "skipToContent": "Skip to main content",
@@ -593,9 +603,59 @@
       "accepted": "Best answer",
       "markAccepted": "Mark as best answer",
       "yourAnswer": "Write an answer",
-      "reply": "Reply"
+      "reply": "Reply",
+      "enrolToSee": "Enrol in this course to read and ask questions.",
+      "views": {
+        "lesson": "This lesson",
+        "all": "Whole course",
+        "unanswered": "Unanswered",
+        "mine": "My questions"
+      },
+      "showLabel": "Show questions",
+      "aboutThisLesson": "This question is about the lesson I'm on",
+      "noneUnanswered": "Every question has an answer.",
+      "hidden": "Hidden from other learners",
+      "edited": "edited",
+      "generalQuestion": "About the course",
+      "edit": "Edit",
+      "delete": "Delete",
+      "hide": "Hide",
+      "show": "Show again",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saveFailed": "Couldn't save the change. Try again.",
+      "deleteFailed": "Couldn't delete it. Try again.",
+      "deleteQuestionConfirm": "Delete this question and its answers?",
+      "deleteAnswerConfirm": "Delete this answer?",
+      "hideReasonPrompt": "Why are you hiding it? The reason is kept for your records (optional).",
+      "unmarkAccepted": "Remove best answer",
+      "loadMore": "Show more questions"
     },
-    "selectForQa": "Choose a lesson to see its questions."
+    "selectForQa": "Choose a lesson to see its questions.",
+    "notesSaving": "Saving…",
+    "notesSaveFailed": "Couldn't save. It's kept in this browser and saves when you type again.",
+    "exportAllNotes": "Download all notes (.md)",
+    "notesSynced": "Your notes are saved to your account, so they also show in the phone app.",
+    "player": {
+      "speed": "Playback speed",
+      "shortcutsTitle": "Keyboard shortcuts",
+      "close": "Close",
+      "keys": {
+        "playPause": "Play or pause (space too, when the video has focus)",
+        "back10": "Back 10 seconds",
+        "forward10": "Forward 10 seconds",
+        "seek5": "Back or forward 5 seconds",
+        "mute": "Mute or unmute",
+        "fullscreen": "Full screen",
+        "captions": "Captions on or off",
+        "speedKeys": "Slower or faster",
+        "next": "Next lesson",
+        "previous": "Previous lesson",
+        "help": "Show these shortcuts"
+      }
+    },
+    "messageInstructor": "Message the instructor",
+    "messageInstructorHint": "For something private. Questions others could use go in the Q&A below."
   },
   "ui": {
     "ssoButtons": {
@@ -692,7 +752,9 @@
       "loadingReviews": "Loading reviews...",
       "noReviewsYetBe": "No reviews yet. Be the first to review this course!",
       "sortReviews": "Sort reviews",
-      "filterByRating": "Filter by rating"
+      "filterByRating": "Filter by rating",
+      "reportSignIn": "Sign in to report a review.",
+      "reportFailed": "Couldn't send the report. Try again."
     },
     "reviewsCommentThread": {
       "failedToFetchComments": "Failed to fetch comments",
@@ -844,7 +906,12 @@
       "starting": "Starting…",
       "resumeQuiz": "Resume Quiz",
       "startQuiz": "Start Quiz",
-      "youVeUsedAll": "You’ve used all {maxAttempts} attempt(s) for this quiz."
+      "youVeUsedAll": "You’ve used all {maxAttempts} attempt(s) for this quiz.",
+      "chooseAllThatApply": "Choose all that apply.",
+      "gradedSavedAnswers": "Time ran out before you submitted, so the answers saved before then were graded.",
+      "savingAnswers": "Saving your answers…",
+      "answersSaved": "Answers saved. If you close this page, they'll be here when you come back.",
+      "answersNotSaved": "Couldn't save your answers. Check your connection before you submit."
     },
     "quizQuizBuilder": {
       "questionType": "Question Type",
@@ -928,7 +995,13 @@
       "deleteQuestion": "Delete question",
       "noQuestionsYet": "No questions yet",
       "clickAddQuestionTo": "Click \"Add Question\" to build your quiz.",
-      "removeOption": "Remove option"
+      "removeOption": "Remove option",
+      "multipleSelect": "Choose all that apply",
+      "answerOptionsSelectAll": "Answer options (tick every right answer)",
+      "markAsCorrectOption": "Mark option {option} as a right answer",
+      "typeShortChoice": "One answer",
+      "typeShortSelect": "All that apply",
+      "typeShortTrueFalse": "True/false"
     },
     "settingsAvatarUploader": {
       "uploadCourseThumbnail": "Upload course thumbnail",
@@ -1123,6 +1196,12 @@
         "pdf": "PDF document",
         "link": "External link",
         "embedded": "Embedded content"
+      },
+      "transcode": {
+        "queued": "Your video is waiting to be prepared for streaming. Learners can already watch the original.",
+        "processing": "Preparing your video for streaming in several qualities. Learners can already watch the original.",
+        "ready": "Your video is ready to stream in the quality each learner's connection allows.",
+        "failed": "We couldn't prepare this video for streaming, so learners get the original file. Uploading it again as MP4 usually fixes this."
       }
     },
     "states": {
@@ -1146,6 +1225,60 @@
       "othersConfirm": "Sign out of every other device and browser? You stay signed in here.",
       "signedOutOne": "{device} is signed out.",
       "signedOutOthers": "{count, plural, =0 {No other devices were signed in.} one {Signed out of # other device.} other {Signed out of # other devices.}}"
+    },
+    "quizResults": {
+      "show": "See how learners are doing",
+      "hide": "Hide results",
+      "loading": "Loading results…",
+      "loadFailed": "Couldn't load the results. Try again.",
+      "none": "No one has taken this quiz yet.",
+      "passed": "Learners who passed",
+      "averageScore": "Average score",
+      "passMark": "Pass mark {score}%",
+      "attempts": "Attempts",
+      "averageTime": "Average time",
+      "minutes": "{minutes} min",
+      "byQuestion": "Right answers by question",
+      "answeredBy": "{count, plural, one {Answered once} other {Answered # times}}",
+      "worthALook": "worth a second look",
+      "recent": "Recent attempts",
+      "learner": "Learner",
+      "attempt": "Attempt",
+      "score": "Score",
+      "when": "When",
+      "aLearner": "A learner",
+      "timedOut": "Time ran out"
+    },
+    "reportReview": {
+      "title": "Report this review",
+      "intro": "Tell our moderators what's wrong. The review stays up until they decide.",
+      "reasonLegend": "Reason",
+      "reasons": {
+        "spam": "Spam or advertising",
+        "offensive": "Rude, hateful or harassing",
+        "fake": "Fake or not about a real experience",
+        "off_topic": "Not about this course",
+        "personal_info": "Shares someone's personal details",
+        "other": "Something else"
+      },
+      "details": "More details (optional)",
+      "cancel": "Cancel",
+      "send": "Send report",
+      "sending": "Sending…",
+      "pickReason": "Choose a reason."
+    },
+    "reschedule": {
+      "title": "Move this session",
+      "introPending": "Pick another free time with the same instructor. The instructor confirms the new time.",
+      "introConfirmed": "Pick another free time with the same instructor. The session goes back to them to confirm, and they'll send the meeting link again. You can move it up to 24 hours before it starts, twice at most.",
+      "loading": "Finding free times…",
+      "none": "This instructor has no other free times of the same length right now. You can keep this time, or cancel and book again later.",
+      "pick": "New time",
+      "cancel": "Keep this time",
+      "confirm": "Move session",
+      "saving": "Moving…",
+      "failed": "Couldn't move the session. Try again.",
+      "done": "The session moved. The instructor will confirm the new time."
     }
   },
   "pages": {
@@ -1433,7 +1566,9 @@
       "clearFlag": "Clear flag",
       "flagCleared": "Flag cleared; the payout can go ahead",
       "clearFlagConfirm": "Clear the flag and let {instructor}'s payout for this session go ahead?",
-      "noFlaggedSessions": "No flagged sessions. Every finished session can be paid out."
+      "noFlaggedSessions": "No flagged sessions. Every finished session can be paid out.",
+      "navMessageReports": "Message reports",
+      "navOrganisations": "Organisations"
     },
     "paymentFailure": {
       "paymentUnsuccessful": "Payment Unsuccessful",
@@ -1527,7 +1662,12 @@
       "proposalMessage": "Proposal Message *",
       "explainWhyYouRe": "Explain why you’re the right tutor and how you’d approach this…",
       "sending": "Sending…",
-      "sendProposal": "Send Proposal"
+      "sendProposal": "Send Proposal",
+      "sortLabel": "Sort requests",
+      "sortNewest": "Newest",
+      "sortDeadline": "Deadline soonest",
+      "sortBudget": "Highest budget",
+      "maxBudgetLabel": "Budget up to (ETB/h)"
     },
     "myCourses": {
       "welcomeBackKeepYour": "Welcome back. Keep your",
@@ -1564,7 +1704,11 @@
         "completed": "Completed",
         "cancelled": "Cancelled",
         "no_show": "No-show"
-      }
+      },
+      "addToCalendar": "Add to calendar",
+      "changeTime": "Change time",
+      "calendarFailed": "Couldn't get the calendar file. Try again.",
+      "messageInstructor": "Message"
     },
     "wishlist": {
       "yourPersonal": "Your personal",
@@ -1755,7 +1899,10 @@
       "theStudentHasAccepted": "The student has accepted your bid. Generate or attach your Google Meet / Zoom meeting room for this session.",
       "connectVirtualClassroom": "Connect Virtual Classroom",
       "axumiaEscrowProtection": "Axumia Escrow Protection",
-      "fundsAreSecuredIn": "Funds are secured in escrow upon offer acceptance. Payment is only disbursed to the instructor after you confirm completion and review the delivered assistance."
+      "fundsAreSecuredIn": "Funds are secured in escrow upon offer acceptance. Payment is only disbursed to the instructor after you confirm completion and review the delivered assistance.",
+      "helperRating": "★ {average} from {count, plural, one {# session} other {# sessions}}",
+      "helperNoRating": "No session ratings yet",
+      "messageHelper": "Message"
     },
     "helpRequestsMine": {
       "viewDetails": "View Details",
@@ -1804,7 +1951,14 @@
         "completed": "Session completed",
         "disputed": "Session disputed",
         "cancelled": "Session cancelled"
-      }
+      },
+      "autoConfirmAt": "If you do nothing, the session confirms itself on {at}.",
+      "disputeReasonRequired": "Say what went wrong before you send the dispute.",
+      "disputeReasonLabel": "What went wrong?",
+      "disputeReasonPlaceholder": "For example: the helper didn't join, or the session ended early.",
+      "disputeReasonHint": "The helper and our support team read this. You can add screenshots or files once it is sent.",
+      "sendDispute": "Send dispute",
+      "messageHelper": "Message the helper"
     },
     "helpRequestsBids": {
       "failedToSetMeeting": "Failed to set meeting link",
@@ -1846,7 +2000,9 @@
       "withdrawBidFailed": "Could not withdraw the bid.",
       "awaitingStudentConfirmation": "You marked this session complete. Waiting for the student to confirm (automatic after 24 hours).",
       "sessionDisputed": "The student reported a problem with this session. An admin is reviewing it.",
-      "awaitingStudent": "Awaiting student confirmation"
+      "awaitingStudent": "Awaiting student confirmation",
+      "autoConfirmAt": "If the student does nothing, it confirms itself on {at}.",
+      "messageStudent": "Message the student"
     },
     "instructorPayouts": {
       "failedToLoadPayout": "Failed to load payout data",
@@ -1938,7 +2094,10 @@
         "completed": "Completed",
         "cancelled": "Cancelled",
         "no_show": "No-show"
-      }
+      },
+      "movedByStudent": "The student moved this session to this new time. Confirm it to send the meeting link.",
+      "addToCalendar": "Add to calendar",
+      "messageStudent": "Message the student"
     },
     "instructorAvailability": {
       "couldNotCreateSlot": "Could not create slot",
@@ -2653,6 +2812,71 @@
         "published": "Published",
         "archived": "Archived"
       }
+    },
+    "certificates": {
+      "title": "My certificates",
+      "intro": "Download your certificates, share the link that proves each one is genuine, or add them to LinkedIn.",
+      "loadFailed": "Couldn't load your certificates.",
+      "emptyTitle": "No certificates yet",
+      "emptyBody": "Finish a course to earn its certificate. It shows here as soon as it's issued.",
+      "goToCourses": "Go to my courses",
+      "untitledCourse": "Course",
+      "issued": "Issued {date}",
+      "valid": "Valid",
+      "revoked": "Revoked",
+      "revokedBecause": "Revoked: {reason}",
+      "downloadPdf": "Download PDF",
+      "preparing": "Preparing…",
+      "openVerification": "Verification page",
+      "copyLink": "Copy link",
+      "copied": "Link copied. Anyone with it can check the certificate.",
+      "addToLinkedIn": "Add to LinkedIn",
+      "opensNewTab": "(opens in a new tab)",
+      "downloadCredential": "Signed credential",
+      "credentialHelp": "The signed Open Badges file, for digital wallets and other systems that check credentials",
+      "actionFailed": "That didn't work. Try again."
+    },
+    "adminMessageReports": {
+      "title": "Reported messages",
+      "intro": "Each report shows the message and the messages within an hour of it. Removing a message clears its text for both people.",
+      "loading": "Loading reports",
+      "empty": "No reports are waiting.",
+      "reporterSaid": "The reporter added: {details}",
+      "aroundIt": "Messages around the reported one",
+      "reporter": "Reporter",
+      "reported": "Reported person",
+      "thisOne": "reported",
+      "remove": "Remove the message",
+      "dismiss": "Keep it",
+      "removeConfirm": "Remove this message for both people?",
+      "removed": "The message was removed.",
+      "dismissed": "The report was closed and the message kept."
+    },
+    "adminOrganisations": {
+      "newHeading": "Set up an organisation",
+      "newHint": "The owner gets an invitation by email. They can invite the rest of their people within the seats.",
+      "name": "Name",
+      "seats": "Seats",
+      "ownerEmail": "Owner's email",
+      "create": "Set up",
+      "created": "Set up. The invitation went to {email}.",
+      "listHeading": "Organisations",
+      "loading": "Loading organisations",
+      "empty": "No organisations yet.",
+      "suspended": "suspended",
+      "summary": "{members} of {seats} seats used · {courses, plural, one {# course} other {# courses}}",
+      "courses": "Courses",
+      "changeSeats": "Change seats",
+      "seatsPrompt": "How many seats?",
+      "suspend": "Suspend",
+      "restore": "Restore",
+      "saved": "Saved.",
+      "removeCourse": "remove",
+      "removeCourseConfirm": "Remove this course? Members who got it from the organisation lose access, unless they bought it themselves.",
+      "noCourses": "No courses yet.",
+      "addCourse": "Add a published course",
+      "searchCourses": "Search by title",
+      "courseAdded": "{title} added."
     }
   },
   "privacy": {
@@ -2787,6 +3011,10 @@
       "account": {
         "name": "Your account",
         "hint": "Sign-in codes, password and payout account changes, and other security messages"
+      },
+      "messages": {
+        "name": "Messages",
+        "hint": "When someone sends you a private message"
       }
     },
     "digestTitle": "Summary email",
@@ -2853,5 +3081,244 @@
       "approved": "Verified",
       "rejected": "Needs changes"
     }
+  },
+  "helpDispute": {
+    "title": "Dispute",
+    "decidedTitle": "Dispute decided",
+    "decided": "Our support team decided this dispute.",
+    "decidedWithNote": "Our support team decided this dispute: {note}",
+    "studentSaid": "What the student said",
+    "helperSaid": "The helper's side",
+    "noReason": "No reason given.",
+    "noResponse": "No answer yet.",
+    "responsePlaceholder": "Say what happened in the session, in your own words.",
+    "saveResponse": "Save my answer",
+    "responseSaved": "Your answer is saved.",
+    "evidence": "Evidence",
+    "noEvidence": "No files added yet.",
+    "fromStudent": "from the student",
+    "fromHelper": "from the helper",
+    "notePlaceholder": "A note about the file (optional)",
+    "addFile": "Add a file",
+    "fileHint": "PNG, JPEG, WebP or PDF, up to 10 MB. Only the two of you and support can see it.",
+    "fileTooLarge": "That file is larger than 10 MB.",
+    "uploaded": "{name} was added.",
+    "uploadFailed": "The file couldn't be added.",
+    "saveFailed": "Your answer couldn't be saved.",
+    "loadFailed": "The dispute couldn't be loaded."
+  },
+  "messages": {
+    "title": "Messages",
+    "conversations": "Conversations",
+    "message": "Message",
+    "openFailed": "The conversation couldn't be opened.",
+    "loadFailed": "Your messages couldn't be loaded.",
+    "emptyTitle": "No messages yet",
+    "emptyBody": "You can message an instructor from a course you are taking, or the other person in a booking or help request.",
+    "someone": "Someone",
+    "youPrefix": "You: ",
+    "removedShort": "Message removed",
+    "unreadCount": "{count, plural, one {# unread message} other {# unread messages}}",
+    "loadMore": "Show more",
+    "aboutCourse": "About the course {title}",
+    "aboutBooking": "About the session on {when}",
+    "aboutBookingNoTime": "About a booked session",
+    "aboutHelpRequest": "About the help request \"{title}\"",
+    "allConversations": "All conversations",
+    "conversationWith": "Conversation with {name}",
+    "block": "Block",
+    "unblock": "Unblock",
+    "blockConfirm": "Block {name}? They won't be able to message you, and you won't be able to message them until you unblock them.",
+    "blocked": "Blocked. They can't message you now.",
+    "unblocked": "Unblocked.",
+    "blockFailed": "That couldn't be changed.",
+    "safetyNote": "Keep payments in Axumia Learnings, where they are protected. Never share passwords or codes. Report anything that worries you.",
+    "messagesLog": "Messages",
+    "olderMessages": "Show older messages",
+    "startHint": "Say hello to {name}. Only the two of you can see this conversation.",
+    "removed": "This message was removed.",
+    "removedByAdmin": "Support removed this message.",
+    "removedDeleted": "This message was removed when the account was deleted.",
+    "remove": "Remove my message",
+    "removeConfirm": "Remove this message? The other person will see that a message was removed.",
+    "removeFailed": "The message couldn't be removed.",
+    "report": "Report this message",
+    "reportReason": "Why are you reporting it?",
+    "reportDetails": "Anything else support should know (optional)",
+    "sendReport": "Send report",
+    "reported": "Thanks. Support will look at it.",
+    "reportFailed": "The report couldn't be sent.",
+    "reason": {
+      "harassment": "Harassment or bullying",
+      "spam": "Spam",
+      "scam": "A scam or fraud",
+      "inappropriate": "Inappropriate content",
+      "off_platform_payment": "Asking to pay outside Axumia",
+      "other": "Something else"
+    },
+    "seen": "Seen",
+    "placeholder": "Write to {name}",
+    "send": "Send",
+    "sendFailed": "Your message couldn't be sent.",
+    "youBlocked": "You blocked this person. Unblock them to send a message.",
+    "cantSend": "You can't send messages in this conversation.",
+    "pick": "Choose a conversation to read it."
+  },
+  "earningsReport": {
+    "title": "Earnings over the last 12 months",
+    "summary": "Net {net} after {fees} in fees and {refunded} refunded",
+    "etb": "{amount} ETB",
+    "chartLabel": "Net earnings by month",
+    "barLabel": "{month}: {net} net",
+    "month": "Month",
+    "gross": "Sold",
+    "refunded": "Refunded",
+    "fees": "Platform fees",
+    "net": "Net",
+    "showTable": "Show as a table",
+    "hideTable": "Hide the table",
+    "byItem": "By course",
+    "item": "Course or service",
+    "bookings": "1-on-1 sessions",
+    "help": "Help requests",
+    "other": "Other",
+    "courseRemoved": "A course that was removed",
+    "noSales": "No sales in the last 12 months.",
+    "upcoming": "Becoming available",
+    "upcomingHint": "Money from recent sales is held for a few days in case of a refund, then you can withdraw it.",
+    "nothingHeld": "Nothing is waiting to be released.",
+    "statement": "Yearly statement",
+    "statementHint": "Every sale, refund, fee and payout for a year, with any tax withheld, as a spreadsheet file. Keep it for your records or your tax adviser; it is not a tax form.",
+    "year": "Year",
+    "download": "Download",
+    "downloadFailed": "The statement couldn't be downloaded.",
+    "loading": "Loading your earnings",
+    "loadFailed": "Your earnings report couldn't be loaded."
+  },
+  "courseAnalytics": {
+    "title": "Course analytics",
+    "intro": "How learners move through each course. Revenue over time is on",
+    "earningsLink": "the earnings page.",
+    "loadFailed": "Your course analytics couldn't be loaded.",
+    "notYours": "Only the instructor of this course can see its analytics.",
+    "noCourses": "You have no courses yet",
+    "createCourse": "Create a course",
+    "course": "Course",
+    "enrolled": "Learners",
+    "last30": "New in 30 days",
+    "completion": "Finished",
+    "rating": "Rating",
+    "noRating": "No ratings yet",
+    "pct": "{value}%",
+    "status": {
+      "draft": "draft",
+      "archived": "archived"
+    },
+    "allCourses": "All courses",
+    "completedLearners": "Finished the course",
+    "active30": "Active in the last 30 days",
+    "ratingValue": "★ {average} from {count}",
+    "enrolmentsByMonth": "New learners by month",
+    "noEnrolments": "No one has enrolled in the last 12 months.",
+    "month": "Month",
+    "newLearners": "New learners",
+    "finishedSoFar": "Of them, finished",
+    "lessonByLesson": "Lesson by lesson",
+    "lessonHint": "How many learners started and finished each lesson, as a share of everyone enrolled.",
+    "biggestDrop": "Most learners stop at \"{lesson}\": {share}% of those who finished the lesson before it don't finish this one ({lost} people).",
+    "noLessons": "This course has no published lessons.",
+    "lesson": "Lesson",
+    "started": "Started",
+    "finishedShare": "Finished",
+    "quizzes": "Quizzes",
+    "noQuizzes": "This course has no quizzes.",
+    "quiz": "Quiz",
+    "learners": "Learners",
+    "attempts": "Attempts",
+    "averageScore": "Average score",
+    "passedFirstTry": "Passed first try",
+    "passedEventually": "Passed",
+    "passMark": "Pass mark {score}%",
+    "ratings": "Ratings",
+    "stars": "{count, plural, one {# star} other {# stars}}"
+  },
+  "organisations": {
+    "title": "Organisations",
+    "loadFailed": "Your organisations couldn't be loaded.",
+    "noneTitle": "You're not in an organisation",
+    "noneBody": "When your company or school invites you, the invitation comes by email and the organisation shows up here.",
+    "role": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "member": "Member"
+    },
+    "roleArticle": {
+      "owner": "an owner",
+      "admin": "an admin",
+      "member": "a member"
+    },
+    "suspended": "suspended",
+    "manage": "Manage",
+    "leave": "Leave",
+    "leaveConfirm": "Leave {name}? Courses it gave you will be taken back. Courses you bought yourself stay.",
+    "left": "You left {name}.",
+    "leaveFailed": "You couldn't leave right now.",
+    "whatTheySee": "An organisation's owners and admins can see your name, email address and your progress in the courses it gave you. They can't see your messages or courses you bought yourself.",
+    "inviteMissing": "This invitation link is incomplete. Open the link from the email again.",
+    "inviteGone": "This invitation has expired or was cancelled.",
+    "inviteTitle": "Join {name}",
+    "inviteTitleGeneric": "An invitation",
+    "inviteBodyBy": "{who} invited you to join {name} on Axumia Learnings as {role}.",
+    "inviteBody": "You are invited to join {name} on Axumia Learnings as {role}.",
+    "willSeeTitle": "If you join, {name} can:",
+    "willSee1": "give you courses, which appear in My Learning",
+    "willSee2": "see your name, email address, and your progress in those courses: lessons finished, quiz results and when you were last active",
+    "willNotSee": "It can't see your messages, or courses you bought yourself.",
+    "inviteFor": "This invitation is for {email} and works until {date}.",
+    "alreadyUsed": "This invitation has already been used.",
+    "join": "Join {name}",
+    "signInToJoin": "Sign in to join",
+    "createAccount": "Create an account",
+    "acceptFailed": "You couldn't join right now.",
+    "seatsLine": "{used} of {limit} seats in use, including {invites} open invitations",
+    "inviteHeading": "Invite people",
+    "emailsLabel": "Email addresses, separated by commas or new lines",
+    "roleLabel": "Role",
+    "sendInvites": "Send invitations",
+    "seatsLeft": "{count, plural, one {# seat left} other {# seats left}}",
+    "noSeats": "No seats left. Ask Axumia support for more.",
+    "invitesSent": "{sent, plural, one {# invitation sent} other {# invitations sent}}{skipped, plural, =0 {} other {; # already members}}.",
+    "membersHeading": "Members",
+    "choose": "Choose",
+    "chooseName": "Choose {name}",
+    "person": "Person",
+    "joined": "Joined",
+    "actions": "Actions",
+    "roleFor": "Role for {name}",
+    "roleChanged": "Role changed.",
+    "remove": "Remove",
+    "removeConfirm": "Remove {name}? Courses the organisation gave them will be taken back.",
+    "removed": "Removed.",
+    "invitedUntil": "Invited, link works until {date}",
+    "cancelInvite": "Cancel invitation",
+    "inviteCancelled": "Invitation cancelled.",
+    "giveCourse": "Give the chosen people",
+    "giveTo": "{count, plural, =0 {Choose people first} one {Give to # person} other {Give to # people}}",
+    "noCourses": "This organisation has no courses to give yet. Axumia support adds them.",
+    "assigned": "{assigned, plural, one {# person got the course} other {# people got the course}}{had, plural, =0 {} other {; # already had it}}.",
+    "reportHeading": "Progress",
+    "downloadCsv": "Download CSV",
+    "downloadFailed": "The report couldn't be downloaded.",
+    "reportEmpty": "No one has a course from this organisation yet.",
+    "course": "Course",
+    "progress": "Progress",
+    "lastActive": "Last active",
+    "finished": "Finished",
+    "pct": "{value}%",
+    "notStarted": "Not started",
+    "takeBack": "Take back",
+    "takeBackConfirm": "Take this course back? Their progress is kept if it is given again.",
+    "takenBack": "Course taken back.",
+    "actionFailed": "That didn't work. Try again."
   }
 }
