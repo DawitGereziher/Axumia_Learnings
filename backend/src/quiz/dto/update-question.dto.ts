@@ -17,10 +17,12 @@ export class UpdateQuestionDto {
   @IsString()
   question?: string;
 
-  @ApiPropertyOptional({ enum: ['multiple_choice', 'true_false', 'text'] })
+  @ApiPropertyOptional({
+    enum: ['multiple_choice', 'multiple_select', 'true_false', 'text'],
+  })
   @IsOptional()
-  @IsIn(['multiple_choice', 'true_false', 'text'])
-  type?: 'multiple_choice' | 'true_false' | 'text';
+  @IsIn(['multiple_choice', 'multiple_select', 'true_false', 'text'])
+  type?: 'multiple_choice' | 'multiple_select' | 'true_false' | 'text';
 
   @ApiPropertyOptional({ description: 'Options array' })
   @IsOptional()

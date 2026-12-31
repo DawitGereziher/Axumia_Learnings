@@ -5,6 +5,12 @@ import {
   Optional,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { InjectQueue } from '@nestjs/bullmq';
+import type { Queue } from 'bullmq';
+import {
+  JOB_NOTIFY_EVENT,
+  QUEUE_NOTIFICATIONS,
+} from '../../queue/queue.constants';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   EVENT_CATEGORY,
@@ -56,7 +62,41 @@ export class NotificationsInboxService {
     private readonly prisma: PrismaService,
     @Optional() private readonly preferences?: NotificationPreferencesService,
     @Optional() private readonly push?: PushService,
+    @Optional()
+    @InjectQueue(QUEUE_NOTIFICATIONS)
+    private readonly queue?: Queue,
   ) {}
+
+  /**
+   * The inbox entry and push of notifyEvent, plus the same event by email (queued, so it is
+   * retried and written in the reader's language). Never throws.
+   */
+  async notifyEventAndEmail<E extends NotificationEvent>(
+    userId: string | null | undefined,
+    event: E,
+    params: EventParams[E],
+    link?: string | null,
+  ): Promise<void> {
+    if (!userId) return;
+    await this.notifyEvent(userId, event, params, link);
+    try {
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { email: true },
+      });
+      if (user?.email && this.queue) {
+        await this.queue.add(JOB_NOTIFY_EVENT, {
+          email: user.email,
+          event,
+          params,
+        });
+      }
+    } catch (err) {
+      this.logger.warn(
+        `Could not queue the ${event} email for ${userId}: ${(err as Error).message}`,
+      );
+    }
+  }
 
   /**
    * Adds a catalog event to the user's inbox and pushes it to their devices. The stored title

@@ -8,10 +8,10 @@ Legend: **Enc** = encrypted in the database with `FieldCipher` (AES-256-GCM, one
 
 | Data | Where | Enc | Who sees it | Kept | Export | Erase |
 |---|---|---|---|---|---|---|
-| Name, email, photo, language, role | `users` | no | the person; admins; name and photo on public profiles of instructors | while the account exists | yes | email becomes `deleted-<id>@deleted.invalid`, name and photo cleared |
+| Name, email, photo, language, role (and for admins, the console areas they may use) | `users` | no | the person; admins; name and photo on public profiles of instructors | while the account exists | yes | email becomes `deleted-<id>@deleted.invalid`, name and photo cleared |
 | Password hash, token version | `users` | hashed | nobody | while the account exists | no (secrets are left out) | cleared |
 | Birth date, age status | `users` | no | the person; admins | while the account exists | yes | cleared |
-| Sessions, refresh tokens | `refresh_tokens`, D-auth tables | hashed | nobody | `RETENTION_SESSION_DAYS` after expiry | no | deleted |
+| Sessions, refresh tokens (with the browser, IP address and times of each sign-in) | `refresh_tokens`, D-auth tables | tokens hashed | the person, as their list of signed-in devices (no tokens) | `RETENTION_SESSION_DAYS` after expiry | no | deleted |
 | Two-step factors, recovery codes | `user_mfa_factors`, `mfa_recovery_codes` | enc / hashed | nobody | while enabled | no | deleted |
 | Google sign-in link | `accounts` | tokens left out | nobody | while linked | provider and id only | deleted |
 
@@ -43,9 +43,14 @@ Legend: **Enc** = encrypted in the database with `FieldCipher` (AES-256-GCM, one
 | SCORM, cmi5 and xAPI records, LTI links | package and LTI tables | the person; instructor | while the account exists | yes | launches, xAPI statements and LTI links deleted; attempt scores kept anonymously |
 | Reviews, comments, questions, answers, votes, reports | review and Q&A tables | public | while the account exists | yes | kept, shown as from a deleted user |
 | Help requests, bids, sessions, bookings | help and booking tables | the people in them | while the account exists | yes | kept for the other party, shown as from a deleted user |
+| Help dispute reasons, the helper's answer, and evidence files (pictures or PDFs) | `help_sessions` dispute columns, `help_dispute_evidence`, private storage under `help-disputes/<session>/` | the student, the helper and admins; files by a 10-minute signed link | as long as the session record (it is the record of a payment decision) | yes (the person's own uploads and the dispute text) | kept with the session, like the session itself |
+| Lesson notes | `lesson_notes` | the person only | while the account exists, also after access to the course ends | yes | deleted |
+| Private messages, who someone blocked, message reports | `conversations`, `direct_messages`, `user_blocks`, `direct_message_reports` | the two people in the conversation; support sees a reported message and the messages within an hour of it | while the account exists; a removed message keeps no text | yes (messages sent, blocks, reports made) | text of messages they sent is cleared, blocks and their reports deleted |
+| Organisation membership, invitations and the courses an organisation gave | `org_members`, `org_invites`, `org_enrollments` | the person; the organisation's owners and admins also see their name, email and progress in those courses (the invitation says so before they join); admins | while they are a member; invitations expire after 14 days | yes (memberships and courses given) | memberships, courses given and invitations to their address are deleted |
 | Wishlist, follows, XP, badges | their tables | the person | while the account exists | yes | deleted (wishlist, follows) or kept anonymously |
 | Notifications inbox, notification settings (kinds turned off, digest choice) | `notifications`, `notification_settings` | the person | inbox entries while the account exists; settings until changed | yes | deleted |
 | Phone and browser push registrations (Firebase token, platform, last seen) | `push_devices` | nobody (the system sends to it) | until the app is removed, the person signs out of push, or Firebase says the token is gone | yes, without the token | deleted |
+| Lesson videos and their streaming copies (HLS in several qualities, a poster frame) | object storage (R2), `course_lessons.hls_key` and `poster_key` | learners of the course, by links that expire (6 hours) | while the lesson exists; the copy of a replaced video is deleted when the new one is ready | no | streaming copies deleted with the lesson |
 | Content access log (IP, time, lesson) | `content_access_logs` | admins (piracy checks) | `RETENTION_ACCESS_LOG_DAYS` | yes | deleted |
 | Audit log | `audit_logs` | admins | for the life of the log | entries about the person | kept (security record) |
 | Server logs and error reports (request ID, route, status, time taken, user ID; never email, IP, body or query) | log store and error tracking (outside the database; see `docs/operations/OBSERVABILITY.md`) | in transit | operators | the log store's retention, set to 30 days or less | no | expire with the log store |

@@ -14,6 +14,7 @@ const STATIC_PAGES: Array<{ path: string; priority: number; changeFrequency: 'da
   { path: '/privacy', priority: 0.2, changeFrequency: 'monthly' },
   { path: '/terms', priority: 0.2, changeFrequency: 'monthly' },
   { path: '/cookies', priority: 0.2, changeFrequency: 'monthly' },
+  { path: '/accessibility', priority: 0.2, changeFrequency: 'monthly' },
 ];
 
 /** A sitemap holds at most 50,000 addresses; these caps keep well under it. */

@@ -225,7 +225,7 @@ export default function InstructorPublicProfilePage() {
         }}>
           {/* Decorative ambient elements */}
           <div style={{ position: 'absolute', top: -60, insetInlineEnd: '10%', width: 260, height: 260, borderRadius: '50%', background: 'rgba(253, 224, 71, 0.1)', pointerEvents: 'none' }} />
-          <div style={{ position: 'absolute', bottom: -40, insetInlineStart: '5%', width: 200, height: 200, borderRadius: '50%', background: 'rgba(255, 255, 255, 0.05)', pointerEvents: 'none' }} />
+          <div style={{ position: 'absolute', bottom: -40, insetInlineStart: '5%', width: 200, height: 200, borderRadius: '50%', background: 'var(--overlay-1)', pointerEvents: 'none' }} />
         </div>
 
         <div className="container" style={{ marginTop: -75, paddingBottom: '2.5rem', position: 'relative', zIndex: 10 }}>
@@ -293,7 +293,7 @@ export default function InstructorPublicProfilePage() {
                     borderRadius: 999, cursor: 'pointer', transition: 'all 0.2s ease',
                     background: following ? 'rgba(239,68,68,0.1)' : 'var(--bg-secondary)',
                     border: following ? '1px solid rgba(239,68,68,0.3)' : '1px solid var(--card-border)',
-                    color: following ? '#ef4444' : 'var(--text-primary)',
+                    color: following ? 'var(--error)' : 'var(--text-primary)',
                     display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
                   }}
                 >
@@ -324,7 +324,7 @@ export default function InstructorPublicProfilePage() {
               boxShadow: '0 4px 18px rgba(12, 59, 46, 0.04)',
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                <div style={{ width: 44, height: 44, borderRadius: 12, background: 'rgba(245,158,11,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f59e0b' }}>
+                <div style={{ width: 44, height: 44, borderRadius: 12, background: 'rgba(245,158,11,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--warning)' }}>
                   <Star size={20} fill="#f59e0b" />
                 </div>
                 <div>
@@ -354,7 +354,7 @@ export default function InstructorPublicProfilePage() {
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                <div style={{ width: 44, height: 44, borderRadius: 12, background: 'rgba(16,185,129,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10b981' }}>
+                <div style={{ width: 44, height: 44, borderRadius: 12, background: 'rgba(16,185,129,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--success)' }}>
                   <Award size={20} />
                 </div>
                 <div>
@@ -417,7 +417,7 @@ export default function InstructorPublicProfilePage() {
                             position: 'absolute', top: 10, insetInlineEnd: 10,
                             background: 'rgba(12, 59, 46, 0.92)', backdropFilter: 'blur(6px)',
                             padding: '0.25rem 0.75rem', borderRadius: 999,
-                            fontSize: '0.72rem', fontWeight: 700, color: '#ffffff',
+                            fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-primary)',
                             textTransform: 'uppercase', zIndex: 2,
                           }}>
                             {course.level || t('allLevels')}
@@ -446,8 +446,8 @@ export default function InstructorPublicProfilePage() {
 
                           {/* Footer Rating & Price */}
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', paddingTop: '0.75rem', borderTop: '1px solid var(--border-subtle)' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.82rem', color: '#f59e0b', fontWeight: 700 }}>
-                              <Star size={13} fill={course.avgRating && course.avgRating > 0 ? '#f59e0b' : 'none'} color="#f59e0b" />
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.82rem', color: 'var(--warning)', fontWeight: 700 }}>
+                              <Star size={13} fill={course.avgRating && course.avgRating > 0 ? '#f59e0b' : 'none'} color="var(--warning)" />
                               <span>{course.avgRating && course.avgRating > 0 ? Number(course.avgRating).toFixed(1) : t('new')}</span>
                               <span style={{ color: 'var(--text-muted)', fontWeight: 500, fontSize: '0.75rem' }}>
                                 ({course._count?.reviews ?? course._count?.purchases ?? 0})
@@ -478,7 +478,7 @@ export default function InstructorPublicProfilePage() {
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
                 <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem', fontFamily: 'Outfit, sans-serif', margin: 0 }}>
-                  <MessageSquare size={18} color="#f59e0b" />{' '}{t('studentReviews', { profileReviewsCount: profile.reviews?.length || 0 })}
+                  <MessageSquare size={18} color="var(--warning)" />{' '}{t('studentReviews', { profileReviewsCount: profile.reviews?.length || 0 })}
                 </h3>
                 <button
                   onClick={() => setShowReviewModal(true)}
@@ -542,7 +542,7 @@ export default function InstructorPublicProfilePage() {
                                 {rev.type === 'booking' && (
                                   <span style={{
                                     background: 'rgba(99, 102, 241, 0.1)', padding: '1px 8px', borderRadius: 999,
-                                    color: '#6366f1', fontWeight: 600, fontSize: '0.72rem',
+                                    color: 'var(--info)', fontWeight: 600, fontSize: '0.72rem',
                                   }}>
                                     {t('n1On1Session')}{' '}{rev.teaching_style_rating ? t('style', { styleRating: rev.teaching_style_rating ?? '' }) : ''}
                                   </span>
@@ -550,7 +550,7 @@ export default function InstructorPublicProfilePage() {
                                 {rev.type === 'help' && (
                                   <span style={{
                                     background: 'rgba(16, 185, 129, 0.1)', padding: '1px 8px', borderRadius: 999,
-                                    color: '#10b981', fontWeight: 600, fontSize: '0.72rem',
+                                    color: 'var(--success)', fontWeight: 600, fontSize: '0.72rem',
                                   }}>
                                     {t('liveHelp')}{' '}{rev.teaching_style_rating ? t('style', { styleRating: rev.teaching_style_rating ?? '' }) : ''}
                                   </span>
@@ -559,9 +559,9 @@ export default function InstructorPublicProfilePage() {
                             </div>
                           </div>
 
-                          <div style={{ display: 'flex', gap: 3, color: '#f59e0b' }}>
+                          <div style={{ display: 'flex', gap: 3, color: 'var(--warning)' }}>
                             {Array.from({ length: 5 }).map((_, i) => (
-                              <Star key={i} size={14} fill={i < rev.rating ? '#f59e0b' : 'none'} color="#f59e0b" />
+                              <Star key={i} size={14} fill={i < rev.rating ? '#f59e0b' : 'none'} color="var(--warning)" />
                             ))}
                           </div>
                         </div>
@@ -657,7 +657,7 @@ export default function InstructorPublicProfilePage() {
                 )}
                 {profile.youtube_url && (
                   <a href={profile.youtube_url} target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', color: 'var(--text-secondary)', textDecoration: 'none', fontSize: '0.88rem', fontWeight: 600 }}>
-                    <Globe size={16} color="#ef4444" />{' '}{t('youtubeChannel')}
+                    <Globe size={16} color="var(--error)" />{' '}{t('youtubeChannel')}
                   </a>
                 )}
                 {profile.twitter_url && (
@@ -699,7 +699,7 @@ export default function InstructorPublicProfilePage() {
 
             {reviewSuccess ? (
               <div style={{ textAlign: 'center', padding: '2rem 1rem' }}>
-                <CheckCircle2 size={42} color="#10b981" style={{ margin: '0 auto 0.75rem' }} />
+                <CheckCircle2 size={42} color="var(--success)" style={{ margin: '0 auto 0.75rem' }} />
                 <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--text-primary)' }}>{t('thankYouForYour')}</div>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.25rem' }}>{t('yourReviewHasBeen')}</p>
               </div>
@@ -751,7 +751,7 @@ export default function InstructorPublicProfilePage() {
                         <Star
                           size={28}
                           fill={(hoverRating || reviewRating) >= star ? '#f59e0b' : 'none'}
-                          color="#f59e0b"
+                          color="var(--warning)"
                         />
                       </button>
                     ))}
@@ -779,7 +779,7 @@ export default function InstructorPublicProfilePage() {
                 </div>
 
                 {reviewError && (
-                  <div style={{ padding: '0.65rem 0.9rem', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 10, color: '#ef4444', fontSize: '0.82rem', marginBottom: '1rem' }}>
+                  <div style={{ padding: '0.65rem 0.9rem', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 10, color: 'var(--error)', fontSize: '0.82rem', marginBottom: '1rem' }}>
                     {reviewError}
                   </div>
                 )}

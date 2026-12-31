@@ -24,6 +24,38 @@ const SAMPLE: { [E in NotificationEvent]: Parameters<(typeof en)[E]>[0] } = {
   course_published: { title: 'Go' },
   payout_processed: { amount: '98', currency: 'ETB' },
   payout_failed: { amount: '98', reason: 'bank' },
+  kyc_submitted: {},
+  kyc_approved: {},
+  kyc_rejected: { reason: 'The ID photo is blurred' },
+  review_received: { course: 'Intro to Ge’ez', rating: 4 },
+  review_hidden: {
+    course: 'Intro to Ge’ez',
+    reason: 'It shared a phone number',
+  },
+  qa_question_asked: {
+    course: 'Intro to Ge’ez',
+    question: 'What does ፊደል mean?',
+  },
+  qa_question_answered: {
+    question: 'What does ፊደል mean?',
+    by_instructor: true,
+  },
+  booking_rescheduled: {
+    slot: '2026-12-30T07:00:00Z',
+    from_slot: '2026-12-29T07:00:00Z',
+    student: 'Abebe',
+  },
+  help_session_disputed: { request: 'Calculus homework' },
+  help_dispute_resolved: {
+    request: 'Calculus homework',
+    outcome: 'refund',
+    note: 'The session did not take place',
+  },
+  message_received: { sender: 'Abebe' },
+  org_course_assigned: {
+    org: 'Ethio Telecom',
+    course: 'Amharic for Beginners',
+  },
 };
 
 describe('notification catalog (part 8)', () => {

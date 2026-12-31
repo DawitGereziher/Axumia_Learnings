@@ -16,6 +16,7 @@ import { Audited } from '../identity/audited.decorator';
 import { RequireMfa } from '../identity/identity.decorators';
 import {
   AuditLogQueryDto,
+  UpdateAdminAreasDto,
   UpdateUserRoleDto,
   UpdateUserStatusDto,
   VerifyUserEmailDto,
@@ -42,6 +43,12 @@ export class AdminController {
     private readonly audit: AuditService,
   ) {}
 
+  /** The signed-in admin's areas (empty: every area). */
+  @Get('me')
+  me(@CurrentUser() actor: AuthUser) {
+    return this.adminService.adminMe(actor);
+  }
+
   // ── Users ─────────────────────────────────────────────────────────────────
   @Get('users')
   listUsers(
@@ -66,6 +73,17 @@ export class AdminController {
     @Req() req: Request,
   ) {
     return this.adminService.updateUserRole(actor, id, body.role, req);
+  }
+
+  /** Limit another admin to some areas of the console; an empty list gives every area. */
+  @Patch('users/:id/admin-areas')
+  setAdminAreas(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdateAdminAreasDto,
+    @CurrentUser() actor: AuthUser,
+    @Req() req: Request,
+  ) {
+    return this.adminService.setAdminAreas(actor, id, body.areas, req);
   }
 
   /** Suspend or reactivate an account. Suspension signs the person out everywhere at once. */
@@ -104,8 +122,18 @@ export class AdminController {
   // ── Audit log ─────────────────────────────────────────────────────────────
   /** Security and admin events, newest first. Page with the returned nextCursor. */
   @Get('audit-logs')
-  listAuditLogs(@Query() q: AuditLogQueryDto) {
-    return this.audit.list(q);
+  async listAuditLogs(@Query() q: AuditLogQueryDto) {
+    const page = await this.audit.list(q);
+    const actors = await this.adminService.userLabels(
+      page.items.map((i) => i.actor_id),
+    );
+    return {
+      ...page,
+      items: page.items.map((i) => ({
+        ...i,
+        actor_email: i.actor_id ? (actors.get(i.actor_id) ?? null) : null,
+      })),
+    };
   }
 
   // ── KYC ───────────────────────────────────────────────────────────────────

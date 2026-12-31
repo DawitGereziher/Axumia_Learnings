@@ -165,7 +165,7 @@ export default function StudentSettingsPage() {
             <div style={{ position: 'relative', zIndex: 2 }}>
               <div style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
-                background: 'rgba(255, 255, 255, 0.12)', border: '1px solid rgba(255, 255, 255, 0.2)',
+                background: 'var(--overlay-2)', border: '1px solid rgba(255, 255, 255, 0.2)',
                 borderRadius: 999, padding: '0.25rem 0.8rem', fontSize: '0.72rem',
                 fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase',
                 color: '#fde047', marginBottom: '0.5rem',
@@ -195,7 +195,7 @@ export default function StudentSettingsPage() {
               <Link
                 href="/my-courses"
                 style={{
-                  background: 'rgba(255,255,255,0.15)', color: '#fff',
+                  background: 'var(--overlay-2)', color: '#ffffff',
                   borderRadius: 999, padding: '0.45rem 1.1rem', fontSize: '0.82rem',
                   fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6,
                 }}
@@ -205,7 +205,7 @@ export default function StudentSettingsPage() {
               <Link
                 href="/wishlist"
                 style={{
-                  background: 'rgba(255,255,255,0.15)', color: '#fde047',
+                  background: 'var(--overlay-2)', color: '#fde047',
                   borderRadius: 999, padding: '0.45rem 1.1rem', fontSize: '0.82rem',
                   fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6,
                 }}
@@ -257,14 +257,14 @@ export default function StudentSettingsPage() {
               {/* Become Instructor CTA */}
               {user.role === 'student' && (
                 <div style={{ marginTop: '1.25rem', borderTop: '1px solid var(--card-border)', paddingTop: '1rem' }}>
-                  <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginBottom: '0.5rem', lineHeight: 1.4 }}>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: '0.5rem', lineHeight: 1.4 }}>
                     {tr('readyToShareYour')}
                   </div>
                   <Link
                     href="/register?role=instructor"
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem',
-                      background: 'rgba(16,185,129,0.12)', color: '#34d399',
+                      background: 'rgba(16,185,129,0.12)', color: 'var(--success)',
                       border: '1px solid rgba(16,185,129,0.3)', borderRadius: 12,
                       padding: '0.6rem 0.9rem', fontSize: '0.8rem', fontWeight: 800, textDecoration: 'none',
                     }}
@@ -320,7 +320,7 @@ export default function StudentSettingsPage() {
                     <div style={{ flex: 1, minWidth: 280, display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
                         <div>
-                          <label htmlFor="settings-student-form-first-name" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>{tr('firstName')}</label>
+                          <label htmlFor="settings-student-form-first-name" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('firstName')}</label>
                           <input id="settings-student-form-first-name"
                             type="text"
                             style={inputStyle}
@@ -330,7 +330,7 @@ export default function StudentSettingsPage() {
                           />
                         </div>
                         <div>
-                          <label htmlFor="settings-student-form-last-name" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>{tr('lastName')}</label>
+                          <label htmlFor="settings-student-form-last-name" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>{tr('lastName')}</label>
                           <input id="settings-student-form-last-name"
                             type="text"
                             style={inputStyle}
@@ -343,7 +343,7 @@ export default function StudentSettingsPage() {
 
                       {/* Email row with verification status */}
                       <div>
-                        <label htmlFor="settings-student-user-email" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.35rem' }}>
+                        <label htmlFor="settings-student-user-email" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
                           {tr('primaryLoginEmail')}
                         </label>
                         <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
@@ -355,7 +355,7 @@ export default function StudentSettingsPage() {
                           />
                           {emailVerified ? (
                             <span style={{
-                              background: 'rgba(16,185,129,0.15)', color: '#10b981',
+                              background: 'rgba(16,185,129,0.15)', color: 'var(--success)',
                               border: '1px solid rgba(16,185,129,0.3)', borderRadius: 999,
                               padding: '0.35rem 0.85rem', fontSize: '0.75rem', fontWeight: 800,
                               whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: 4,
@@ -366,7 +366,7 @@ export default function StudentSettingsPage() {
                             <Link
                               href="/verify-email?redirect=/settings/student"
                               style={{
-                                background: 'rgba(245,158,11,0.12)', color: '#b45309',
+                                background: 'rgba(245,158,11,0.12)', color: 'var(--warning)',
                                 border: '1px solid rgba(245,158,11,0.3)', borderRadius: 10,
                                 padding: '0.55rem 1rem', fontSize: '0.8rem', fontWeight: 700,
                                 whiteSpace: 'nowrap', textDecoration: 'none',
@@ -422,7 +422,7 @@ export default function StudentSettingsPage() {
                       background: 'var(--bg-secondary)', border: '1px solid var(--card-border)',
                       borderRadius: 18, padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.75rem',
                     }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#10b981', fontWeight: 800 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--success)', fontWeight: 800 }}>
                         <CreditCard size={18} />{' '}{tr('activeEnrollments')}
                       </div>
                       <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: 0 }}>
@@ -446,7 +446,7 @@ export default function StudentSettingsPage() {
                       background: 'var(--bg-secondary)', border: '1px solid var(--card-border)',
                       borderRadius: 18, padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.75rem',
                     }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#fde047', fontWeight: 800 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--highlight-text)', fontWeight: 800 }}>
                         <Heart size={18} fill="#fde047" />{' '}{tr('courseWishlist')}
                       </div>
                       <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: 0 }}>
@@ -456,7 +456,7 @@ export default function StudentSettingsPage() {
                         href="/wishlist"
                         style={{
                           marginTop: 'auto', alignSelf: 'flex-start',
-                          background: 'rgba(255,255,255,0.08)', color: 'var(--text-primary)',
+                          background: 'var(--overlay-2)', color: 'var(--text-primary)',
                           border: '1px solid var(--card-border)',
                           borderRadius: 10, padding: '0.55rem 1.1rem',
                           fontSize: '0.82rem', fontWeight: 700, textDecoration: 'none',

@@ -271,7 +271,7 @@ export default async function HomePage() {
                 {/* Bottom progress indicator bar */}
                 <div aria-hidden="true" style={{
                   width: '100%', height: 3,
-                  background: 'rgba(255, 255, 255, 0.05)',
+                  background: 'var(--overlay-1)',
                   borderRadius: 999,
                   marginTop: '1.75rem',
                   overflow: 'hidden',

@@ -111,7 +111,7 @@ export default function InstructorResponseForm({
       borderRadius: 12,
       marginTop: '1rem',
     }}>
-      <h4 style={{ fontWeight: 600, color: '#fde047', marginBottom: '1rem', fontSize: '1rem' }}>
+      <h4 style={{ fontWeight: 600, color: 'var(--highlight-text)', marginBottom: '1rem', fontSize: '1rem' }}>
         {existingResponse ? t('editYourResponse') : t('respondAsInstructor')}
       </h4>
 
@@ -121,7 +121,7 @@ export default function InstructorResponseForm({
           border: '1px solid rgba(239,68,68,0.3)',
           borderRadius: 8,
           padding: '0.75rem',
-          color: '#fca5a5',
+          color: 'var(--error)',
           marginBottom: '1rem',
           fontSize: '0.9rem',
         }}>
@@ -140,8 +140,8 @@ export default function InstructorResponseForm({
             padding: '0.75rem',
             borderRadius: 8,
             border: '1px solid #22c55e',
-            background: '#09090b',
-            color: '#fff',
+            background: 'var(--card-bg)',
+            color: 'var(--text-primary)',
             fontSize: '0.95rem',
             resize: 'vertical',
             marginBottom: '1rem',
@@ -185,7 +185,7 @@ export default function InstructorResponseForm({
                   padding: '0.6rem 1.2rem',
                   borderRadius: 8,
                   background: isPublic ? '#374151' : '#16a34a',
-                  color: '#fff',
+                  color: 'var(--text-primary)',
                   border: 'none',
                   cursor: 'pointer',
                   fontSize: '0.9rem',

@@ -27,12 +27,15 @@ Every message lives in `backend/src/notifications/catalog`: one function per eve
 | `payouts` | payout sent, payout failed |
 | `courses` | course published |
 | `help` | help bid accepted |
-| `account` | welcome (always on) |
+| `account` | welcome, identity check received, approved, needs changes (always on) |
 
 Adding a notification: add the event and its parameters to `catalog/types.ts`, its kind to
 `EVENT_CATEGORY`, and its text to both `en.ts` and `am.ts` (the catalog test fails if one is
 missing). Then call `inbox.notifyEvent(userId, event, params, link)` for the inbox and push, and
 queue a job, or call `notifications.sendEvent(email, event, params)`, for the email.
+
+Admin alerts can name a console area (`AdminAlert.area`); admins limited to other areas
+don't get them. A new identity check alerts full admins and identity-check admins.
 
 ## Language and time
 
