@@ -93,19 +93,19 @@ export async function FeaturedCoursesSection({ courses }: FeaturedCoursesSection
                     <h3 style={{ fontWeight: 700, fontSize: '0.95rem', lineHeight: 1.4, color: '#0f172a', marginBottom: '0.5rem', flex: 1 }}>
                       {course.title}
                     </h3>
-                    <p style={{ fontSize: '0.8rem', color: '#64748b', marginBottom: '0.75rem' }}>
+                    <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.75rem' }}>
                       {instructorName}
                     </p>
 
                     {/* Stats */}
                     <div style={{ display: 'flex', gap: '1rem', marginBottom: '0.75rem' }}>
                       {rating > 0 && (
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: '0.78rem', fontWeight: 600, color: '#b45309' }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: '0.78rem', fontWeight: 600, color: 'var(--warning)' }}>
                           <Star size={12} fill="#f59e0b" aria-hidden="true" /> {t('rating', { rating })}
                         </span>
                       )}
                       {enrolledCount > 0 && (
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: '0.78rem', color: '#64748b' }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                           <Users size={12} aria-hidden="true" /> {t('enrolled', { count: enrolledCount })}
                         </span>
                       )}

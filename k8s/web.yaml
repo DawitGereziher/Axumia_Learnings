@@ -20,10 +20,31 @@ spec:
       labels:
         app: web
     spec:
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: web
-          image: ethiolearn-web:latest # replace with actual docker registry tag in prod
+          image: ethiolearn-web:latest # pin to an immutable registry tag or digest in production
           imagePullPolicy: IfNotPresent
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1001 # the nextjs user in web/Dockerfile
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+          volumeMounts:
+            # Next.js writes its image and page cache here
+            - name: next-cache
+              mountPath: /app/.next/cache
+            - name: tmp
+              mountPath: /tmp
           ports:
             - containerPort: 3000
               name: http
@@ -37,18 +58,29 @@ spec:
             requests:
               cpu: "200m"
               memory: "256Mi"
+          startupProbe:
+            httpGet:
+              path: /
+              port: 3000
+            periodSeconds: 5
+            failureThreshold: 24
           livenessProbe:
             httpGet:
               path: /
               port: 3000
-            initialDelaySeconds: 40
             periodSeconds: 20
+            failureThreshold: 3
           readinessProbe:
             httpGet:
               path: /
               port: 3000
-            initialDelaySeconds: 20
             periodSeconds: 10
+            failureThreshold: 3
+      volumes:
+        - name: next-cache
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service

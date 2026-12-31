@@ -1,0 +1,91 @@
+# Nightly database backup to object storage, for the in-cluster Postgres (k8s/postgres.yaml).
+# With a managed database (recommended for production, docs/operations/DEPLOYMENT.md) use the
+# provider's point-in-time recovery instead and keep this as an extra off-site copy.
+#
+# Needs in ethiolearn-secrets: DATABASE_URL, BACKUP_S3_BUCKET, BACKUP_S3_ENDPOINT (e.g. the
+# Cloudflare R2 endpoint), BACKUP_AWS_ACCESS_KEY_ID, BACKUP_AWS_SECRET_ACCESS_KEY. Use a bucket and
+# key that are separate from the media bucket, with object lock or versioning on, and a lifecycle
+# rule that deletes dumps after 35 days.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+  namespace: ethiolearn
+spec:
+  schedule: "30 0 * * *" # 03:30 Addis Ababa time
+  timeZone: "Africa/Addis_Ababa"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 5
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app: postgres-backup
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 70 # postgres user in the alpine image
+            fsGroup: 70
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            # 1. Dump in Postgres's custom format (compressed, restorable table by table).
+            - name: dump
+              image: postgres:15-alpine # same major version as the database
+              command: ["sh", "-c"]
+              args:
+                - >-
+                  pg_dump --format=custom --no-owner --no-privileges
+                  --file=/dump/axumia-$(date -u +%Y%m%dT%H%M%SZ).dump "$DATABASE_URL"
+                  && pg_restore --list /dump/*.dump > /dev/null
+              env:
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef: { name: ethiolearn-secrets, key: DATABASE_URL }
+              volumeMounts:
+                - { name: dump, mountPath: /dump }
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: { drop: ["ALL"] }
+          containers:
+            # 2. Upload it; the file name carries the time, so nothing is overwritten.
+            - name: upload
+              image: amazon/aws-cli:2.22.35
+              command: ["sh", "-c"]
+              args:
+                - >-
+                  aws s3 cp /dump/ "s3://$BACKUP_S3_BUCKET/postgres/" --recursive
+                  --endpoint-url "$BACKUP_S3_ENDPOINT" --no-progress
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: BACKUP_S3_BUCKET
+                  valueFrom:
+                    secretKeyRef: { name: ethiolearn-secrets, key: BACKUP_S3_BUCKET }
+                - name: BACKUP_S3_ENDPOINT
+                  valueFrom:
+                    secretKeyRef: { name: ethiolearn-secrets, key: BACKUP_S3_ENDPOINT }
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef: { name: ethiolearn-secrets, key: BACKUP_AWS_ACCESS_KEY_ID }
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef: { name: ethiolearn-secrets, key: BACKUP_AWS_SECRET_ACCESS_KEY }
+                - name: AWS_DEFAULT_REGION
+                  value: auto
+              volumeMounts:
+                - { name: dump, mountPath: /dump, readOnly: true }
+                - { name: tmp, mountPath: /tmp }
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: { drop: ["ALL"] }
+          volumes:
+            - name: dump
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}

@@ -192,6 +192,15 @@ export class AppLogger implements LoggerService {
       err = message;
     } else if (typeof message === 'string') {
       msg = message;
+    } else if (
+      message &&
+      typeof message === 'object' &&
+      typeof (message as { msg?: unknown }).msg === 'string'
+    ) {
+      // log.warn({ msg: 'client error', platform }) → msg plus the other fields as data
+      const { msg: text, ...rest } = message as { msg: string };
+      msg = text;
+      data = rest;
     } else {
       msg = '';
       data = message;

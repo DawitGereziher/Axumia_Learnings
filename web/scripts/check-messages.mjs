@@ -6,6 +6,8 @@
  *  3. every t('key') in src/ names a message that exists in English, in the namespace its
  *     useTranslations/getTranslations call gave.
  * Missing translations are allowed: next-intl falls back to English key by key. Their count is printed.
+ *  4. a language listed in completeLocales (src/i18n/locales.ts) has every message, apart from the
+ *     admin console (pages.admin), which stays in English.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -108,6 +110,20 @@ for (const file of walk(join(root, 'src'))) {
         problems.push(`${relative(root, file)}:${line}: ${key} is not in messages/en.json`);
       }
     }
+  }
+}
+
+// Languages marked complete must stay complete
+const localesSource = readFileSync(join(root, 'src/i18n/locales.ts'), 'utf8');
+const completeMatch = /completeLocales[^=]*=\s*\[([^\]]*)\]/.exec(localesSource);
+if (!completeMatch) problems.push('src/i18n/locales.ts: completeLocales not found');
+const complete = completeMatch ? [...completeMatch[1].matchAll(/'([a-z-]+)'/g)].map((m) => m[1]) : [];
+const ENGLISH_ONLY = ['pages.admin.'];
+for (const locale of complete.filter((l) => l !== 'en')) {
+  if (!flat[locale]) { problems.push(`${locale} is in completeLocales but has no catalogue`); continue; }
+  const missing = Object.keys(flat.en).filter((k) => !(k in flat[locale]) && !ENGLISH_ONLY.some((p) => k.startsWith(p)));
+  if (missing.length) {
+    problems.push(`${locale} is marked complete but lacks ${missing.length} message(s): ${missing.slice(0, 10).join(', ')}${missing.length > 10 ? ', …' : ''}`);
   }
 }
 

@@ -8,6 +8,7 @@ import { randomInt } from 'crypto';
 
 export const QUESTION_TYPES = [
   'multiple_choice',
+  'multiple_select',
   'true_false',
   'text',
 ] as const;
@@ -32,7 +33,10 @@ export const TRUE_FALSE_OPTIONS = ['True', 'False'];
 /** What the server keeps about one question when an attempt starts. */
 export interface AnswerKeyEntry {
   type: string;
-  /** Option index as a string for choice questions; the main accepted answer for text. */
+  /**
+   * Option index as a string for choice questions, sorted indexes joined by commas for
+   * multiple_select ("0,2"), the main accepted answer for text.
+   */
   correct: string;
   accepted: string[];
   points: number;
@@ -66,9 +70,21 @@ export function textMatches(answer: string, accepted: string[]): boolean {
   });
 }
 
+/** "2, 0,2" → [0, 2]: distinct option indexes in order, or null when anything else is in it. */
+export function parseSelection(value: string): number[] | null {
+  const parts = value
+    .split(',')
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0);
+  if (!parts.length || parts.some((p) => !/^\d+$/.test(p))) return null;
+  return [...new Set(parts.map(Number))].sort((a, b) => a - b);
+}
+
 /**
  * Grades one answer. For choice questions `answer` is the index the learner picked in the
- * order they saw; `order` maps it back to the original option index.
+ * order they saw; `order` maps it back to the original option index. A multiple_select
+ * answer lists every picked index and is right only when it is exactly the right set (no
+ * partial credit, so guessing every option never scores).
  */
 export function isAnswerCorrect(
   key: AnswerKeyEntry,
@@ -77,6 +93,17 @@ export function isAnswerCorrect(
 ): boolean {
   if (key.type === 'text') {
     return textMatches(answer, [key.correct, ...key.accepted]);
+  }
+  if (key.type === 'multiple_select') {
+    const picked = parseSelection(answer);
+    const expected = parseSelection(key.correct);
+    if (!picked || !expected) return false;
+    const original = picked.map((i) => (order ? order[i] : i));
+    if (original.some((i) => i === undefined)) return false;
+    const got = [...new Set(original)].sort((a, b) => a - b);
+    return (
+      got.length === expected.length && got.every((v, i) => v === expected[i])
+    );
   }
   const shown = /^\d+$/.test(answer.trim()) ? Number(answer.trim()) : NaN;
   if (!Number.isInteger(shown)) return false;
@@ -87,6 +114,13 @@ export function isAnswerCorrect(
 
 /** Converts an index the learner saw back to the original option index (for storage). */
 export function originalOptionIndex(answer: string, order?: number[]): string {
+  if (order && answer.includes(',')) {
+    const picked = parseSelection(answer);
+    if (!picked) return answer;
+    const original = picked.map((i) => order[i]);
+    if (original.some((i) => i === undefined)) return answer;
+    return [...original].sort((a, b) => a - b).join(',');
+  }
   if (!order || !/^\d+$/.test(answer.trim())) return answer;
   const original = order[Number(answer.trim())];
   return original === undefined ? answer : String(original);
@@ -194,7 +228,10 @@ export function planAttempt(
   const optionOrders: OptionOrders = {};
   const answerKey: AnswerKey = {};
   for (const q of chosen) {
-    if (settings.shuffle_options && q.type === 'multiple_choice') {
+    if (
+      settings.shuffle_options &&
+      (q.type === 'multiple_choice' || q.type === 'multiple_select')
+    ) {
       optionOrders[q.id] = shuffled(
         q.options.map((_, i) => i),
         rand,
@@ -237,10 +274,18 @@ export function questionKeyError(q: {
       : 'A text question needs at least one accepted answer';
   }
   const options = q.type === 'true_false' ? TRUE_FALSE_OPTIONS : q.options;
-  if (q.type === 'multiple_choice') {
+  if (q.type === 'multiple_choice' || q.type === 'multiple_select') {
     if (options.length < 2)
       return 'A multiple-choice question needs at least two options';
     if (options.some((o) => !o || !o.trim())) return 'Options cannot be empty';
+  }
+  if (q.type === 'multiple_select') {
+    const picked = parseSelection(q.correct);
+    if (!picked) return 'Choose at least one right answer';
+    if (picked.some((i) => i >= options.length)) {
+      return 'Every right answer must be one of the options';
+    }
+    return null;
   }
   if (!/^\d+$/.test(q.correct.trim())) {
     return 'The correct answer must be the index of an option';

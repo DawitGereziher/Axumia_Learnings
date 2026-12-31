@@ -364,4 +364,24 @@ describe('environment validation', () => {
       expect(errors).toMatch(/SENTRY_DSN must use https in production/);
     });
   });
+
+  it('accepts the three process roles and rejects anything else', () => {
+    for (const role of ['all', 'api', 'worker']) {
+      expect(
+        collectEnvErrors({ ...validProductionEnv(), APP_ROLE: role }),
+      ).toEqual([]);
+    }
+    expect(
+      collectEnvErrors({ ...validProductionEnv(), APP_ROLE: 'web' }).join('\n'),
+    ).toMatch(/APP_ROLE must be all, api or worker/);
+  });
+  it('refuses sample hosts for the public URLs in production', () => {
+    const errors = collectEnvErrors({
+      ...validProductionEnv(),
+      FRONTEND_URL: 'https://learn.example.com',
+      API_PUBLIC_URL: 'https://ethiolearn.local',
+    }).join('\n');
+    expect(errors).toMatch(/FRONTEND_URL still points at a sample host/);
+    expect(errors).toMatch(/API_PUBLIC_URL still points at a sample host/);
+  });
 });

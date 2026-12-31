@@ -55,12 +55,20 @@ function ctx(handler: keyof TestController, req: Record<string, unknown> = {}) {
   };
 }
 
-function guard(authenticate: jest.Mock) {
+function guard(authenticate: jest.Mock, adminAreas?: string[]) {
   const audit = { record: jest.fn().mockResolvedValue(undefined) };
+  const prisma = adminAreas
+    ? {
+        user: {
+          findUnique: jest.fn().mockResolvedValue({ admin_areas: adminAreas }),
+        },
+      }
+    : undefined;
   const g = new AuthGuard(
     new Reflector(),
     { authenticate } as never,
     audit as never,
+    prisma as never,
   );
   return { g, audit };
 }
@@ -76,6 +84,38 @@ async function code(p: Promise<unknown>) {
     return `${(e as UnauthorizedException).getStatus()} ${res.code}`;
   }
 }
+
+describe('AuthGuard admin areas (part 9)', () => {
+  const admin = { ...baseUser, role: 'admin', mfa: true };
+
+  it('lets a limited admin use only routes of their areas', async () => {
+    const { g, audit } = guard(jest.fn().mockResolvedValue(admin), ['finance']);
+    const finance = ctx('admin', { route: { path: '/api/admin/payouts/all' } });
+    expect(await code(g.canActivate(finance.context))).toBe('allowed');
+    const kyc = ctx('admin', { route: { path: '/api/admin/kyc/pending' } });
+    expect(await code(g.canActivate(kyc.context))).toBe(
+      '403 FORBIDDEN_ADMIN_AREA',
+    );
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'access.denied' }),
+    );
+  });
+
+  it('keeps unknown admin routes for full admins', async () => {
+    const { g } = guard(jest.fn().mockResolvedValue(admin), ['support']);
+    const other = ctx('admin', { route: { path: '/api/admin/audit-logs' } });
+    expect(await code(g.canActivate(other.context))).toBe(
+      '403 FORBIDDEN_ADMIN_AREA',
+    );
+    const { g: full } = guard(jest.fn().mockResolvedValue(admin), []);
+    expect(await code(full.canActivate(other.context))).toBe('allowed');
+  });
+
+  it('does not limit routes that other roles share', async () => {
+    const { g } = guard(jest.fn().mockResolvedValue(admin), ['finance']);
+    expect(await code(g.canActivate(ctx('teach').context))).toBe('allowed');
+  });
+});
 
 describe('AuthGuard (deny by default)', () => {
   const env = process.env.ADMIN_MFA_REQUIRED;

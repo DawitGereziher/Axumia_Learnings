@@ -9,6 +9,7 @@ import '../account/account_gate.dart';
 import '../account/change_password_screen.dart';
 import '../account/edit_profile_screen.dart';
 import '../learning/certificates_screen.dart';
+import '../messages/messages_screen.dart';
 import '../course/wishlist_screen.dart';
 import '../gamification/leaderboard_screen.dart';
 import '../instructor/instructor_earnings_screen.dart';
@@ -183,6 +184,14 @@ class ProfileScreen extends StatelessWidget {
               subtitle: l10n.notificationsHelp,
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
+              ),
+            ),
+            _SettingsTile(
+              icon: Icons.forum_outlined,
+              title: l10n.messagesTitle,
+              subtitle: l10n.messagesHelp,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const MessagesScreen()),
               ),
             ),
             _SettingsTile(
