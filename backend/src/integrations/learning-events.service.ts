@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Prisma } from '@prisma/client';
 import type { Queue } from 'bullmq';
@@ -11,6 +11,7 @@ import {
 import { XapiService } from './xapi.service';
 import { GamificationService } from '../gamification/gamification.service';
 import * as X from './xapi-statements';
+import { MasteryService } from '../mastery/mastery.service';
 
 type Db = PrismaService | Prisma.TransactionClient;
 
@@ -29,6 +30,7 @@ export class LearningEventsService {
     private readonly scores: LtiScoresService,
     @InjectQueue(QUEUE_INTEGRATIONS) private readonly queue: Queue,
     private readonly gamification: GamificationService,
+    @Optional() private readonly mastery?: MasteryService,
   ) {}
 
   /** Asks the worker to send soon. Duplicate nudges collapse into one job. */
@@ -79,6 +81,8 @@ export class LearningEventsService {
     await this.gamification.awardFromServer(input.userId, {
       reason: 'daily_checkin',
     });
+    // Into the learning event stream, with the lesson's skills (phase A)
+    await this.mastery?.fromLesson(input.userId, input.lessonId);
     await this.safely('lesson completion', async () => {
       const lesson = await this.prisma.courseLesson.findUnique({
         where: { id: input.lessonId },

@@ -306,6 +306,10 @@ export class AccountDeletionService {
       await tx.notificationSetting.deleteMany({ where });
       await tx.pushDevice.deleteMany({ where });
       await tx.lessonNote.deleteMany({ where });
+      // Phase A: the learner model goes with the account (answers cascade with their sessions)
+      await tx.learningEvent.deleteMany({ where });
+      await tx.skillMastery.deleteMany({ where });
+      await tx.practiceSession.deleteMany({ where });
       // Private messages they sent lose their text; the other person sees that one was removed
       await tx.directMessage.updateMany({
         where: { sender_id: userId, removed_at: null },

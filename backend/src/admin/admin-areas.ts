@@ -36,6 +36,7 @@ const RULES: Rule[] = [
 
   ['*', /^\/admin\/(courses|categories)(\/|$)/, 'content'],
   ['*', /^\/certificates\/admin\//, 'content'],
+  ['*', /^\/skills\/admin(\/|$)/, 'content'],
   ['*', /^\/resources(\/:id)?$/, 'content'],
 ];
 

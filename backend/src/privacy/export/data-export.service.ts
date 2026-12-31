@@ -106,6 +106,10 @@ export const EXPORT_SOURCES: Source[] = [
   // The registration token column is left out by the secret-column rule above
   u('push_devices', 'pushDevice'),
   u('lesson_notes', 'lessonNote'),
+  // Phase A: every answer is in the event stream, so practice answers need no table of their own
+  u('learning_events', 'learningEvent'),
+  u('skill_mastery', 'skillMastery'),
+  u('practice_sessions', 'practiceSession'),
   u('messages_sent', 'directMessage', 'sender_id'),
   u('blocked_people', 'userBlock', 'blocker_id'),
   u('message_reports', 'directMessageReport', 'reporter_id'),

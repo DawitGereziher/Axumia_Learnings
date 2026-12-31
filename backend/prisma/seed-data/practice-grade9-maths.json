@@ -1,0 +1,429 @@
+{
+ "title": "Grade 9 Mathematics: practice (sample)",
+ "subject": "mathematics",
+ "grade": 9,
+ "language": "en",
+ "purpose": "practice",
+ "status": "published",
+ "source": "Written by Axumia as a starting sample. A Grade 9 maths teacher should review it before launch.",
+ "questions": [
+  {
+   "skill_slug": "et.mathematics.g9.u1.s1",
+   "type": "multiple_choice",
+   "stem": "Which of these numbers is an integer but not a natural number?",
+   "options": [
+    "7",
+    "−3",
+    "1/2",
+    "0.25"
+   ],
+   "correct": "1",
+   "explanation": "Integers include negative whole numbers; natural numbers start at 1.",
+   "difficulty": -1
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u1.s1",
+   "type": "true_false",
+   "stem": "Every integer is a rational number.",
+   "correct": "0",
+   "explanation": "Any integer n can be written as n/1.",
+   "difficulty": -0.5
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u1.s1",
+   "type": "multiple_choice",
+   "stem": "Which fraction is equal to 0.75?",
+   "options": [
+    "3/5",
+    "7/10",
+    "3/4",
+    "4/3"
+   ],
+   "correct": "2",
+   "explanation": "0.75 = 75/100 = 3/4.",
+   "difficulty": -0.5
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u1.s2",
+   "type": "multiple_choice",
+   "stem": "Which of these numbers is irrational?",
+   "options": [
+    "√9",
+    "0.5",
+    "√2",
+    "22/7"
+   ],
+   "correct": "2",
+   "explanation": "√2 cannot be written as a fraction of integers; √9 = 3.",
+   "difficulty": 0
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u1.s2",
+   "type": "true_false",
+   "stem": "The sum of a rational number and an irrational number is always irrational.",
+   "correct": "0",
+   "explanation": "If r + x were rational, x = (r + x) − r would be rational too.",
+   "difficulty": 0.8
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u1.s2",
+   "type": "multiple_choice",
+   "stem": "Between which two whole numbers does √20 lie?",
+   "options": [
+    "3 and 4",
+    "4 and 5",
+    "5 and 6",
+    "19 and 21"
+   ],
+   "correct": "1",
+   "explanation": "4² = 16 and 5² = 25, and 16 < 20 < 25.",
+   "difficulty": 0
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u1.s3",
+   "type": "multiple_choice",
+   "stem": "Write 45 000 in scientific notation.",
+   "options": [
+    "4.5 × 10⁴",
+    "45 × 10³",
+    "4.5 × 10³",
+    "0.45 × 10⁵"
+   ],
+   "correct": "0",
+   "explanation": "Move the decimal point four places: 4.5 × 10⁴.",
+   "difficulty": -0.5
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u1.s3",
+   "type": "multiple_choice",
+   "stem": "Round 3.14159 to two decimal places.",
+   "options": [
+    "3.14",
+    "3.15",
+    "3.1",
+    "3.142"
+   ],
+   "correct": "0",
+   "explanation": "The third decimal is 1, so 3.14 stays.",
+   "difficulty": -1
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u1.s3",
+   "type": "text",
+   "stem": "Write 0.00062 in scientific notation, in the form a×10^n (for example 6.2×10^-4).",
+   "correct": "6.2×10^-4",
+   "accepted_answers": [
+    "6.2x10^-4",
+    "6.2*10^-4",
+    "6.2 × 10^-4",
+    "6.2 x 10^-4"
+   ],
+   "explanation": "Move the decimal point four places right: 6.2 × 10⁻⁴.",
+   "difficulty": 0.8
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u2.s1",
+   "type": "multiple_choice",
+   "stem": "Solve 3x + 5 = 20.",
+   "options": [
+    "x = 3",
+    "x = 5",
+    "x = 15",
+    "x = 25/3"
+   ],
+   "correct": "1",
+   "explanation": "3x = 15, so x = 5.",
+   "difficulty": -1
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u2.s1",
+   "type": "multiple_choice",
+   "stem": "Solve 2(x − 4) = x + 1.",
+   "options": [
+    "x = 3",
+    "x = 5",
+    "x = 9",
+    "x = −7"
+   ],
+   "correct": "2",
+   "explanation": "2x − 8 = x + 1, so x = 9.",
+   "difficulty": 0
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u2.s1",
+   "type": "text",
+   "stem": "Solve 5x − 7 = 3x + 9. Write the value of x.",
+   "correct": "8",
+   "accepted_answers": [
+    "x=8",
+    "x = 8"
+   ],
+   "explanation": "2x = 16, so x = 8.",
+   "difficulty": 0.3
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u2.s2",
+   "type": "multiple_choice",
+   "stem": "Solve x + y = 10 and x − y = 2.",
+   "options": [
+    "x = 6, y = 4",
+    "x = 4, y = 6",
+    "x = 8, y = 2",
+    "x = 5, y = 5"
+   ],
+   "correct": "0",
+   "explanation": "Adding the equations gives 2x = 12, so x = 6 and y = 4.",
+   "difficulty": 0
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u2.s2",
+   "type": "multiple_choice",
+   "stem": "Solve 2x + y = 7 and x + y = 4.",
+   "options": [
+    "x = 1, y = 3",
+    "x = 3, y = 1",
+    "x = 2, y = 3",
+    "x = 4, y = 0"
+   ],
+   "correct": "1",
+   "explanation": "Subtracting gives x = 3; then y = 4 − 3 = 1.",
+   "difficulty": 0.5
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u2.s2",
+   "type": "true_false",
+   "stem": "The system x + y = 3 and 2x + 2y = 6 has exactly one solution.",
+   "correct": "1",
+   "explanation": "The second equation is twice the first, so there are infinitely many solutions.",
+   "difficulty": 1
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u2.s3",
+   "type": "multiple_choice",
+   "stem": "Solve x² − 5x + 6 = 0.",
+   "options": [
+    "x = 2 or x = 3",
+    "x = −2 or x = −3",
+    "x = 1 or x = 6",
+    "x = −1 or x = 6"
+   ],
+   "correct": "0",
+   "explanation": "x² − 5x + 6 = (x − 2)(x − 3).",
+   "difficulty": 0
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u2.s3",
+   "type": "multiple_choice",
+   "stem": "Solve x² = 49.",
+   "options": [
+    "x = 7",
+    "x = 7 or x = −7",
+    "x = 49",
+    "x = 24.5"
+   ],
+   "correct": "1",
+   "explanation": "Both 7² and (−7)² are 49.",
+   "difficulty": -0.5
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u2.s3",
+   "type": "multiple_choice",
+   "stem": "Factorise x² − 9.",
+   "options": [
+    "(x − 3)²",
+    "(x − 9)(x + 1)",
+    "(x − 3)(x + 3)",
+    "(x + 9)(x − 1)"
+   ],
+   "correct": "2",
+   "explanation": "A difference of squares: a² − b² = (a − b)(a + b).",
+   "difficulty": 0
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u3.s1",
+   "type": "multiple_choice",
+   "stem": "Solve 2x − 3 > 7.",
+   "options": [
+    "x > 2",
+    "x > 5",
+    "x < 5",
+    "x > 10"
+   ],
+   "correct": "1",
+   "explanation": "2x > 10, so x > 5.",
+   "difficulty": -1
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u3.s1",
+   "type": "multiple_choice",
+   "stem": "Solve −3x ≤ 12.",
+   "options": [
+    "x ≤ −4",
+    "x ≥ −4",
+    "x ≥ 4",
+    "x ≤ 4"
+   ],
+   "correct": "1",
+   "explanation": "Dividing by a negative number reverses the inequality: x ≥ −4.",
+   "difficulty": 0.5
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u3.s1",
+   "type": "true_false",
+   "stem": "If a < b, then −a < −b.",
+   "correct": "1",
+   "explanation": "Multiplying by −1 reverses the inequality: −a > −b.",
+   "difficulty": 0.3
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u3.s2",
+   "type": "multiple_choice",
+   "stem": "Solve |x| < 3.",
+   "options": [
+    "x < 3",
+    "−3 < x < 3",
+    "x > −3",
+    "x < −3 or x > 3"
+   ],
+   "correct": "1",
+   "explanation": "The distance from 0 is less than 3.",
+   "difficulty": 0
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u3.s2",
+   "type": "multiple_choice",
+   "stem": "Solve |x − 2| ≥ 1.",
+   "options": [
+    "1 ≤ x ≤ 3",
+    "x ≤ 1 or x ≥ 3",
+    "x ≥ 3",
+    "x ≤ 1"
+   ],
+   "correct": "1",
+   "explanation": "x − 2 ≥ 1 or x − 2 ≤ −1.",
+   "difficulty": 1
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u3.s3",
+   "type": "multiple_choice",
+   "stem": "Which point satisfies both y > x and y < 4?",
+   "options": [
+    "(5, 6)",
+    "(1, 3)",
+    "(3, 2)",
+    "(0, 5)"
+   ],
+   "correct": "1",
+   "explanation": "For (1, 3): 3 > 1 and 3 < 4.",
+   "difficulty": 0.3
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u3.s3",
+   "type": "true_false",
+   "stem": "The point (0, 0) satisfies x + y ≤ 2 and x − y ≥ −1.",
+   "correct": "0",
+   "explanation": "0 ≤ 2 and 0 ≥ −1.",
+   "difficulty": 0
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u8.s1",
+   "type": "multiple_choice",
+   "stem": "Which chart is best for showing parts of a whole?",
+   "options": [
+    "Line graph",
+    "Pie chart",
+    "Scatter plot",
+    "Histogram"
+   ],
+   "correct": "1",
+   "explanation": "A pie chart shows each part as a share of the whole.",
+   "difficulty": -1
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u8.s1",
+   "type": "true_false",
+   "stem": "A histogram is used for grouped numerical data.",
+   "correct": "0",
+   "explanation": "Its bars show how often values fall in each class interval.",
+   "difficulty": -0.5
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u8.s2",
+   "type": "multiple_choice",
+   "stem": "Find the mean of 4, 8, 6, 2.",
+   "options": [
+    "4",
+    "5",
+    "6",
+    "20"
+   ],
+   "correct": "1",
+   "explanation": "(4 + 8 + 6 + 2) ÷ 4 = 20 ÷ 4 = 5.",
+   "difficulty": -1
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u8.s2",
+   "type": "multiple_choice",
+   "stem": "Find the median of 3, 9, 1, 7, 5.",
+   "options": [
+    "5",
+    "7",
+    "9",
+    "25/5"
+   ],
+   "correct": "0",
+   "explanation": "In order: 1, 3, 5, 7, 9. The middle value is 5.",
+   "difficulty": -0.5
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u8.s2",
+   "type": "multiple_choice",
+   "stem": "Find the mode of 2, 4, 4, 5, 7, 4, 2.",
+   "options": [
+    "2",
+    "4",
+    "5",
+    "7"
+   ],
+   "correct": "1",
+   "explanation": "4 appears most often (three times).",
+   "difficulty": -1
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u8.s3",
+   "type": "multiple_choice",
+   "stem": "A fair die is rolled once. What is the probability of getting an even number?",
+   "options": [
+    "1/6",
+    "1/3",
+    "1/2",
+    "2/3"
+   ],
+   "correct": "2",
+   "explanation": "Three of the six outcomes (2, 4, 6) are even.",
+   "difficulty": -0.5
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u8.s3",
+   "type": "multiple_choice",
+   "stem": "A bag has 3 red and 5 blue balls. One is picked at random. What is the probability that it is red?",
+   "options": [
+    "3/5",
+    "3/8",
+    "5/8",
+    "1/3"
+   ],
+   "correct": "1",
+   "explanation": "3 of the 8 balls are red.",
+   "difficulty": 0
+  },
+  {
+   "skill_slug": "et.mathematics.g9.u8.s3",
+   "type": "true_false",
+   "stem": "The probability of an event can be greater than 1.",
+   "correct": "1",
+   "explanation": "Probabilities are always between 0 and 1.",
+   "difficulty": -1
+  }
+ ]
+}

@@ -33,6 +33,9 @@ const APPROVED_PUBLIC = [
   'GET /gamification/leaderboard',
   'GET /leaderboards/instructors',
   'GET /leaderboards/learners',
+  // The skills map is public, like the course catalogue (phase A)
+  'GET /skills',
+  'GET /skills/:id',
   'GET /health',
   'GET /health/live',
   'GET /health/ready',
